@@ -4,9 +4,12 @@ Use this guide for the cluster and the machines of this platform at each egress 
 
 ## Plan the network
 
-- Use a proxy that accepts HTTPS CONNECT. Use a stable address that the host, Docker networks, Talos nodes, and pods can reach.
+- Use an HTTP proxy that accepts CONNECT, at an `http://` URL, per the egress proxy ADR of tabkit. A SOCKS or `https://` proxy URL fails in Bun and the Docker daemon.
+- Use a stable address that the host, Docker networks, Talos nodes, and pods can reach.
 - Give those systems a direct route to their internal DNS resolver. The proxy resolves public names for proxied HTTP requests.
 - Keep internal services direct. Add their hostnames and network ranges to `NO_PROXY`. Include the Kubernetes API, node addresses, pod and service ranges, and local domains.
+- Write each name in `NO_PROXY` without a leading dot, such as `cluster.local`. Go and Docker match a name with a leading dot on its subdomains only.
+- Call a service by its full name, such as `kubernetes.default.svc`. No client resolves a short name before it reads `NO_PROXY`, so a short name goes to the proxy.
 - Allow direct access to internal Git, Zot, the Nix cache, and object storage. Include their full names even when their addresses fall inside an exempt range.
 - Allow separate routes for protocols such as SSH, Talos management, NTP, and SMTP. Use an approved jump host or relay where needed.
 - If the proxy inspects TLS, install its CA in each client that uses it. Include the host, Nix, Docker, BuildKit, images that fetch dependencies, nodes, and pods.
@@ -23,6 +26,22 @@ The proxy must allow the hosts in the lockfiles, the image references, and any r
 | Enabled features | Model providers, external object storage, ACME and DNS provider APIs, and scanner databases |
 
 Use an internal service when a firewall rule blocks a required public destination. If the proxy has no public route, follow [Run with internal sources](#run-with-internal-sources).
+
+## Run a site proxy
+
+Skip this section when the network already has a proxy.
+
+1. Import the `egress-proxy` module of tabkit on a NixOS host. It runs Squid with the cache off.
+2. List the public destinations of the table above in its allow-list.
+3. List the addresses of the clients in its source list. The module refuses a proxy without one.
+
+On a private network, the proxy listens on its private address. When the clients reach the proxy over the public internet, make the link WireGuard:
+
+1. Give the proxy host a WireGuard interface. Make each Talos node, server, and remote laptop a peer of it.
+2. On each client, set the allowed addresses of the proxy peer to the tunnel address of the proxy only.
+3. Make the proxy listen only on its tunnel address. Use that address in the proxy URL of each egress file.
+
+A network that blocks WireGuard needs the `internal` or `airgap` level.
 
 ## Set up a developer workstation
 
@@ -66,10 +85,15 @@ Put the proxy in a protected machine config patch. Pass it as a common `--config
 ```yaml
 machine:
   env:
+    HTTP_PROXY: http://proxy.example.net:3128
+    HTTPS_PROXY: http://proxy.example.net:3128
+    NO_PROXY: localhost,127.0.0.1,10.96.0.0/12,10.244.0.0/16,svc,cluster.local,kube.internal,registry.internal
     http_proxy: http://proxy.example.net:3128
     https_proxy: http://proxy.example.net:3128
-    no_proxy: localhost,127.0.0.1,10.96.0.0/12,10.244.0.0/16,.svc,.cluster.local,kube.internal,registry.internal
+    no_proxy: localhost,127.0.0.1,10.96.0.0/12,10.244.0.0/16,svc,cluster.local,kube.internal,registry.internal
 ```
+
+Copy the bypass list from the output of `tabkit-ops egress env`, then add the addresses of the cluster.
 
 Add the actual API endpoint, node addresses, and internal registries. Use an internal registry mirror for image pulls when the upstream registries need one. Stage the installer, Kubernetes images, and Cilium images before bootstrap if their sources are unavailable.
 
