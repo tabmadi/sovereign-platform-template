@@ -45,16 +45,18 @@ A network that blocks WireGuard needs the `internal` or `airgap` level.
 
 ## Set up a developer workstation
 
-1. Write the egress file of the machine, per the [egress guide](../egress.md).
-2. Enter the dev shell and check the machine.
-3. Start the full cluster.
+1. Choose the level of the machine, per the [egress guide](../egress.md).
+2. Enter the dev shell, stage the egress file, and install the files that the command prints.
+3. Check the machine, then start the full cluster.
 
 ```sh
 nix develop
-just egress-setup
+just egress-setup proxy http://proxy.example.net:3128
 just egress-setup --check
 just cluster-up full
 ```
+
+Without a level, `just egress-setup` checks the egress file that the machine has. With a loopback proxy, it checks that the proxy answers at the Docker bridge address.
 
 `just egress-setup` writes the Docker build settings. It also writes the drop-ins of the Nix daemon and Docker, and prints the commands that install them as root.
 
@@ -80,22 +82,17 @@ The workflows install Nix only on a GitHub-hosted runner. A runner of this repo 
 
 ### Talos nodes
 
-Put the proxy in a protected machine config patch. Pass it as a common `--config-patch` when you generate the [Talos machine configs](../../infra/talos/README.md). Apply it to every node before installation or bootstrap.
+Generate the proxy patch from the egress file of a machine at the `proxy` level. Name the API endpoint, the node addresses, the pod and service ranges, and the internal registries as bypass entries.
 
-```yaml
-machine:
-  env:
-    HTTP_PROXY: http://proxy.example.net:3128
-    HTTPS_PROXY: http://proxy.example.net:3128
-    NO_PROXY: localhost,127.0.0.1,10.96.0.0/12,10.244.0.0/16,svc,cluster.local,kube.internal,registry.internal
-    http_proxy: http://proxy.example.net:3128
-    https_proxy: http://proxy.example.net:3128
-    no_proxy: localhost,127.0.0.1,10.96.0.0/12,10.244.0.0/16,svc,cluster.local,kube.internal,registry.internal
+```sh
+just egress-talos 10.0.10.11 10.96.0.0/12 10.244.0.0/16 kube.internal registry.internal > talos-proxy.yaml
 ```
 
-Copy the bypass list from the output of `tabkit-ops egress env`, then add the addresses of the cluster.
+The patch sets each proxy variable in both letter cases. Keep it with the protected machine config patches. Pass it as a common `--config-patch` when you generate the [Talos machine configs](../../infra/talos/README.md). Apply it to every node before installation or bootstrap.
 
-Add the actual API endpoint, node addresses, and internal registries. Use an internal registry mirror for image pulls when the upstream registries need one. Stage the installer, Kubernetes images, and Cilium images before bootstrap if their sources are unavailable.
+When the nodes reach the proxy through WireGuard, add the WireGuard interface of each node in a second patch.
+
+Use an internal registry mirror for image pulls when the upstream registries need one. Stage the installer, Kubernetes images, and Cilium images before bootstrap if their sources are unavailable.
 
 ### Argo CD and workloads
 

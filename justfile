@@ -105,6 +105,10 @@ registry-login: in-shell
 egress-setup *args: in-shell
     tabkit-ops egress setup "$@"
 
+# Print the Talos patch of the proxy, per the egress proxy ADR of tabkit. Each argument joins the bypass list
+egress-talos *args: in-shell
+    tabkit-ops egress talos "$@"
+
 # Pause the Argo CD application controller for a live patch
 argo-pause: in-shell
     tabkit-ops argo pause
