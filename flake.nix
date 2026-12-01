@@ -212,7 +212,6 @@
             # The frontend dev server and the Next.js build run on Node.js, per ADR-0110.
             pkgs.nodejs_26
             pkgs.gopls
-            pkgs.typescript-language-server
             pkgs.kubectl
             pkgs.argocd
             pkgs.kustomize
