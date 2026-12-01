@@ -248,6 +248,8 @@ just server
 
 The full walkthrough is [`docs/dev-loop.md`](docs/dev-loop.md). Follow the [egress guide](docs/egress.md) and the [cluster egress guide](docs/guide/cluster-egress.md) for a restricted network.
 
+For the editor, install [Zed](https://zed.dev) with its `tsgo` extension, named TypeScript Language Server, and [direnv](https://direnv.net) with nix-direnv, per [ADR-0105](docs/adr/0105-editor.md).
+
 ### Starting a project
 
 With Nix, run the first block above, then follow these steps:
