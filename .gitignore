@@ -92,6 +92,7 @@ test/e2e/.auth/
 test/perf/results/
 
 # Helm and OpenTofu
+# `just helm-vendor` adds the subcharts that Chart.lock pins, past this rule. Every other archive is scratch.
 **/charts/*.tgz
 # The exception: charts with no `dependencies:` that vendor their subcharts instead.
 # The ArgoCD repo-server then renders them with no network fetch, which hangs behind the local privoxy edge.

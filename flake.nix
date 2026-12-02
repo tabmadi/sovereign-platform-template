@@ -342,6 +342,21 @@
               ] "DPRINT_CACHE_DIR=$TMPDIR/dprint dprint check ${dprintExcludes}"
             );
             build = gate "build" "build";
+            # Argo CD reads the subcharts from the repository, so each one matches its Chart.lock and none is left over.
+            helm-vendor =
+              let
+                vendored = lib.fileset.toSource {
+                  root = ./.;
+                  fileset = lib.fileset.fileFilter (f: f.hasExt "tgz") ./infra/helm;
+                };
+              in
+              pkgs.runCommand "helm-vendor" { } ''
+                cd ${helmCharts}
+                for dir in $(find infra -type d -name charts); do
+                  diff -r "$dir" "${vendored}/$dir" || { echo "Run just helm-vendor" >&2; exit 1; }
+                done
+                touch $out
+              '';
             test-go = gate "test-go" "test-go";
             test-ts = gate "test-ts" "test-ts test-frontend";
             test-alerts = gate "test-alerts" "test-alerts";

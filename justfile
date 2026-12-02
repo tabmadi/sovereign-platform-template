@@ -760,8 +760,20 @@ dns-apply: in-shell
 nix-hashes: in-shell
     tabkit-ops nix-hashes
 
+# Commit the subcharts that each Chart.lock pins, so Argo CD renders with no network, per ADR-0201. It stages them
+helm-vendor: in-shell
+    #!/usr/bin/env bash
+    set -euo pipefail
+    charts="$(nix build --no-link --print-out-paths .#helm-charts)"
+    while read -r dir; do
+      git ls-files -z "$dir/*.tgz" | xargs -0r git rm -q --cached --
+      mkdir -p "$dir"
+      install -m 0644 "$charts/$dir"/*.tgz "$dir/"
+      for file in "$charts/$dir"/*.tgz; do git add -f "$dir/$(basename "$file")"; done
+    done < <(cd "$charts" && find infra -type d -name charts | sort)
+
 # Write the files that follow a dependency change, per ADR-0117
-deps-sync: bun-nix nix-hashes
+deps-sync: bun-nix nix-hashes helm-vendor
 
 # Write bun.nix again from bun.lock. Run it after each change of a dependency
 bun-nix: in-shell

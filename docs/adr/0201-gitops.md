@@ -263,5 +263,6 @@ Argo CD is the engine for the full local tier only, and it deploys from committe
 - No environment is deployed through a values-bump PR that a person opens by hand.
 - Argo CD Image Updater and similar auto-promoters are not used.
 - Production platform syncs are manual with `selfHeal=false`. Production services sync automatically with `selfHeal=true`.
+- Each subchart that a `Chart.lock` pins is in the repository, so Argo CD fetches no chart. `just helm-vendor` writes the subcharts. `(CI: ci)`
 - Every Application and ApplicationSet carries a `retry` policy.
 - Secret values never appear in git. Manifests carry SOPS-encrypted files or references to the Secrets that those files produce.
