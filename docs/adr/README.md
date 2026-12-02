@@ -10,6 +10,8 @@ Every ADR has a **Decides** line in its header. It is one declarative sentence t
 
 Numbers come in **blocks of a hundred, one block per layer**. Inside a block, numbers are sequential. The first two digits give the layer, so a new ADR goes into its block without renumbering the set. The gaps are deliberate.
 
+**A number names one topic in every repo.** [`adr-numbers.md`](../reference/adr-numbers.md) gives each number below 1000 one slug and one topic. A number from 1000 up is local to one repo.
+
 | Block | Layer |
 | --- | --- |
 | `00xx` | Foundations and conventions |
@@ -29,7 +31,7 @@ Each layer has a hundred slots, not ten, so a layer can grow without renumbering
 
 | ADR | Title | Decides |
 | --- | --- | --- |
-| [0000](0000-platform-foundations.md) | Platform Foundations | The three axes and this platform's position on them, the principles, and the ADR process |
+| [0000](0000-foundations.md) | Platform Foundations | The three axes and this platform's position on them, the principles, and the ADR process |
 | [0001](0001-documentation-conventions.md) | Documentation Conventions | How docs, ADRs, logs, CLI output, and code comments are written |
 | [0002](0002-tool-adoption.md) | Tool Adoption and Comparison Requirement | The three exit-cost tiers, the depth of comparison each owes, and the tool register |
 | [0003](0003-naming-and-identifiers.md) | Naming and Identifiers | The resource slug grammar, entity identifiers, and casing per surface |
@@ -121,4 +123,4 @@ An ADR names each of these three documents as the only record of a fact. A decis
 | --- | --- |
 | [`operational-surface.md`](../operational-surface.md) | every platform component, its tier, and what it obliges |
 | [`adoption-path.md`](../adoption-path.md) | the ranked order in which the floor is reduced |
-| [`tool-register.md`](../tool-register.md) | every tool, its exit-cost tier, licence, governing body, and owning ADR |
+| [`tool-register.md`](../reference/tool-register.md) | every tool, its exit-cost tier, licence, governing body, and owning ADR |

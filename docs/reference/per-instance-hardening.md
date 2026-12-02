@@ -35,7 +35,7 @@ A project reaches a framework by adding layers on top of the baseline, with no f
 | Vulnerability management with provable continuity | a scanner's findings are a merge gate. Continuous triage across the fleet against images already built needs a component that this platform does not run, per [`operational-surface.md`](../operational-surface.md) |
 | Penetration-test attestation | a CI artefact and a schedule. Nothing in the platform changes |
 
-**PCI DSS depends on scope. It is not a layer.** The platform stores no cardholder data, and a payment integration hands off to a provider. A project that takes card data directly brings the scope with it. That changes [ADR-0300](../adr/0300-data.md) and [ADR-0301](../adr/0301-data-lifecycle-privacy.md), not this document, per [ADR-0000](../adr/0000-platform-foundations.md).
+**PCI DSS depends on scope. It is not a layer.** The platform stores no cardholder data, and a payment integration hands off to a provider. A project that takes card data directly brings the scope with it. That changes [ADR-0300](../adr/0300-data.md) and [ADR-0301](../adr/0301-data-lifecycle-privacy.md), not this document, per [ADR-0000](../adr/0000-foundations.md).
 
 ## The verification obligation
 

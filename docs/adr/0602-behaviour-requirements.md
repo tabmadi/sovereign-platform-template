@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** A service's behaviour is a list of EARS requirements with IDs in its `requirements.md`, and a test that CI finds cites each one.
 
 ## Context
@@ -12,16 +12,16 @@ Three questions about a service have a home. An ADR says why the platform works 
 
 Today that answer lives in handler code, in test names, and in the head of the person who wrote them. A human reader and a coding agent both rebuild it from the code before each change. They rebuild it differently, and a change that breaks an unstated rule passes review because nobody wrote the rule down.
 
-An ADR is the wrong home for it. An ADR is stable law about the platform. Service behaviour changes with every feature, and one service's behaviour binds no other service, per [ADR-0000](0000-platform-foundations.md).
+An ADR is the wrong home for it. An ADR is stable law about the platform. Service behaviour changes with every feature, and one service's behaviour binds no other service, per [ADR-0000](0000-foundations.md).
 
 This ADR decides where behaviour is written, the form of one requirement, and how a requirement stays true. Out of scope: the test layers, which [ADR-0601](0601-testing-strategy.md) owns, and the contract shape, which [ADR-0303](0303-api-contracts-and-lifecycle.md) owns.
 
 ## Decision drivers
 
-1. **A requirement and its proof cannot drift apart without a red build.** Prose that no machine checks drifts from the code. This is principle 9 of [ADR-0000](0000-platform-foundations.md): what can be generated or checked is not left to memory.
+1. **A requirement and its proof cannot drift apart without a red build.** Prose that no machine checks drifts from the code. This is principle 9 of [ADR-0000](0000-foundations.md): what can be generated or checked is not left to memory.
 2. **Humans and coding agents read the same file.** One fixed sentence form is faster to read for both, and a tool can parse it.
 3. **One fact, one place**, per [ADR-0001](0001-documentation-conventions.md). Behaviour does not repeat the contract shape or the reason for a decision.
-4. **No new tool and no new runtime**, per principle 5 of [ADR-0000](0000-platform-foundations.md). The test runners that [ADR-0601](0601-testing-strategy.md) chose already exist in two languages.
+4. **No new tool and no new runtime**, per principle 5 of [ADR-0000](0000-foundations.md). The test runners that [ADR-0601](0601-testing-strategy.md) chose already exist in two languages.
 5. **The committed record holds standing fact, not planned work**, per [ADR-0001](0001-documentation-conventions.md).
 
 ## Considered options
@@ -34,7 +34,7 @@ This ADR decides where behaviour is written, the form of one requirement, and ho
 | Gherkin feature files, run by godog and playwright-bdd | Yes, and tighter: the runner executes each step | Yes | Yes | No. A step layer in Go and in TypeScript, and two tools | Yes | Rejected on driver 4. It is the runner-up |
 | Spec Kit or Kiro, with a spec, a plan, and a task list for each feature | No. The files are prose | Yes | No. The plan restates the spec | Yes | No. The plan and the tasks are planned work | Rejected on drivers 1 and 5 |
 | OpenSpec, with a `changes/` folder of proposals folded into the spec on merge | No | Yes | Yes | Needs its CLI | No. The proposal folder is planned work | Rejected on drivers 1 and 5 |
-| Behaviour as Rules in ADRs | No | Yes | No. An ADR binds every service, per [ADR-0000](0000-platform-foundations.md) | Yes | Yes | Rejected on drivers 1 and 3 |
+| Behaviour as Rules in ADRs | No | Yes | No. An ADR binds every service, per [ADR-0000](0000-foundations.md) | Yes | Yes | Rejected on drivers 1 and 3 |
 | Do nothing: the tests are the requirements | Partly. A deleted test removes its rule with no trace | No. A reader cannot see a rule that no test states | Yes | Yes | Yes | Rejected on drivers 1 and 2 |
 
 Sources:
@@ -116,7 +116,7 @@ tabkit checks the trace in both directions, through `just lint-prose`. Every req
 
 ### How behaviour changes
 
-A pull request that changes behaviour changes `requirements.md`, the tests, and the code together. The diff to `requirements.md` is the proposal that a reviewer reads first. A rejected proposal is a closed pull request, per [ADR-0000](0000-platform-foundations.md). No proposal, plan, or task file is committed.
+A pull request that changes behaviour changes `requirements.md`, the tests, and the code together. The diff to `requirements.md` is the proposal that a reviewer reads first. A rejected proposal is a closed pull request, per [ADR-0000](0000-foundations.md). No proposal, plan, or task file is committed.
 
 A new service starts from `services/_template/requirements.md`. Its placeholder prefix `TPL` fails `lint-prose` until the service declares its own prefix.
 
@@ -136,14 +136,16 @@ A new service starts from `services/_template/requirements.md`. Its placeholder 
 
 ## Rules
 
+- Behaviour lives in a `requirements.md` beside its code, or in a file under `docs/requirements/`. Behaviour across parts lives in `docs/requirements/`. `(CI: lint-prose)`
+- A requirement is one table row: its ID, then one EARS sentence in the present tense. `(CI: lint-prose)`
+- Each requirements file declares one prefix of two to four capital letters, and no two files share it. `(CI: lint-prose)`
+- An ID is the prefix, a hyphen, and three digits, and it is unique in the repo. `(CI: lint-prose)`
+- An ID names one meaning. A requirement whose meaning changes gets a new ID, and a retired ID is not used again.
+- Every requirement has a test that cites its ID in the test name, and every cited ID exists. `(CI: lint-prose)`
+- A requirement states observable behaviour. It does not restate the shape of the data or the reason of an ADR.
+- A pull request that changes behaviour changes the requirements, the tests, and the code together. No proposal, plan, or task file is committed.
 - What a service must do is written in `services/<name>/requirements.md`. What a journey across services must do is written in `docs/requirements/<journey>.md`. `(CI: lint-service-contract)`
 - A requirement uses one EARS pattern, in the present tense, and starts with `The`, `When`, `While`, `If`, or `Where`. `(CI: lint-prose)`
-- A requirement is one table row: its ID, then one sentence. `(CI: lint-prose)`
 - A requirement states observable behaviour. It does not restate a field, a type, or a format of the OpenAPI spec, or the reason for an ADR.
-- Each requirements file declares one prefix of two to four capital letters. No two files share a prefix, and no file outside `services/_template/` uses `TPL`. `(CI: lint-prose)`
-- An ID is the prefix, a hyphen, and three digits. It is unique across the repository. `(CI: lint-prose)`
-- An ID names one meaning. A requirement whose meaning changes gets a new ID, and a retired ID is not used again.
-- Every requirement is cited by at least one test, and every ID that a test cites exists in a requirements file. `(CI: lint-prose)`
 - A test cites a requirement by its ID in the test name: a Go subtest or case name, or a Playwright tag. A Go test function with no subtest cites it in its doc comment.
-- A pull request that changes behaviour changes the requirements file, the tests, and the code together.
-- No proposal, plan, or task file for a change is committed. The pull request's diff is the proposal.
+- No file outside `services/_template/` uses the prefix `TPL`. `(CI: lint-prose)`

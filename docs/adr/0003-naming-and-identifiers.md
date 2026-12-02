@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0300](0300-data.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0300](0300-data.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0500](0500-observability.md)
 - **Decides:** Every named resource derives from one dash-joined `{project}-{env}-{role}` slug, and every entity identifier is a UUIDv7 carried on the wire with a type prefix.
 
 ## Context
@@ -37,7 +37,7 @@ This ADR owns the **grammar and charset** of every name that the platform assign
 1. **File and console parity.** A name written in the repo is the exact string that the provider's console shows.
 2. **Provider agnostic.** The scheme rests on published standards, not on a survey of one set of providers. A project may run anywhere.
 3. **The project name is globally unique.** Each project picks a slug that is distinctive enough to stand alone in the global namespace of any provider. So no org prefix is ever needed.
-4. **Mechanical, not conditional.** The scheme applies with no judgement call per resource, per principle 5 of [ADR-0000](0000-platform-foundations.md). A vocabulary that this ADR does not close is a vocabulary that the next engineer invents.
+4. **Mechanical, not conditional.** The scheme applies with no judgement call per resource, per principle 5 of [ADR-0000](0000-foundations.md). A vocabulary that this ADR does not close is a vocabulary that the next engineer invents.
 5. **Adopt, do not invent**, per [ADR-0001](0001-documentation-conventions.md). Every charset, cap, and identifier format below is a published standard, or is derived from one in the open.
 
 ## Considered options

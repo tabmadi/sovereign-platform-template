@@ -5,25 +5,26 @@ A coding agent follows these steps to bring a project made from this template to
 ## Before you start
 
 - Work in a clean checkout of the project, on a new branch.
-- Read `.template-version` in the project. It holds the release or commit of the template that the project started from, or the release of its last update. Call it `OLD`.
-- Choose the release to update to. Call it `NEW`. The releases are the tags of the template repository.
+- Read the commit of the input `template` in `flake.lock`. Call it `OLD`.
+- Choose the release or commit to update to. Call it `NEW`. A Renovate pull request already holds a newer commit in `flake.lock`.
 - Read the `AGENTS.md` of the project, and ADR-0001 for the house style.
 
 ## Steps
 
-1. Clone the template next to the project, with its full history.
+1. Pin `NEW`, unless the pull request already did: `just template-pin NEW`. Then copy the shared files: `just template-sync`.
+2. Clone the template next to the project, with its full history.
 
    ```bash
    git clone https://github.com/tabmadi/sovereign-platform-template.git template-src
    ```
 
-2. List the files that changed from `OLD` to `NEW`, outside `template/`.
+3. List the other files that changed from `OLD` to `NEW`. Leave out `template/` and the files of `template/shared.txt`.
 
    ```bash
    git -C template-src diff --stat OLD NEW -- . ':!template'
    ```
 
-3. Read the project's names. `just init` replaced these values of the template:
+4. Read the project's names. `just init` replaced these values of the template:
 
    | Template value | Where the project's value is |
    | --- | --- |
@@ -32,7 +33,7 @@ A coding agent follows these steps to bring a project made from this template to
    | `example.com` | The apex host in `infra/gitops/` |
    | `example-<env>-<role>` | The node names in `infra/talos/inventory/` |
 
-4. For each changed file, apply the change of the template to the file of the project.
+5. For each changed file, apply the change of the template to the file of the project.
    - Read the diff of the file: `git -C template-src diff OLD NEW -- <path>`.
    - Replace each template value of step 3 with the value of the project.
    - Where the project changed the same lines, keep the intent of the project and add the intent of the template. When the two conflict, stop and ask the owner.
@@ -42,12 +43,10 @@ A coding agent follows these steps to bring a project made from this template to
    - A forgejo project keeps its workflows in `.forgejo/workflows/` with no `permissions` blocks. Apply a workflow change there. It also keeps `.forgejo/default_merge_message/SQUASH_TEMPLATE.md`, which the template has only after `just init`. Do not delete it.
    - The custom rules and generators are not files of the project. They arrive with the tabkit tag in `flake.nix`. Merge a change to `.config/tabkit.toml` like any other config.
 
-5. Apply the changes of the lock files by running the tools, never by a text merge.
+6. Apply the changes of the lock files by running the tools, never by a text merge.
    - `flake.lock`: run `nix flake lock` after you change an input in `flake.nix`.
    - `go.sum`: run `go mod tidy`.
    - `bun.lock` and `bun.nix`: run `bun install`, then `just bun-nix`.
-
-6. Write `NEW` into `.template-version`.
 
 7. Run `just gen`, `just format`, and `just ci`. Fix each failure in the project, and repeat until `just ci` passes.
 
@@ -57,4 +56,4 @@ A coding agent follows these steps to bring a project made from this template to
 
 - An update never overwrites a change that the project made on purpose.
 - The update is one pull request, and `just ci` passes on it.
-- `.template-version` names the release that the project is on after the update. Before the first update, it can name a commit.
+- After the update, the input `template` in `flake.lock` names `NEW`.

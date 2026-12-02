@@ -3,12 +3,12 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0001](0001-documentation-conventions.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md)
 - **Decides:** Exit cost sorts every tool into three tiers, each tier owes a fixed depth of recorded comparison, and one register lists every tool.
 
 ## Context
 
-Principle 7 of [ADR-0000](0000-platform-foundations.md) states that a tool with no recorded comparison is an assumption and not a decision. It sets the depth by exit cost. Principle 7 is the rule. It does not say what `recorded` means for a linter compared with a database. It also does not say where the record lives.
+Principle 7 of [ADR-0000](0000-foundations.md) states that a tool with no recorded comparison is an assumption and not a decision. It sets the depth by exit cost. Principle 7 is the rule. It does not say what `recorded` means for a linter compared with a database. It also does not say where the record lives.
 
 Without that, the rule fails in both directions. At ADR depth for every tool, every transitive dependency demands a page, and nobody can read the set. By taste, depth follows how interesting the choice felt at the time. That has no relation to what the choice costs to undo.
 
@@ -16,7 +16,7 @@ This ADR sets the tiers, the depth each tier owes, the single register, and the 
 
 ## Decision drivers
 
-1. **Depth follows exit cost, not interest.** Principle 4 of [ADR-0000](0000-platform-foundations.md) already measures adoption by what abandonment costs. The record applies that measure to itself: the effort to write a comparison is proportional to the effort to act on it later.
+1. **Depth follows exit cost, not interest.** Principle 4 of [ADR-0000](0000-foundations.md) already measures adoption by what abandonment costs. The record applies that measure to itself: the effort to write a comparison is proportional to the effort to act on it later.
 2. **A machine can check the record.** A rule that a reviewer applies from memory decays. A parse can tell whether a tool has a register row, and whether the ADR of that row holds a comparison table.
 3. **A comparison is evidence that an evaluation happened.** It lets a later reader argue the decision again correctly. That needs the losing options and what each one was judged on. A justification of the winner does not give that.
 4. **One home per fact.** [ADR-0001](0001-documentation-conventions.md) puts a fact in exactly one place. A tool's tier, licence, governing body, and maturity are one fact each. They belong together in one registry, not spread across the ADRs that use the tool.
@@ -60,7 +60,7 @@ One question sets a tool's tier: **what does its removal cost, and what does it 
 
 **The tier is a property of the seam, not of the component's size.** PostgreSQL is Tier 1 because the data is in it. Argo CD is Tier 1 because the reconciliation of every environment runs through it. `zod` is Tier 3 because its replacement is a mechanical edit inside the packages that import it, however many there are.
 
-**A Tier 1 tool names its runner-up.** The runner-up is the fallback that principle 4 of [ADR-0000](0000-platform-foundations.md) requires of every young component. With a runner-up, a novel choice is a deferral and not a bet. A Tier 1 table can disqualify all its losing options on a hard constraint. It then has no runner-up, and it states this.
+**A Tier 1 tool names its runner-up.** The runner-up is the fallback that principle 4 of [ADR-0000](0000-foundations.md) requires of every young component. With a runner-up, a novel choice is a deferral and not a bet. A Tier 1 table can disqualify all its losing options on a hard constraint. It then has no runner-up, and it states this.
 
 ### Evidence grading
 
@@ -78,11 +78,11 @@ The grade lets a reader argue the decision again correctly. A *(documented)* cla
 
 ### The register
 
-[`docs/tool-register.md`](../tool-register.md) lists every tool that this platform runs, builds with, or generates from, at every tier. It is the canonical inventory in the sense of [ADR-0001](0001-documentation-conventions.md). It is the one place that records a tool's tier, licence, governing body, maturity signal, and owning ADR.
+[`docs/reference/tool-register.md`](../reference/tool-register.md) lists every tool that this platform runs, builds with, or generates from, at every tier. It is the canonical inventory in the sense of [ADR-0001](0001-documentation-conventions.md). It is the one place that records a tool's tier, licence, governing body, maturity signal, and owning ADR.
 
 It is not a second place for decisions. A row states facts about a tool and points to the ADR that chose it. The reasoning stays in the ADR.
 
-**Licence, governing body, and maturity are recorded and do not veto**, per principle 4 of [ADR-0000](0000-platform-foundations.md). They are evidence about exit cost. A single-vendor project under a source-available licence has a different abandonment profile from a foundation-governed one. The register carries them, so that evidence is available without new research.
+**Licence, governing body, and maturity are recorded and do not veto**, per principle 4 of [ADR-0000](0000-foundations.md). They are evidence about exit cost. A single-vendor project under a source-available licence has a different abandonment profile from a foundation-governed one. The register carries them, so that evidence is available without new research.
 
 ### What is out of scope
 
@@ -107,15 +107,16 @@ It is not a second place for decisions. A row states facts about a tool and poin
 
 ## Rules
 
-- Every tool that this platform runs, builds with, or generates from has a row in [`docs/tool-register.md`](../tool-register.md). The row states its tier, owning ADR, licence, governing body, maturity signal, and exit cost. `(CI: lint-tool-register)`
-- Exit cost sets a tool's tier: **1** is structural, months and possibly customer data. **2** is substitutable, weeks behind a stable interface. **3** is library, days inside one package.
-- A Tier 1 tool has a full comparison table in its owning ADR and a **named runner-up**. Without a runner-up, it states that no option survived the hard constraints. `(CI: lint-tool-register)`
-- A Tier 2 tool has a short comparison table in its owning ADR, with the decisive question and the options that answered it differently. `(CI: lint-tool-register)`
-- The register row of a Tier 3 tool names what the tool was picked over. No ADR table is owed.
-- Every alternative named in a register row appears in the *Considered options* of the owning ADR. A rejection that nobody can see looks the same as an option that nobody considered. `(CI: lint-tool-register)`
+- Every tool that the repo runs, builds with, or generates from has a row in `docs/reference/tool-register.md`, with its tier, owning ADR, licence, and governing body. `(CI: lint-prose)`
+- Exit cost sets a tool's tier: **1** is structural, months and possibly user data. **2** is substitutable, weeks behind a stable interface. **3** is library, days inside one package.
+- A Tier 1 tool has a full comparison table in its owning ADR and a **named runner-up**. Without a runner-up, the ADR states that no option survived the hard constraints. `(CI: lint-prose)`
+- A Tier 2 tool has a short comparison table in its owning ADR, with the decisive question and the options that answered it differently. `(CI: lint-prose)`
+- The register row of a Tier 3 tool names what the tool was picked over. No ADR table is owed. `(CI: lint-prose)`
+- Every alternative named in a register row appears in the *Considered options* of the owning ADR. `(CI: lint-prose)`
 - A comparison cell that produces a verdict is graded *(measured)*, *(documented)*, or *(reasoned)*. Cells that do not decide the row are not graded.
-- A *(documented)* claim carries a citation. A load-bearing one is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md).
-- A *(measured)* claim states the conditions it was measured under and how to derive it again. `(ref: ADR-0001 Numbers)`
+- A *(documented)* claim carries a citation.
+- A *(measured)* claim states the conditions it was measured under and how to derive it again.
 - Licence, governing body, and maturity are recorded for every tool and do not veto a choice.
 - The register row above a transitive dependency governs it. A direct dependency on one makes it a Tier 3 adoption and gives it a row.
 - A comparison is a table with prose cells, never a weighted scoring matrix.
+- A load-bearing *(documented)* claim is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md).

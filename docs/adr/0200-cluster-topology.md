@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0207](0207-cluster-storage.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0207](0207-cluster-storage.md)
 - **Decides:** Production runs upstream Kubernetes on Talos, with three nodes per environment on plain compute instances that the project provisions or receives.
 
 ## Context
@@ -22,9 +22,9 @@ Two other questions are settled at the same bootstrap, but each has its own deci
 
 ## Decision drivers
 
-1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-platform-foundations.md). Nobody outside the organisation can change the terms on which the control plane runs. Fees per cluster, per load balancer, and per volume do not add up across a growing fleet.
+1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-foundations.md). Nobody outside the organisation can change the terms on which the control plane runs. Fees per cluster, per load balancer, and per volume do not add up across a growing fleet.
 2. **A node matches its description.** A host can drift from what it is declared to be. This gap is a failure class of its own, and this layer can remove it instead of monitoring it.
-3. **Boring by default, novel where it removes a class of failure**, per *spend novelty by exit cost* in [ADR-0000](0000-platform-foundations.md). The platform adopts a less widely operated component only where it removes a category of failure. Improving on a category is not enough, and the ADR names the category.
+3. **Boring by default, novel where it removes a class of failure**, per *spend novelty by exit cost* in [ADR-0000](0000-foundations.md). The platform adopts a less widely operated component only where it removes a category of failure. Improving on a category is not enough, and the ADR names the category.
 4. **Losing one node is not downtime.**
 
 Parity at the manifest layer is a constraint from [ADR-0205](0205-environment-parity.md), not a driver here. Topology may differ between environments. Charts and commands may not.

@@ -14,11 +14,8 @@
     welcomeText = ''
       # A new project
 
-      Record the template commit of this copy:
-
-          cd <dir> && echo ${inputs.self.rev or inputs.self.dirtyRev or "unknown"} > .template-version
-
-      Then follow `Starting a project` in `README.md`.
+      1. Pin the template version of this copy: `just template-pin ${inputs.self.rev or "master"}`
+      2. Follow `Starting a project` in `README.md`.
     '';
   };
 }

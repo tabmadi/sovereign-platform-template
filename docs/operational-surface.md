@@ -1,8 +1,8 @@
 # Operational Surface and Component Tiers
 
-This document is the running inventory of every platform component that the platform operates. It sorts them into three tiers. It also holds the budget rule for adding to the always-on floor. [`adoption-path.md`](adoption-path.md) runs the other way: it governs *removing* from the floor. This document makes principle 2 of [ADR-0000](adr/0000-platform-foundations.md), the *thinnest viable platform*, checkable and not only a goal.
+This document is the running inventory of every platform component that the platform operates. It sorts them into three tiers. It also holds the budget rule for adding to the always-on floor. [`adoption-path.md`](adoption-path.md) runs the other way: it governs *removing* from the floor. This document makes principle 2 of [ADR-0000](adr/0000-foundations.md), the *thinnest viable platform*, checkable and not only a goal.
 
-[ADR-0000](adr/0000-platform-foundations.md) sets the platform-engineering budget. Under that budget, the raw component count is not the unit that matters. Most of these components are the real production floor for a multi-tenant application at meaningful load. The unit that matters is the **operational surface that the platform team must understand at 3am**. The tiers make that surface explicit and bounded.
+[ADR-0000](adr/0000-foundations.md) sets the platform-engineering budget. Under that budget, the raw component count is not the unit that matters. Most of these components are the real production floor for a multi-tenant application at meaningful load. The unit that matters is the **operational surface that the platform team must understand at 3am**. The tiers make that surface explicit and bounded.
 
 ## The three tiers
 
@@ -21,7 +21,7 @@ The table has three columns about operations:
 | **Recurring obligation** | The work that arrives whether or not anything is wrong | This is the work that a busy quarter defers with no warning |
 | **Failure needs** | What the responder must already have or know when the component is the cause of a failure at 3am | Read it before the incident, not during it |
 
-Together, the columns are the demand side of the capacity question in [ADR-0000](adr/0000-platform-foundations.md). This document states no headcount for them. A project sums this column against its own coverage obligations and reaches its own number.
+Together, the columns are the demand side of the capacity question in [ADR-0000](adr/0000-foundations.md). This document states no headcount for them. A project sums this column against its own coverage obligations and reaches its own number.
 
 | Component | Concern | What stops working | Recurring obligation | Failure needs | ADR |
 | --- | --- | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Together, the columns are the demand side of the capacity question in [ADR-0000]
 
 ### Scale: a documented swap when a real signal needs it
 
-These components do not ship by default. Each one is a variant that the Core floor grows into when a measured signal appears. **A Scale row is legitimate only if its seam already exists.** Without a seam, the row is a bet, not a deferral, per [ADR-0000](adr/0000-platform-foundations.md).
+These components do not ship by default. Each one is a variant that the Core floor grows into when a measured signal appears. **A Scale row is legitimate only if its seam already exists.** Without a seam, the row is a bet, not a deferral, per [ADR-0000](adr/0000-foundations.md).
 
 **The seam marker describes the forward direction only.** A swap that is cheap to adopt is not always cheap to leave. So this table records the two costs separately. For the same reason, [`adoption-path.md`](adoption-path.md) ranks reductions by the cost to reverse, not by the saving. When the reversal of a row is a data move, the row is one-way once data exists. Adopt it when the trigger fires, not before.
 
@@ -100,11 +100,11 @@ The floor has a cost. Every Core component is a system that the platform team mu
 - **A Scale swap needs a written trigger**, not a preference. The trigger is a measurable condition, such as ingest volume, tenant count, or retention window. The table above and the owning ADR state it.
 - **An Opt-in component ships off.** It adds no operational surface until a project turns its flag on. From then on, that project owns its runbook.
 
-This budget makes principle 3 of [ADR-0000](adr/0000-platform-foundations.md), *operational sovereignty*, affordable. That principle is a **hard constraint**. The platform does not give up self-hosting to win back operational budget. So the floor is the only lever left. When the work to operate the floor keeps pushing out feature work, the response is one of these:
+This budget makes principle 3 of [ADR-0000](adr/0000-foundations.md), *operational sovereignty*, affordable. That principle is a **hard constraint**. The platform does not give up self-hosting to win back operational budget. So the floor is the only lever left. When the work to operate the floor keeps pushing out feature work, the response is one of these:
 
 - *Remove or consolidate* a Core component, per [`adoption-path.md`](adoption-path.md).
 - Add capacity.
 
 The response is never to keep adding.
 
-A project with a weaker sovereignty requirement sits at a different point on axis B. It says so in its own ADR, per *Moving down axis B* in [ADR-0000](adr/0000-platform-foundations.md). That is a different position. It is not an escape hatch inside this position.
+A project with a weaker sovereignty requirement sits at a different point on axis B. It says so in its own ADR, per *Moving down axis B* in [ADR-0000](adr/0000-foundations.md). That is a different position. It is not an escape hatch inside this position.

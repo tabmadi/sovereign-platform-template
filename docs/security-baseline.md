@@ -48,17 +48,19 @@ These are the security controls that every instance of this platform holds. Each
 
 | Control | Enforced by |
 | --- | --- |
-| Plaintext secret values do not appear in any committed file. The one exemption is the local tier's age private key at `infra/gitops/platform/local/age.key`. It decrypts throwaway local values only, per [ADR-0205](adr/0205-environment-parity.md). | `lint-secrets` in CI |
+| No plaintext secret value appears in a committed file. | `lint-secrets` in CI |
+| A credential that no machine reads is registered in `docs/reference/credential-register.md` with its home, never its value. | review |
+| A credential that reaches or repairs the infrastructure of the repo is also held offline. A recovery credential stored only inside what it recovers is unreachable when it is needed. | review |
+| Every private key that a person holds has an offline backup. | review |
+| A private key is never stored in a shared service. | review |
+| When a person leaves, every secret that the person could read is rotated, whatever the reason for the departure. | review |
+| The local tier's age private key at `infra/gitops/platform/local/age.key` is not a secret. It decrypts throwaway local values only, per [ADR-0205](adr/0205-environment-parity.md). | review |
 | All committed secrets are SOPS-encrypted to age recipients listed in `.sops.yaml`. | review |
 | Every encrypted file outside the local tier has exactly three recipient classes: per-engineer keys, the cluster key of the matching environment, and the ops-recovery key. Local files are encrypted to the committed local key alone. | review |
 | Age private keys are not stored in shared services. Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key. | review |
-| A credential that no machine consumes is registered in [`docs/reference/credential-register.md`](reference/credential-register.md) with its home, never its value. | review |
-| A credential that reaches or repairs the infrastructure that serves this repository is also held offline. A recovery credential stored only inside what it recovers is unreachable at the moment it is needed. | review |
-| Every engineer and ops-recovery age private key has an offline backup. The key is one line of text, and it opens every secret encrypted to it. Without a backup, the loss of its laptop is a total loss. | review |
 | A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard. | review |
 | Service Helm values reference secrets by Kubernetes Secret name. Services do not call SOPS or age at runtime. | review |
 | Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read. | review |
-| Rotation at offboarding is mandatory, whatever the reason for the departure. | review |
 | The ops-recovery private key is never online and never on a single machine, and it is rotated every year. | review |
 | The sops-operator produces every cluster Secret from an encrypted file in the repo. `kubectl create secret` is not used. | review |
 | A change to a Secret's data rolls every Deployment, StatefulSet, and Temporal WorkerDeployment that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. | admission: Kyverno |
@@ -69,13 +71,14 @@ These are the security controls that every instance of this platform holds. Each
 
 | Control | Enforced by |
 | --- | --- |
+| Every rule is enforced at exactly one layer: the earliest layer that its constrained party cannot bypass. A second copy at another layer is not added for feedback. | review |
+| A rule carries the annotation of the layer that enforces it. Review enforces a rule with no annotation. | standard: ADR-0001 |
+| A rule that fails in review twice gets a check at the earliest layer that can hold it. | review |
+| No component is added whose only purpose is to enforce a rule that an existing mechanism already enforces. | review |
 | Every Kyverno policy is a `policies.kyverno.io` type, because Kyverno 1.20 does not execute the `kyverno.io` types. | review |
-| Every invariant is enforced at exactly one layer, chosen by its class in the assignment table. A second copy at another layer is not added for feedback. | review |
 | CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance. | review |
 | Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. | admission: Kyverno |
 | Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](adr/0701-product-design-and-discovery.md). | review |
-| A rule carries the annotation of the layer that enforces it. Review enforces an unannotated rule. | standard: ADR-0001 |
-| No component is added whose only purpose is to enforce a rule that an in-tree mechanism already enforces. | review |
 
 ## Network isolation
 
@@ -117,10 +120,13 @@ These are the security controls that every instance of this platform holds. Each
 
 | Control | Enforced by |
 | --- | --- |
-| Every stored data category has a declared class and retention period, enforced by a Temporal `Schedule`. | review |
+| Every stored data category has a declared class and retention period. | review |
+| A field with personal data carries a tag where its schema is defined, in the change that adds it. | review |
+| Erasure, export, and retention run as repeatable mechanisms that leave a record, never as one-off scripts. | review |
+| The choice between anonymise and delete is recorded for each data class, never decided for each request. | review |
+| A Temporal `Schedule` enforces the retention of each data class. | review |
 | A column with personal data carries a `pii:<class>` column comment in the migration that creates it. So erasure, export, and redaction find their targets by query. | `lint-sql` in CI |
 | Right to erasure and DSAR run as Temporal workflows that act across every owning service **and** OpenFGA. A raw multi-store delete script is not used. | review |
-| The choice between anonymise and delete is recorded per data class, never decided per request. | review |
 
 ## Identity and authorization
 

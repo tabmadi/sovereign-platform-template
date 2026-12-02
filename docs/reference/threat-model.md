@@ -21,7 +21,7 @@ This is STRIDE-lite over the three boundaries that matter here. It decides nothi
 - an insider with the SOPS recovery key
 - a compromised upstream image publisher whose signature verifies
 
-Each would defeat controls here, and each is excluded on purpose, not by oversight. [ADR-0000](../adr/0000-platform-foundations.md) makes the same exclusion when it declines TUF.
+Each would defeat controls here, and each is excluded on purpose, not by oversight. [ADR-0000](../adr/0000-foundations.md) makes the same exclusion when it declines TUF.
 
 ## Boundary 1: the internet and the edge
 

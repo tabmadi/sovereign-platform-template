@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0204](0204-resource-management.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0204](0204-resource-management.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Each invariant is enforced at the earliest layer that the constrained party cannot bypass, with one layer per class of invariant.
 
 ## Context
@@ -26,10 +26,10 @@ This ADR decides the assignment and the rule that produces it. It adds no mechan
 
 ## Decision drivers
 
-1. **One enforcement point per invariant**, per principle 5 of [ADR-0000](0000-platform-foundations.md). A rule checked in two places is two rules. They agree until they do not.
+1. **One enforcement point per invariant**, per principle 5 of [ADR-0000](0000-foundations.md). A rule checked in two places is two rules. They agree until they do not.
 2. **Enforcement sits where the constrained party cannot go around it**, per [ADR-0113](0113-supply-chain-security.md). A gate that a `kubectl apply` bypasses does not constrain the path that an incident takes.
 3. **The failure of the gate itself is survivable and understood.** Each layer here fails differently. A layer whose failure blocks all deploys has a price to match.
-4. **No component is added only for enforcement**, per principle 2 of [ADR-0000](0000-platform-foundations.md). An in-tree mechanism wins over a controller that expresses the same rule.
+4. **No component is added only for enforcement**, per principle 2 of [ADR-0000](0000-foundations.md). An in-tree mechanism wins over a controller that expresses the same rule.
 
 ## Considered options
 
@@ -100,10 +100,11 @@ Review enforces an unannotated rule. This is a stated position, not an omission.
 
 ## Rules
 
+- Every rule is enforced at exactly one layer: the earliest layer that its constrained party cannot bypass. A second copy at another layer is not added for feedback.
+- A rule carries the annotation of the layer that enforces it. Review enforces a rule with no annotation. `(ref: ADR-0001)`
+- A rule that fails in review twice gets a check at the earliest layer that can hold it.
+- No component is added whose only purpose is to enforce a rule that an existing mechanism already enforces.
 - Every Kyverno policy is a `policies.kyverno.io` type, because Kyverno 1.20 does not execute the `kyverno.io` types.
-- Every invariant is enforced at exactly one layer, chosen by its class in the assignment table. A second copy at another layer is not added for feedback.
 - CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance.
 - Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. `(enforced: Kyverno)`
 - Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](0701-product-design-and-discovery.md).
-- A rule carries the annotation of the layer that enforces it. Review enforces an unannotated rule. `(ref: ADR-0001)`
-- No component is added whose only purpose is to enforce a rule that an in-tree mechanism already enforces.

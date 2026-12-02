@@ -3,12 +3,12 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0400](0400-frontend.md), [ADR-0501](0501-operator-uis-and-dashboards.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0503](0503-error-tracking.md), [ADR-0600](0600-local-development-loop.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0400](0400-frontend.md), [ADR-0501](0501-operator-uis-and-dashboards.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0503](0503-error-tracking.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Every service is instrumented for all four signals through one `obs.Init` call, exports to a Grafana backend, and declares its SLIs.
 
 ## Context
 
-A platform team cannot hold a whole fleet in its head. Observability is its only path to diagnose problems across that fleet, per [ADR-0000](0000-platform-foundations.md).
+A platform team cannot hold a whole fleet in its head. Observability is its only path to diagnose problems across that fleet, per [ADR-0000](0000-foundations.md).
 
 This ADR decides four things:
 
@@ -21,10 +21,10 @@ This ADR decides four things:
 
 ## Decision drivers
 
-1. **Configuration lives in the repository**, per principle 1 of [ADR-0000](0000-platform-foundations.md). Dashboards and alerts are files that are reviewed and reconciled.
+1. **Configuration lives in the repository**, per principle 1 of [ADR-0000](0000-foundations.md). Dashboards and alerts are files that are reviewed and reconciled.
 2. **OpenTelemetry first.** Instrumentation is vendor-neutral, so backends stay replaceable.
 3. **Pre-wired defaults in shared libraries.** Service code makes one call and gets everything.
-4. **Self-host**, per principle 3 of [ADR-0000](0000-platform-foundations.md).
+4. **Self-host**, per principle 3 of [ADR-0000](0000-foundations.md).
 5. **The query language outlives the backend.** Dashboards, alert rules, and engineers' habits all use it. So a proprietary query language is the real lock-in.
 6. **Cross-signal correlation.** A log links to its trace, a trace to its profile, and a metric to trace exemplars.
 

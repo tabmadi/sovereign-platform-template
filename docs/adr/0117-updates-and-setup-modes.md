@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0102](0102-dependency-updates.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0003](0003-naming-and-identifiers.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0102](0102-dependency-updates.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0003](0003-naming-and-identifiers.md)
 - **Decides:** Renovate runs from a scheduled workflow with the update classes of this platform, and `just init` sets the identity and the modes of a project.
 
 ## Context
@@ -24,7 +24,7 @@ Some files also fit one setup of a project and not another. The permissions bloc
 ## Decision drivers
 
 1. **Every forge.** The update run works on each forge of [ADR-0116](0116-forge-and-pipelines.md).
-2. **Config in the repo.** The rules that group the pins are reviewed files, per principle 1 of [ADR-0000](0000-platform-foundations.md).
+2. **Config in the repo.** The rules that group the pins are reviewed files, per principle 1 of [ADR-0000](0000-foundations.md).
 3. **A fixed cadence.** Updates arrive in a weekly slot, per [`operational-surface.md`](../operational-surface.md), and a fixed CVE arrives at once.
 4. **The derived files follow.** A bump of `go.sum`, `bun.lock`, or a `Chart.lock` also updates what Nix derives from it. So the gate can pass.
 5. **One setup per project.** A project holds the files of the setup it chose, and no file of a setup it did not choose.

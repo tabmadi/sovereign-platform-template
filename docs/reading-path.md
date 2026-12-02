@@ -12,7 +12,7 @@ Read these in this order. Each one is needed before the next.
 | --- | --- | --- |
 | 1 | [`dev-loop.md`](dev-loop.md) | A cluster comes up and serves a request. Everything below is about a thing you have seen work |
 | 2 | [`reference/system-view.md`](reference/system-view.md) | The shape: what runs, what calls what, and where a request goes. One page |
-| 3 | [ADR-0000](adr/0000-platform-foundations.md), *Thesis* and *Principles* | The three axes and this platform's position on them. Then the ten principles that every later decision cites. Stop before *Prior art* |
+| 3 | [ADR-0000](adr/0000-foundations.md), *Thesis* and *Principles* | The three axes and this platform's position on them. Then the ten principles that every later decision cites. Stop before *Prior art* |
 | 4 | [ADR-0001](adr/0001-documentation-conventions.md), *ADR structure* and *Banned constructs* | How to read the documents, and how to write one. It is the shortest path to a fast read of the rest |
 | 5 | [`operational-surface.md`](operational-surface.md) | What is always on, what it obliges, and what stops working when each part stops |
 | 6 | The **Decides** line of every ADR, from [the index](adr/README.md) | One sentence for each ADR. All decisions of the set in a single pass |

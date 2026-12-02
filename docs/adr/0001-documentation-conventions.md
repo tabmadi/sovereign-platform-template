@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0500](0500-observability.md)
 - **Decides:** Every text uses Simple English on the ASD-STE100 model, and adopts ISO 24495-1, the Google developer style, OTel log conventions, and clig.dev.
 
 ## Context
@@ -45,7 +45,7 @@ Sources:
 | Surface | Adopted standard | Local delta, normative |
 | --- | --- | --- |
 | Prose and docs | [ASD-STE100](https://www.asd-ste100.org) Simplified Technical English, as a model. [ISO 24495-1:2023](https://www.iso.org/standard/78907.html) plain language. [Google Developer Documentation Style Guide](https://developers.google.com/style): present tense, active voice. [Diátaxis](https://diataxis.fr) genres | the Simple English profile, the density rules, and the banned constructs below. `ADR-XXXX` citation form. Final-state facts. Second person scoped by genre |
-| ADR structure | [MADR](https://adr.github.io/madr/) section set | the fixed section order below. A comparison table is mandatory, per principle 7 of [ADR-0000](0000-platform-foundations.md) |
+| ADR structure | [MADR](https://adr.github.io/madr/) section set | the fixed section order below. A comparison table is mandatory, per principle 7 of [ADR-0000](0000-foundations.md) |
 | Structured logs | [OTel Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/). [RFC 5424](https://www.rfc-editor.org/rfc/rfc5424) severity | no symbols. Context goes in attributes and is never interpolated |
 | CLI and human stdout | [clig.dev](https://clig.dev). POSIX Utility Conventions: exit codes, `--help`, `--version` | the fixed `→ ✓ ✗ ⚠` vocabulary and a 2-space indent for sub-detail |
 | Code comments | [Effective Go](https://go.dev/doc/effective_go), [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments). [Google Style Guides](https://google.github.io/styleguide/) for TypeScript. [Fowler, *Refactoring*](https://martinfowler.com/books/refactoring.html) for the Comments smell | the Simple English profile, the three tests, and the survivor grounds below |
@@ -65,7 +65,7 @@ The profile follows ASD-STE100. STE is a controlled language for technical text 
 | --- | --- | --- |
 | General words are at CEFR B1. Use the most common word for the meaning | `utilize`, `leverage`, `facilitate`, `prior to`, `in order to`, `hence` | `use`, `use`, `help`, `before`, `to`, `so` |
 | Technical names and technical verbs are always allowed, as in STE rule 1.1. A technical term is never replaced with a general word that changes its meaning | `sync the cluster` for Argo CD's reconcile | `Argo CD reconciles the cluster` |
-| One term names one concept everywhere. [ADR-0000](0000-platform-foundations.md) holds the vocabulary | `tenant` in one ADR and `org` in the next for the same thing | the ADR-0000 term in both |
+| One term names one concept everywhere. [ADR-0000](0000-foundations.md) holds the vocabulary | `tenant` in one ADR and `org` in the next for the same thing | the ADR-0000 term in both |
 | A word has one meaning. It is not used in a second sense | `the floor` as the platform minimum and as a number rounded down | `the floor` for the minimum only |
 | A single verb replaces a phrasal verb when one exists. A phrasal verb that is the technical name stays | `kick off`, `figure out`, `carry out` | `start`, `find`, `do`. `set up` and `roll back` stay |
 | No idioms. Figurative language is limited to the ADR-0000 vocabulary | `a moving target`, `under the hood`, `out of the box` | `changes often`, `inside`, `by default` |
@@ -149,7 +149,7 @@ Diátaxis organises the tree, not only the prose. A reader learns a document's g
 | `docs/requirements/` | reference | what a journey across services must do, per [ADR-0602](0602-behaviour-requirements.md) |
 | `docs/*.md` | entry, and canonical registries | the ordered way in, and the documents this set cites by name as the only record of a fact |
 
-**The root is not a genre and not a default.** A file sits at `docs/` only as the set's entry point or as a registry an ADR names as canonical. The registries are [`operational-surface.md`](../operational-surface.md) for components, [`adoption-path.md`](../adoption-path.md) for the reduction order, and [`tool-register.md`](../tool-register.md) for tools, per [ADR-0002](0002-tool-adoption.md). Every other file takes a genre directory.
+**The root is not a genre and not a default.** A file sits at `docs/` only as the set's entry point or as a registry an ADR names as canonical. The registries are [`operational-surface.md`](../operational-surface.md) for components, [`adoption-path.md`](../adoption-path.md) for the reduction order, and [`tool-register.md`](../reference/tool-register.md) for tools, per [ADR-0002](0002-tool-adoption.md). Every other file takes a genre directory.
 
 **Topic lives in the filename.** A directory that holds one file groups nothing. Four documents all called `runbook.md` are four files a search cannot separate. The name states the subject and the directory states the genre, so `guide/secrets-runbook.md` is both, with no nested tree.
 
@@ -166,7 +166,7 @@ Sections appear in this order. A section with nothing to say is omitted, not fil
 | 1 | Header | Status, Date, Deciders, Related, Decides |
 | 2 | Context | The problem and the constraints from earlier ADRs |
 | 3 | Decision drivers | The properties the decision optimises for, in priority order. See *A driver is a property, not an answer* |
-| 4 | Considered options | A comparison table of the alternatives. Mandatory, per principle 7 of [ADR-0000](0000-platform-foundations.md) |
+| 4 | Considered options | A comparison table of the alternatives. Mandatory, per principle 7 of [ADR-0000](0000-foundations.md) |
 | 5 | Decision | Declarative statements: `We use X. We do not use Y.` |
 | 6 | Consequences | Positive, and Negative and Risks. No `Follow-ups`. See *An ADR is law, not a plan* |
 | 7 | Rules | Flat, greppable, normative bullets that follow from the decision |
@@ -175,7 +175,7 @@ Sections appear in this order. A section with nothing to say is omitted, not fil
 
 The comparison table uses text cells, and every option answers the same questions. It is not a scoring grid. The trade-offs are qualitative, and numeric scores make a false precision. [ADR-0002](0002-tool-adoption.md) owns the table's depth and the grade that its decisive cells carry.
 
-[ADR-0000](0000-platform-foundations.md) is the one exception. It chooses no technology, so it has no options to compare and no single decision. It holds the thesis, principles, process, prior art, and vocabulary. Every other ADR uses the order above.
+[ADR-0000](0000-foundations.md) is the one exception. It chooses no technology, so it has no options to compare and no single decision. It holds the thesis, principles, process, prior art, and vocabulary. Every other ADR uses the order above.
 
 ### A driver is a property, not an answer
 
@@ -219,7 +219,7 @@ An ADR is a dense technical document. Every word carries meaning, or it is delet
 | Bullets over prose | Three or more parallel items become a list |
 | Paragraphs are short | A paragraph over about 60 words becomes a list or a table |
 | No restatement | A fact appears in exactly one ADR. Everywhere else it is a link |
-| Figurative language is limited to the [ADR-0000](0000-platform-foundations.md) vocabulary | Any other metaphor, analogy, or wordplay is cut |
+| Figurative language is limited to the [ADR-0000](0000-foundations.md) vocabulary | Any other metaphor, analogy, or wordplay is cut |
 
 Simple English and density do not conflict. A shorter sentence with common words carries the same facts. A longer text is accepted only where the simpler sentence needs it.
 
@@ -264,7 +264,7 @@ The argument almost never needs the figure. `A floor of a couple of dozen compon
 | **Discovery narrative** | `it turned out to be exactly the floor plus the mock` | `It is the floor plus the mock` |
 | **Retrospection about the ADR set** | `ADR-NNNN did not previously cover` | Cover it, without comment |
 | **Intensifiers** | `very`, `really`, `quite`, `actually`, `simply`, `just`, `of course`, `obviously`, `clearly` | Delete it. A claim that needs an intensifier is not established |
-| **Hedges** | `arguably`, `essentially`, `basically`, `more or less`, `in practice` | Decide. A hedge is an unfinished decision, per [ADR-0000](0000-platform-foundations.md) |
+| **Hedges** | `arguably`, `essentially`, `basically`, `more or less`, `in practice` | Decide. A hedge is an unfinished decision, per [ADR-0000](0000-foundations.md) |
 | **Meta-commentary** | `It is worth knowing`, `Note that`, `It should be noted` | State the thing |
 | **Questions** | `But is the pod actually running the new code?` | The answer, as a statement |
 | **Dated section headings** | `## Implementation, 2026-07-26` | A heading with no date |
@@ -340,7 +340,7 @@ An exported identifier gets a doc comment only when the comment states a fact th
 | Commented-out code | Git holds it |
 | Changelog, author, or date comments | Git holds them |
 | Decorative banners and section dividers | The file structure is the structure |
-| A `TODO` with no issue or ADR behind it | An uncited `TODO` is the temporary state that [ADR-0000](0000-platform-foundations.md) forbids |
+| A `TODO` with no issue or ADR behind it | An uncited `TODO` is the temporary state that [ADR-0000](0000-foundations.md) forbids |
 
 **No comment count is enforced.** A count or density limit cannot tell a grounded comment from a weak one. To meet it, an author deletes the newest comment, not the weakest. Deleting code also raises the density. The rules above judge each comment on its own grounds, and a linter names the one that fails.
 
@@ -416,7 +416,7 @@ The named mechanism is one the ADR set decides on. A recipe or policy that no de
 - Every text in the repository uses the Simple English profile: docs, ADRs, comments, task descriptions, CLI and linter output, API and dashboard descriptions, and UI copy. `(ref: ASD-STE100)`
 - General words are at CEFR B1, with the most common word for the meaning. Technical names and technical verbs are always allowed, and are never replaced with a general word that changes the meaning.
 - A word from the complex-word list is replaced with its simple form: `utilize` and `leverage` become `use`, `facilitate` becomes `help`, `prior to` becomes `before`, `in order to` becomes `to`, `hence` and `thus` become `so`. `(CI: lint-prose)`
-- One term names one concept across the set, and a word keeps one meaning. [ADR-0000](0000-platform-foundations.md) holds the vocabulary.
+- One term names one concept across the set, and a word keeps one meaning. [ADR-0000](0000-foundations.md) holds the vocabulary.
 - A single verb replaces a phrasal verb when one exists. No idioms.
 - Latin abbreviations and contractions are not used: no `e.g.`, `i.e.`, `etc.`, or `vs.`, and no `don't` or `it's`. `(CI: lint-prose)`
 - A sentence has one idea and at most 25 words. A sentence under `docs/guide/` or in a numbered procedure has at most 20 words. `(CI: lint-prose)`
@@ -427,7 +427,7 @@ The named mechanism is one the ADR set decides on. A recipe or policy that no de
 - Every word carries meaning. A clause whose deletion does not change the meaning is deleted.
 - Three or more items that share two or more attributes are a table. Three or more parallel items are a list.
 - Intensifiers, hedges, meta-commentary, questions, and chronology are not used in docs. `(CI: lint-prose)`
-- Figurative language is limited to the [ADR-0000](0000-platform-foundations.md) vocabulary.
+- Figurative language is limited to the [ADR-0000](0000-foundations.md) vocabulary.
 - A number is stated only if doubling it would change the decision: a threshold, a measurement that set a value, or a count of what is on the same page. An illustrative figure becomes the shape it shows. A count of live state elsewhere becomes a link to its registry.
 - A tool's release version is not stated. A specification version, a licence identifier, and a capability boundary stated as a floor are not tool versions. The pin lives in a lockfile, `flake.lock`, or the chart.
 - A fact appears in exactly one ADR. Every other mention is a link.

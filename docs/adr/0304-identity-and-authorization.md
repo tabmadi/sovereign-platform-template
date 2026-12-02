@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0301](0301-data-lifecycle-privacy.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0301](0301-data-lifecycle-privacy.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
 - **Decides:** Ory Kratos authenticates, OpenFGA authorizes every protected call through `Checker`, and organisations are relationships, not roles.
 
 ## Context
@@ -31,7 +31,7 @@ The decision has three parts: the identity provider, the OAuth2 authorization se
 
 ## Decision drivers
 
-1. **Configuration lives in the repository**, per principle 1 of [ADR-0000](0000-platform-foundations.md). Identity schemas, OAuth2 clients, and authz models are files, not database state.
+1. **Configuration lives in the repository**, per principle 1 of [ADR-0000](0000-foundations.md). Identity schemas, OAuth2 clients, and authz models are files, not database state.
 2. **Headless identity provider.** The UI constraint requires it.
 3. **Integration contracts that any language can meet.** Auth is a *protocol* contract: token format, header names, and validation rules. Any language can express it.
 4. **No new runtime and no new datastore** on the always-on floor for this concern, per [ADR-0110](0110-language-and-runtime.md) and [ADR-0300](0300-data.md).
@@ -66,7 +66,7 @@ The platform needs this server only when a third-party client gets its own crede
 | Authentik | Python, Django, Celery, Redis | as above | database | Same shape, heavier |
 | Dex | none: Go, and it can run with no storage | **no**. Dex federates *upstream* identity providers. It issues tokens for users it does not own | committed YAML, the best of the field on driver 1 | By far the thinnest. It is a federating proxy, not an authorization server with its own consent and client management |
 | Authelia | Go, plus a session store | no: it has its own identity model | committed YAML | An access-control portal that gained an OIDC provider. Its user model is not the Kratos model |
-| Build our own | none | does not apply | ours | Excluded by [ADR-0000](0000-platform-foundations.md): the platform does not hand-roll security-critical infrastructure |
+| Build our own | none | does not apply | ours | Excluded by [ADR-0000](0000-foundations.md): the platform does not hand-roll security-critical infrastructure |
 | Ship no OAuth2 server, the honest baseline | none | does not apply | does not apply | Correct until a third party needs credentials. This is why Hydra is flag-gated Opt-in and not Core, per [`operational-surface.md`](../operational-surface.md) |
 
 Sources:

@@ -3,12 +3,12 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md)
 - **Decides:** Forgejo is the forge and Forgejo Actions the pipeline runner, entered through `just` recipes so the forge stays cheap to leave.
 
 ## Context
 
-Principle 3 of [ADR-0000](0000-platform-foundations.md) makes source control and CI a first-class decision, not a signup. A forge bundles four concerns that a managed provider hides:
+Principle 3 of [ADR-0000](0000-foundations.md) makes source control and CI a first-class decision, not a signup. A forge bundles four concerns that a managed provider hides:
 
 - the repository
 - the review record
@@ -21,7 +21,7 @@ A managed forge is the one dependency that pinning or a contract cannot reconcil
 
 ## Decision drivers
 
-1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-platform-foundations.md). Source, review, and build run on infrastructure that the organisation controls.
+1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-foundations.md). Source, review, and build run on infrastructure that the organisation controls.
 2. **Thinnest viable platform**, per principle 2. A forge is one component. A suite that arrives with its own datastore fleet is a different purchase.
 3. **Exit cost stays low**, per principle 4. The pipeline definition must not become the place where build logic lives. If it does, leaving means rewriting the pipeline, not re-pointing it.
 4. **One primitive per concern**, per principle 5. Source, review, and pipelines are one purchase or several. Each additional system is operational surface that the platform team carries.
@@ -34,7 +34,7 @@ A managed forge is the one dependency that pinning or a contract cannot reconcil
 | Option | 1 Sovereignty | 2 Thin floor | 3 Cheap to leave | 4 One primitive per concern | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | **Forgejo with Forgejo Actions** | **Yes. Self-hosted, GPL-3.0-or-later, under the non-profit Codeberg e.V.** | **One Go binary and a Postgres** | **Yes. Actions reads the workflow syntax of GitHub** | **Yes. CI is built in** | **Chosen** |
-| Gitea with Gitea Actions | Yes, self-hosted. A company, Gitea Ltd, steers it | The same | The same | The same | Rejected. The technical rows tie, and governance is the only difference, per principle 4 of [ADR-0000](0000-platform-foundations.md). It is the runner-up |
+| Gitea with Gitea Actions | Yes, self-hosted. A company, Gitea Ltd, steers it | The same | The same | The same | Rejected. The technical rows tie, and governance is the only difference, per principle 4 of [ADR-0000](0000-foundations.md). It is the runner-up |
 | Gogs | Yes | One Go binary | No CI | No. A second CI engine | Rejected on driver 4 |
 | GitLab CE | Yes | No. Gitaly, Redis, Sidekiq, Postgres, and several web services | Its own CI syntax | Yes | Rejected on driver 2 |
 | A forge with a separate CI engine: Woodpecker, Tekton, or Argo Workflows | Yes | Two components | Each has its own syntax | No | Rejected on driver 4 |
@@ -72,7 +72,7 @@ Sources:
 | Forge | **Forgejo**, self-hosted on its own host, with its Postgres on that same host |
 | Pipelines | **Forgejo Actions**, with runners on infrastructure we control |
 | Workflow content | checkout, toolchain setup, then `nix develop --command just <recipe>`, or `nix develop .#<shell> --command just <recipe>` for a small dev shell. Logic does not live in YAML |
-| Review record | pull requests on the forge. Branch protection and required checks are configuration in the repository, per principle 1 of [ADR-0000](0000-platform-foundations.md) |
+| Review record | pull requests on the forge. Branch protection and required checks are configuration in the repository, per principle 1 of [ADR-0000](0000-foundations.md) |
 | Registry | **not** the package registry of the forge. [ADR-0114](0114-image-registry.md) decides it separately |
 
 **Workflow YAML is a portable subset.** Its steps are `actions/checkout`, the own composite setup action of the repository, which installs Nix, and `just` recipes in the dev shell. That subset runs on Forgejo Actions and on the provider-hosted workflows in `.github/workflows/`. This makes the forge cheap to leave in either direction.
@@ -153,13 +153,13 @@ A secret of either machine never enters the Nix store. The signing key and the t
 
 - The forge is Forgejo, self-hosted on a host outside the workload cluster, with its Postgres on that host.
 - **The forge runs outside the workload cluster it serves.** *Where the forge runs* gives the reason.
-- Pipelines run on Forgejo Actions, with runners on controlled infrastructure. No second CI engine is introduced, per principle 5 of [ADR-0000](0000-platform-foundations.md).
+- Pipelines run on Forgejo Actions, with runners on controlled infrastructure. No second CI engine is introduced, per principle 5 of [ADR-0000](0000-foundations.md).
 - A runner executes `ubuntu-24.04` jobs on a dedicated machine. It never runs them inside a job container or on a workload-cluster node.
 - The forge and the runner are NixOS machines, built from `infra/forge-host/forge.nix` and `infra/runner/runner.nix`. A deploy applies every change. `(CI: ci)`
 - A secret of the forge or the runner never enters the Nix store. A data step writes it on the machine.
 - The repository lives at `forge.<apex>/platform/<project>`. An organisation owns it, never a person, and Argo CD reconciles from that URL.
 - Workflow YAML checks out, sets up the toolchain, and calls a `just` recipe. Pipeline logic is not written in YAML. `(CI: lint-thin-workflows)`
-- Branch protection and required checks are configuration in the repository, never set through the forge UI, per principle 1 of [ADR-0000](0000-platform-foundations.md).
+- Branch protection and required checks are configuration in the repository, never set through the forge UI, per principle 1 of [ADR-0000](0000-foundations.md).
 - The default branch takes a direct push from one identity only: the `ci` machine user. Its `PROMOTE_TOKEN` pushes the dev and staging promotion commit, per [ADR-0201](0201-gitops.md). Every other change reaches the branch through a reviewed pull request.
 - **Every commit on the default branch is signed**, by the forge or by the `ci` machine user. Branch protection sets `require_signed_commits`, and Forgejo checks it on each push.
 - Pull requests merge by squash only. Each commit on the default branch is one reviewed pull request, its title is the pull request title, and it has no body. `.forgejo/default_merge_message/SQUASH_TEMPLATE.md` sets this message. The repository settings in `infra/forge/branch-protection.yaml` turn the other merge styles off.

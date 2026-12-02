@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0500](0500-observability.md)
 - **Decides:** Volumes are node-local, object storage is SeaweedFS in every environment and outside the cluster in production, and backups go to it under Object Lock.
 
 ## Context
@@ -24,7 +24,7 @@ Parity comes from [ADR-0205](0205-environment-parity.md). Topology may differ be
 1. **The recovery path survives the loss of the cluster.** The store that holds the backups is outside the failure it recovers from.
 2. **The recovery path survives a leaked credential.** With an operator credential that can delete backups, one incident can cause a total loss. So immutability is a requirement, not a feature.
 3. **One implementation everywhere**, per [ADR-0205](0205-environment-parity.md). S3 dialects differ in the places that fail late. A difference that only production exercises is found in production.
-4. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-platform-foundations.md). The store is a component that the platform runs, not a signup.
+4. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-foundations.md). The store is a component that the platform runs, not a signup.
 5. **The always-on floor is the budget**, per principle 2. Durability is bought once, at the layer that needs it.
 
 ## Considered options

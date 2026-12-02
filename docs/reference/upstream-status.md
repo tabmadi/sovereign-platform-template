@@ -4,7 +4,7 @@ The ADR set rests on third-party facts that can become false with no change in t
 
 **A stale row is a decision that rests on something nobody has checked.** A row that nobody verifies for a year is marked unverified again. It does not stay and suggest that it is current.
 
-**The cadence has an owner, because a cadence without an owner is a signal with no reader,** per [ADR-0000](../adr/0000-platform-foundations.md). A quarterly Temporal `Schedule` opens a tracking issue in the forge. The issue goes to the platform component owner of the ADR that the row is load-bearing for. [`../operational-surface.md`](../operational-surface.md) names that owner. The same `Schedule` also carries two other sets of rows, where this set asks someone to go and look:
+**The cadence has an owner, because a cadence without an owner is a signal with no reader,** per [ADR-0000](../adr/0000-foundations.md). A quarterly Temporal `Schedule` opens a tracking issue in the forge. The issue goes to the platform component owner of the ADR that the row is load-bearing for. [`../operational-surface.md`](../operational-surface.md) names that owner. The same `Schedule` also carries two other sets of rows, where this set asks someone to go and look:
 
 - the rows of [`asvs-verification.md`](asvs-verification.md)
 - the **query** rows of [`deferral-register.md`](deferral-register.md)
@@ -21,7 +21,7 @@ The date change is the evidence that the check happened. A status change is a de
 
 | Fact | Status | Verified | Load-bearing for |
 | --- | --- | --- | --- |
-| Grafana OnCall's open-source distribution | entered maintenance in March 2025 and was archived in March 2026. The repository is read-only. Cloud-connected phone, SMS, and push delivery are withdrawn from OSS | 2026-08-11 | [ADR-0502](../adr/0502-alerting-and-on-call.md): the direct evidence that no credible self-hosted escalation layer exists. Also [ADR-0000](../adr/0000-platform-foundations.md)'s ranking of on-call as the second thing to concede |
+| Grafana OnCall's open-source distribution | entered maintenance in March 2025 and was archived in March 2026. The repository is read-only. Cloud-connected phone, SMS, and push delivery are withdrawn from OSS | 2026-08-11 | [ADR-0502](../adr/0502-alerting-and-on-call.md): the direct evidence that no credible self-hosted escalation layer exists. Also [ADR-0000](../adr/0000-foundations.md)'s ranking of on-call as the second thing to concede |
 | Temporal's Rust SDK | public preview, not generally available | 2026-08-11 | [ADR-0110](../adr/0110-language-and-runtime.md): driver 4 excludes Rust on SDK maturity, and this fact is the reason |
 | OpenTelemetry Rust | beta across all three signals | 2026-08-11 | [ADR-0110](../adr/0110-language-and-runtime.md), the same driver |
 | zot's OCI 1.1 referrers support | native, so signatures and attestations are stored next to the image with no workaround | 2026-08-11 | [ADR-0114](../adr/0114-image-registry.md), [ADR-0113](../adr/0113-supply-chain-security.md): admission verification is a registry read |

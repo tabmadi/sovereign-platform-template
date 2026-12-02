@@ -1,6 +1,6 @@
 # Cost Model
 
-**Fee predictability** is part of the case for sovereignty, per [ADR-0000](../adr/0000-platform-foundations.md) principle 3. No document states what this claim means. This document does, with no prices. A price list is wrong within a year. It is also wrong for every adopter except the one who wrote it.
+**Fee predictability** is part of the case for sovereignty, per [ADR-0000](../adr/0000-foundations.md) principle 3. No document states what this claim means. This document does, with no prices. A price list is wrong within a year. It is also wrong for every adopter except the one who wrote it.
 
 The platform knows the **shape of the bill** and the items on it. A project knows its provider and its scale. Together the two give a number. Neither gives one alone. [`../operational-surface.md`](../operational-surface.md) uses the same division for capacity, for the same reason.
 
@@ -52,7 +52,7 @@ Sovereignty removes these fees, and they are the honest other side of the floor.
 
 **Operator attention is the scarce resource, and it is the largest line item.** [`../operational-surface.md`](../operational-surface.md) lists the recurring obligation and the failure-response requirement of every component. Those columns are the labour half of this bill. A cost model can price instances and leave these columns out. Sovereignty then looks cheapest exactly where it costs the most: a small team, few services, and the same fixed floor.
 
-The useful ratio is not cost per month. It is **platform work against product work**. With many services the ratio is comfortable. With a handful of services it comes close to one to one, per [ADR-0000](../adr/0000-platform-foundations.md). Fewer services make the platform heavier in proportion, and no infrastructure line item shows this.
+The useful ratio is not cost per month. It is **platform work against product work**. With many services the ratio is comfortable. With a handful of services it comes close to one to one, per [ADR-0000](../adr/0000-foundations.md). Fewer services make the platform heavier in proportion, and no infrastructure line item shows this.
 
 ## Using this
 

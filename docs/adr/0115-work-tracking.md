@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-03
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0300](0300-data.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0503](0503-error-tracking.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0300](0300-data.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0503](0503-error-tracking.md)
 - **Decides:** The task manager of a project is the issues and projects of its own forge, in each forge mode, for technical and non-technical teams.
 
 ## Context
@@ -14,7 +14,7 @@ Every task is a forge issue. Three ADRs rest on that fact:
 - [ADR-0503](0503-error-tracking.md) puts error triage there.
 - [ADR-0116](0116-forge-and-pipelines.md) counts issues in the review record that a forge move must carry.
 
-The forge was compared as a forge, not as a task manager. Principle 7 of [ADR-0000](0000-platform-foundations.md) calls a tool with no recorded comparison an assumption. This ADR records the comparison.
+The forge was compared as a forge, not as a task manager. Principle 7 of [ADR-0000](0000-foundations.md) calls a tool with no recorded comparison an assumption. This ADR records the comparison.
 
 Two groups use the tool, and they do different work:
 
@@ -25,7 +25,7 @@ Two groups use the tool, and they do different work:
 
 A project runs one of two forges, per the `forge` mode of [ADR-0117](0117-updates-and-setup-modes.md): `github` or `forgejo`. The answer can differ by mode, so this ADR decides for each mode.
 
-**Sovereignty binds weakly here.** The task manager helps build the product and is not part of it. It is not on the product, deploy, or signing path. Development needs the internet in any case. So self-hosting is a differentiator in this ADR, not a gate. A managed tracker in the `forgejo` mode is still a dependency that principle 3 requires [ADR-0000](0000-platform-foundations.md) to record.
+**Sovereignty binds weakly here.** The task manager helps build the product and is not part of it. It is not on the product, deploy, or signing path. Development needs the internet in any case. So self-hosting is a differentiator in this ADR, not a gate. A managed tracker in the `forgejo` mode is still a dependency that principle 3 requires [ADR-0000](0000-foundations.md) to record.
 
 **A tracker is Tier 2**, per [ADR-0002](0002-tool-adoption.md). It holds tasks, comments, and links. Leaving it is an export and an import through two APIs. That takes weeks and touches no customer data.
 
@@ -116,7 +116,7 @@ The task manager of a project is the issues and projects of its own forge. We do
 | Where a task lives | an issue in the repository where its change lands. Work with no code change lives in a repository named `work`, which holds no code |
 | How a request enters | an issue form, with labels that the form sets |
 | How work is classified | scoped labels: `kind/`, `team/`, and `priority/` |
-| What is committed | the issue forms and the label set, per principle 1 of [ADR-0000](0000-platform-foundations.md) |
+| What is committed | the issue forms and the label set, per principle 1 of [ADR-0000](0000-foundations.md) |
 | How work is planned | one organization project for each team. An issue from any repository of the organization can sit on it |
 | Dates and order | milestones for a release or a date, a due date on an issue, and issue dependencies for order |
 | Sprints | in the `github` mode, the iteration field of the team's project. In the `forgejo` mode, a milestone named `Sprint <year>-W<week>`, per *Sprints in the forgejo mode* below |
@@ -142,7 +142,7 @@ Forgejo has no sprint object and no iteration field. A milestone with a fixed na
 | Tracker | Place | Why |
 | --- | --- | --- |
 | The forge's issues | moves with the forge, Band 2 rank 7 of [`adoption-path.md`](../adoption-path.md) | it is the forge, so it adds no row |
-| A managed tracker in the `forgejo` mode | a recorded dependency in principle 3 of [ADR-0000](0000-platform-foundations.md) | it is a component that we do not run |
+| A managed tracker in the `forgejo` mode | a recorded dependency in principle 3 of [ADR-0000](0000-foundations.md) | it is a component that we do not run |
 | A self-hosted tracker beside the forge | Opt-in, per [`operational-surface.md`](../operational-surface.md) | the forge covers the concern in part, so it cannot join Core |
 
 ### A view layer is the first answer to a gap in views
@@ -179,10 +179,10 @@ The forge holds the data that a planning view needs: labels, milestones, due dat
 
 ## Rules
 
-- The task manager of a project is the issues and projects of its forge, per the `forge` mode of [ADR-0117](0117-updates-and-setup-modes.md). No second tracker holds the state of a task, per principle 5 of [ADR-0000](0000-platform-foundations.md).
+- The task manager of a project is the issues and projects of its forge, per the `forge` mode of [ADR-0117](0117-updates-and-setup-modes.md). No second tracker holds the state of a task, per principle 5 of [ADR-0000](0000-foundations.md).
 - A tracker gives no person a new credential. Sign-in goes through an identity that the person already has.
 - Work with no code change lives in a repository named `work`, which holds no code.
-- A request enters through an issue form and follows [ADR-0101](0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](0000-platform-foundations.md).
+- A request enters through an issue form and follows [ADR-0101](0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](0000-foundations.md).
 - Each team plans on one organization project.
 - A pull request closes the issue that it resolves with a closing keyword.
 - In the `github` mode, a sprint is the iteration field of the team's project.
@@ -190,4 +190,4 @@ The forge holds the data that a planning view needs: labels, milestones, due dat
 - A security report lives in a private repository that only its handlers can read.
 - In the `forgejo` mode, a forge team whose members do not write code has the issues and projects units only, never the code unit.
 - A planning need that the forge cannot hold is filed as an issue with the `kind/tracker-gap` label. Three such issues in one quarter reopen this comparison.
-- A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](0000-platform-foundations.md) before it is adopted.
+- A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](0000-foundations.md) before it is adopted.

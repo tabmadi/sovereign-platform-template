@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md)
 - **Decides:** Temporal is the durable-execution layer and the default async primitive, with five criteria deciding what earns a workflow.
 
 ## Context
@@ -24,7 +24,7 @@ Without one durable-execution platform, each problem grows its own machinery: ou
 2. **Service boundaries stay HTTP and OpenAPI.** A workflow engine does not become the cross-service bus.
 3. **The second workflow costs much less than the first.** The adopted tool makes reliability a library call, not a design exercise. Otherwise the fleet goes back to hand-written retries.
 4. **A workflow is written in the service's own language**, not in a separate modelling notation kept beside it.
-5. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-platform-foundations.md).
+5. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-foundations.md).
 
 ## Considered options
 
@@ -148,7 +148,7 @@ Direct Temporal signals across service boundaries are not used.
 | Generic infrastructure: email, object storage, metrics, webhooks | `libs/go/temporal-activities/<concern>/` | stateless and service-agnostic, with no dependency on `services/` |
 | Logically owned by another service | **not shared**. Each caller writes a thin activity that wraps the owning service's generated client | the shared thing is the HTTP API |
 
-Domain logic in `libs/` that shares an activity across services couples them behind the API boundary. Principle 10 of [ADR-0000](0000-platform-foundations.md) sets that boundary.
+Domain logic in `libs/` that shares an activity across services couples them behind the API boundary. Principle 10 of [ADR-0000](0000-foundations.md) sets that boundary.
 
 ### Wall-clock
 

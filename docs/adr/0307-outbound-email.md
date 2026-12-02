@@ -3,14 +3,14 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0301](0301-data-lifecycle-privacy.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0301](0301-data-lifecycle-privacy.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
 - **Decides:** maddy submits outbound mail and signs DKIM from a dedicated static IP, with no inbound listener and no mailboxes.
 
 ## Context
 
 Identity depends on mail. The Kratos flows of [ADR-0304](0304-identity-and-authorization.md) send address verification and account recovery, and neither has a fallback. An undelivered recovery mail is a locked-out user. Product notifications use the same path, dispatched through the outbox or a workflow, per [ADR-0302](0302-temporal.md).
 
-[ADR-0000](0000-platform-foundations.md) ranks outbound email **first** to concede when the platform moves down axis B. Its main cost is not operational but **reputational**. To set up the server is a small task. To have its mail accepted is not. Receivers decide acceptance from the history of the sending IP, the authentication records of the domain, and complaint rates. Engineering effort cannot remove that cost. It can only accumulate it.
+[ADR-0000](0000-foundations.md) ranks outbound email **first** to concede when the platform moves down axis B. Its main cost is not operational but **reputational**. To set up the server is a small task. To have its mail accepted is not. Receivers decide acceptance from the history of the sending IP, the authentication records of the domain, and complaint rates. Engineering effort cannot remove that cost. It can only accumulate it.
 
 Two constraints shape every option:
 
@@ -29,11 +29,11 @@ So a need for mailboxes never changes this decision. The choice of system for th
 
 ## Decision drivers
 
-1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-platform-foundations.md). Mail leaves infrastructure that we control, as the product's own domain.
+1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-foundations.md). Mail leaves infrastructure that we control, as the product's own domain.
 2. **The reputation asset is the domain and the IP**, not the software. Novelty is priced to match, per principle 4. A change of agent loses nothing that was earned.
 3. **A sender shares its reputation with every other sender beside it.** The asset of driver 2 is as easy to spend as to earn. Any sender on the same IP and signing domain spends it. Account recovery has no fallback, and human correspondence does. So the two never share a sender.
 4. **Thinnest viable platform**, per principle 2. A submission agent, not a mail suite.
-5. **A change of sender costs a configuration change.** [ADR-0000](0000-platform-foundations.md) concedes this component first. So application code must not be able to reach the chosen sender directly.
+5. **A change of sender costs a configuration change.** [ADR-0000](0000-foundations.md) concedes this component first. So application code must not be able to reach the chosen sender directly.
 6. **A silently dropped mail is visible as a metric**, not as a support ticket.
 
 ## Considered options
@@ -50,7 +50,7 @@ So a need for mailboxes never changes this decision. The choice of system for th
 | Mailu or Mailcow | yes | a suite: several containers, a datastore, webmail, antispam | a full mail platform | Rejected by principle 2. These solve *running an email provider*, and that is not the problem |
 | poste.io | yes | a suite in one container: Postfix, Dovecot, Rspamd, webmail, admin UI | a full mail platform, inbound included | Rejected by principle 2, together with Mailu and Mailcow. A suite in a single container lowers the operational count but not the surface. Mailboxes, IMAP, and antispam are still deployed and still out of scope |
 | Postal | yes | Ruby, MariaDB, RabbitMQ | a second datastore and a second message broker | Rejected by principles 2 and 5 |
-| Managed transactional provider, such as Postmark, SES, or Mailgun | yes | none | deliverability becomes the problem of someone else, and recipient metadata leaves our control | **The sanctioned exit**, ranked first on the swap list of [ADR-0000](0000-platform-foundations.md). Not the default, because principle 3 is a constraint, not a preference |
+| Managed transactional provider, such as Postmark, SES, or Mailgun | yes | none | deliverability becomes the problem of someone else, and recipient metadata leaves our control | **The sanctioned exit**, ranked first on the swap list of [ADR-0000](0000-foundations.md). Not the default, because principle 3 is a constraint, not a preference |
 | Do nothing, the honest baseline | does not apply | none | nothing | Account verification and recovery have no delivery path, so identity is unusable |
 
 Sources:
@@ -97,7 +97,7 @@ Both can be self-hosted. They are still two senders, because a merge degrades th
 
 - **Reputation.** A compromised staff mailbox that sends spam for an afternoon degrades the IP that delivers password resets. A forwarded newsletter that draws complaints does the same. Account recovery has no fallback, and staff mail does.
 - **Availability.** Once the suite also carries platform mail, a suite upgrade, a full mailbox store, or a webmail CVE becomes an identity incident.
-- **Exit.** [ADR-0000](0000-platform-foundations.md) ranks platform sending first to concede. If it is coupled to a mailbox system, the exit means taking apart a live correspondence system, not a change of three values.
+- **Exit.** [ADR-0000](0000-foundations.md) ranks platform sending first to concede. If it is coupled to a mailbox system, the exit means taking apart a live correspondence system, not a change of three values.
 
 The separation counts only if it is physical:
 
@@ -124,7 +124,7 @@ This is out of scope as a platform component. But the choice interacts enough wi
 
 ### The exit is pre-built, not deferred
 
-[ADR-0000](0000-platform-foundations.md) ranks this component first to concede. So the seam exists on day one, and nobody designs it under pressure.
+[ADR-0000](0000-foundations.md) ranks this component first to concede. So the seam exists on day one, and nobody designs it under pressure.
 
 | Field | Value |
 | --- | --- |
@@ -142,7 +142,7 @@ This is out of scope as a platform component. But the choice interacts enough wi
 
 ### Negative and Risks
 
-- **Deliverability is a standing operational duty**, not a deploy. IP warmup, DMARC report review, and blocklist monitoring are recurring work for a small platform team. [ADR-0000](0000-platform-foundations.md) names this cost as irreducible. It is accepted, not mitigated.
+- **Deliverability is a standing operational duty**, not a deploy. IP warmup, DMARC report review, and blocklist monitoring are recurring work for a small platform team. [ADR-0000](0000-foundations.md) names this cost as irreducible. It is accepted, not mitigated.
 - **A blocked port 25 makes self-hosting impossible on some providers.** Verify egress before provisioning, because the failure appears at the first send, not at deploy.
 - **`PTR` delegation is a provider capability, not a given.** The dedicated egress IP needs reverse DNS that resolves to the HELO name of maddy. Providers vary. Some offer it, some offer it only on a support request, and some never offer it for load-balancer addresses. Receivers treat a missing or mismatched `PTR` as a strong negative signal. So this fails in the same way as blocked egress: at the first send. Provider selection confirms it, per [ADR-0200](0200-cluster-topology.md).
 - **Two senders means two reputations to keep.** Where mailboxes are self-hosted, the separation that this ADR mandates costs a second static IP, a second warmup, and a second set of blocklist checks. A coupling is worse, because it puts account recovery behind the complaint rate of staff mail. But the cost is real, and it lands on the same small team.

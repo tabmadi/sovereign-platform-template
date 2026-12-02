@@ -3,21 +3,21 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0302](0302-temporal.md), [ADR-0500](0500-observability.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0302](0302-temporal.md), [ADR-0500](0500-observability.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** Every container declares requests and a memory limit, no container declares a CPU limit, and namespaces carry in-tree guardrails.
 
 ## Context
 
 Application services, stateful platform components, and batch Jobs share the same node set, per [ADR-0200](0200-cluster-topology.md). Without resource governance, one noisy service starves Temporal, Postgres, or the observability stack. The scheduler then has no basis for an eviction order.
 
-The platform-engineering budget in [ADR-0000](0000-platform-foundations.md) leaves nobody to tune each pod by hand. So the policy must be a default, not a per-service task.
+The platform-engineering budget in [ADR-0000](0000-foundations.md) leaves nobody to tune each pod by hand. So the policy must be a default, not a per-service task.
 
 ## Decision drivers
 
 1. **No workload can starve a Core component**, per [`docs/operational-surface.md`](../operational-surface.md).
 2. **Defaults over per-service tuning.** The policy applies to every namespace with no per-service work.
 3. **A predictable eviction order** under pressure.
-4. **Boring in-tree Kubernetes primitives**, per principle 5 of [ADR-0000](0000-platform-foundations.md).
+4. **Boring in-tree Kubernetes primitives**, per principle 5 of [ADR-0000](0000-foundations.md).
 
 ## Considered options
 

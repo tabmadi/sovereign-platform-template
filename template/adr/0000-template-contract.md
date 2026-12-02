@@ -7,7 +7,7 @@
 
 This repo is a template for a self-hosted platform monorepo. A project made from it copies its files, and the copies do not link back. So every sentence in a copied file must stay true in the project. A sentence that names the template or another repo turns false in the copy.
 
-This repo starts from [github-project-template](https://github.com/tabmadi/github-project-template) and adds the platform and its full ADR set. The [blueprints](https://github.com/tabmadi/blueprints) repo keeps the templates of the same size in step.
+This repo starts from [github-project-template](https://github.com/tabmadi/github-project-template) and adds the platform and its full ADR set. The [templates](https://github.com/tabmadi/templates) repo keeps the templates of the same size in step.
 
 A project also changes after the copy. The template keeps changing too, so a project needs a way to take a later version.
 
@@ -40,7 +40,8 @@ Sources:
 | --- | --- | --- | --- |
 | `copier update` | Needs Python and Copier | Yes, a conflict for each change of the project | Rejected on driver 3 |
 | A git remote of the template, merged now and then | Yes | Yes | Rejected. It pulls the whole history of the template, with every file that `just init` removed |
-| **A coding agent applies the diff between two versions, then `just ci` decides** | **Yes. `git diff` and the gate** | **Yes. The agent reads each change and keeps the choices of the project** | **Chosen** |
+| A version file and a coding agent that applies the diff between two versions | Yes | Yes | Rejected. Nothing checks the shared files, and nothing proposes the next version |
+| **The template pinned as a flake input, a drift check of the shared files, and a coding agent for the rest** | **Yes. Nix, Renovate, `git diff`, and the gate** | **Yes. Shared files follow the template, and the agent keeps every other choice of the project** | **Chosen** |
 
 Sources:
 
@@ -65,9 +66,11 @@ In both copies, `just init` asks seven questions: the product name, the slug, th
 
 ### Updating a project
 
-`.template-version` holds the release or commit of the template that the project started from. A release of the template writes the release into the tree. `master` can be ahead of that release, so each way of making a project records the exact commit. The welcome text of `nix flake new` prints the command with the commit of the copy. The steps for the template button find the commit from the date of the first commit.
+`flake.nix` has an input named `template`, which is not a flake, and `flake.lock` pins it to one commit of the template. That commit is the version that the project is on. The welcome text of `nix flake new` prints `just template-pin` with the commit of the copy. After the template button, `just pin-copy` finds the template commit whose tree matches the first commit, and pins it.
 
-A coding agent updates a project with [UPDATE.md](../UPDATE.md). It diffs the template from that version to the new one. It applies each change with the names of the project and keeps every choice that the project made. It writes the new version into `.template-version`, and the update passes `just ci`.
+`template/shared.txt` lists the files that a project keeps identical to the template. Renovate proposes each new template commit as an update of `flake.lock`. The `template-drift` check then lists each shared file that differs, and `just template-sync` copies it.
+
+A coding agent takes every other change with [UPDATE.md](../UPDATE.md). It diffs the template between the two commits, applies each change with the names of the project, and keeps every choice that the project made. The update passes `just ci`.
 
 ### What this template holds
 
@@ -91,3 +94,6 @@ An update is only as good as the agent and the gate. The gate catches what break
 - Both ways to make a project end in the same files. `(CI: test-template)`
 - The template adds a dependency only when the template itself needs it.
 - A change to a shared project ADR starts in github-project-template and goes to every template of the same size in one pass. This template is of the platform size.
+- `template/shared.txt` lists every file that a project keeps identical to the template.
+- A project pins the template as the input `template` of `flake.nix`, and `flake.lock` holds the commit.
+- A project takes a change of a shared file with `just template-sync`, and any other change with `template/UPDATE.md`.

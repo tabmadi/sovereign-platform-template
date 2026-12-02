@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
 - **Decides:** Cilium is the CNI from bootstrap, with WireGuard encryption and default-deny in both directions, and no service mesh runs above it.
 
 ## Context
@@ -18,8 +18,8 @@ This ADR decides three things: the CNI, the postures that are on from day one, a
 
 1. **The pod network is not a trust boundary by default.** The CNI decides whether a compromised pod can reach Postgres.
 2. **The concession on header trust needs a network guarantee.** [ADR-0305](0305-edge-auth-and-traffic-policy.md) accepts that a service trusts `X-User-Id`, because default-deny limits who can send it. A weaker network weakens an accepted risk in another place.
-3. **One primitive per concern**, per principle 5 of [ADR-0000](0000-platform-foundations.md). Encryption, identity, L4 policy, and flow visibility are the job of one component, or of four.
-4. **Nothing on the hot path per service**, per [ADR-0000](0000-platform-foundations.md). A proxy per pod is a cost multiplied by the service count.
+3. **One primitive per concern**, per principle 5 of [ADR-0000](0000-foundations.md). Encryption, identity, L4 policy, and flow visibility are the job of one component, or of four.
+4. **Nothing on the hot path per service**, per [ADR-0000](0000-foundations.md). A proxy per pod is a cost multiplied by the service count.
 
 ## Considered options
 
@@ -57,7 +57,7 @@ Sources:
 
 Calico's iptables dataplane is a benefit, because any engineer can inspect it. The eBPF mode that drops kube-proxy gives up that benefit.
 
-**flannel with KubeSpan and Calico is the Talos-native path plus policy, and it costs the most for the least.** Calico over flannel runs in policy-only mode, so the dataplane is iptables and kube-proxy stays. KubeSpan requires the [discovery service](https://docs.siderolabs.com/talos/latest/configure-your-talos-cluster/system-configuration/discovery). Its hosted endpoint makes east-west encryption depend on a third party at runtime. Its self-hosted build has a commercial licence. Both fail principle 3 of [ADR-0000](0000-platform-foundations.md).
+**flannel with KubeSpan and Calico is the Talos-native path plus policy, and it costs the most for the least.** Calico over flannel runs in policy-only mode, so the dataplane is iptables and kube-proxy stays. KubeSpan requires the [discovery service](https://docs.siderolabs.com/talos/latest/configure-your-talos-cluster/system-configuration/discovery). Its hosted endpoint makes east-west encryption depend on a third party at runtime. Its self-hosted build has a commercial licence. Both fail principle 3 of [ADR-0000](0000-foundations.md).
 
 **Cilium wins on breadth.** Its extra controls map onto the most frequent cluster attacks: lateral movement to the data tier, and credential theft through the metadata endpoint. It also covers CNI, Services, encryption, and observability as one component.
 

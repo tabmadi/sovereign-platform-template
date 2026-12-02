@@ -408,6 +408,8 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 
 - An ADR exists for every decision that binds more than one service or is hard to reverse.
 - An ADR follows the structure, numbering, and prose rules of [ADR-0001](0001-documentation-conventions.md).
+- An ADR numbered below 1000 has the number and the slug that `docs/reference/adr-numbers.md` gives its topic. `(CI: lint-prose)`
+- A number from 1000 up is local to the repo, and the register does not list it.
 - **No tool is adopted without a recorded comparison against its alternatives**, per principle 7. The comparison is a table with prose cells, not a scoring grid. Its depth is the depth that [ADR-0002](0002-tool-adoption.md) sets for the tier of the tool. `(CI: lint-tool-register)`
 - Every young component carries a named fallback and an observable trigger in its owning ADR. A novel adoption without one is a bet, and is labelled as one.
 - An accepted ADR binds every service. A per-service deviation requires a new ADR.

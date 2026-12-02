@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Correctness is tested in layers from unit tests to e2e on the full local platform, and load testing sits beside the layers without gating them.
 
 ## Context
@@ -28,7 +28,7 @@ Three accepted decisions depend on the second answer:
 
 - [ADR-0204](0204-resource-management.md) requires CPU and memory requests for each container. It makes HPA opt-in, based on `a documented sustained-load signal`. Both rules exist because nothing produces the number.
 - [ADR-0500](0500-observability.md) and [ADR-0501](0501-operator-uis-and-dashboards.md) define the tools that observe saturation: the capacity row, and the `ClusterCPURequestsCommitted` and `NodeMemoryPressure` alerts. Nobody knows the shape of an alert that nobody has seen fire.
-- [ADR-0000](0000-platform-foundations.md) claims that **fixed platform cost dominates variable application cost**. The claim is quantitative, and load testing measures it.
+- [ADR-0000](0000-foundations.md) claims that **fixed platform cost dominates variable application cost**. The claim is quantitative, and load testing measures it.
 
 A measurement on `cluster-up full` with one node, during the e2e suite, gave this result: **no business service is among the top consumers of memory or CPU.** The observability stack alone uses more than all services together. At about one user, all of the cost is platform cost. The `load-test` dashboard can reproduce this measurement.
 
@@ -37,7 +37,7 @@ The absolute footprint grows with the fleet and with log volume. The shape does 
 ## Decision drivers
 
 1. **The rendered, authenticated UI is the final guarantee.** A working dashboard behind a real session proves that the edge, auth, services, and data are wired. Browser acceptance is the gauge. Cheaper checks exist to find the location of a failure faster.
-2. **One tool, one way**, per principle 5 of [ADR-0000](0000-platform-foundations.md). One engine drives product journeys, operator dashboards, and visual regression.
+2. **One tool, one way**, per principle 5 of [ADR-0000](0000-foundations.md). One engine drives product journeys, operator dashboards, and visual regression.
 3. **The cost is the bring-up, not the test.** Every full-platform suite shares one expensive prerequisite. So the cadence spreads one bring-up across every suite that needs it.
 4. **No mocks in acceptance.** E2e runs against real services.
 5. **Cost for each service.** An automatic full-platform bring-up on every PR does not scale with a growing fleet.
@@ -68,7 +68,7 @@ Sources:
 | **k6, from Grafana** | none. A single static Go binary with an embedded JS engine, Sobek | committed JS files | built-in OTLP output | **Chosen.** Thresholds set the exit code, so a run is a CI gate with no wrapper *(documented)* |
 | Locust | Python: a third toolchain, a pip tree, and an image | committed Python | its own store, which needs an exporter sidecar | Fails drivers 6 and 7 |
 | Gatling | JVM, with a Scala or Java DSL | committed DSL | an HTML report, which is a second, offline results plane | The strongest reporting in the field, rejected on drivers 6 and 7 |
-| JMeter | JVM | **an XML blob written in a GUI** | its own | A reviewer sees a blob. This works against config-as-code, per principle 1 of [ADR-0000](0000-platform-foundations.md) |
+| JMeter | JVM | **an XML blob written in a GUI** | its own | A reviewer sees a blob. This works against config-as-code, per principle 1 of [ADR-0000](0000-foundations.md) |
 | Vegeta | none, it is Go | a URL list | its own | It sends requests to URLs at a constant rate. The interesting path has several steps and state, and Vegeta models that only through shell scripts around it |
 | Write one in Go | none | Go | ours | It rebuilds VU scheduling, ramping executors, percentile aggregation, and threshold evaluation, only to avoid one pinned binary |
 
@@ -104,7 +104,7 @@ Sources:
 
 Node.js runs the Playwright runner, per [ADR-0110](0110-language-and-runtime.md). Bun **cannot run a browser test runner reliably**.
 
-Playwright, like every Node browser runner, starts the browser with extra file descriptors, fd 3 and fd 4, as a pipe transport. It also forks workers over Node IPC. These are rarely used corners of `child_process`, and Bun does not match them. The browser launch hangs or crashes with a segfault, and the runner produces no output. The gap covers the whole Node ecosystem. It is not a Playwright bug. It is also not a temporary state to build on, per [ADR-0000](0000-platform-foundations.md).
+Playwright, like every Node browser runner, starts the browser with extra file descriptors, fd 3 and fd 4, as a pipe transport. It also forks workers over Node IPC. These are rarely used corners of `child_process`, and Bun does not match them. The browser launch hangs or crashes with a segfault, and the runner produces no output. The gap covers the whole Node ecosystem. It is not a Playwright bug. It is also not a temporary state to build on, per [ADR-0000](0000-foundations.md).
 
 So the runner never runs on Bun. It has its own workspace and dev shell, so its browsers stay out of the default shell.
 

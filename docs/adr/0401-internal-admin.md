@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
 - **Decides:** A first-party console renders the admin pages from the specs, and every admin mutation goes through the Go API, not raw SQL.
 
 ## Context
@@ -22,7 +22,7 @@ Each service owns its own database, per [ADR-0300](0300-data.md). Each spec alre
 
 ## Decision drivers
 
-1. **Declarative over imperative.** An admin page is a marker in a spec, so a page edit is a file edit, per principle 1 of [ADR-0000](0000-platform-foundations.md).
+1. **Declarative over imperative.** An admin page is a marker in a spec, so a page edit is a file edit, per principle 1 of [ADR-0000](0000-foundations.md).
 2. **REST through services, never direct SQL.** Admin convenience does not bypass service boundaries.
 3. **Generated from the spec.** The specs describe every resource, so the pages come from them.
 4. **A small change costs a small amount of work for the person who makes it.** Backend and platform engineers edit admin screens between other work. A frontend team does not. The cost of an edit is what the editor must learn again, not the language.

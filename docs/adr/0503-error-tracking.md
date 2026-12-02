@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md)
 - **Decides:** Errors are OpenTelemetry data grouped by a computed fingerprint, and no error-tracking product joins the floor.
 
 ## Context
@@ -32,7 +32,7 @@ The last row sets the shape of this decision. Issue lifecycle is a workflow prod
 ## Decision drivers
 
 1. **Cross-signal correlation**, per driver 6 of [ADR-0500](0500-observability.md). An error must reach its trace, its logs, and its profile. A tracker with its own store is a signal island. The only way back out of it is a copied trace id.
-2. **One primitive per concern**, per principle 5 of [ADR-0000](0000-platform-foundations.md). A tracker adds a second SDK, a second agent in the browser, and a second ingest path for telemetry that the collector already carries.
+2. **One primitive per concern**, per principle 5 of [ADR-0000](0000-foundations.md). A tracker adds a second SDK, a second agent in the browser, and a second ingest path for telemetry that the collector already carries.
 3. **The always-on floor is the budget**, per principle 2. A component joins Core only when nothing on the floor covers its concern.
 4. **Operational sovereignty**, per principle 3. Stack traces and error messages are some of the most sensitive telemetry a platform emits.
 5. **Cardinality discipline**, per [ADR-0500](0500-observability.md). Grouping keys have no bound by nature, and a label with no bound destroys a metrics store.
@@ -46,7 +46,7 @@ The last row sets the shape of this decision. Issue lifecycle is a workflow prod
 | Sentry, [self-hosted](https://develop.sentry.dev/self-hosted/) | Kafka, ClickHouse, Snuba, Relay, Redis, Postgres, and several worker classes | the same island | **BUSL or FSL, not OSI open source** | Rejected for two reasons. It brings a datastore fleet and a message bus to the floor for one concern. Its licence also makes it a governance dependency, not a component we own. Upstream supports Compose. Kubernetes has only a community chart |
 | Highlight.io | ClickHouse and its own services | the same island | Apache-2.0 | Open and capable, with session replay. It is a second observability platform next to the Grafana stack. [ADR-0500](0500-observability.md) already refused that consolidation when it rejected SigNoz |
 | [Bugsink](https://github.com/bugsink/bugsink) | one service and its database | a copied trace id, by hand | Polyform Shield: source-available, non-compete | The same shape as the row above, with a smaller footprint. Its licence is recorded, and it does not disqualify the tool, per principle 4. GlitchTip is MIT and has the longer operating history. That is the whole difference |
-| Sentry SaaS, Bugsnag, Rollbar | none | the same island | proprietary | Fails principle 3, and stack traces are the payload most likely to carry user data. It would join the swap list of [ADR-0000](0000-platform-foundations.md), not the floor |
+| Sentry SaaS, Bugsnag, Rollbar | none | the same island | proprietary | Fails principle 3, and stack traces are the payload most likely to carry user data. It would join the swap list of [ADR-0000](0000-foundations.md), not the floor |
 | Do nothing | none | native | none | The honest baseline. Errors stay findable but cannot be grouped. A fault that fires all the time looks the same as a fault that fired once |
 
 Sources:

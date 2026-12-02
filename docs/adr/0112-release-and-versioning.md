@@ -209,12 +209,17 @@ The release commit goes through the standard build path on `master`, which produ
 
 ## Rules
 
-- Every commit on `master` is a valid Conventional Commit. Breaking markers head the changelog and flag review. Under CalVer, they compute no version bump. `(CI: ci-lint; ref: Conventional Commits)`
-- The repository has one release version, CalVer `vYYYY.0M.MICRO`. There are no per-component version lines and no prefixed tag namespaces. `(ref: CalVer)`
+- Every commit on the default branch is a valid Conventional Commit, per ADR-0101. `(ref: Conventional Commits 1.0.0)`
+- A repo that releases has one release version, CalVer `vYYYY.0M.MICRO`, with no version line for each part. `(ref: CalVer)`
+- A breaking marker heads the changelog and asks for review. Under CalVer it computes no version bump.
+- Anything published for an outside party to pin uses SemVer with its own tag. `(ref: SemVer)`
+- A person cuts each release. A merge never releases anything by itself.
+- A repo that releases keeps one `CHANGELOG.md`, generated from the commits, newest first. `(ref: Keep a Changelog)`
+- A hotfix branches from the release tag, not from the default branch.
+- CI checks the commit range of each pull request with `cog check`. `(CI: ci-lint)`
+- There are no prefixed tag namespaces.
+- `just release` cuts a release, and a release tag triggers the production deploy. Dev and staging deploy continuously from `master`.
+- cocogitto regenerates `CHANGELOG.md` in changelog-only mode, grouped by change type.
 - In addition to the build tag of [ADR-0111](0111-monorepo.md), production pins by digest. Each release publishes exactly one immutable CalVer label for human reference. Moving tags are never published. `(CI: lint-floating-tags)`
-- `just release` cuts releases. There is no auto-release on merge. A release tag triggers the production deploy. Dev and staging deploy continuously from `master`.
-- The repo owns one committed top-level `CHANGELOG.md`. cocogitto regenerates it in changelog-only mode, grouped by change type, newest first. `(ref: Keep a Changelog)`
-- Hotfixes branch from the release tag, not from `master`.
-- Anything extracted or published for external consumers to pin adopts SemVer with its own tag at that point. `(ref: SemVer)`
 - The identity of the running build is compiled into the artifact and never read from a runtime environment. It shows as OTel `service.version` and `service.build.sha`, a `GET /version` admin endpoint, and the `X-App-Version` and `X-App-Revision` response headers.
 - The promotion workflow gates on rollout completion, not on Argo reporting Healthy.

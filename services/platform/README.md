@@ -14,7 +14,7 @@ Each of these tasks comes from an ADR that names no owner:
 - a quarterly DR drill, per [ADR-0207](../../docs/adr/0207-cluster-storage.md)
 - a retention pass, per [ADR-0301](../../docs/adr/0301-data-lifecycle-privacy.md)
 - a cardinality audit, per [ADR-0500](../../docs/adr/0500-observability.md)
-- a quarterly trigger review, per [ADR-0000](../../docs/adr/0000-platform-foundations.md)
+- a quarterly trigger review, per [ADR-0000](../../docs/adr/0000-foundations.md)
 
 None belongs to catalog, orders, orgs, payment, or authz.
 

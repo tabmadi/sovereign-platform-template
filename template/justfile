@@ -4,6 +4,17 @@
 lint-scope:
     nix build ".#checks.$(nix eval --raw --impure --expr builtins.currentSystem).lint-scope" --no-link --print-build-logs
 
+# Pin the template commit that a copy from the GitHub template button came from, per TPL-0000
+pin-copy: in-shell
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tree="$(git rev-parse "$(git rev-list --max-parents=0 HEAD | tail -n 1)^{tree}")"
+    source="$(tabkit-template source-url)"
+    git fetch --quiet "$source"
+    rev="$(git log --format='%H %T' FETCH_HEAD | awk -v tree="$tree" '$2 == tree { print $1; exit }')"
+    test -n "$rev" || { echo "No commit of the template matches the first commit of this copy." >&2; exit 1; }
+    just template-pin "$rev"
+
 # Make a project from each fixture with just init, and check the refusals of the validator
 test-template: in-shell
     bash template/test-template.sh

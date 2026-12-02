@@ -3,14 +3,14 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0307](0307-outbound-email.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0307](0307-outbound-email.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
 - **Decides:** Prometheus evaluates alerts from committed rule files, Alertmanager routes them, and escalation is a recorded concession.
 
 ## Context
 
 [ADR-0500](0500-observability.md) ships alert rules as committed Prometheus rule files, and it stops there. A firing alert shows on the Prometheus alerts page and as the `ALERTS` series, and it reaches no one. At night, that is the same as no alerting.
 
-[ADR-0000](0000-platform-foundations.md) ranks alert routing and on-call **second** to concede when the platform moves down axis B. The reason given is that no mature self-hosted escalation layer exists. That ranking mixes two concerns that have different answers.
+[ADR-0000](0000-foundations.md) ranks alert routing and on-call **second** to concede when the platform moves down axis B. The reason given is that no mature self-hosted escalation layer exists. That ranking mixes two concerns that have different answers.
 
 | Concern | Question | Self-hosted answer |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Routing is a solved component that the platform chose not to run. Escalation is 
 ## Decision drivers
 
 1. **An alert that reaches no one is not an alert.** Routing is the minimum that makes the rule files of [ADR-0500](0500-observability.md) real.
-2. **Configuration in the repository**, per principle 1 of [ADR-0000](0000-platform-foundations.md). Routes, receivers, and silences are files.
+2. **Configuration in the repository**, per principle 1 of [ADR-0000](0000-foundations.md). Routes, receivers, and silences are files.
 3. **One primitive per concern**, per principle 5. Alerts evaluate in one place, not in two.
 4. **Thinnest viable platform**, per principle 2. Routing does not arrive as an incident-management suite.
 5. **The escalation exit is honest**, per principle 3. Where the self-hosted answer is thin, this ADR says so and does not hide it.
@@ -46,7 +46,7 @@ Sources:
 
 | Option | 5 Self-hosted | Rotation, escalation, acknowledgement | 1 Reaches a phone | Verdict |
 | --- | --- | --- | --- | --- |
-| **A managed paging service, reached by webhook** | no | yes | yes | **Chosen as the sanctioned concession**, exactly where [ADR-0000](0000-platform-foundations.md) ranks it *(reasoned)* |
+| **A managed paging service, reached by webhook** | no | yes | yes | **Chosen as the sanctioned concession**, exactly where [ADR-0000](0000-foundations.md) ranks it *(reasoned)* |
 | Grafana OnCall | **no longer** | yes | never, without Grafana's cloud | The self-hosted answer the field used to have. Its open-source distribution entered maintenance in March 2025 and was **archived in March 2026**. The repository is read-only, and OSS users lost phone and SMS delivery. It is the direct evidence behind ADR-0000's ranking of this component |
 | Keep | yes | alert enrichment, correlation, and workflows, but no rotation calendar | no | It answers the tier above this one: deduplication and enrichment of alerts. It does not answer whose phone rings at 03:00 |
 | LinkedIn Oncall | yes | **rotation calendars only** | no | A scheduling system with no alert path. Pairing it with a delivery tool builds the product again from two halves and an integration that nobody maintains |
@@ -125,7 +125,7 @@ The `description` of each alert is its runbook. It says what fired and the first
 ## Rules
 
 - Alerts evaluate in Prometheus from committed rule files. Grafana-managed alert rules are not used.
-- Alertmanager routes every alert. Its routing tree, receivers, and silences are committed files, never UI state, per principle 1 of [ADR-0000](0000-platform-foundations.md).
+- Alertmanager routes every alert. Its routing tree, receivers, and silences are committed files, never UI state, per principle 1 of [ADR-0000](0000-foundations.md).
 - The `description` of every alert says what fired and the first steps that fix it. No separate runbook file repeats them.
 - Every alert rule carries `severity: page` or `severity: ticket`. `page` claims that a human must act within minutes. `(CI: lint-alert-severity)`
 - Error-budget burn rules are authored against the SLIs in [ADR-0500](0500-observability.md). They carry `severity: ticket` while no paging receiver is attached.

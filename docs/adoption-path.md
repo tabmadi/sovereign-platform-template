@@ -25,7 +25,7 @@ This is the Scale-tier rule of [`operational-surface.md`](operational-surface.md
 
 1. **Take every deferral before any bet.** Use all of Band 1 first, however little each row saves.
 2. **Prefer giving up the operator to giving up the capability.** Band 2 costs money and vendor coupling. Band 3 costs a rewrite, later, under pressure.
-3. **Never buy capacity with a bet when a deferral would buy it.** If Band 1 and Band 2 together do not close the gap, the position on axis B is wrong. See *Moving down axis B* in [ADR-0000](adr/0000-platform-foundations.md). Take that decision on purpose. Do not keep cutting the floor.
+3. **Never buy capacity with a bet when a deferral would buy it.** If Band 1 and Band 2 together do not close the gap, the position on axis B is wrong. See *Moving down axis B* in [ADR-0000](adr/0000-foundations.md). Take that decision on purpose. Do not keep cutting the floor.
 
 Every row below has a **restore trigger**: the observable condition that brings the component back. A reduction without a restore trigger is not a reduction. It is an omission.
 
@@ -93,7 +93,7 @@ These rows are **bets**. There is no seam. Without the component, the applicatio
 
 **A project that takes rows from this band is no longer at A high, B maximal, and C high.** It changes its position on axis A or C, not only its operating budget. The mechanism in this repository is calibrated for the position that the project left.
 
-That is a legitimate place to be. It is not a legitimate place to *drift* into. A project that takes any Band 3 row records it in **an ADR of its own**. That ADR states the new position on the axes, and it explicitly supersedes the affected decisions. [ADR-0000](adr/0000-platform-foundations.md) requires the same for a move down axis B. If you delete a component and keep the ADR that requires it, the result is a documented system that nobody runs. The conventions of this repository exist to prevent that failure.
+That is a legitimate place to be. It is not a legitimate place to *drift* into. A project that takes any Band 3 row records it in **an ADR of its own**. That ADR states the new position on the axes, and it explicitly supersedes the affected decisions. [ADR-0000](adr/0000-foundations.md) requires the same for a move down axis B. If you delete a component and keep the ADR that requires it, the result is a documented system that nobody runs. The conventions of this repository exist to prevent that failure.
 
 If more than one row here looks necessary, this platform is the wrong size for the project. A smaller platform costs less than this one held together by exceptions.
 
@@ -153,18 +153,18 @@ The full ladder, from smallest to largest:
 | **The Core floor** | what this platform runs by default |
 | Scale rows swapped in | the heavier variants of the floor, each on a measured trigger |
 
-No rung on this ladder is a *maturity level*, and moving up is not progress. [ADR-0000](adr/0000-platform-foundations.md) makes this point about the axes, and it holds here too. A higher position is a more expensive answer to a pressure that a system may not have.
+No rung on this ladder is a *maturity level*, and moving up is not progress. [ADR-0000](adr/0000-foundations.md) makes this point about the axes, and it holds here too. A higher position is a more expensive answer to a pressure that a system may not have.
 
 ## How to use this
 
 1. Read the Core table in [`operational-surface.md`](operational-surface.md), with the **recurring obligation** and **failure needs** columns. That is the demand side. It is the same for every adopter.
 2. Compare it with your coverage obligations, your operational skill, and your tolerance for detection latency. The gap between them is the risk.
-3. See *Capacity is a separate question from need* in [ADR-0000](adr/0000-platform-foundations.md).
+3. See *Capacity is a separate question from need* in [ADR-0000](adr/0000-foundations.md).
 4. If a gap exists, close it with all of Band 1, then Band 2 in order.
 5. If a gap remains after both bands, do not go into Band 3 to close it.
 6. Read *Moving down axis B* again. The position has the wrong price, not the floor.
 
-Each row you take removes its obligation from the demand side. **This is the only honest way to lower the capacity that this platform needs.** The alternative is to hold the floor and hope. [ADR-0000](adr/0000-platform-foundations.md) names that as the failure mode.
+Each row you take removes its obligation from the demand side. **This is the only honest way to lower the capacity that this platform needs.** The alternative is to hold the floor and hope. [ADR-0000](adr/0000-foundations.md) names that as the failure mode.
 
 ## Where a reduction is written down
 

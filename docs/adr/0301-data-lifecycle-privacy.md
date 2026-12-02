@@ -74,7 +74,10 @@ The choice between anonymise and hard delete is a per-category decision, recorde
 
 ## Rules
 
-- Every stored data category has a declared class and retention period, enforced by a Temporal `Schedule`.
+- Every stored data category has a declared class and retention period.
+- A field with personal data carries a tag where its schema is defined, in the change that adds it.
+- Erasure, export, and retention run as repeatable mechanisms that leave a record, never as one-off scripts.
+- The choice between anonymise and delete is recorded for each data class, never decided for each request.
+- A Temporal `Schedule` enforces the retention of each data class.
 - A column with personal data carries a `pii:<class>` column comment in the migration that creates it. So erasure, export, and redaction find their targets by query. `(CI: lint-sql)`
 - Right to erasure and DSAR run as Temporal workflows that act across every owning service **and** OpenFGA. A raw multi-store delete script is not used.
-- The choice between anonymise and delete is recorded per data class, never decided per request.

@@ -30,7 +30,7 @@ The root holds few files, and this is intentional. It holds two kinds of file:
 | --- | --- |
 | [operational-surface](operational-surface.md) | the component inventory |
 | [adoption-path](adoption-path.md) | the reduction order |
-| [tool-register](tool-register.md) | the tool inventory |
+| [tool-register](reference/tool-register.md) | the tool inventory |
 | [brand](brand.md) | the design roles |
 | [security-baseline](security-baseline.md) | the control index |
 
@@ -65,7 +65,7 @@ The topic is in the filename, not in a directory. A directory with one file adds
 | [local-environment](reference/local-environment.md) | Local ports, URLs, the frontend environment contract, and the task index |
 | [operational-surface](operational-surface.md) | Every platform component in the tiers Core, Scale, and Opt-in, with its recurring obligation. It also holds the budget rule |
 | [adoption-path](adoption-path.md) | What to give up, and in what order, when the floor is more than the capacity. It also holds the cost to take each part back |
-| [tool-register](tool-register.md) | Every tool, with its exit-cost tier, licence, governing body, and owning ADR |
+| [tool-register](reference/tool-register.md) | Every tool, with its exit-cost tier, licence, governing body, and owning ADR |
 | [brand](brand.md) | What each design token is for, the voice, and what the brand refuses to do. The values live in the token file |
 | [security-baseline](security-baseline.md) | Every security control and the mechanism that enforces it. **Generated** from the Rules sections of the owning ADRs |
 | [system-view](reference/system-view.md) | What runs, how a request moves through it, and where identity enters. One page |
@@ -101,7 +101,7 @@ The topic is in the filename, not in a directory. A directory with one file adds
 | What failures this platform accepts | [risk-register](reference/risk-register.md) |
 | How long until we notice a failure | [detection-latency](reference/detection-latency.md) |
 | What can reach production unchecked | [build-path](reference/build-path.md) |
-| Whether a tool has a recorded comparison | [tool-register](tool-register.md) |
+| Whether a tool has a recorded comparison | [tool-register](reference/tool-register.md) |
 | What we wait for, and who watches it | [deferral-register](reference/deferral-register.md) |
 | The shape of the system | [system-view](reference/system-view.md) |
 | Whether an upstream fact still holds | [upstream-status](reference/upstream-status.md) |

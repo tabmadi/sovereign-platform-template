@@ -6,7 +6,7 @@ This guide shows how to manage secrets. [ADR-0202](../adr/0202-secrets.md) holds
 
 - Secrets are committed **encrypted** with SOPS and age. The private age key of a deployed environment never enters Git. The in-cluster sops-operator decrypts the secrets into Kubernetes Secrets, per [ADR-0202](../adr/0202-secrets.md).
 - The local tier's private key is the exception, and it is committed. No bootstrap step materialises a key for a disposable cluster. The key decrypts local values only, per [ADR-0205](../adr/0205-environment-parity.md).
-- No secret is ever committed in plaintext. No secret is set by a click in a UI, per principle 3 of [ADR-0000](../adr/0000-platform-foundations.md).
+- No secret is ever committed in plaintext. No secret is set by a click in a UI, per principle 3 of [ADR-0000](../adr/0000-foundations.md).
 
 ## Generate or rotate the age key
 

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0100](0100-toolchain.md), [ADR-0103](0103-tasks.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0401](0401-internal-admin.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0100](0100-toolchain.md), [ADR-0103](0103-tasks.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0401](0401-internal-admin.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** One repository, one Go module, the recipe names of the platform, and affected-detection deciding what the image jobs build.
 
 ## Context
@@ -27,9 +27,9 @@ This ADR answers seven questions in one place: repository topology, layout, reci
 2. **Native caches first.** These are the Go build and test cache, Docker BuildKit, and the Bun install cache. Higher-level orchestration is added only when these are not enough.
 3. **CI cost tracks what changed, not what exists.** In a repository that holds the whole fleet, every pull request can run the whole fleet unless something scopes it. That cost grows with the repository, and the value of the run does not.
 4. **Local and CI run the same commands.** There are no CI-only shell scripts.
-5. **Orchestration is bought with measured need.** The value of a build-graph tool scales with the number of teams and applications. Here the binding constraint is platform-engineering capacity, per [ADR-0000](0000-platform-foundations.md). The cost of the tool comes out of that budget from day one.
+5. **Orchestration is bought with measured need.** The value of a build-graph tool scales with the number of teams and applications. Here the binding constraint is platform-engineering capacity, per [ADR-0000](0000-foundations.md). The cost of the tool comes out of that budget from day one.
 6. **A change across services is one reviewed change.** A contract change and every consumer that it breaks land in one pull request.
-7. **One binary per tool, with no ambient runtime**, per principle 6 of [ADR-0000](0000-platform-foundations.md).
+7. **One binary per tool, with no ambient runtime**, per principle 6 of [ADR-0000](0000-foundations.md).
 
 ## Considered options
 
@@ -78,7 +78,7 @@ Sources:
 
 ### The lint and format toolchain
 
-There is one tool per language. Each is a single binary from the dev shell of [ADR-0100](0100-toolchain.md), with no ambient runtime, per principle 6 of [ADR-0000](0000-platform-foundations.md). [ADR-0104](0104-formatters-and-linters.md) decides the formatters of Markdown, Nix, and the data formats. This table adds the languages of the platform. Each is Tier 2, per [ADR-0002](0002-tool-adoption.md). A swap is a configuration file and a task, and the code it judges does not change.
+There is one tool per language. Each is a single binary from the dev shell of [ADR-0100](0100-toolchain.md), with no ambient runtime, per principle 6 of [ADR-0000](0000-foundations.md). [ADR-0104](0104-formatters-and-linters.md) decides the formatters of Markdown, Nix, and the data formats. This table adds the languages of the platform. Each is Tier 2, per [ADR-0002](0002-tool-adoption.md). A swap is a configuration file and a task, and the code it judges does not change.
 
 | Surface | Option | 7 One binary, no runtime | Coverage | Verdict |
 | --- | --- | --- | --- | --- |
@@ -283,7 +283,7 @@ Every workflow but the shared gate takes its toolchain from the `./.github/actio
 
 ### Codegen is committed and drift-checked
 
-Principle 9 of [ADR-0000](0000-platform-foundations.md) states that generated code is committed and drift-checked. This ADR fixes where it lands and how the check runs:
+Principle 9 of [ADR-0000](0000-foundations.md) states that generated code is committed and drift-checked. This ADR fixes where it lands and how the check runs:
 
 - OpenAPI clients land in `libs/{go,ts}/sdks/<service>/`.
 - sqlc output lands in `services/<service>/internal/store/`.
@@ -330,7 +330,7 @@ Each step is its own ADR when its trigger fires.
 | --- | --- | --- | --- |
 | Split the Go module | a service or library needs its own dependency line: external publication, a different upgrade cadence, or isolated security review | present. Packages already sit at import paths that become module paths with no change | grows with the number of cross-package imports that must become versioned dependencies. The later it happens, the more of the repository it touches |
 | Adopt Nx or moon as a task orchestrator with caching and a project graph | the recipe graph outgrows `just`, or hand-written affected detection is no longer trustworthy | present. Recipes are declarative and already named `group-member`. Both tools wrap them and do not replace them | low. It is proportional to package count and does not compound. Each wrap is mechanical, and nothing builds up that makes the next one harder |
-| Adopt Pants, Bazel, or Nix | hermetic reproducible builds become a compliance requirement. The ADR written at that time picks one of the three | **none. This is a bet**, per [ADR-0000](0000-platform-foundations.md). Each tool replaces the build and does not wrap it. So every Dockerfile, task, and codegen step is rewritten | **grows with the fleet.** Every build target, Dockerfile, and codegen step must be described to the new system. So the migration is proportional to a repository that is expected to grow. The trigger is a compliance requirement, and those come with dates. The risk of waiting is a fleet-sized migration to the deadline of someone else. The delay buys this: the platform never pays for a build system that the trigger may never demand |
+| Adopt Pants, Bazel, or Nix | hermetic reproducible builds become a compliance requirement. The ADR written at that time picks one of the three | **none. This is a bet**, per [ADR-0000](0000-foundations.md). Each tool replaces the build and does not wrap it. So every Dockerfile, task, and codegen step is rewritten | **grows with the fleet.** Every build target, Dockerfile, and codegen step must be described to the new system. So the migration is proportional to a repository that is expected to grow. The trigger is a compliance requirement, and those come with dates. The risk of waiting is a fleet-sized migration to the deadline of someone else. The delay buys this: the platform never pays for a build system that the trigger may never demand |
 
 ## Consequences
 

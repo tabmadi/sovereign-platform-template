@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** Three dashboard levels answer one question each, and every operator UI is admitted for the question it answers, not for its coverage.
 
 ## Context
@@ -24,8 +24,8 @@ Without a stated dashboard structure, a growing dashboard set leads to two failu
 ## Decision drivers
 
 1. **One pane of glass.** Two tools that seem to own the same signals are an operational cost, not redundancy.
-2. **Dashboards as code**, per principle 1 of [ADR-0000](0000-platform-foundations.md). The observability surface lives in git.
-3. **Bounded footprint**, per principle 2 of [ADR-0000](0000-platform-foundations.md). The platform pays for signal, not for stacks.
+2. **Dashboards as code**, per principle 1 of [ADR-0000](0000-foundations.md). The observability surface lives in git.
+3. **Bounded footprint**, per principle 2 of [ADR-0000](0000-foundations.md). The platform pays for signal, not for stacks.
 4. **The landing page answers one question in seconds**, without a scan of a table.
 5. **No UI mutates desired state.** A debug surface is not a control surface.
 
@@ -37,7 +37,7 @@ Without a stated dashboard structure, a growing dashboard set leads to two failu
 | --- | --- | --- | --- | --- |
 | **Grafana stack and bundled Hubble UI** | Hubble UI, live | JSON in git | zero added, because both already run | **Chosen** *(reasoned)* |
 | [Coroot Community Edition](https://github.com/coroot/coroot/blob/main/LICENSE), Apache-2.0 | keyed by Deployment, with no name collapse | **UI-only click-ops state in ClickHouse**. It is not in git, not reviewable, and invisible to Argo | five always-on components and ClickHouse | Rejected. It fails driver 2 completely and duplicates most of the Grafana stack. CE also has no SSO or RBAC and about 7 days of retention. It needs tracefs and debugfs mounts. It has no stable query API for the acceptance gauge of [ADR-0601](0601-testing-strategy.md). Its eBPF extras cover uninstrumented workloads, and instrumented services already give more through OTLP |
-| Cisco Isovalent Enterprise Hubble | maintained, with no collapse defect | not applicable | not applicable | Commercial, per principle 3 of [ADR-0000](0000-platform-foundations.md) |
+| Cisco Isovalent Enterprise Hubble | maintained, with no collapse defect | not applicable | not applicable | Commercial, per principle 3 of [ADR-0000](0000-foundations.md) |
 | No map at all | the `hubble` CLI answers only point queries | not applicable | zero | The UI is free once Hubble runs |
 
 Sources:
@@ -102,7 +102,7 @@ Hubble UI is served at `hubble.ops.<host>` behind the ops forward-auth. That req
 Two defects are accepted:
 
 - **It collapses workloads that share `app.kubernetes.io/name` into one card.** All Temporal roles show as one `temporal` node. This is cosmetic. The map serves topology, and per-workload detail belongs to Grafana, where `k8s_deployment_name` separates the roles.
-- **Upstream releases are slow.** This is accepted against the liveness criterion. It is a read-only viewer over data already collected, so abandonment costs the view and not the data. Under principle 4 of [ADR-0000](0000-platform-foundations.md), that is a low exit cost. The flows stay readable through the Hubble CLI and the drop metrics in Grafana.
+- **Upstream releases are slow.** This is accepted against the liveness criterion. It is a read-only viewer over data already collected, so abandonment costs the view and not the data. Under principle 4 of [ADR-0000](0000-foundations.md), that is a low exit cost. The flows stay readable through the Hubble CLI and the drop metrics in Grafana.
 
 ### Headlamp owns pod-level debugging
 

@@ -63,4 +63,4 @@ A deferral whose trigger could have an alert and has none looks the same as a de
 
 **The other rows are events**, and each one is commercial, organisational, or an incident. Whoever reads this register watches them. This is why the register is one document and not twenty.
 
-**Two rows are bets, not deferrals**: the publish-subscribe bus and Storybook. They are bets because no seam exists. They are in this table so that people see them, and they follow a different rule. A bet is adopted before its trigger, or paid for with a rewrite, per [ADR-0000](../adr/0000-platform-foundations.md).
+**Two rows are bets, not deferrals**: the publish-subscribe bus and Storybook. They are bets because no seam exists. They are in this table so that people see them, and they follow a different rule. A bet is adopted before its trigger, or paid for with a rewrite, per [ADR-0000](../adr/0000-foundations.md).

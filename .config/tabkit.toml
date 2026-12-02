@@ -32,7 +32,6 @@ root-files = [
   "brand.md",
   "operational-surface.md",
   "adoption-path.md",
-  "tool-register.md",
   "security-baseline.md",
   # The shared guide of every template, per the egress ADR of tabkit.
   "egress.md",

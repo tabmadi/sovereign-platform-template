@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-09-19
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0205](0205-environment-parity.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md), [ADR-0700](0700-analytics.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0205](0205-environment-parity.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md), [ADR-0700](0700-analytics.md)
 - **Decides:** Design is authored in this repository against one data seam, and product research is dated evidence that binds nothing until an ADR cites it.
 
 ## Context
@@ -24,7 +24,7 @@ Out of scope: how a product decides its own roadmap, and the content of any one 
 2. **Design comes back for the life of the product.** The first screen is the cheap case. The expensive case is a redesign two years later, against changed components and a refined brand. So design uses the same path the product is built on, not a separate path that nobody maintains.
 3. **A screen is designable before its service is.** Design and backend work at different speeds. If the API must come first, the design waits for it.
 4. **Fixtures never reach production.** Invented data that looks real is a failure that a reviewer cannot see.
-5. **Scope is per-product, and most of it is optional.** This follows the cost discipline of principle 7 in [ADR-0000](0000-platform-foundations.md). One product needs personas. The next goes straight to screens. A project deletes structure that assumes otherwise.
+5. **Scope is per-product, and most of it is optional.** This follows the cost discipline of principle 7 in [ADR-0000](0000-foundations.md). One product needs personas. The next goes straight to screens. A project deletes structure that assumes otherwise.
 
 ## Considered options
 
@@ -172,5 +172,5 @@ Research that nobody needed is not a gap.
 - A design preview is the frontend alone in fixture mode, in the namespace `design-pr-<n>` of the dev cluster, built from `refs/pull/<n>/head`. It exists only while the pull request is open and carries the `run/design-preview` label.
 - A design-preview pod reaches nothing but DNS. `(enforced: NetworkPolicy design-preview)`
 - Product research lives in `docs/product/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it.
-- No research document is mandatory, and none is generated into a project that did not ask for it.
+- No research document is mandatory, and none is generated into a repo that did not ask for it.
 - Third-party screenshots and copy kept as research are not reachable from any public surface.

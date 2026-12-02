@@ -3,21 +3,21 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0114](0114-image-registry.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0114](0114-image-registry.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Images are signed by a cosign key pair held in SOPS, carry syft SBOM and SLSA provenance attestations, and are verified at admission.
 
 ## Context
 
 The platform runs first-party images built in CI, plus third-party charts and images. With no control, the provenance of a running image is inferred from the registry it came from. A registry records where a thing was found, not who made it.
 
-The platform team is small compared with the whole fleet, per [ADR-0000](0000-platform-foundations.md). It also grows much more slowly than the fleet. So CI must apply the controls by default, and admission must enforce them. A manual audit does not scale and does not block.
+The platform team is small compared with the whole fleet, per [ADR-0000](0000-foundations.md). It also grows much more slowly than the fleet. So CI must apply the controls by default, and admission must enforce them. A manual audit does not scale and does not block.
 
 ## Decision drivers
 
 1. **The origin of a running image is verifiable.** It is not inferred from where the image was found.
 2. **No hardware custody and no credential held by a human.** A team this size cannot operate an HSM. A key that a person can copy is not a signing identity. The key must sit in machinery that the platform already runs.
 3. **A control that the constrained party can bypass is not a control.** The gate for an image must sit where the deploying party cannot route around it.
-4. **In-tree with GitOps**, per [ADR-0201](0201-gitops.md). Admission policy is files in the repo, per principle 1 of [ADR-0000](0000-platform-foundations.md).
+4. **In-tree with GitOps**, per [ADR-0201](0201-gitops.md). Admission policy is files in the repo, per principle 1 of [ADR-0000](0000-foundations.md).
 5. **The trust root survives a forge migration**, per [ADR-0116](0116-forge-and-pipelines.md). A change in the middle of its life means re-signing every image, or keeping two verification paths for good.
 
 ## Considered options
@@ -40,7 +40,7 @@ Sources:
 - The services of a self-hosted Sigstore: [Fulcio setup](https://github.com/sigstore/fulcio/blob/main/docs/setup.md).
 - Kyverno verifies cosign and notation signatures: [Kyverno docs, verify images](https://kyverno.io/docs/policy-types/cluster-policy/verify-images/).
 
-**Keyless is a technology for axis B low.** It works by trusting somebody else to attest who the signer is. Its payoff is a public, tamper-evident log that a stranger can check without the help of the signer. This platform has no such audience. That is the *signal with no reader* of [ADR-0000](0000-platform-foundations.md), applied to a signature. [ADR-0112](0112-release-and-versioning.md) applies it to a version number in the same way. The reader is named, and here nobody stands in that position.
+**Keyless is a technology for axis B low.** It works by trusting somebody else to attest who the signer is. Its payoff is a public, tamper-evident log that a stranger can check without the help of the signer. This platform has no such audience. That is the *signal with no reader* of [ADR-0000](0000-foundations.md), applied to a signature. [ADR-0112](0112-release-and-versioning.md) applies it to a version number in the same way. The reader is named, and here nobody stands in that position.
 
 ### Admission enforcement
 

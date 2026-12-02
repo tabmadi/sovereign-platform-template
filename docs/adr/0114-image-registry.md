@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md)
 - **Decides:** Images and their referrers live in zot, one instance per environment, backed by object storage.
 
 ## Context
@@ -15,7 +15,7 @@ At axis B maximal, the registry is a first-class decision. It also sits on the c
 ## Decision drivers
 
 1. **OCI 1.1 referrers**, so signatures, SBOMs, and attestations live with the image, per [ADR-0113](0113-supply-chain-security.md).
-2. **Thinnest viable platform**, per principle 2 of [ADR-0000](0000-platform-foundations.md). The registry is one concern, and must not arrive with a datastore fleet.
+2. **Thinnest viable platform**, per principle 2 of [ADR-0000](0000-foundations.md). The registry is one concern, and must not arrive with a datastore fleet.
 3. **A pull depends on as little as possible.** Every node start reads the registry. So anything the registry is coupled to becomes a dependency of scheduling itself.
 4. **Configuration in the repository**, per principle 1. Projects, quotas, and retention are files, not UI state.
 
@@ -70,7 +70,7 @@ The registry that the pipeline pushes to is **configuration, not a constant**. A
 
 The thin-YAML rule of [ADR-0116](0116-forge-and-pipelines.md) buys the same property for build logic: a move is a re-target, not a rewrite. If the registry could only ever be the one of the forge, the pipeline would have to change when the platform gets its own registry.
 
-**Scanning is not the job of the registry.** [ADR-0113](0113-supply-chain-security.md) makes it a merge gate in CI. zot can run a scanner. It stays off, so the concern stays in one place, per principle 5 of [ADR-0000](0000-platform-foundations.md).
+**Scanning is not the job of the registry.** [ADR-0113](0113-supply-chain-security.md) makes it a merge gate in CI. zot can run a scanner. It stays off, so the concern stays in one place, per principle 5 of [ADR-0000](0000-foundations.md).
 
 ### Mirroring the upstream registries
 

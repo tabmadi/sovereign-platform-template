@@ -6,7 +6,7 @@ This guide shows how to operate the Argo CD deploy path. [ADR-0201](../adr/0201-
 
 - Argo CD reconciles every environment from `master`. **The cluster cannot see a working-tree change until you push it.**
 - `selfHeal` reverts direct `kubectl` and `helm` edits. So a change must land on `master` to persist. [ADR-0600](../adr/0600-local-development-loop.md) holds the two exceptions: `cluster-add` and a branch `targetRevision`.
-- Configuration is files in this repo. Nothing is set by a click in the Argo UI, per principle 1 of [ADR-0000](../adr/0000-platform-foundations.md).
+- Configuration is files in this repo. Nothing is set by a click in the Argo UI, per principle 1 of [ADR-0000](../adr/0000-foundations.md).
 
 ## Deploy a change
 
@@ -38,7 +38,7 @@ A rule without a `severity` label is a defect. Nothing pages anyone, because no 
 
 ## Silence an alert
 
-Silences are configuration. So they live in the repository like everything else, per principle 1 of [ADR-0000](../adr/0000-platform-foundations.md). Review cannot see a silence created in the Alertmanager UI, and the next reconcile removes it. The `alertmanager-silence-sync` CronJob does this removal. Every ten minutes, it reconciles the live silences to the committed file. So a UI silence lasts until the next run and no longer.
+Silences are configuration. So they live in the repository like everything else, per principle 1 of [ADR-0000](../adr/0000-foundations.md). Review cannot see a silence created in the Alertmanager UI, and the next reconcile removes it. The `alertmanager-silence-sync` CronJob does this removal. Every ten minutes, it reconciles the live silences to the committed file. So a UI silence lasts until the next run and no longer.
 
 1. Add the matcher to `infra/observability/alertmanager/silences.yaml`.
 2. **Set `endsAt` to an explicit timestamp.** A silence with no end removes an alert without anyone's decision.

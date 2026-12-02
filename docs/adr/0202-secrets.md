@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-platform-foundations.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0111](0111-monorepo.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0205](0205-environment-parity.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0111](0111-monorepo.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0205](0205-environment-parity.md)
 - **Decides:** Secrets are SOPS-encrypted to three classes of age recipient, and an operator decrypts them in the cluster.
 
 ## Context
@@ -18,10 +18,10 @@ Every environment needs secrets: database passwords, JWT signing keys, OAuth cli
 
 ## Decision drivers
 
-1. **Self-hosted and open source.** No managed service sits in the secret path, per principle 3 of [ADR-0000](0000-platform-foundations.md).
+1. **Self-hosted and open source.** No managed service sits in the secret path, per principle 3 of [ADR-0000](0000-foundations.md).
 2. **GitOps-native.** Secrets reach the cluster in the same way as everything else: a git commit that Argo CD reconciles.
 3. **One mechanism for every environment**, local included, per [ADR-0205](0205-environment-parity.md).
-4. **No extra stateful component** where the platform can avoid one, per principle 2 of [ADR-0000](0000-platform-foundations.md).
+4. **No extra stateful component** where the platform can avoid one, per principle 2 of [ADR-0000](0000-foundations.md).
 
 ## Considered options
 
@@ -48,7 +48,7 @@ Correct storage of secrets and detection of a secret stored wrongly are differen
 | --- | --- | --- | --- |
 | **gitleaks** | a single Go binary | nothing beyond the binary. It reads the tree and the history offline | **Chosen.** It is the only option here that adds no runtime and makes no network call. So it can run in a pre-commit hook as well as in CI *(documented)* |
 | trufflehog | a single Go binary | outbound calls to the providers of the credentials it finds | Its main feature is **verification**: it asks the provider whether a found credential is live. That has real value on a large estate. It also puts CI on the network path to every third party that a false positive names |
-| detect-secrets | Python | a Python toolchain in every clone and every runner | It fails principle 6 of [ADR-0000](0000-platform-foundations.md). With its baseline-file workflow, a reviewer cannot tell an unreviewed finding from a reviewed one |
+| detect-secrets | Python | a Python toolchain in every clone and every runner | It fails principle 6 of [ADR-0000](0000-foundations.md). With its baseline-file workflow, a reviewer cannot tell an unreviewed finding from a reviewed one |
 | Review alone, the honest baseline | none | none | This repository held this position. It is the one defect class that survives its own fix. A revert of the file leaves the value in history, so the remedy is rotation |
 
 Sources:
@@ -150,17 +150,19 @@ The encrypted files live in git, so they have git's distribution. The private ke
 
 ## Rules
 
-- Plaintext secret values do not appear in any committed file. The one exemption is the local tier's age private key at `infra/gitops/platform/local/age.key`. It decrypts throwaway local values only, per [ADR-0205](0205-environment-parity.md). `(CI: lint-secrets)`
+- No plaintext secret value appears in a committed file. `(CI: lint-secrets)`
+- A credential that no machine reads is registered in `docs/reference/credential-register.md` with its home, never its value.
+- A credential that reaches or repairs the infrastructure of the repo is also held offline. A recovery credential stored only inside what it recovers is unreachable when it is needed.
+- Every private key that a person holds has an offline backup.
+- A private key is never stored in a shared service.
+- When a person leaves, every secret that the person could read is rotated, whatever the reason for the departure.
+- The local tier's age private key at `infra/gitops/platform/local/age.key` is not a secret. It decrypts throwaway local values only, per [ADR-0205](0205-environment-parity.md).
 - All committed secrets are SOPS-encrypted to age recipients listed in `.sops.yaml`.
 - Every encrypted file outside the local tier has exactly three recipient classes: per-engineer keys, the cluster key of the matching environment, and the ops-recovery key. Local files are encrypted to the committed local key alone.
 - Age private keys are not stored in shared services. Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key.
-- A credential that no machine consumes is registered in [`docs/reference/credential-register.md`](../reference/credential-register.md) with its home, never its value.
-- A credential that reaches or repairs the infrastructure that serves this repository is also held offline. A recovery credential stored only inside what it recovers is unreachable at the moment it is needed.
-- Every engineer and ops-recovery age private key has an offline backup. The key is one line of text, and it opens every secret encrypted to it. Without a backup, the loss of its laptop is a total loss.
 - A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard.
 - Service Helm values reference secrets by Kubernetes Secret name. Services do not call SOPS or age at runtime.
 - Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read.
-- Rotation at offboarding is mandatory, whatever the reason for the departure.
 - The ops-recovery private key is never online and never on a single machine, and it is rotated every year.
 - The sops-operator produces every cluster Secret from an encrypted file in the repo. `kubectl create secret` is not used.
 - A change to a Secret's data rolls every Deployment, StatefulSet, and Temporal WorkerDeployment that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. `(enforced: Kyverno)`

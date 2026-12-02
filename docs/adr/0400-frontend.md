@@ -30,7 +30,7 @@ This ADR is the single entry point for a newcomer who works on the frontend.
 2. **A server that the platform runs calls the generated SDK.** A public marketing page, an authenticated panel, and an API console have different rendering needs. The API credential never reaches the browser for any of them.
 3. **Design is authored in this repository**, not in a design tool with a hand-off, per [ADR-0701](0701-product-design-and-discovery.md). So the primitive library is judged on how easily a person or an LLM reads and edits it in place. Fidelity to an external file does not count.
 4. **It runs as a container in this cluster**, with no build-time or runtime dependency on the vendor's hosting.
-5. **Governance is recorded, not decisive**, per principle 4 of [ADR-0000](0000-platform-foundations.md). Exit cost sets how much a vendor relationship can weigh.
+5. **Governance is recorded, not decisive**, per principle 4 of [ADR-0000](0000-foundations.md). Exit cost sets how much a vendor relationship can weigh.
 
 ## Considered options
 

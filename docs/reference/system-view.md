@@ -86,7 +86,7 @@ browser         Traefik      Oathkeeper     orders svc     Temporal      catalog
 
 - The edge establishes identity once and forwards it. No hop validates it again.
 - The synchronous request returns a handle. It does not wait for the saga.
-- A cross-service call is HTTP through a generated client. So the workflow's steps cross the same boundary as any caller, per [ADR-0000](../adr/0000-platform-foundations.md) principle 10.
+- A cross-service call is HTTP through a generated client. So the workflow's steps cross the same boundary as any caller, per [ADR-0000](../adr/0000-foundations.md) principle 10.
 
 ## Identity and authorization
 

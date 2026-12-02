@@ -45,7 +45,7 @@ Wire efficiency for internal calls is not a priority. JSON over HTTP is used eve
 | **OpenAPI 3.1, ogen, and openapi-typescript** | native `fetch` | docs and SDKs generated | **Chosen.** One spec drives the server, both clients, docs, and SDKs *(reasoned)* |
 | gRPC and `grpc-web` | needs an Envoy or Connect proxy, and loses streaming semantics | expect OpenAPI anyway | a proxy tier plus a second IDL |
 | Connect-RPC by Buf | speaks HTTP and JSON | workable | an RPC framework, where OpenAPI and JSON already satisfy every consumer. Its advantage is a binary wire format, and the Context above rules that out as a priority |
-| GraphQL | good | a poor fit for service-to-service | a query planner is a platform component that the budget does not hold, per [ADR-0000](0000-platform-foundations.md) |
+| GraphQL | good | a poor fit for service-to-service | a query planner is a platform component that the budget does not hold, per [ADR-0000](0000-foundations.md) |
 | tRPC | good | none | TypeScript-only, and the backend is Go |
 
 Sources:

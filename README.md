@@ -23,7 +23,7 @@ This template ships one profile and documents three neighbours.
 | `microservices` | Services must change their data without coordination, so each service owns its data | Microservices | each service owns its data | often 15 or more | large, but still on managed foundations | a standing responsibility that a named person owns |
 | **`sovereign`**, **this repo** | Self-hosting is *binding*, not preferred | Microservices | each service owns its data | often 15 or more | **everything, and it is fixed for any service count** | **a primary responsibility, and it never rests on one person** |
 
-[ADR-0000](docs/adr/0000-platform-foundations.md) sets the positions. [`docs/operational-surface.md`](docs/operational-surface.md) is the component inventory of this repo, and it is the only place where components are counted.
+[ADR-0000](docs/adr/0000-foundations.md) sets the positions. [`docs/operational-surface.md`](docs/operational-surface.md) is the component inventory of this repo, and it is the only place where components are counted.
 
 > **These are not maturity levels.** For most systems, a modular monolith is a correct *final* state. Higher rows are more expensive answers to pressures that you may not have. Richards and Ford treat architecture styles as **risk profiles rated against characteristics**, not as a ladder.
 
@@ -89,7 +89,7 @@ The ADRs, the Rules sections, and the requirements of each service exist partly 
 
 ## What you do not need on day one
 
-Not everything here ships at once. Capabilities are deferred behind a **hard trigger**: an *observable* condition, never `when we grow`. A deferral without a trigger is `temporary`, and [ADR-0000](docs/adr/0000-platform-foundations.md) forbids that.
+Not everything here ships at once. Capabilities are deferred behind a **hard trigger**: an *observable* condition, never `when we grow`. A deferral without a trigger is `temporary`, and [ADR-0000](docs/adr/0000-foundations.md) forbids that.
 
 A deferral is safe only when a **seam** exists. A seam is a pre-built slot where the capability fits in without restructuring:
 
@@ -155,7 +155,7 @@ Ten principles decide every entry in the stack table below. A principle must pas
 
 A principle that cannot name a casualty is a statement of virtue, not a criterion.
 
-Each principle is **anchored** to an external standard. Where no standard applies, it is marked **local**. A borrowed criterion survives a new debate, and a house rule gets argued again every year. [ADR-0000](docs/adr/0000-platform-foundations.md) has the full reasons.
+Each principle is **anchored** to an external standard. Where no standard applies, it is marked **local**. A borrowed criterion survives a new debate, and a house rule gets argued again every year. [ADR-0000](docs/adr/0000-foundations.md) has the full reasons.
 
 **Selection: how a tool gets in:**
 
@@ -185,7 +185,7 @@ Read principle 4 twice, because people often misread it as conservatism. **Be ad
 
 Every row is a decision recorded in an ADR, with a comparison against the alternatives and the trigger that would open it again. A tool with no recorded comparison is an assumption, not a decision.
 
-Every tool here also has a row in [`docs/tool-register.md`](docs/tool-register.md). The row has its exit-cost tier, licence, governing body, and the alternatives it was recorded against.
+Every tool here also has a row in [`docs/reference/tool-register.md`](docs/reference/tool-register.md). The row has its exit-cost tier, licence, governing body, and the alternatives it was recorded against.
 
 | Concern | Current decision | ADR |
 | --- | --- | --- |
@@ -254,7 +254,7 @@ For the editor, install [Zed](https://zed.dev) with its `tsgo` extension, named 
 
 With Nix, run the first block above, then follow these steps:
 
-`nix flake new` prints a command that writes the exact template commit into `.template-version`. Run that command first.
+`nix flake new` prints `just template-pin` with the exact template commit. Run it first, in the dev shell.
 
 1. Run `just init`. It asks seven questions, renames the project, applies the setup modes, and removes the `A new copy` line of `AGENTS.md`.
 2. Run `just bootstrap`, then `just gen` and `just check`, and commit.
@@ -267,18 +267,17 @@ With Nix, run the first block above, then follow these steps:
    ```
 
    On Forgejo, `just init` writes `.forgejo/default_merge_message/SQUASH_TEMPLATE.md`, which sets the message.
-6. Run Renovate from its workflow, per ADR-0117, and keep `.template-version` for the next update.
+6. Run Renovate from its workflow, per ADR-0117. It also proposes each new template commit, per ADR-0102.
 
 #### With the GitHub template button
 
 The button copies every file, the `template/` folder included. Its first commit, `Initial commit`, is not a Conventional Commit, and it can start workflows while the copy still has the old names.
 
 1. Clone the new repository, and run `nix develop` in it.
-2. Record the template commit of this copy, then run `just init`:
+2. Pin the template commit of this copy, then run `just init`:
 
    ```bash
-   created=$(TZ=UTC git log --max-parents=0 --format=%ad --date=format-local:%Y-%m-%dT%H:%M:%SZ HEAD)
-   gh api -X GET repos/tabmadi/sovereign-platform-template/commits -f sha=master -f until="$created" -f per_page=1 --jq '.[0].sha' >.template-version
+   just pin-copy
    just init
    ```
 
@@ -330,7 +329,7 @@ Build real services from `services/_template/`.
 
 ## How decisions are recorded
 
-- **[ADRs](docs/adr)**: every load-bearing decision, with a comparison against the alternatives and the trigger that would open it again. Start at [ADR-0000](docs/adr/0000-platform-foundations.md). [`docs/adr/README.md`](docs/adr/README.md) has the block map and the full index.
+- **[ADRs](docs/adr)**: every load-bearing decision, with a comparison against the alternatives and the trigger that would open it again. Start at [ADR-0000](docs/adr/0000-foundations.md). [`docs/adr/README.md`](docs/adr/README.md) has the block map and the full index.
 - **[ADR-0001](docs/adr/0001-documentation-conventions.md)**: the rules for these documents. It covers density, banned constructs, section order, and the same rules for code comments.
 - **Rules sections**: each ADR ends with flat, greppable normative statements. They are written so that humans and LLMs apply them the same way.
 - **Requirements**: what each service must do, in `services/<name>/requirements.md`, and what each journey across services must do, in [`docs/requirements/`](docs/requirements). Every requirement has an ID that a test cites, and CI checks the trace, per [ADR-0602](docs/adr/0602-behaviour-requirements.md).
