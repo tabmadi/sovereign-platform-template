@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 221 |
-| Review-enforced | 440 |
-| **Total** | **661** |
+| Review-enforced | 441 |
+| **Total** | **662** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -188,6 +188,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | `flake.lock` changes only through Renovate or a commit that passes the gate. | review |
 | The input `template` of `flake.nix` pins the source repo that this repo was copied from. A shared file that differs from the pinned commit fails the gate. | `ci` in CI |
 | A shared file changes only in the source repo, and reaches this repo through `just template-sync` after the pin moves. | review |
+| A shared file that this repo changes on purpose is listed in `.config/template-keep.txt`, with a comment that gives the reason. | review |
 
 ## ADR-0103: Tasks
 
