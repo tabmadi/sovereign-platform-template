@@ -1,5 +1,6 @@
 # The VMs of the hypervisor and their network, per ADR-0208. Each VM is a QEMU unit on one private bridge. dnsmasq
-# gives each VM the address that its MAC names, and the host routes the bridge to the internet through NAT.
+# gives each VM the address that its MAC names. The host routes the bridge to the internet through NAT, and a closed
+# site forwards only to its own ranges.
 {
   config,
   lib,
@@ -11,6 +12,8 @@ let
 
   cfg = config.hypervisor;
   vms = lib.attrValues cfg.vms;
+  inherit (cfg) site;
+  siteRanges = lib.concatStringsSep ", " site.ranges;
   subnet = "${lib.concatStringsSep "." (lib.take 3 (lib.splitString "." cfg.private.gateway))}.0/${toString cfg.private.prefix}";
 
   # The MAC holds the address in hex: 10.0.10.11 gets 0e:00:0a:00:0a:0b. So a rebuilt VM keeps its address.
@@ -251,8 +254,15 @@ in
     networking.nftables.enable = true;
     networking.firewall.filterForward = true;
     networking.firewall.extraForwardRules = ''
-      iifname "private0" accept
       ct status dnat accept
+      ${
+        if !site.closed then
+          ''iifname "private0" accept''
+        else
+          lib.optionalString (
+            site.ranges != [ ]
+          ) ''iifname "private0" oifname "${cfg.uplink}" ip daddr { ${siteRanges} } accept''
+      }
     '';
 
     # Each public address is a DNAT rule. The masquerade toward each target is the hairpin: a VM that reaches a public
@@ -312,7 +322,14 @@ in
             ${lib.optionalString (
               cfg.public.mail != null
             ) "ip saddr ${subnet} tcp dport 25 oifname \"${cfg.uplink}\" snat to ${cfg.public.mail}"}
-            ip saddr ${subnet} ip daddr != ${subnet} oifname "${cfg.uplink}" masquerade
+            ${
+              if !site.closed then
+                ''ip saddr ${subnet} ip daddr != ${subnet} oifname "${cfg.uplink}" masquerade''
+              else
+                lib.optionalString (
+                  site.ranges != [ ]
+                ) ''ip saddr ${subnet} ip daddr { ${siteRanges} } oifname "${cfg.uplink}" masquerade''
+            }
           }
         '';
     };

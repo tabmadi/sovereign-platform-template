@@ -22,6 +22,11 @@ This directory exists in a project whose `provisioning` answer is `hypervisor`, 
 | --- | --- |
 | `host.nix` | The host: the server base of tabkit, the uplink, and the VMs from the inventory and the kits |
 | `vms.nix` | The VMs as QEMU units, the private bridge, DHCP, and the NAT rules |
+| `site.nix` | The closed site: the outbound rules of the host, and its DNS, time, and registry |
+| `site-images.sh` | The images of a closed site, and the Talos patch of their mirrors |
+| `bundle.sh` | The bundle of a closed site, which `just site-bundle` writes |
+| `installer.nix` | The ISO that installs a closed host with no network |
+| `test-closed.nix` | The network test of a closed site |
 | `disk.nix` | The disk layout that disko writes at the install |
 | `flake-module.nix` | The host, its deploy, and the QEMU copy, as outputs of `flake.nix` |
 | `lab.sh` | The QEMU copy of the host, which `just hypervisor-test install` runs, per the [lab guide](../../docs/guide/hypervisor-lab.md) |

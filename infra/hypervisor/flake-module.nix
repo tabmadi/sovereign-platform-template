@@ -19,6 +19,7 @@ let
       inherit system;
       specialArgs = {
         inherit settings;
+        bundleTool = inputs.tabkit.packages.${system}.tabkit-platform;
         # The forge and the runner boot from their own NixOS image, with the admin keys of this host.
         guestImages = lib.genAttrs [ "forge" "runner" ] (
           name: guest.compressedImage name { tabkit.server.adminKeys = lib.mkForce settings.adminKeys; }
@@ -72,14 +73,15 @@ let
   };
   labExtra = {
     imports = [ "${inputs.nixos}/nixos/modules/profiles/qemu-guest.nix" ];
-    # The host serves its own clock to the nodes, so the offline lab needs no public time server.
-    services.chrony.extraConfig = lib.mkAfter "local stratum 10";
+    # The lab is a closed site: the host drops each outbound path, and the nodes start from its registry.
+    tabkit.egress.level = lib.mkForce "airgap";
+    tabkit.egress.proxy = lib.mkForce null;
   };
 in
 {
   imports = [ inputs.tabkit.flakeModules.full-tier ];
 
-  # The QEMU copy on one disk. lab.sh adds the registry forward and the offline network at run time.
+  # The QEMU copy on one disk. lab.sh adds the offline network at run time.
   tabkit.fullTier.lab = {
     machine = "labConfigurations.hypervisor-lab";
     node = "hypervisor-lab";
@@ -136,6 +138,24 @@ in
       packages = lib.optionalAttrs (system == "x86_64-linux") {
         # The private test key that logs in to the QEMU copy.
         hypervisor-lab-key = keys.snakeOilEd25519PrivateKey;
+        # The installer of a closed site. It carries the host and its VM images, so the install needs no network.
+        hypervisor-installer =
+          (inputs.nixos.lib.nixosSystem {
+            inherit system;
+            modules = [
+              ./installer.nix
+              {
+                _module.args = {
+                  inherit settings;
+                  target = inputs.self.nixosConfigurations.hypervisor.config.system.build;
+                };
+              }
+            ];
+          }).config.system.build.isoImage;
+      };
+      checks = lib.optionalAttrs (system == "x86_64-linux") {
+        # No path leaves a closed site, and the host serves its DNS, its time, and its first registry.
+        hypervisor-closed = pkgs.testers.runNixOSTest (import ./test-closed.nix { inherit inputs; });
       };
     };
 }

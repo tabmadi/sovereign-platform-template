@@ -19,8 +19,17 @@
   # The organisation that owns the repository, so the repository URL names no person.
   org = "platform";
   # Where a workflow finds its `uses:` actions. `github` reads them from GitHub. At the internal and airgap levels of
-  # the egress ADR of tabkit, set `self` and mirror each action repository into the forge.
-  actionsUrl = "github";
+  # the egress ADR of tabkit, `self` reads them from the forge, which needs a mirror of each action repository.
+  actionsUrl =
+    if
+      builtins.elem (import ../egress.nix).tabkit.egress.level [
+        "internal"
+        "airgap"
+      ]
+    then
+      "self"
+    else
+      "github";
   # A push mirror of the repository, such as `ssh://git@github.com/acme/acmeplat.git`. Null means no mirror.
   mirrorUrl = null;
 

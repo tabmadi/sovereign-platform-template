@@ -82,6 +82,24 @@ A VM writes its disk from its image on its first start only. A raw image stores 
 | SNAT of port 25 to the public mail address | Mail leaves on one address whose PTR matches the HELO name, per [ADR-0307](0307-outbound-email.md) |
 | A masquerade of the private network to the uplink | The VMs reach the internet as the host |
 
+### The closed site
+
+The `level` of `infra/egress.nix` closes the clients and the network together. At `internal` and `airgap`, the forward rules close the VMs, and `infra/hypervisor/site.nix` closes the host. Only the ranges of `site` in `settings.nix` stay open. Inbound traffic and its replies still pass, so SSH works.
+
+The host also serves what the nodes need before the cluster runs:
+
+| Service | Detail |
+| --- | --- |
+| DNS | dnsmasq answers the names of `site.records`. It sends other names only to the resolvers of `site.dns` |
+| Time | The host serves its own clock, or the clock of `site.ntp` |
+| Registry | zot on the private bridge holds every image of the bundle. The zot of [ADR-0114](0114-image-registry.md) runs in the cluster, so a node cannot start from it |
+
+Anyone on the private bridge can pull from the host registry over HTTP. A push needs a password that only root on the host can read. The Talos mirrors send each registry of the image list to it, with no fallback to the upstream.
+
+`just site-bundle` writes the bundle: each machine, the installer, the dev shells, the locked package caches, the repository, and every image. A name with both a tag and a digest enters the list by its digest, because skopeo refuses both.
+
+The installer is an ISO that holds the host and its VM images. It changes no disk until a person runs `install-host` and types the name of the disk.
+
 ### The install and the deploy
 
 1. `just hypervisor-install` installs the host from the rescue system with nixos-anywhere. It erases the disk of `settings.nix`.
@@ -105,7 +123,9 @@ A VM cannot move to another host while it runs.
 
 The lab is the QEMU copy of the host. `just hypervisor-test install` tests it from an empty disk, and needs KVM and about 14 GB of memory. It is not a step of `just ci`.
 
-The lab reads a local cache: the Nix store of the workstation under GC roots, and a private zot that mirrors the node images. Only the lab nodes use this mirror, so a real cluster does not change. After one pass, `just hypervisor-test install --offline` runs with no internet and the same pins, per the [lab guide](../guide/hypervisor-lab.md).
+A closed host has one clock when `site.ntp` is empty, and that clock can drift. The host registry keeps each image until a person removes it.
+
+The lab is a closed site. Its nodes pull from the registry of the lab host, as on a real closed site. The lab fills that registry from a local cache: the Nix store of the workstation under GC roots, and a private zot. After one pass, `just hypervisor-test install --offline` runs with no internet and the same pins, per the [lab guide](../guide/hypervisor-lab.md).
 
 The `disko` input is in `flake.nix` in every mode. A project in another mode never fetches it.
 
@@ -114,6 +134,9 @@ The `disko` input is in `flake.nix` in every mode. A project in another mode nev
 - The hypervisor host is the NixOS configuration `hypervisor` of `infra/hypervisor/`. No step on the host is by hand.
 - Every VM of the host is an entry of `hypervisor.vms`, and its address comes from the inventory or from the kit of its role.
 - The host carries each NixOS image of a VM as compressed qcow2, never as raw.
+- At the `internal` and `airgap` levels, the host and its VMs open a connection only to the ranges of `site`. `(CI: ci)`
+- The registry of a closed host listens only on the private bridge, and only root on the host can push. `(CI: ci)`
+- The installer of a closed site erases a disk only after a person types its name.
 - The first deploy after `just hypervisor-install` changes nothing.
 - A NixOS release upgrade of the host is `just hypervisor-deploy-boot`, never a live switch.
 - `just hypervisor-test install` passes before a deploy that changes `vms.nix`, `host.nix`, or the images.

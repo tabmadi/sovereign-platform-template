@@ -8,6 +8,17 @@ hypervisor-test *args: in-shell
 hypervisor-install: in-shell
     nixos-anywhere --flake .#hypervisor root@"$(nix eval --raw --file infra/hypervisor/settings.nix address)"
 
+# Write the bundle of a closed site. Set TMPDIR to a directory on disk, and run it on a machine with access
+site-bundle file key: in-shell
+    bash infra/hypervisor/bundle.sh "$1" "$2"
+
+# Print the Talos patch of the registry mirrors of a closed site
+site-mirrors: in-shell
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source infra/hypervisor/site-images.sh
+    write_mirror_patch "$(site_fact private.gateway):5000" /dev/stdout
+
 # Deploy the host. A deploy that loses SSH rolls back by itself
 hypervisor-deploy: in-shell
     deploy .#hypervisor

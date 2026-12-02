@@ -1,11 +1,13 @@
 # The hypervisor host, per ADR-0208: NixOS on the machine that the project owns. It runs the Talos nodes of the
 # inventory, and the forge and the runner when their kits exist, as VMs on one private bridge.
 {
+  config,
   lib,
   pkgs,
   modulesPath,
   settings,
   guestImages,
+  bundleTool,
   ...
 }:
 let
@@ -48,6 +50,7 @@ in
 {
   imports = [
     "${modulesPath}/installer/scan/not-detected.nix"
+    ./site.nix
     ./vms.nix
   ];
 
@@ -98,6 +101,14 @@ in
 
   hypervisor = {
     vms = nodes // guests;
+    # One setting closes the clients and the network, so the two never differ.
+    site = settings.site // {
+      inherit bundleTool;
+      closed = lib.elem config.tabkit.egress.level [
+        "internal"
+        "airgap"
+      ];
+    };
     images.talos = pkgs.fetchurl { inherit (settings.talos) url hash; };
     uplink = settings.uplink.interface;
     inherit (settings) private;

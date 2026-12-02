@@ -3,7 +3,7 @@
 {
   tabkit.egress = {
     enable = true;
-    # One of direct, proxy, internal, or airgap.
+    # One of direct, proxy, internal, or airgap. The last two also close the network of the hypervisor, per ADR-0208.
     level = "direct";
     # The proxy URL at the proxy level, without credentials. A URL with credentials goes into `environmentFile`.
     proxy = null;

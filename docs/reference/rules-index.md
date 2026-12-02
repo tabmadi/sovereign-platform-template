@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 213 |
-| Review-enforced | 426 |
-| **Total** | **639** |
+| Machine-enforced | 216 |
+| Review-enforced | 427 |
+| **Total** | **643** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -407,6 +407,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | No environment is deployed through a values-bump PR that a person opens by hand. | review |
 | Argo CD Image Updater and similar auto-promoters are not used. | review |
 | Production platform syncs are manual with `selfHeal=false`. Production services sync automatically with `selfHeal=true`. | review |
+| Each subchart that a `Chart.lock` pins is in the repository, so Argo CD fetches no chart. `just helm-vendor` writes the subcharts. | `ci` in CI |
 | Every Application and ApplicationSet carries a `retry` policy. | review |
 | Secret values never appear in git. Manifests carry SOPS-encrypted files or references to the Secrets that those files produce. | review |
 
@@ -526,6 +527,9 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The hypervisor host is the NixOS configuration `hypervisor` of `infra/hypervisor/`. No step on the host is by hand. | review |
 | Every VM of the host is an entry of `hypervisor.vms`, and its address comes from the inventory or from the kit of its role. | review |
 | The host carries each NixOS image of a VM as compressed qcow2, never as raw. | review |
+| At the `internal` and `airgap` levels, the host and its VMs open a connection only to the ranges of `site`. | `ci` in CI |
+| The registry of a closed host listens only on the private bridge, and only root on the host can push. | `ci` in CI |
+| The installer of a closed site erases a disk only after a person types its name. | review |
 | The first deploy after `just hypervisor-install` changes nothing. | review |
 | A NixOS release upgrade of the host is `just hypervisor-deploy-boot`, never a live switch. | review |
 | `just hypervisor-test install` passes before a deploy that changes `vms.nix`, `host.nix`, or the images. | review |

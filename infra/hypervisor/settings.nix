@@ -25,6 +25,19 @@
     forge = "198.51.100.99";
     mail = "198.51.100.98";
   };
+  # The facts of a closed site, at the `internal` and `airgap` levels of infra/egress.nix. Other levels ignore them.
+  site = {
+    # The internal ranges outside this host that the site reaches, and the resolvers and time servers in them.
+    ranges = [ ];
+    dns = [ ];
+    ntp = [ ];
+    # The names that the host answers, each with its subdomains. The longest name wins.
+    records = {
+      "example.com" = "198.51.100.101";
+      "kube.example.com" = "10.0.10.11";
+      "forge.example.com" = "10.0.10.30";
+    };
+  };
   # The node ports that Traefik publishes, per ADR-0305.
   edgePorts = {
     http = 30080;

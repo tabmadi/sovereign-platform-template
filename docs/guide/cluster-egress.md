@@ -76,7 +76,7 @@ Use a proxy URL without credentials for runners that build pull request Dockerfi
 
 For an internal Forgejo, set `enableAcme = false` in `infra/forge-host/settings.nix` before you deploy. Install the certificate chain and key at `/etc/forgejo/tls/fullchain.pem` and `/etc/forgejo/tls/key.pem`. Make them readable by the `forgejo` user and restrict access to the key. Install the site CA on Git clients, runners, and Argo CD.
 
-At the internal and airgap levels, set `actionsUrl = "self"` in `infra/forge-host/settings.nix`. Mirror three action repositories into the forge: `actions/checkout`, `actions/cache`, and `actions/upload-artifact`. Every other step is a local action or a `just` recipe.
+At the internal and airgap levels, the forge is the source of the CI actions. Mirror three action repositories into the forge: `actions/checkout`, `actions/cache`, and `actions/upload-artifact`. Every other step is a local action or a `just` recipe.
 
 The workflows install Nix only on a GitHub-hosted runner. A runner of this repo has Nix already. A hosted runner keeps its build cache in the image registry, so no step needs the cache service of a forge.
 
@@ -146,6 +146,20 @@ For public TLS, give cert-manager access to the CA and the DNS provider API thro
 For site TLS, set `publicTls.enabled` to `false`. Use the site's issuer or provide the TLS Secrets `wildcard-tls` and `wildcard-ops-tls` in `platform`. Give clients the site CA.
 
 ## Run with internal sources
+
+### Start a closed site on a hypervisor
+
+This path needs no proxy, per [ADR-0208](../adr/0208-hypervisor-host.md#the-closed-site).
+
+1. Set `level` in `infra/egress.nix` to `internal` or `airgap`. Set the internal Nix caches and their keys there too.
+2. Set `site` in `infra/hypervisor/settings.nix`: the open ranges, and the address of each name.
+3. Set `TMPDIR` to a directory on disk. Then run `just site-bundle site.tar.zst site.key` on a machine with access.
+4. Write the ISO of `nix build .#hypervisor-installer` to a USB disk. Put the bundle on a second disk.
+5. Start the host from the ISO. Check the disk, then run `install-host`. It erases that disk.
+6. On the host, run `import-bundle site.tar.zst '<public key>'`, with the public half of `site.key`. The import needs free disk space in `/var/tmp` for the unpacked bundle.
+7. Run `just site-mirrors > mirrors.yaml`. Add this patch when you generate the Talos machine configs, and use the host as the time server.
+
+The bundle holds no build inputs of the CI checks. Seed them into the internal Nix cache before the runner works offline.
 
 Use this path if the proxy cannot reach upstream sources. Use an import job with upstream access to stage the inputs. Mirror every pinned revision and image digest used by a job. Use the Nix installed on a self hosted runner.
 

@@ -30,6 +30,8 @@ flock -n 9 || {
 }
 schematic="$(nix eval --raw --file infra/hypervisor/settings.nix talos.url | cut -d/ -f5)"
 version="$(nix eval --raw --file infra/hypervisor/settings.nix talos.url | cut -d/ -f6)"
+# shellcheck source=infra/hypervisor/site-images.sh
+source infra/hypervisor/site-images.sh
 # shellcheck source=infra/hypervisor/lab-cache.sh
 source infra/hypervisor/lab-cache.sh
 key="$work/id_ed25519"
@@ -69,6 +71,8 @@ cleanup() {
   local status=$?
   end_step
   [ -z "${guard:-}" ] || kill "$guard" 2>/dev/null || true
+  [ -z "${tunnel:-}" ] || kill "$tunnel" 2>/dev/null || true
+  rm -f "$work/registry-password" "$work/registry-auth.json"
   # The next run reuses the port and the disk path, so this run ends only after QEMU has gone.
   # Each run starts from an empty disk, so the old one only holds space. LAB_KEEP_DISK keeps it to debug a failure.
   if [ -n "${tier:-}" ]; then
@@ -101,10 +105,8 @@ verify_cache
 install -m 0600 "$(nix build --no-link --print-out-paths .#hypervisor-lab-key)" "$key"
 tier="$(nix build --no-link --print-out-paths .#full-tier-lab)/bin/full-tier-lab"
 # The tier of the full-tier module boots the installer, installs the host, and boots it from its disk.
-# Each connection of a node to the mirror starts its own socat. A chardev target would serve only one.
 export FULL_TIER_STATE="$work/tier" FULL_TIER_SSH_KEY="$key"
-export FULL_TIER_NETDEV_EXTRA="guestfwd=tcp:${registry_guest}-cmd:socat - TCP:127.0.0.1:${registry_port}"
-[ "$mode" = online ] || FULL_TIER_NETDEV_EXTRA+=",restrict=on"
+[ "$mode" = online ] || export FULL_TIER_NETDEV_EXTRA="restrict=on"
 export FULL_TIER_INSTALL_FLAGS="--no-substitute-on-destination"
 
 step "installing the host from an empty disk with nixos-anywhere and disko"
@@ -119,11 +121,16 @@ retry 120 guest 10.0.10.30 true
 retry 120 guest 10.0.10.40 true
 pass "the host runs three Talos nodes, the forge, and the runner at their addresses"
 
+step "filling the registry of the closed host"
+seed_site_registry
+remote 'nft list chain inet hypervisor-output output | grep -q "counter.*reject"'
+pass "the host is closed, and its registry holds the images of the nodes"
+
 step "bootstrapping the cluster from the patches of infra/talos/"
 remote mkdir -p /root/talos
 scp -P "$port" -i "$key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
   infra/talos/patches/controlplane.yaml root@127.0.0.1:/root/talos/
-write_mirror_patch "$work/mirrors.yaml"
+write_mirror_patch "$site_registry" "$work/mirrors.yaml"
 # The nodes take their time from the host, so the lab needs no public time server.
 yq '.machine.time.servers = ["10.0.10.1"]' infra/talos/patches/common.yaml >"$work/common.yaml"
 scp -P "$port" -i "$key" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \

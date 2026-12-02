@@ -1,14 +1,13 @@
 # shellcheck shell=bash disable=SC2154
 # The local cache of the lab, per ADR-0208: the Nix paths under GC roots, and the node images in a private zot.
-# lab.sh sources it after it sets `work`, `schematic`, and `version`.
+# lab.sh sources it after it sets `work`, and after site-images.sh.
 
 roots="$work/roots"
 registry_name="hypervisor-lab-zot"
 registry_port="${LAB_REGISTRY_PORT:-5010}"
-# The address that the nodes use for the workstation. QEMU forwards it, also when the VM has no internet.
-registry_guest="10.0.2.100:5000"
+seed_port="${LAB_SEED_PORT:-5011}"
+site_registry="10.0.10.1:5000"
 registry_image="$(sed -n 's/^ZOT_IMAGE="\(.*\)"/\1/p' "$(tabkit-ops lib)/cluster.sh")"
-registry_upstreams=(docker.io factory.talos.dev gcr.io ghcr.io quay.io registry.k8s.io)
 min_free_gb="${LAB_MIN_FREE_GB:-20}"
 min_memory_mb="${LAB_MIN_MEMORY_MB:-16384}"
 memory_floor_mb="${LAB_MEMORY_FLOOR_MB:-2048}"
@@ -49,11 +48,6 @@ memory_guard() { # <pid>
       return
     fi
   done
-}
-
-lab_images() {
-  talosctl image k8s-bundle
-  printf 'factory.talos.dev/metal-installer/%s:%s\n' "$schematic" "$version"
 }
 
 image_cached() { skopeo inspect --raw --tls-verify=false "docker://127.0.0.1:${registry_port}/$1" >/dev/null 2>&1; }
@@ -99,7 +93,7 @@ prepare_cache() {
     printf 'caching %s\n' "$image"
     skopeo copy -q --retry-times 3 --dest-tls-verify=false --override-os linux --override-arch amd64 \
       "docker://${image}" "docker://127.0.0.1:${registry_port}/${image}"
-  done < <(lab_images)
+  done < <(node_images)
 }
 
 # A missing item stops the run here, with its name, and not later as a timeout on a node.
@@ -117,7 +111,7 @@ verify_cache() {
   fi
   while read -r image; do
     image_cached "$image" || missing+=("$image")
-  done < <(lab_images)
+  done < <(node_images)
   [ "${#missing[@]}" -eq 0 ] || {
     printf 'missing image: %s\n' "${missing[@]}" >&2
     echo "FAIL: the image cache is not complete. Run the lab once with the internet" >&2
@@ -125,14 +119,20 @@ verify_cache() {
   }
 }
 
-# The mirrors of the lab nodes. skipFallback makes a missing image an error, so a pass proves that the cache is complete.
-write_mirror_patch() { # <file>
-  local upstream
-  {
-    printf 'machine:\n  registries:\n    mirrors:\n'
-    for upstream in "${registry_upstreams[@]}"; do
-      printf '      %s:\n        endpoints: ["http://%s/v2/%s"]\n        overridePath: true\n        skipFallback: true\n' \
-        "$upstream" "$registry_guest" "$upstream"
-    done
-  } >"$1"
+# The lab host is a closed site, so its nodes pull only from its registry. A push goes there through SSH, as root.
+seed_site_registry() {
+  local image
+  remote "cat /var/lib/zot-auth/password" >"$work/registry-password"
+  ssh "${ssh_opts[@]}" -o ExitOnForwardFailure=yes -N -L "127.0.0.1:${seed_port}:${site_registry}" root@127.0.0.1 9>&- &
+  tunnel=$!
+  retry 24 curl -fsS -o /dev/null "http://127.0.0.1:${seed_port}/v2/"
+  skopeo login --tls-verify=false --authfile "$work/registry-auth.json" -u import --password-stdin \
+    "127.0.0.1:${seed_port}" <"$work/registry-password" >/dev/null
+  while read -r image; do
+    skopeo copy -q --retry-times 3 --src-tls-verify=false --dest-tls-verify=false --dest-authfile "$work/registry-auth.json" \
+      "docker://127.0.0.1:${registry_port}/${image}" "docker://127.0.0.1:${seed_port}/${image}"
+  done < <(node_images)
+  rm -f "$work/registry-password" "$work/registry-auth.json"
+  kill "$tunnel"
+  tunnel=""
 }
