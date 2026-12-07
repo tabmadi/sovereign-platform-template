@@ -33,6 +33,12 @@
       "allowedVersions": "<4"
     },
     {
+      "description": "@playwright/test follows playwright-driver of nixpkgs, per ADR-0601. `just playwright-sync` sets it after each flake.lock update.",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["@playwright/test"],
+      "enabled": false
+    },
+    {
       "description": "Promotion writes the tags of first-party images, per ADR-0111. These images have no tag for Renovate to read.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/tabmadi/sovereign-platform-template/**"],

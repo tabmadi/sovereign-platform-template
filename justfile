@@ -773,7 +773,15 @@ helm-vendor: in-shell
     done < <(cd "$charts" && find infra -type d -name charts | sort)
 
 # Write the files that follow a dependency change, per ADR-0117
-deps-sync: bun-nix nix-hashes helm-vendor
+deps-sync: playwright-sync bun-nix nix-hashes helm-vendor
+
+# Set @playwright/test to the playwright-driver of nixpkgs, per ADR-0601
+playwright-sync: in-shell
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="$(nix eval --raw --inputs-from . nixpkgs#playwright-driver.version)"
+    cd test/e2e
+    bun add --dev --exact "@playwright/test@$version"
 
 # Write bun.nix again from bun.lock. Run it after each change of a dependency
 bun-nix: in-shell
