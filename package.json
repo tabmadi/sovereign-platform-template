@@ -13,10 +13,10 @@
   ],
   "devDependencies": {
     "@typescript/typescript6": "6.0.2",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "openapi-typescript": "7.13.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "postcss": "8.5.33",

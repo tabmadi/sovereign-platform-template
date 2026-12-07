@@ -41,6 +41,9 @@ func (c *codeRecorder) Unwrap() http.ResponseWriter {
 //
 // POST /analytics/retention
 func (s *Server) handleApplyAnalyticsRetentionRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/analytics/retention"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -120,6 +123,7 @@ func (s *Server) handleApplyAnalyticsRetentionRequest(args [0]string, argsEscape
 			Body:             nil,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -179,6 +183,9 @@ func (s *Server) handleApplyAnalyticsRetentionRequest(args [0]string, argsEscape
 //
 // POST /analytics/funnels/{funnel}/rollup
 func (s *Server) handleComputeFunnelRollupRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/analytics/funnels/{funnel}/rollup"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -255,8 +262,9 @@ func (s *Server) handleComputeFunnelRollupRequest(args [1]string, argsEscaped bo
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -267,8 +275,9 @@ func (s *Server) handleComputeFunnelRollupRequest(args [1]string, argsEscaped bo
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -292,7 +301,8 @@ func (s *Server) handleComputeFunnelRollupRequest(args [1]string, argsEscaped bo
 					In:   "path",
 				}: params.Funnel,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -349,6 +359,9 @@ func (s *Server) handleComputeFunnelRollupRequest(args [1]string, argsEscaped bo
 //
 // POST /subject-data/analytics/{identity_id}/erase
 func (s *Server) handleEraseAnalyticsSubjectRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/subject-data/analytics/{identity_id}/erase"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -425,8 +438,9 @@ func (s *Server) handleEraseAnalyticsSubjectRequest(args [1]string, argsEscaped 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -437,8 +451,9 @@ func (s *Server) handleEraseAnalyticsSubjectRequest(args [1]string, argsEscaped 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -462,7 +477,8 @@ func (s *Server) handleEraseAnalyticsSubjectRequest(args [1]string, argsEscaped 
 					In:   "path",
 				}: params.IdentityID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -518,6 +534,9 @@ func (s *Server) handleEraseAnalyticsSubjectRequest(args [1]string, argsEscaped 
 //
 // GET /subject-data/analytics/{identity_id}
 func (s *Server) handleExportAnalyticsSubjectRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/subject-data/analytics/{identity_id}"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -594,8 +613,9 @@ func (s *Server) handleExportAnalyticsSubjectRequest(args [1]string, argsEscaped
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -616,7 +636,8 @@ func (s *Server) handleExportAnalyticsSubjectRequest(args [1]string, argsEscaped
 					In:   "path",
 				}: params.IdentityID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -672,6 +693,9 @@ func (s *Server) handleExportAnalyticsSubjectRequest(args [1]string, argsEscaped
 //
 // GET /analytics/consent
 func (s *Server) handleGetConsentRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/analytics/consent"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -748,8 +772,9 @@ func (s *Server) handleGetConsentRequest(args [0]string, argsEscaped bool, w htt
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -770,7 +795,8 @@ func (s *Server) handleGetConsentRequest(args [0]string, argsEscaped bool, w htt
 					In:   "query",
 				}: params.SessionID,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -826,6 +852,9 @@ func (s *Server) handleGetConsentRequest(args [0]string, argsEscaped bool, w htt
 //
 // GET /analytics/funnels/{funnel}/rollup
 func (s *Server) handleGetFunnelRollupRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/analytics/funnels/{funnel}/rollup"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -902,8 +931,9 @@ func (s *Server) handleGetFunnelRollupRequest(args [1]string, argsEscaped bool, 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -932,7 +962,8 @@ func (s *Server) handleGetFunnelRollupRequest(args [1]string, argsEscaped bool, 
 					In:   "query",
 				}: params.To,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -988,6 +1019,9 @@ func (s *Server) handleGetFunnelRollupRequest(args [1]string, argsEscaped bool, 
 //
 // GET /subject-data/analytics
 func (s *Server) handleListAnalyticsSubjectsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/subject-data/analytics"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1064,8 +1098,9 @@ func (s *Server) handleListAnalyticsSubjectsRequest(args [0]string, argsEscaped 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -1090,7 +1125,8 @@ func (s *Server) handleListAnalyticsSubjectsRequest(args [0]string, argsEscaped 
 					In:   "query",
 				}: params.Limit,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
@@ -1146,6 +1182,9 @@ func (s *Server) handleListAnalyticsSubjectsRequest(args [0]string, argsEscaped 
 //
 // PUT /analytics/consent
 func (s *Server) handleRecordConsentRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/analytics/consent"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1224,8 +1263,9 @@ func (s *Server) handleRecordConsentRequest(args [0]string, argsEscaped bool, w 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -1244,6 +1284,7 @@ func (s *Server) handleRecordConsentRequest(args [0]string, argsEscaped bool, w 
 			Body:             request,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -1300,6 +1341,9 @@ func (s *Server) handleRecordConsentRequest(args [0]string, argsEscaped bool, w 
 //
 // POST /analytics/events
 func (s *Server) handleRecordEventsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/analytics/events"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1378,8 +1422,9 @@ func (s *Server) handleRecordEventsRequest(args [0]string, argsEscaped bool, w h
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeRequest", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeRequest", err)
+		}
 		return
 	}
 	defer func() {
@@ -1398,6 +1443,7 @@ func (s *Server) handleRecordEventsRequest(args [0]string, argsEscaped bool, w h
 			Body:             request,
 			RawBody:          rawBody,
 			Params:           middleware.Parameters{},
+			ParamsStruct:     nil,
 			Raw:              r,
 		}
 
@@ -1454,6 +1500,9 @@ func (s *Server) handleRecordEventsRequest(args [0]string, argsEscaped bool, w h
 //
 // GET /analytics/summary
 func (s *Server) handleSummariseEventsRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	// Set the matched route, so that instrumentation like otelhttp can use it
+	// as http.route.
+	r.Pattern = "/analytics/summary"
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
@@ -1530,8 +1579,9 @@ func (s *Server) handleSummariseEventsRequest(args [0]string, argsEscaped bool, 
 			OperationContext: opErrContext,
 			Err:              err,
 		}
-		defer recordError("DecodeParams", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
 		return
 	}
 
@@ -1552,7 +1602,8 @@ func (s *Server) handleSummariseEventsRequest(args [0]string, argsEscaped bool, 
 					In:   "query",
 				}: params.Since,
 			},
-			Raw: r,
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (

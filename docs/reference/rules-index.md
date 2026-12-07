@@ -376,7 +376,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Renovate opens every dependency, image, chart, and tool update as a pull request. It merges nothing. No update bypasses the gate that a human pull request passes. | `ci` in CI |
-| Renovate runs from the scheduled `renovate` workflow, with `.config/renovate.json` as its self-hosted config. | review |
+| Renovate runs from the scheduled `renovate` workflow, with `.config/renovate-global.json` as its self-hosted config. | review |
 | Updates are grouped by ecosystem and batched on a schedule. A major version is proposed alone, and only after a person approves it on the dashboard. | review |
 | An update that changes `bun.lock`, `go.sum`, or a `Chart.lock` also updates `bun.nix` and the hashes of `flake.nix` in the same pull request. | `ci` in CI |
 | A container image update moves the tag and the digest in the same pull request. A digest is never updated on its own. | `lint-floating-tags` in CI |

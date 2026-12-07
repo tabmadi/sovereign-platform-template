@@ -13,7 +13,7 @@
     };
     # A new version is a new tag here.
     tabkit = {
-      url = "github:tabmadi/tabkit/v0.32.0";
+      url = "github:tabmadi/tabkit/v0.33.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixos-stable.follows = "nixos";
@@ -128,7 +128,7 @@
             dontFixup = true;
             outputHashMode = "recursive";
             outputHashAlgo = "sha256";
-            outputHash = "sha256-qkg+IDFru8zZ8K7nSgmi8RkDuQ2BXhOffIEOowzwPvo=";
+            outputHash = "sha256-PTcuxB+Blm8DZHAi7jMlKiNTiZgsQxLSihrfSC5OmXU=";
           };
 
           # The subcharts that Chart.lock pins, fetched once, so a check renders a chart with no network.

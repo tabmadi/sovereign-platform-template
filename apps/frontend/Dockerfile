@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29
 # Node.js builds and runs the app, and Bun only installs the dependencies, per ADR-0110.
-ARG NODE_VERSION=26.13.1
+ARG NODE_VERSION=26.14.0
 ARG BUN_VERSION=1.4.5
 
 FROM oven/bun:${BUN_VERSION}-alpine AS bun

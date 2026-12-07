@@ -11,10 +11,10 @@
     "lighthouse": "lhci autorun --config=./lighthouserc.cjs"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@lhci/cli": "0.16.1",
     "@playwright/test": "1.64.1",
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "otplib": "13.6.0",
     "typescript": "7.0.2"
   }

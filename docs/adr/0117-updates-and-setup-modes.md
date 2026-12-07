@@ -37,7 +37,7 @@ Some files also fit one setup of a project and not another. The permissions bloc
 | --- | --- | --- | --- | --- |
 | The hosted Renovate app | GitHub, GitLab, and Bitbucket. Not Forgejo | Yes | No. The app runs no command of the repo | Rejected on drivers 1 and 4 |
 | Dependabot | GitHub only | Yes | No | Rejected on drivers 1 and 4 |
-| **Renovate from a scheduled workflow, as the `ci` machine user** | **Yes. Renovate has a Forgejo platform** | **Yes: `.github/renovate.json` and `.config/renovate.json`** | **Yes. `postUpgradeTasks` run `just bun-nix` and `tabkit-ops nix-hashes`** | **Chosen** |
+| **Renovate from a scheduled workflow, as the `ci` machine user** | **Yes. Renovate has a Forgejo platform** | **Yes: `.github/renovate.json` and `.config/renovate-global.json`** | **Yes. `postUpgradeTasks` run `just bun-nix` and `tabkit-ops nix-hashes`** | **Chosen** |
 
 Sources:
 
@@ -58,7 +58,7 @@ Sources:
 
 ### Renovate opens the pull request, and the gates decide
 
-The weekly `renovate` workflow runs `just ci-renovate` as the `ci` machine user, with the `RENOVATE_TOKEN` secret. It reads the shared `.github/renovate.json` of [ADR-0102](0102-dependency-updates.md), and the self-hosted config `.config/renovate.json` through `RENOVATE_CONFIG_FILE`. The second file holds the classes below. Renovate merges nothing. Every update pull request passes the same gate as a human pull request.
+The weekly `renovate` workflow runs `just ci-renovate` as the `ci` machine user, with the `RENOVATE_TOKEN` secret. It reads the shared `.github/renovate.json` of [ADR-0102](0102-dependency-updates.md), and the self-hosted config `.config/renovate-global.json` through `RENOVATE_CONFIG_FILE`. The second file holds the classes below. Renovate merges nothing. Every update pull request passes the same gate as a human pull request.
 
 | Class | Grouping | Schedule |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ The weekly batch is recurring work, in the sense of [`operational-surface.md`](.
 ## Rules
 
 - Renovate opens every dependency, image, chart, and tool update as a pull request. It merges nothing. No update bypasses the gate that a human pull request passes. `(CI: ci)`
-- Renovate runs from the scheduled `renovate` workflow, with `.config/renovate.json` as its self-hosted config.
+- Renovate runs from the scheduled `renovate` workflow, with `.config/renovate-global.json` as its self-hosted config.
 - Updates are grouped by ecosystem and batched on a schedule. A major version is proposed alone, and only after a person approves it on the dashboard.
 - An update that changes `bun.lock`, `go.sum`, or a `Chart.lock` also updates `bun.nix` and the hashes of `flake.nix` in the same pull request. `(CI: ci)`
 - A container image update moves the tag and the digest in the same pull request. A digest is never updated on its own. `(CI: lint-floating-tags)`
