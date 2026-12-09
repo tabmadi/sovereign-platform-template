@@ -127,6 +127,13 @@ function isOpsOrigin(raw: string, host: string): boolean {
   );
 }
 
+const PORT_SUFFIX = /:\d+$/u;
+
+// The host that the browser asked for. Behind the edge, `nextUrl` holds the address that the server binds, and the Host header holds the site.
+function requestHost(req: NextRequest): string {
+  return (req.headers.get("host") ?? req.nextUrl.host).replace(PORT_SUFFIX, "");
+}
+
 type Step = { flowKind: string; params?: Record<string, string> };
 
 /**
@@ -185,7 +192,7 @@ function signedInHasNoFlowToStart(segment: string, hasSession: boolean, hasFlow:
 /** An answer here keeps the reader inside the app, and keeps any `return_to` in the URL. */
 function redirectHome(req: NextRequest, locale: Locale): NextResponse {
   const back =
-    safeReturnTo(req.nextUrl.searchParams.get("return_to"), req.nextUrl.hostname) ??
+    safeReturnTo(req.nextUrl.searchParams.get("return_to"), requestHost(req)) ??
     localised("/", locale);
   return NextResponse.redirect(new URL(back, req.url));
 }
@@ -200,7 +207,7 @@ function startKratosFlow(
   for (const [key, value] of Object.entries(params)) {
     start.searchParams.set(key, value);
   }
-  const returnTo = safeReturnTo(req.nextUrl.searchParams.get("return_to"), req.nextUrl.hostname);
+  const returnTo = safeReturnTo(req.nextUrl.searchParams.get("return_to"), requestHost(req));
   if (returnTo) {
     start.searchParams.set("return_to", returnTo);
   }
@@ -273,7 +280,7 @@ export async function proxy(req: NextRequest) {
   if (flowKind && signedInHasNoFlowToStart(segment, hasSession, hasFlow)) {
     const back = req.nextUrl.searchParams.get("return_to");
     const step =
-      segment === "login" && back && isOpsOrigin(back, req.nextUrl.hostname)
+      segment === "login" && back && isOpsOrigin(back, requestHost(req))
         ? await stepForOps(req)
         : null;
     return step ? startKratosFlow(req, step.flowKind, step.params) : redirectHome(req, locale);
