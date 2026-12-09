@@ -38,8 +38,8 @@ The admin console promotes operators, and only an operator can reach it. So each
      yq '.spec.secretTemplates[] | select(.name == "first-operator").stringData'
    ```
 
-2. Log in at `https://<host>/auth/login`. The first login takes you to the settings flow once, to enrol TOTP.
-3. Open an ops origin from [operator-panels](../reference/operator-panels.md).
+2. Log in at `https://<host>/auth/login`.
+3. Open an ops origin from [operator-panels](../reference/operator-panels.md). The gate requires AAL2, so the first visit takes you to the settings flow to enrol TOTP. After the enrolment, you return to the ops origin.
 
 Do this directly after the environment is up. Until the first login, every holder of the age key can enrol the second factor.
 

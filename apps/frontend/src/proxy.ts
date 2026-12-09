@@ -2,6 +2,7 @@
 import { match as matchLocale } from "@formatjs/intl-localematcher";
 import { type NextRequest, NextResponse } from "next/server";
 import { isLocale, LOCALE_COOKIE, type Locale, routing } from "@/i18n/routing";
+import { KRATOS_PUBLIC } from "@/lib/auth/kratos-public";
 import { fixturesEnabled } from "@/lib/data/mode";
 
 const SESSION_COOKIE = "ory_kratos_session";
@@ -99,12 +100,69 @@ function contentSecurityPolicy(nonce: string): string {
   ].join("; ");
 }
 
-// An attacker can control a `return_to`, so only a same-site absolute path is followed. Kratos checks it on the flow side, and this function also reads it from a URL that Kratos never saw.
-function safeReturnTo(raw: string | null): string | null {
-  if (!raw?.startsWith("/") || raw.startsWith("//")) {
+// An attacker can control a `return_to`, so only a same-site absolute path or an ops origin of this host is followed. Kratos checks it on the flow side, and this function also reads it from a URL that Kratos never saw.
+function safeReturnTo(raw: string | null, host: string): string | null {
+  if (!raw) {
     return null;
   }
-  return raw;
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw;
+  }
+  return isOpsOrigin(raw, host) ? raw : null;
+}
+
+// The ops gate sends a denied operator here with the absolute URL of `<tool>.ops.<host>`, per ADR-0306.
+function isOpsOrigin(raw: string, host: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === "https:" &&
+    !url.username &&
+    !url.password &&
+    url.hostname.endsWith(`.ops.${host}`)
+  );
+}
+
+type Step = { flowKind: string; params?: Record<string, string> };
+
+/**
+ * The ops gate requires AAL2, per ADR-0304. A signed-in visitor that it denied needs a second factor, not a second sign-in.
+ * Kratos answers `session_aal2_required` when a factor exists, and an operator with none enrols one in settings.
+ */
+async function stepForOps(req: NextRequest): Promise<Step | null> {
+  const cookie = req.headers.get("cookie");
+  if (!cookie) {
+    return null;
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${KRATOS_PUBLIC}/sessions/whoami`, {
+      headers: { cookie },
+      cache: "no-store",
+    });
+  } catch {
+    return null;
+  }
+  const body = (await res.json().catch(() => ({}))) as {
+    error?: { id?: string };
+    authenticator_assurance_level?: string;
+    identity?: { metadata_public?: { operator?: boolean } | null };
+  };
+  if (res.status === 403 && body.error?.id === "session_aal2_required") {
+    return { flowKind: "login", params: { aal: "aal2" } };
+  }
+  if (
+    res.ok &&
+    body.authenticator_assurance_level === "aal1" &&
+    body.identity?.metadata_public?.operator === true
+  ) {
+    return { flowKind: "settings" };
+  }
+  return null;
 }
 
 function isProtected(path: string): boolean {
@@ -126,14 +184,23 @@ function signedInHasNoFlowToStart(segment: string, hasSession: boolean, hasFlow:
 
 /** An answer here keeps the reader inside the app, and keeps any `return_to` in the URL. */
 function redirectHome(req: NextRequest, locale: Locale): NextResponse {
-  const back = safeReturnTo(req.nextUrl.searchParams.get("return_to")) ?? localised("/", locale);
+  const back =
+    safeReturnTo(req.nextUrl.searchParams.get("return_to"), req.nextUrl.hostname) ??
+    localised("/", locale);
   return NextResponse.redirect(new URL(back, req.url));
 }
 
 /** `/auth/self-service/*` is the Kratos URL space behind Traefik, so it is never localised, per ADR-0306. */
-function startKratosFlow(req: NextRequest, flowKind: string): NextResponse {
+function startKratosFlow(
+  req: NextRequest,
+  flowKind: string,
+  params: Record<string, string> = {},
+): NextResponse {
   const start = new URL(`/auth/self-service/${flowKind}/browser`, req.url);
-  const returnTo = safeReturnTo(req.nextUrl.searchParams.get("return_to"));
+  for (const [key, value] of Object.entries(params)) {
+    start.searchParams.set(key, value);
+  }
+  const returnTo = safeReturnTo(req.nextUrl.searchParams.get("return_to"), req.nextUrl.hostname);
   if (returnTo) {
     start.searchParams.set("return_to", returnTo);
   }
@@ -189,7 +256,7 @@ function rememberLocale(req: NextRequest, res: NextResponse, locale: Locale): vo
   });
 }
 
-export function proxy(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   // Locale first: every decision below uses the path without its prefix. In the other order, `/de/panel` would be unprotected.
   const { prefix, rest } = splitLocale(req.nextUrl.pathname);
   const locale = prefix ?? negotiateLocale(req);
@@ -204,7 +271,12 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL(localised("/panel", locale), req.url));
   }
   if (flowKind && signedInHasNoFlowToStart(segment, hasSession, hasFlow)) {
-    return redirectHome(req, locale);
+    const back = req.nextUrl.searchParams.get("return_to");
+    const step =
+      segment === "login" && back && isOpsOrigin(back, req.nextUrl.hostname)
+        ? await stepForOps(req)
+        : null;
+    return step ? startKratosFlow(req, step.flowKind, step.params) : redirectHome(req, locale);
   }
   if (flowKind && !hasFlow) {
     return startKratosFlow(req, flowKind);
