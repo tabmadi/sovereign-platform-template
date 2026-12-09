@@ -204,6 +204,7 @@
     {
       "type": "stat",
       "title": "Pods not ready",
+      "description": "Pending or unknown pods, and containers that are not ready in running pods. A finished Job is not counted: its failure stays on the Job.",
       "description": "Pods that are not Running and not Succeeded, cluster-wide: Pending, Failed, or Unknown.",
       "datasource": "Prometheus",
       "gridPos": {
@@ -217,7 +218,7 @@
           "refId": "A",
           "instant": true,
           "range": false,
-          "expr": "(count(k8s_pod_phase != 3) - count(k8s_pod_phase == 2)) or vector(0)"
+          "expr": "(count(k8s_pod_phase == 1 or k8s_pod_phase == 5) or vector(0)) + (count((k8s_container_ready == 0) and on (k8s_namespace_name, k8s_pod_name) (k8s_pod_phase == 2)) or vector(0))"
         }
       ],
       "fieldConfig": {

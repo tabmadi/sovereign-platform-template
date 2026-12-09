@@ -28,6 +28,8 @@ spec:
     metadata:
       labels: *labels
     spec:
+      # weed reads ADMIN_PORT as its admin.port flag. The link of the `admin` Service sets it to a URL, and weed exits.
+      enableServiceLinks: false
       securityContext:
         # The image's own `seaweed` user, which owns /data in the image.
         runAsNonRoot: true
