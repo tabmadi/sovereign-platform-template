@@ -45,6 +45,8 @@ site_images() {
       sub(/\/.*/, "", first)
       if ($0 !~ /\//) $0 = "docker.io/library/" $0
       else if (first !~ /[.:]/ && first != "localhost") $0 = "docker.io/" $0
+      # containerd asks Docker Hub for an official image under library/, so the registry holds it there.
+      if ($0 ~ /^docker\.io\/[^\/]+$/) sub(/^docker\.io\//, "docker.io/library/")
       if ($0 ~ /@/) {
         split($0, part, "@")
         sub(/:[^:\/]*$/, "", part[1])

@@ -109,6 +109,11 @@ done
 # Every ops route whose backend exists. A route to an absent component is intended, see infra/gateway/ingressroutes.yaml.
 while read -r tool svc ns; do
   kc -n "$ns" get svc "$svc" >/dev/null 2>&1 || continue
+  # The sign-in origin is the gate itself. Without a session it sends the browser to the forge.
+  if [ "$tool" = oauth2-proxy ]; then
+    expect "${tool}.ops without a session" 302 "$(code "$(ops "$tool")")"
+    continue
+  fi
   expect "${tool}.ops without a session" 401 "$(code "$(ops "$tool")")"
 done < <(kc -n "$NS" get ingressroutes.traefik.io -o json 2>/dev/null |
   jq -r --arg ns "$NS" '.items[] | select(.metadata.name | startswith("ops-")) | .spec.routes[0].services[0] as $s |
@@ -138,7 +143,9 @@ if has clusters.postgresql.cnpg.io postgres &&
     -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}')"
   if [ -n "$HOST" ]; then
     # A deployed environment is judged by its schedule's output, never by a backup that this run adds.
-    last="$(kc -n "$NS" get clusters.postgresql.cnpg.io postgres -o jsonpath='{.status.lastSuccessfulBackup}')"
+    # A plugin backup does not set lastSuccessfulBackup on the cluster, so the newest completed Backup is the answer.
+    last="$(kc -n "$NS" get backups.postgresql.cnpg.io -o json 2>/dev/null |
+      jq -r '[.items[] | select(.spec.cluster.name == "postgres" and .status.phase == "completed") | .status.stoppedAt] | max // ""')"
     age=$(($(date +%s) - $(date -d "${last:-1970-01-01T00:00:00Z}" +%s)))
     if [ "$age" -lt 129600 ]; then ok "a base backup within 36h"; else miss "base backup" "last one ${last:-never}"; fi
   else

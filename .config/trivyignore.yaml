@@ -6,13 +6,18 @@
 # `statement` gives the reason, not the rule again, so the next reader does not rebuild the argument.
 
 misconfigurations:
-  - id: KSV-0014
+  # The checks bundle names this rule KSV-0014 in older releases and KSV014 in newer ones. The reason is the same.
+  - id: KSV014
     paths:
       - "infra/local/deps.yaml"
-    statement: >-
+    statement: &local-postgres >-
       The inner-loop Postgres cannot take a read-only root filesystem. The official
       entrypoint chmods PGDATA before initdb runs, and it writes its socket and
       lockfile under /var/run/postgresql. Both destinations are emptyDir mounts here,
       not image layers, and that is the property the rule protects. The check reads
       only the boolean. The container already runs as uid 70, non-root, with ALL
       capabilities dropped and privilege escalation off.
+  - id: KSV-0014
+    paths:
+      - "infra/local/deps.yaml"
+    statement: *local-postgres

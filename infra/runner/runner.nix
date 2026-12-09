@@ -131,7 +131,9 @@ in
           host = settings.address;
           port = 40010 + lib.toInt n;
         };
-        host.workdir_parent = "${home n}/work";
+        # The real path of the state directory, which DynamicUser links. git matches the `includeIf.gitdir` rule of
+        # actions/checkout against the real path, and without a match the clone has no token.
+        host.workdir_parent = "/var/lib/private/gitea-runner/${n}/work";
       };
     });
   };

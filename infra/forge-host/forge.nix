@@ -84,6 +84,10 @@ in
     2222
   ];
 
-  # The admin commands of forge.sh run the same Forgejo as the service.
-  environment.systemPackages = [ config.services.forgejo.package ];
+  # The steps of forge.sh run the same Forgejo as the service, gpg for the signing key, and jq for the API answers.
+  environment.systemPackages = [
+    config.services.forgejo.package
+    pkgs.gnupg
+    pkgs.jq
+  ];
 }
