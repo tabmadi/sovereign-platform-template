@@ -1,6 +1,10 @@
 package dbmw
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+)
 
 func TestPoolConfigKeepsAtLeastMinPoolConns(t *testing.T) {
 	t.Parallel()
@@ -26,5 +30,17 @@ func TestPoolConfigKeepsAtLeastMinPoolConns(t *testing.T) {
 				}
 			},
 		)
+	}
+}
+
+// A mode that binds a statement parsed in an earlier round trip fails behind PgBouncer, per ADR-0300.
+func TestPoolConfigParsesInTheExecuteRoundTrip(t *testing.T) {
+	t.Parallel()
+	cfg, err := poolConfig("postgres://u@localhost/db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.ConnConfig.DefaultQueryExecMode; got != pgx.QueryExecModeCacheDescribe {
+		t.Fatalf("DefaultQueryExecMode = %v, want QueryExecModeCacheDescribe", got)
 	}
 }

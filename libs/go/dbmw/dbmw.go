@@ -22,10 +22,9 @@ func poolConfig(dsn string) (*pgxpool.Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
 	}
-	// PgBouncer transaction mode needs this, per ADR-0300. `DescribeExec` describes a statement and creates no
-	// server-side prepared statement. PgBouncer honours prepared statements only when `max_prepared_statements` is
-	// above zero, and the CNPG Pooler does not set it. To turn it on, amend ADR-0300. A values edit is not enough.
-	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeDescribeExec
+	// PgBouncer transaction mode needs this, per ADR-0300. `CacheDescribe` sends parse with bind and execute in one
+	// round trip. `DescribeExec` binds a statement parsed in an earlier round trip, which can reach another server.
+	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeCacheDescribe
 	cfg.ConnConfig.Tracer = otelpgx.NewTracer()
 	// A transaction that waits for a row lock holds a connection. The pgx default is four, so a handful of
 	// concurrent requests for one wallet used every connection and stalled every other query until a timeout.
