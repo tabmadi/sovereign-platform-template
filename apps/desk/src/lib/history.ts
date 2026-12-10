@@ -14,8 +14,19 @@ function sameMoment(a: TimelineEvent, b: TimelineEvent): boolean {
   return a.created_at === b.created_at && a.user?.login === b.user?.login;
 }
 
+function labelName(event: TimelineEvent): string {
+  return event.label ? event.label.name : "";
+}
+
+/** The part of a label name after its scope, or the whole name. */
+function afterScope(name: string): string {
+  const parsed = scopeOf(name);
+  return parsed ? parsed.value : name;
+}
+
 function isStatus(event: TimelineEvent): boolean {
-  return event.type === "label" && scopeOf(event.label?.name ?? "")?.scope === "status";
+  const parsed = scopeOf(labelName(event));
+  return event.type === "label" && parsed !== null && parsed.scope === "status";
 }
 
 function added(event: TimelineEvent): boolean {
@@ -25,16 +36,16 @@ function added(event: TimelineEvent): boolean {
 function lineText(event: TimelineEvent): string | null {
   switch (event.type) {
     case "label": {
-      const name = event.label?.name ?? "";
+      const name = labelName(event);
       if (isStatus(event)) {
         return added(event)
-          ? `moved it to ${scopeOf(name)?.value ?? name}`
-          : `cleared the status ${scopeOf(name)?.value ?? name}`;
+          ? `moved it to ${afterScope(name)}`
+          : `cleared the status ${afterScope(name)}`;
       }
       return added(event) ? `added ${name}` : `removed ${name}`;
     }
     case "assignees": {
-      const login = event.assignee?.login ?? "";
+      const login = event.assignee ? event.assignee.login : "";
       return event.removed_assignee ? `unassigned ${login}` : `assigned ${login}`;
     }
     case "milestone": {

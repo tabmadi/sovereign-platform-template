@@ -278,11 +278,11 @@ describe("time report", () => {
       ["sales", [0, 0, 5400, 0, 0, 0], 5400],
       ["", [0, 0, 0, 0, 900, 0], 900],
     ]);
-    expect(g.rows[0]?.children.map((c) => c.key)).toEqual(["work#1 Task 1", "api#2 Task 2"]);
+    expect(g.rows.at(0)?.children.map((c) => c.key)).toEqual(["work#1 Task 1", "api#2 Task 2"]);
     expect(g.columnSeconds).toEqual([0, 0, 5400, 0, 900, 0]);
     expect(g.seconds).toBe(6300);
     const byTask = grid(filterEntries(entries, month), "task", cols);
-    expect(byTask.rows[0]?.children.map((c) => c.key)).toEqual(["2026-11-09 ana"]);
+    expect(byTask.rows.at(0)?.children.map((c) => c.key)).toEqual(["2026-11-09 ana"]);
   });
 
   it("DSK-084 the export is the shown entries or the shown grid, and a formula is not run", () => {
