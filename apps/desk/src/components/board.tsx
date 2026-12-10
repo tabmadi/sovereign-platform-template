@@ -12,6 +12,7 @@ import {
 import { moveTask } from "@/app/actions";
 import { FieldChip } from "@/components/chip";
 import { QuickPlan } from "@/components/plan";
+import type { MilestoneStyle } from "@/lib/milestones";
 import type { RepoOptions } from "@/lib/plan";
 import type { Task } from "@/lib/task";
 import { text } from "@/lib/text";
@@ -47,6 +48,7 @@ function Card({
   columns,
   labels,
   options,
+  style,
   now,
   onMove,
 }: {
@@ -55,6 +57,7 @@ function Card({
   columns: BoardColumn[];
   labels: Label[];
   options: Options;
+  style: MilestoneStyle;
   now: string;
   onMove: MoveFn;
 }) {
@@ -91,6 +94,7 @@ function Card({
         assignees={task.assignees}
         milestone={task.milestone}
         options={options[task.repo] ?? NO_OPTIONS}
+        style={style}
       />
       <label className="move">
         <span className="sr">{text.moveTo}</span>
@@ -111,6 +115,7 @@ function Column({
   columns,
   labels,
   options,
+  style,
   now,
   onMove,
   find,
@@ -119,6 +124,7 @@ function Column({
   columns: BoardColumn[];
   labels: Label[];
   options: Options;
+  style: MilestoneStyle;
   now: string;
   onMove: MoveFn;
   find: (key: string) => Task | undefined;
@@ -150,6 +156,7 @@ function Column({
           columns={columns}
           labels={labels}
           options={options}
+          style={style}
           now={now}
           onMove={onMove}
         />
@@ -163,11 +170,13 @@ export function Board({
   columns,
   labels,
   options,
+  style,
   now,
 }: {
   columns: BoardColumn[];
   labels: Label[];
   options: Options;
+  style: MilestoneStyle;
   now: string;
 }) {
   const [error, setError] = useState("");
@@ -211,6 +220,7 @@ export function Board({
             columns={view}
             labels={labels}
             options={options}
+            style={style}
             now={now}
             onMove={onMove}
             find={find}

@@ -1,20 +1,22 @@
+import Link from "next/link";
 import { Filters } from "@/components/filters";
 import { BulkMilestone } from "@/components/plan";
 import { TaskTable } from "@/components/task-table";
 import { Unavailable } from "@/components/unavailable";
 import { planningData } from "@/lib/data";
+import { lastEndedSprint, milestoneNoun } from "@/lib/milestones";
 import { type RawParams, toSearchParams } from "@/lib/params";
 import { load } from "@/lib/result";
 import { forge } from "@/lib/server";
 import { SCOPES } from "@/lib/task";
-import { text } from "@/lib/text";
-import { applyView, groupTasks, parseView, viewToParams } from "@/lib/view";
+import { scopeTitle, text } from "@/lib/text";
+import { applyView, groupTasks, parseView, stateOf, viewToParams } from "@/lib/view";
 
 export default async function Table({ searchParams }: { searchParams: Promise<RawParams> }) {
   const view = parseView(toSearchParams(await searchParams));
   const query = viewToParams(view).toString();
   const data = await load(async () =>
-    planningData(await forge(`/table?${query}`), { state: view.state }),
+    planningData(await forge(`/table?${query}`), { state: stateOf(view) }),
   );
   if (!data.ok) {
     return (
@@ -24,7 +26,7 @@ export default async function Table({ searchParams }: { searchParams: Promise<Ra
       </main>
     );
   }
-  const { tasks, labels, cut, milestoneTitles, options } = data.data;
+  const { tasks, labels, cut, milestoneTitles, style, options } = data.data;
   const shown = applyView(tasks, view);
   const now = new Date();
   const people = [
@@ -36,6 +38,14 @@ export default async function Table({ searchParams }: { searchParams: Promise<Ra
   const openTitles = [
     ...new Set(Object.values(options).flatMap((o) => o.milestones.map((m) => m.title))),
   ].sort((a, b) => a.localeCompare(b));
+  const groupTitles: Record<string, string> = {
+    ...scopeTitle,
+    assignee: text.assignee,
+    milestone: milestoneNoun(style),
+    repo: text.repo,
+  };
+  const leftover = lastEndedSprint(milestoneTitles, now);
+  const sorting = { view, path: "/table" };
   return (
     <main>
       <h1>{text.table}</h1>
@@ -45,10 +55,19 @@ export default async function Table({ searchParams }: { searchParams: Promise<Ra
         scopes={SCOPES}
         people={people}
         milestones={milestoneTitles}
+        style={style}
         clearHref="/table"
+        groupTitles={groupTitles}
         full={true}
       />
-      <BulkMilestone titles={openTitles} />
+      {leftover ? (
+        <p>
+          <Link href={`/table?milestone=${encodeURIComponent(leftover)}`} className="button">
+            {text.lastSprintOpen(leftover)}
+          </Link>
+        </p>
+      ) : null}
+      <BulkMilestone titles={openTitles} style={style} />
       {cut ? <p className="notice">{text.cut}</p> : null}
       <p className="muted">{text.tasks(shown.length)}</p>
       {view.group ? (
@@ -64,6 +83,8 @@ export default async function Table({ searchParams }: { searchParams: Promise<Ra
               now={now}
               options={options}
               selectable={true}
+              sorting={sorting}
+              style={style}
             />
           </section>
         ))
@@ -75,6 +96,8 @@ export default async function Table({ searchParams }: { searchParams: Promise<Ra
           now={now}
           options={options}
           selectable={true}
+          sorting={sorting}
+          style={style}
         />
       )}
     </main>

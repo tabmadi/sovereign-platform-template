@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { GridGroup } from "@/components/time-grid";
-import { TimeTabs } from "@/components/time-tabs";
 import { Unavailable } from "@/components/unavailable";
 import { labelGroups } from "@/lib/data";
 import { type RawParams, toSearchParams } from "@/lib/params";
@@ -36,7 +35,7 @@ const GROUP_TITLE: Record<string, string> = {
   sprint: text.sprint,
 };
 
-function href(q: ReportQuery, change: Partial<ReportQuery> = {}, path = "/time/report"): string {
+function href(q: ReportQuery, change: Partial<ReportQuery> = {}, path = "/report"): string {
   const query = reportParams(q, change).toString();
   return query ? `${path}?${query}` : path;
 }
@@ -69,12 +68,11 @@ function Select({
 /** The time report, per DSK-080 to DSK-084: one view whose period, filters, and grouping live in the URL. */
 export default async function Report({ searchParams }: { searchParams: Promise<RawParams> }) {
   const params = toSearchParams(await searchParams);
-  const data = await load(async () => loadReport(await forge("/time/report"), params, new Date()));
+  const data = await load(async () => loadReport(await forge("/report"), params, new Date()));
   if (!data.ok) {
     return (
       <main>
-        <h1>{text.time}</h1>
-        <TimeTabs active="report" />
+        <h1>{text.report}</h1>
         <Unavailable reason={data.reason} />
       </main>
     );
@@ -90,8 +88,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<R
   );
   return (
     <main className="wide">
-      <h1>{text.time}</h1>
-      <TimeTabs active="report" />
+      <h1>{text.report}</h1>
       <nav className="presets" aria-label={text.period}>
         {PRESETS.map((p) => (
           <Link
@@ -192,13 +189,13 @@ export default async function Report({ searchParams }: { searchParams: Promise<R
       <div className="actions">
         <a
           className="button"
-          href={`${href(q, {}, "/time/export")}${reportParams(q).toString() ? "&" : "?"}as=entries`}
+          href={`${href(q, {}, "/report/export")}${reportParams(q).toString() ? "&" : "?"}as=entries`}
         >
           {text.exportEntries}
         </a>
         <a
           className="button"
-          href={`${href(q, {}, "/time/export")}${reportParams(q).toString() ? "&" : "?"}as=grid`}
+          href={`${href(q, {}, "/report/export")}${reportParams(q).toString() ? "&" : "?"}as=grid`}
         >
           {text.exportGrid}
         </a>

@@ -1,6 +1,6 @@
 # desk: planning and time over the forge
 
-Desk is an opt-in app for planning and time, per [ADR-0402](../../docs/adr/0402-desk.md). It shows the issues of one Forgejo organization as my work, triage, a table, a board, sprints, and time. Every task, label, milestone, and time entry stays in the forge. Desk has no database. [requirements.md](requirements.md) holds what desk must do.
+Desk is an opt-in app for planning and time, per [ADR-0402](../../docs/adr/0402-desk.md). It shows the issues of one Forgejo organization as Me, triage, a table, a board, sprints, and a time report. Every task, label, milestone, and time entry stays in the forge. Desk has no database. [requirements.md](requirements.md) holds what desk must do.
 
 | Path | Holds |
 | --- | --- |

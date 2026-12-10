@@ -2,6 +2,7 @@
 
 import type { Forge } from "./forge";
 import { type HistoryLine, history } from "./history";
+import { isEndedSprint, type MilestoneStyle, milestoneStyle } from "./milestones";
 import { type Task, toTask } from "./task";
 import type { Comment, Label, TrackedTime } from "./types";
 
@@ -23,6 +24,8 @@ export type TaskDetail = {
   /** The open milestones of the repository, and the current one even when it is closed. */
   milestones: MilestoneOption[];
   milestoneId: number;
+  /** How the repository names its milestones, per DSK-047. */
+  style: MilestoneStyle;
 };
 
 export async function loadTaskDetail(f: Forge, repo: string, number: number): Promise<TaskDetail> {
@@ -52,18 +55,23 @@ export async function loadTaskDetail(f: Forge, repo: string, number: number): Pr
     labels,
     running: watches.some((w) => w.repo_name === repo && w.issue_index === number),
     people: people.map((p) => p.login).sort((a, b) => a.localeCompare(b)),
-    milestones: milestoneOptions(milestones, current?.id ?? 0),
+    milestones: milestoneOptions(milestones, current?.id ?? 0, new Date()),
     milestoneId: current?.id ?? 0,
+    style: milestoneStyle(milestones.map((m) => m.title)),
   };
 }
 
-/** The milestones that a person can choose: the open ones by title, and the current one even when it is closed. */
+/**
+ * The milestones that a person can choose: the open ones by title, and the current one even when it is closed. An
+ * ended sprint is not offered, so no task moves into one, per DSK-047.
+ */
 export function milestoneOptions(
   list: readonly { id: number; title: string; state: "open" | "closed" }[],
   currentId: number,
+  now: Date,
 ): MilestoneOption[] {
   return list
-    .filter((m) => m.state === "open" || m.id === currentId)
+    .filter((m) => m.id === currentId || (m.state === "open" && !isEndedSprint(m.title, now)))
     .map((m) => ({ id: m.id, title: m.title }))
     .sort((a, b) => a.title.localeCompare(b.title));
 }

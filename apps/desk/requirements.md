@@ -43,9 +43,8 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 
 | ID | Requirement |
 | --- | --- |
-| DSK-030 | When a person opens my work, desk shows the open tasks assigned to them across the organization, ordered by priority and then by due date. |
+| DSK-030 | When a person opens Me, desk shows the open tasks assigned to them across the organization, ordered by priority and then by due date. |
 | DSK-031 | When a person opens triage, desk shows the open tasks with the `status/triage` label, oldest first. |
-| DSK-032 | When a person filters the table by field, assignee, milestone, state, or text, desk shows only the matching tasks and their count. |
 | DSK-033 | When a person sorts the table by a column, desk orders every matching task by that column, and an empty value sorts last. |
 | DSK-034 | When a person groups the table by a field, desk shows one section for each value with its count, and the empty value last. |
 | DSK-035 | The URL holds the filters, sort, and grouping of a view, and the same URL opens the same view for anyone. |
@@ -61,8 +60,12 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-040 | When a milestone is named `Sprint <year>-W<week>`, desk treats it as a sprint from the Monday of that ISO week to the Sunday 13 days later. |
 | DSK-041 | When a person opens sprints with no sprint chosen, desk shows the sprint that holds today, else the next sprint, else the last one. |
 | DSK-042 | The sprint view shows the tasks by status, the dates, the days left, the share of tasks closed, and the time logged. |
-| DSK-044 | When a person opens the board, desk offers the table's filters except status, state, and sort. With no milestone in the URL, desk shows the sprint that holds today. |
+| DSK-044 | When a person opens the board, desk offers the table's filters except status and grouping. With no milestone in the URL, desk shows the sprint that holds today. |
 | DSK-045 | When desk sums time for a sprint, it counts each entry whose date falls in the sprint's dates, whatever the milestone of its task. |
+| DSK-046 | When a person filters the table by status, field, assignee, milestone, or text, desk shows the matching tasks and their count. With no status chosen, it shows open tasks. |
+| DSK-047 | When desk shows a milestone field, it names it by the style it finds: Sprint, Milestone, or both with grouped options. A picker offers no ended sprint. |
+| DSK-048 | When a person clicks a column header of the table, desk sorts by that column. A second click on the same header reverses the order. |
+| DSK-049 | When the last sprint has ended, the table offers a link to its tasks that are still open. |
 
 ## Time
 
@@ -72,7 +75,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-051 | When a person stops the timer, desk stops the forge stopwatch, and the forge records the time. |
 | DSK-052 | When a person adds time to a task as hours and minutes, desk adds a tracked time entry of that length to the issue. |
 | DSK-053 | If a time entry is not a positive length of at most 24 hours, desk refuses it and keeps the person's input on the screen. |
-| DSK-054 | When a person opens my week, desk shows their entries from Monday to Sunday of the chosen week, with a total for each day. |
+| DSK-054 | When a person opens their time, desk shows their entries from Monday to Sunday of the chosen week, with a total for each day. |
 
 ## Tasks
 

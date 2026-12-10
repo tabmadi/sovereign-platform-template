@@ -1,10 +1,39 @@
 import Link from "next/link";
 import { FieldChip } from "@/components/chip";
 import { QuickPlan } from "@/components/plan";
+import { type MilestoneStyle, milestoneNoun } from "@/lib/milestones";
 import type { RepoOptions } from "@/lib/plan";
 import { isOverdue, type Scope, type Task, taskHref } from "@/lib/task";
 import { scopeTitle, text } from "@/lib/text";
 import type { Label } from "@/lib/types";
+import { type SortKey, sortHref, type View } from "@/lib/view";
+
+/** A column header. With a view, it is a link that sorts by its column, per DSK-048. */
+function Head({
+  title,
+  column,
+  sorting,
+}: {
+  title: string;
+  column: SortKey;
+  sorting?: { view: View; path: string };
+}) {
+  if (!sorting) {
+    return <th scope="col">{title}</th>;
+  }
+  const { href, active } = sortHref(sorting.view, column, sorting.path);
+  return (
+    <th
+      scope="col"
+      aria-sort={active === "asc" ? "ascending" : active === "desc" ? "descending" : undefined}
+    >
+      <Link href={href} className="sort-link">
+        {title}
+        {active ? <span aria-hidden="true">{active === "asc" ? " ^" : " v"}</span> : null}
+      </Link>
+    </th>
+  );
+}
 
 export function Due({ task, now }: { task: Task; now: Date }) {
   if (!task.due) {
@@ -27,6 +56,8 @@ export function TaskTable({
   now,
   options,
   selectable = false,
+  sorting,
+  style = "flow",
 }: {
   tasks: readonly Task[];
   labels: readonly Label[];
@@ -36,6 +67,10 @@ export function TaskTable({
   options?: Record<string, RepoOptions>;
   /** A check box on each row that joins the bulk form, per DSK-066. */
   selectable?: boolean;
+  /** The view and the page path that the headers sort, per DSK-048. */
+  sorting?: { view: View; path: string };
+  /** How the organization names its milestones, per DSK-047. */
+  style?: MilestoneStyle;
 }) {
   if (tasks.length === 0) {
     return <p className="muted">{text.noTasks}</p>;
@@ -50,13 +85,18 @@ export function TaskTable({
                 <span className="sr">{text.select}</span>
               </th>
             ) : null}
-            <th>{text.task}</th>
+            <Head title={text.task} column="title" sorting={sorting} />
             {scopes.map((scope) => (
-              <th key={scope}>{scopeTitle[scope]}</th>
+              <Head
+                key={scope}
+                title={scopeTitle[scope] ?? scope}
+                column={scope}
+                sorting={sorting}
+              />
             ))}
-            <th>{text.assignee}</th>
-            <th>{text.milestone}</th>
-            <th>{text.due}</th>
+            <Head title={text.assignee} column="assignee" sorting={sorting} />
+            <Head title={milestoneNoun(style)} column="milestone" sorting={sorting} />
+            <Head title={text.due} column="due" sorting={sorting} />
           </tr>
         </thead>
         <tbody>
@@ -93,6 +133,7 @@ export function TaskTable({
                     assignees={task.assignees}
                     milestone={task.milestone}
                     options={options[task.repo] ?? { people: [], milestones: [] }}
+                    style={style}
                   />
                 </td>
               ) : (

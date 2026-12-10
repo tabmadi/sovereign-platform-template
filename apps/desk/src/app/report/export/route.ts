@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
-  const data = await load(async () => loadReport(await forge("/time/report"), params, new Date()));
+  const data = await load(async () => loadReport(await forge("/report"), params, new Date()));
   if (!data.ok) {
     return new Response(`${data.reason}\n`, {
       status: 503,

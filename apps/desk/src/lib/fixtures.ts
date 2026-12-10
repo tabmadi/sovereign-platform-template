@@ -142,7 +142,7 @@ const SEEDS: Seed[] = [
   {
     repo: "web",
     title: "Show the order history",
-    labels: ["status/done", "team/product", "kind/feature"],
+    labels: ["team/product", "kind/feature"],
     assignees: ["sara"],
     sprint: 0,
     state: "closed",
@@ -179,7 +179,6 @@ class FixtureForge implements Forge {
 
   constructor(now: Date) {
     this.labels = LABEL_NAMES.map(([name, color], i) => ({ id: i + 1, name, color }));
-    this.labels.push({ id: 99, name: "status/done", color: "0e8a16" });
     const week = weekOf(now).start;
     const sprintTitles = [sprintTitle(week), sprintTitle(new Date(week.getTime() + 14 * DAY))];
     for (const repo of ["work", "api", "web"]) {

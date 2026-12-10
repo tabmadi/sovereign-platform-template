@@ -110,6 +110,7 @@ export default async function TaskPage({
             assignees={d.task.assignees}
             milestoneId={d.milestoneId}
             options={{ people: d.people, milestones: d.milestones }}
+            style={d.style}
             key={`${d.task.assignees.join(",")}|${d.milestoneId}`}
           />
           <dl>

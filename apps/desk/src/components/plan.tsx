@@ -2,6 +2,8 @@
 
 import { type ChangeEvent, useActionState, useCallback, useState, useTransition } from "react";
 import { bulkMilestone, quickPlan, setPlan } from "@/app/actions";
+import { MilestoneOptions } from "@/components/milestone-options";
+import { type MilestoneStyle, milestoneNoun } from "@/lib/milestones";
 import { NO_MILESTONE, type RepoOptions } from "@/lib/plan";
 import type { FormState } from "@/lib/result";
 import { text } from "@/lib/text";
@@ -23,12 +25,14 @@ export function PlanForm({
   assignees,
   milestoneId,
   options,
+  style,
 }: {
   repo: string;
   number: number;
   assignees: string[];
   milestoneId: number;
   options: RepoOptions;
+  style: MilestoneStyle;
 }) {
   const [state, action, pending] = useActionState(setPlan, EMPTY);
   const people = [...new Set([...options.people, ...assignees])].sort((a, b) => a.localeCompare(b));
@@ -51,14 +55,13 @@ export function PlanForm({
         ))}
       </fieldset>
       <label className="field">
-        <span>{text.milestone}</span>
+        <span>{milestoneNoun(style)}</span>
         <select name="milestone" defaultValue={String(milestoneId)}>
           <option value="0">{text.none}</option>
-          {options.milestones.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.title}
-            </option>
-          ))}
+          <MilestoneOptions
+            items={options.milestones.map((m) => ({ value: String(m.id), title: m.title }))}
+            style={style}
+          />
         </select>
       </label>
       <div>
@@ -81,18 +84,22 @@ export function QuickPlan({
   assignees,
   milestone,
   options,
+  style,
 }: {
   repo: string;
   number: number;
   assignees: string[];
   milestone: string;
   options: RepoOptions;
+  style: MilestoneStyle;
 }) {
   const [who, setWho] = useState(
     assignees.length === 1 ? (assignees[0] ?? "") : assignees.length === 0 ? "" : "*",
   );
-  const currentId = options.milestones.find((m) => m.title === milestone)?.id ?? 0;
-  const [where, setWhere] = useState(String(currentId));
+  const offered = options.milestones.find((m) => m.title === milestone);
+  // A task in an ended sprint keeps showing it, though a picker offers no ended sprint, per DSK-047.
+  const kept = milestone !== "" && !offered;
+  const [where, setWhere] = useState(kept ? "kept" : String(offered?.id ?? 0));
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const run = useCallback(
@@ -144,14 +151,18 @@ export function QuickPlan({
         </select>
       </label>
       <label>
-        <span className="sr">{text.milestone}</span>
+        <span className="sr">{milestoneNoun(style)}</span>
         <select value={where} onChange={onWhere} disabled={pending}>
           <option value="0">{text.noMilestone}</option>
-          {options.milestones.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.title}
+          {kept ? (
+            <option value="kept" disabled={true}>
+              {milestone}
             </option>
-          ))}
+          ) : null}
+          <MilestoneOptions
+            items={options.milestones.map((m) => ({ value: String(m.id), title: m.title }))}
+            style={style}
+          />
         </select>
       </label>
       <ErrorText error={error} />
@@ -160,21 +171,17 @@ export function QuickPlan({
 }
 
 /** The bar that moves the checked rows of the table to one sprint, per DSK-066. Rows join it by `form="bulk"`. */
-export function BulkMilestone({ titles }: { titles: string[] }) {
+export function BulkMilestone({ titles, style }: { titles: string[]; style: MilestoneStyle }) {
   const [state, action, pending] = useActionState(bulkMilestone, EMPTY);
   return (
     <form id="bulk" action={action} className="bulk">
       <label className="field">
-        <span>{text.moveToSprint}</span>
+        <span>{text.moveCheckedTo(milestoneNoun(style))}</span>
         <select name="milestone" defaultValue="">
           <option value="" disabled={true}>
             {text.choose}
           </option>
-          {titles.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
+          <MilestoneOptions items={titles.map((t) => ({ value: t, title: t }))} style={style} />
           <option value={NO_MILESTONE}>{text.noMilestone}</option>
         </select>
       </label>

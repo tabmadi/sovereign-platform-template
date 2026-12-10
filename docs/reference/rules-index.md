@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 223 |
-| Review-enforced | 462 |
-| **Total** | **685** |
+| Review-enforced | 463 |
+| **Total** | **686** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -338,8 +338,9 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A pull request closes the issue that it resolves with a closing keyword. | review |
 | In the `github` mode, a sprint is the iteration field of the team's project. | review |
 | In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it. | review |
-| `just forge-sprint` moves no issue. It refuses to start a sprint while an ended sprint has an open issue, and it lists those issues. | review |
-| An open issue of an ended sprint moves to the next sprint, goes back to the backlog, or is closed. Back in the backlog, it has no milestone and the `status/backlog` label. | review |
+| `just forge-sprint` only creates the sprint. It moves no issue, closes no sprint, and never refuses. | review |
+| An open issue of an ended sprint stays in it until the team decides. The team moves it to the next sprint, sends it back to the backlog, or closes it. A sprint is never extended. | review |
+| A closed issue is done. The label set has no `status/done` label. | review |
 | A repository uses its milestones either as sprints or as releases and dated goals, never both. | review |
 | The due date of an issue is set only for a hard deadline from outside the team. | review |
 | A security report lives in a private repository that only its handlers can read. | review |

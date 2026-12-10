@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TimeTabs } from "@/components/time-tabs";
+import { MeTabs } from "@/components/me-tabs";
 import { Unavailable } from "@/components/unavailable";
 import { first, type RawParams } from "@/lib/params";
 import { load } from "@/lib/result";
@@ -16,20 +16,20 @@ export default async function MyWeek({ searchParams }: { searchParams: Promise<R
   const at = raw && ISO_DAY.test(raw) ? new Date(`${raw}T00:00:00Z`) : new Date();
   const week = weekOf(Number.isNaN(at.getTime()) ? new Date() : at);
   const data = await load(async () =>
-    (await forge("/time")).myTimes(week.start.toISOString(), week.end.toISOString()),
+    (await forge("/me/time")).myTimes(week.start.toISOString(), week.end.toISOString()),
   );
   const day = (offset: number) =>
     new Date(week.start.getTime() + offset * DAY).toISOString().slice(0, 10);
   return (
     <main>
-      <h1>{text.time}</h1>
-      <TimeTabs active="week" />
+      <h1>{text.me}</h1>
+      <MeTabs active="time" />
       <div className="title-row">
         <h2>{text.range(day(0), day(6))}</h2>
         <nav className="pager" aria-label={text.myWeek}>
-          <Link href={`/time?week=${day(-7)}`}>{text.previous}</Link>
-          <Link href="/time">{text.thisWeek}</Link>
-          <Link href={`/time?week=${day(7)}`}>{text.next}</Link>
+          <Link href={`/me/time?week=${day(-7)}`}>{text.previous}</Link>
+          <Link href="/me/time">{text.thisWeek}</Link>
+          <Link href={`/me/time?week=${day(7)}`}>{text.next}</Link>
         </nav>
       </div>
       {data.ok ? (

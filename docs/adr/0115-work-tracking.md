@@ -134,9 +134,10 @@ Forgejo has no sprint object and no iteration field. A milestone with a fixed na
 | Name | `Sprint <year>-W<week>`, with the ISO week of its first Monday, as in `Sprint 2026-W46`. The name holds the start, because a milestone has only a due date |
 | Due date | the last Sunday of the sprint |
 | Scope | every repository of the organization carries the milestone with the same name. Forgejo keeps milestones for each repository |
-| Start | `just forge-sprint` creates the sprint that holds today in every repository, and closes each ended sprint with no open issue. It moves no issue |
-| An ended sprint with open issues | `just forge-sprint` refuses to start the next sprint and lists those issues. The team decides each one: move it to the next sprint, send it back to the backlog, or close it |
+| Start | `just forge-sprint` creates the sprint that holds today in every repository. It moves no issue, closes no sprint, and never refuses |
+| An ended sprint with open issues | each open issue stays in the ended sprint and shows as overdue. Desk offers the open issues of the last sprint in one click, and the team moves them with the bulk move of the table. A sprint is never extended |
 | Back to the backlog | the issue loses its milestone, and its status becomes `status/backlog` |
+| Done | a closed issue. No `status/done` label exists, because the state of the issue already says it |
 | What is in it | an issue planned for the sprint. Its `status/` label still shows where it is |
 | Due date of a task | a task with no due date of its own shows the last day of its sprint |
 
@@ -221,8 +222,9 @@ A project that tracks time logs it on forge issues. No time tracker joins the fl
 - A pull request closes the issue that it resolves with a closing keyword.
 - In the `github` mode, a sprint is the iteration field of the team's project.
 - In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it.
-- `just forge-sprint` moves no issue. It refuses to start a sprint while an ended sprint has an open issue, and it lists those issues.
-- An open issue of an ended sprint moves to the next sprint, goes back to the backlog, or is closed. Back in the backlog, it has no milestone and the `status/backlog` label.
+- `just forge-sprint` only creates the sprint. It moves no issue, closes no sprint, and never refuses.
+- An open issue of an ended sprint stays in it until the team decides. The team moves it to the next sprint, sends it back to the backlog, or closes it. A sprint is never extended.
+- A closed issue is done. The label set has no `status/done` label.
 - A repository uses its milestones either as sprints or as releases and dated goals, never both.
 - The due date of an issue is set only for a hard deadline from outside the team.
 - A security report lives in a private repository that only its handlers can read.

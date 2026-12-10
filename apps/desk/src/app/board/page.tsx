@@ -23,7 +23,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
     );
   }
   const now = new Date();
-  const { tasks, labels, cut, milestoneTitles, options } = data.data;
+  const { tasks, labels, cut, milestoneTitles, style, options } = data.data;
   const view = boardView(params, milestoneTitles, now);
   const shown = sortTasks(filterTasks(tasks, view), view.sort, view.dir);
   const cols: BoardColumn[] = columns(shown, labels, config().statusOrder).map((c) => ({
@@ -46,10 +46,17 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
         scopes={BOARD_SCOPES}
         people={people}
         milestones={milestoneTitles}
+        style={style}
         clearHref="/board?milestone="
       />
       {cut ? <p className="notice">{text.cut}</p> : null}
-      <Board columns={cols} labels={labels} options={options} now={now.toISOString()} />
+      <Board
+        columns={cols}
+        labels={labels}
+        options={options}
+        style={style}
+        now={now.toISOString()}
+      />
     </main>
   );
 }

@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { text } from "@/lib/text";
 
 const LINKS = [
-  ["/", text.myWork],
+  ["/", text.me],
   ["/triage", text.triage],
   ["/table", text.table],
   ["/board", text.board],
   ["/sprints", text.sprints],
-  ["/time", text.time],
+  ["/report", text.report],
 ] as const;
 
 export function Nav() {
@@ -18,7 +18,8 @@ export function Nav() {
   return (
     <nav aria-label="Desk">
       {LINKS.map(([href, label]) => {
-        const active = href === "/" ? path === "/" : path.startsWith(href);
+        const active =
+          href === "/" ? path === "/" || path.startsWith("/me/") : path.startsWith(href);
         return (
           <Link
             key={href}

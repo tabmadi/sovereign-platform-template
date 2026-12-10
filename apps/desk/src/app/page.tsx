@@ -1,3 +1,4 @@
+import { MeTabs } from "@/components/me-tabs";
 import { TaskTable } from "@/components/task-table";
 import { Unavailable } from "@/components/unavailable";
 import { tasksAndLabels } from "@/lib/data";
@@ -12,7 +13,8 @@ export default async function MyWork() {
   );
   return (
     <main>
-      <h1>{text.myWork}</h1>
+      <h1>{text.me}</h1>
+      <MeTabs active="tasks" />
       <p className="lead">{text.myWorkLead}</p>
       {data.ok ? (
         <>

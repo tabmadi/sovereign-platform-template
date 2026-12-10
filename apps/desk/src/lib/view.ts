@@ -1,4 +1,4 @@
-// A view of the table: its filters, sort, and grouping, held in the URL, per DSK-032 to DSK-035.
+// A view of the table: its filters, sort, and grouping, held in the URL, per DSK-033 to DSK-035 and DSK-046 to DSK-048.
 
 import { holds, sprints } from "./sprint";
 import { comparePriority, compareText, SCOPES, type Scope, type Task } from "./task";
@@ -20,8 +20,10 @@ export type GroupKey = (typeof GROUP_KEYS)[number];
 /** The value `-` in a filter means the field is empty. */
 export const NONE = "-";
 
+/** The status filter value for closed tasks, per DSK-046. A closed task is done, whatever its labels. */
+export const CLOSED = "closed";
+
 export type View = {
-  state: "open" | "closed" | "all";
   fields: Partial<Record<Scope, string[]>>;
   assignee: string[];
   milestone: string[];
@@ -32,7 +34,6 @@ export type View = {
 };
 
 export const DEFAULT_VIEW: View = {
-  state: "open",
   fields: {},
   assignee: [],
   milestone: [],
@@ -63,7 +64,6 @@ export function parseView(params: URLSearchParams): View {
     }
   }
   return {
-    state: oneOf(params.get("state"), ["open", "closed", "all"], DEFAULT_VIEW.state),
     fields,
     assignee: list(params, "assignee"),
     milestone: list(params, "milestone"),
@@ -77,9 +77,6 @@ export function parseView(params: URLSearchParams): View {
 /** The query string of a view. Defaults are left out, so a short URL is a plain view. */
 export function viewToParams(view: View): URLSearchParams {
   const params = new URLSearchParams();
-  if (view.state !== DEFAULT_VIEW.state) {
-    params.set("state", view.state);
-  }
   for (const scope of SCOPES) {
     const values = view.fields[scope];
     if (values && values.length > 0) {
@@ -115,12 +112,35 @@ function matches(values: string[] | undefined, actual: string[]): boolean {
   return actual.some((value) => values.includes(value));
 }
 
+/**
+ * The forge state that a view needs, per DSK-046. With no status chosen, a view shows open tasks. `closed` adds the
+ * closed tasks, and any other status value means open tasks with that status.
+ */
+export function stateOf(view: View): "open" | "closed" | "all" {
+  const status = view.fields.status ?? [];
+  if (!status.includes(CLOSED)) {
+    return "open";
+  }
+  return status.length === 1 ? "closed" : "all";
+}
+
+function statusMatches(values: string[] | undefined, task: Task): boolean {
+  if (task.state === "closed") {
+    return values?.includes(CLOSED) ?? false;
+  }
+  const open = (values ?? []).filter((v) => v !== CLOSED);
+  if (values && values.length > 0 && open.length === 0) {
+    return false;
+  }
+  return matches(open, task.fields.status.value ? [task.fields.status.value] : []);
+}
+
 export function filterTasks(tasks: readonly Task[], view: View): Task[] {
   const q = view.q.toLowerCase();
   return tasks.filter(
     (task) =>
-      (view.state === "all" || task.state === view.state) &&
-      SCOPES.every((scope) =>
+      statusMatches(view.fields.status, task) &&
+      SCOPES.filter((scope) => scope !== "status").every((scope) =>
         matches(view.fields[scope], task.fields[scope].value ? [task.fields[scope].value] : []),
       ) &&
       matches(view.assignee, task.assignees) &&
@@ -208,10 +228,28 @@ export function boardView(
   return {
     ...view,
     fields,
-    state: "open",
     sort: "priority",
     dir: "asc",
     group: "",
     milestone: params.has("milestone") || !current ? view.milestone : [current.title],
   };
+}
+
+/**
+ * The URL of a column header, per DSK-048. A new column sorts ascending. The column that sorts the view now reverses its
+ * order. Every filter of the view stays.
+ */
+export function sortHref(
+  view: View,
+  key: SortKey,
+  path: string,
+): { href: string; active: "asc" | "desc" | null } {
+  const active = view.sort === key ? view.dir : null;
+  const dir = active === "asc" ? "desc" : "asc";
+  const params = viewToParams({ ...view, sort: key, dir });
+  if (!params.has("sort")) {
+    params.set("sort", key);
+    params.set("dir", dir);
+  }
+  return { href: `${path}?${params.toString()}`, active };
 }

@@ -1,24 +1,15 @@
 import Link from "next/link";
+import { MilestoneOptions } from "@/components/milestone-options";
 import { labelGroups } from "@/lib/data";
+import { type MilestoneStyle, milestoneNoun } from "@/lib/milestones";
 import type { Scope } from "@/lib/task";
 import { scopeTitle, text } from "@/lib/text";
 import type { Label } from "@/lib/types";
-import { GROUP_KEYS, NONE, SORT_KEYS, type View } from "@/lib/view";
-
-const KEY_TITLE: Record<string, string> = {
-  ...scopeTitle,
-  title: text.title,
-  repo: text.repo,
-  assignee: text.assignee,
-  milestone: text.milestone,
-  due: text.due,
-  updated: text.updated,
-  created: text.created,
-};
+import { CLOSED, DEFAULT_VIEW, GROUP_KEYS, NONE, type View } from "@/lib/view";
 
 /**
- * The filters of the table and the board, per DSK-032 and DSK-044: search, the field scopes, assignee, and milestone.
- * The table adds state, sort, and grouping with `full`.
+ * The filters of the table and the board, per DSK-044 and DSK-046: search, the field scopes, assignee, and milestone.
+ * The table adds grouping with `full`, and keeps the sort that its column headers set, per DSK-048.
  */
 export function Filters({
   view,
@@ -26,7 +17,9 @@ export function Filters({
   scopes,
   people,
   milestones,
+  style,
   clearHref,
+  groupTitles = {},
   full = false,
 }: {
   view: View;
@@ -34,7 +27,9 @@ export function Filters({
   scopes: readonly Scope[];
   people: readonly string[];
   milestones: readonly string[];
+  style: MilestoneStyle;
   clearHref: string;
+  groupTitles?: Record<string, string>;
   full?: boolean;
 }) {
   return (
@@ -43,16 +38,6 @@ export function Filters({
         <span>{text.search}</span>
         <input name="q" defaultValue={view.q} />
       </label>
-      {full ? (
-        <label className="field">
-          <span>{text.state}</span>
-          <select name="state" defaultValue={view.state}>
-            <option value="open">{text.open}</option>
-            <option value="closed">{text.closed}</option>
-            <option value="all">{text.all}</option>
-          </select>
-        </label>
-      ) : null}
       {labelGroups(labels, scopes).map((group) => (
         <label className="field" key={group.scope}>
           <span>{scopeTitle[group.scope]}</span>
@@ -64,6 +49,7 @@ export function Filters({
                 {l.name.slice(group.scope.length + 1)}
               </option>
             ))}
+            {group.scope === "status" ? <option value={CLOSED}>{text.closedStatus}</option> : null}
           </select>
         </label>
       ))}
@@ -78,41 +64,28 @@ export function Filters({
         </select>
       </label>
       <label className="field">
-        <span>{text.milestone}</span>
+        <span>{milestoneNoun(style)}</span>
         <select name="milestone" defaultValue={view.milestone[0] ?? ""}>
           <option value="">{text.all}</option>
           <option value={NONE}>{text.none}</option>
-          {milestones.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
+          <MilestoneOptions items={milestones.map((m) => ({ value: m, title: m }))} style={style} />
         </select>
       </label>
       {full ? (
         <>
-          <label className="field">
-            <span>{text.sortBy}</span>
-            <select name="sort" defaultValue={view.sort}>
-              {SORT_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {KEY_TITLE[k]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>{text.order}</span>
-            <select name="dir" defaultValue={view.dir}>
-              <option value="asc">{text.ascending}</option>
-              <option value="desc">{text.descending}</option>
-            </select>
-          </label>
+          {view.sort === DEFAULT_VIEW.sort && view.dir === DEFAULT_VIEW.dir ? null : (
+            <>
+              <input type="hidden" name="sort" value={view.sort} />
+              <input type="hidden" name="dir" value={view.dir} />
+            </>
+          )}
           <label className="field">
             <span>{text.groupBy}</span>
             <select name="group" defaultValue={view.group}>
               <option value="">{text.noGroup}</option>
               {GROUP_KEYS.map((k) => (
                 <option key={k} value={k}>
-                  {KEY_TITLE[k]}
+                  {groupTitles[k] ?? k}
                 </option>
               ))}
             </select>

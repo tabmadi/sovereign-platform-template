@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { columns, movedLabels, statusLabels } from "./board";
+import { milestoneOptions } from "./detail";
+import { lastEndedSprint, milestoneStyle, splitBySprint } from "./milestones";
 import { isOverdue, sortMyWork, type Task, toTasks, triage } from "./task";
 import type { Issue, Label } from "./types";
 import {
@@ -9,7 +11,9 @@ import {
   filterTasks,
   groupTasks,
   parseView,
+  sortHref,
   sortTasks,
+  stateOf,
   viewToParams,
 } from "./view";
 
@@ -127,7 +131,7 @@ describe("views", () => {
     expect(triage(list).map((t) => t.number)).toEqual([1, 3]);
   });
 
-  it("DSK-032 the table filters by field, assignee, milestone, state, and text", () => {
+  it("DSK-046 the table filters by status with Closed, field, assignee, milestone, and text", () => {
     const list = tasks(
       issue(1, [L.sales], {
         assignees: [{ id: 1, login: "ana" }],
@@ -141,17 +145,41 @@ describe("views", () => {
         },
       }),
       issue(2, [L.product], { title: "Fix login" }),
-      issue(3, [], { state: "closed" }),
+      issue(3, [L.doing], { state: "closed" }),
+      issue(4, [L.doing]),
     );
     const view = (q: string) => parseView(new URLSearchParams(q));
+    expect(filterTasks(list, view("")).map((t) => t.number)).toEqual([1, 2, 4]);
+    expect(filterTasks(list, view("status=doing")).map((t) => t.number)).toEqual([4]);
+    expect(filterTasks(list, view("status=closed")).map((t) => t.number)).toEqual([3]);
+    expect(filterTasks(list, view("status=doing,closed")).map((t) => t.number)).toEqual([3, 4]);
+    expect(filterTasks(list, view("status=-")).map((t) => t.number)).toEqual([1, 2]);
+    expect(
+      [view(""), view("status=doing"), view("status=closed"), view("status=doing,closed")].map(
+        stateOf,
+      ),
+    ).toEqual(["open", "open", "closed", "all"]);
     expect(filterTasks(list, view("team=sales")).map((t) => t.number)).toEqual([1]);
-    expect(filterTasks(list, view("team=-")).map((t) => t.number)).toEqual([]);
-    expect(filterTasks(list, view("team=-&state=all")).map((t) => t.number)).toEqual([3]);
+    expect(filterTasks(list, view("team=-")).map((t) => t.number)).toEqual([4]);
+    expect(filterTasks(list, view("team=-&status=closed")).map((t) => t.number)).toEqual([3]);
     expect(filterTasks(list, view("assignee=ana")).map((t) => t.number)).toEqual([1]);
-    expect(filterTasks(list, view("assignee=-")).map((t) => t.number)).toEqual([2]);
+    expect(filterTasks(list, view("assignee=-")).map((t) => t.number)).toEqual([2, 4]);
     expect(filterTasks(list, view("milestone=M1")).map((t) => t.number)).toEqual([1]);
     expect(filterTasks(list, view("q=LOGIN")).map((t) => t.number)).toEqual([2]);
-    expect(filterTasks(list, view("state=closed")).map((t) => t.number)).toEqual([3]);
+  });
+
+  it("DSK-048 a column header sorts by its column, and a second click reverses it", () => {
+    const view = parseView(new URLSearchParams("team=sales&q=x"));
+    expect(sortHref(view, "due", "/table")).toEqual({
+      href: "/table?team=sales&q=x&sort=due&dir=asc",
+      active: null,
+    });
+    const byDue = parseView(new URLSearchParams("team=sales&q=x&sort=due&dir=asc"));
+    expect(sortHref(byDue, "due", "/table")).toEqual({
+      href: "/table?team=sales&q=x&sort=due&dir=desc",
+      active: "asc",
+    });
+    expect(sortHref(byDue, "title", "/table").active).toBeNull();
   });
 
   it("DSK-033 a sort orders every task, and an empty value is last in both directions", () => {
@@ -182,11 +210,11 @@ describe("views", () => {
   it("DSK-035 the URL holds the whole view, and the same URL gives the same view", () => {
     const view = parseView(
       new URLSearchParams(
-        "team=sales,product&state=all&sort=due&dir=desc&group=kind&q=api&assignee=-",
+        "team=sales,product&status=closed&sort=due&dir=desc&group=kind&q=api&assignee=-",
       ),
     );
     expect(view).toMatchObject({
-      state: "all",
+      fields: { team: ["sales", "product"], status: ["closed"] },
       sort: "due",
       dir: "desc",
       group: "kind",
@@ -257,7 +285,6 @@ describe("board filters", () => {
       now,
     );
     expect(view).toMatchObject({
-      state: "open",
       fields: { team: ["sales"] },
       q: "x",
       sort: "priority",
@@ -270,5 +297,35 @@ describe("board filters", () => {
       "Release 2",
     ]);
     expect(boardView(new URLSearchParams(""), ["Release 2"], now).milestone).toEqual([]);
+  });
+});
+
+describe("milestone styles", () => {
+  const now = new Date("2026-11-25T10:00:00Z");
+
+  it("DSK-047 desk names milestones by the style it finds, and pickers offer no ended sprint", () => {
+    expect(milestoneStyle(["Sprint 2026-W46", "Sprint 2026-W48"])).toBe("sprint");
+    expect(milestoneStyle(["Release 2", "Q1 goals"])).toBe("flow");
+    expect(milestoneStyle(["Sprint 2026-W46", "Release 2"])).toBe("mixed");
+    expect(milestoneStyle([])).toBe("flow");
+    expect(splitBySprint([{ title: "Release 2" }, { title: "Sprint 2026-W48" }])).toEqual({
+      sprints: [{ title: "Sprint 2026-W48" }],
+      others: [{ title: "Release 2" }],
+    });
+    const list = [
+      { id: 1, title: "Sprint 2026-W46", state: "open" as const },
+      { id: 2, title: "Sprint 2026-W48", state: "open" as const },
+      { id: 3, title: "Release 2", state: "open" as const },
+      { id: 4, title: "Release 1", state: "closed" as const },
+    ];
+    expect(milestoneOptions(list, 0, now).map((m) => m.id)).toEqual([3, 2]);
+    expect(milestoneOptions(list, 1, now).map((m) => m.id)).toEqual([3, 1, 2]);
+  });
+
+  it("DSK-049 the leftover filter finds the last sprint that ended", () => {
+    expect(
+      lastEndedSprint(["Sprint 2026-W44", "Sprint 2026-W46", "Sprint 2026-W48", "Release 2"], now),
+    ).toBe("Sprint 2026-W46");
+    expect(lastEndedSprint(["Sprint 2026-W48"], now)).toBeNull();
   });
 });

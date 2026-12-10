@@ -3,6 +3,7 @@ import "server-only";
 
 import { milestoneOptions } from "./detail";
 import type { Forge, IssueQuery } from "./forge";
+import { type MilestoneStyle, milestoneStyle } from "./milestones";
 import type { RepoOptions } from "./plan";
 import { type Task, toTasks } from "./task";
 import type { Label, Milestone, Repo } from "./types";
@@ -57,7 +58,7 @@ export async function planOptions(
       ]);
       const options: RepoOptions = {
         people: people.map((p) => p.login).sort((a, b) => a.localeCompare(b)),
-        milestones: milestoneOptions(milestones, 0),
+        milestones: milestoneOptions(milestones, 0, new Date()),
       };
       return [repo, options] as const;
     }),
@@ -74,6 +75,7 @@ export async function planningData(
   labels: Label[];
   cut: boolean;
   milestoneTitles: string[];
+  style: MilestoneStyle;
   options: Record<string, RepoOptions>;
 }> {
   const [{ tasks, labels, cut }, repos] = await Promise.all([
@@ -89,5 +91,5 @@ export async function planningData(
   const milestoneTitles = [...new Set([...byRepo.values()].flat().map((m) => m.title))].sort(
     (a, b) => a.localeCompare(b),
   );
-  return { tasks, labels, cut, milestoneTitles, options };
+  return { tasks, labels, cut, milestoneTitles, style: milestoneStyle(milestoneTitles), options };
 }
