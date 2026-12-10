@@ -834,7 +834,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. | `test-ts` in CI |
 | Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token. | review |
 | Desk adds no field, state, or permission that the forge does not hold. A need that the forge cannot hold is a `kind/tracker-gap` issue, per [ADR-0115](../adr/0115-work-tracking.md). | review |
-| Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. The template ships no such file. | review |
+| Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file. | review |
 | Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |
 | Desk sends requests only to `FORGE_URL`. Its network policy allows public HTTPS and no service in the cluster. | review |
 
