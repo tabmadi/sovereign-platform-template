@@ -104,6 +104,10 @@ loki:
     # makes an external egress connection. Hubble shows this as loki to <gcp-ip>:443.
     analytics: { reporting_enabled: false }
     commonConfig: { replication_factor: 1 }
+    # A WAL replay that reaches this ceiling flushes to the bucket as it goes. The default, 4GB, is above the 1Gi limit
+    # below, so after a long outage of the bucket, Loki was killed for memory at every start.
+    ingester:
+      wal: { replay_memory_ceiling: 512MB }
     schemaConfig:
       configs:
         - from: "2024-01-01"
