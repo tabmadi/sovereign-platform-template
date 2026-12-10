@@ -1,0 +1,17 @@
+{{- if .Values.desk.enabled }}
+## Desk, per ADR-0402. It signs people in through the forge and calls the forge API for every page.
+## The forge can sit at a private address that the service chart's public HTTPS rule excepts, so this rule names it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: desk
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: desk
+  egress:
+    # The forge runs outside the cluster, per ADR-0102. Cilium counts any address outside the cluster as `world`.
+    - toEntities: [world]
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]
+{{- end }}

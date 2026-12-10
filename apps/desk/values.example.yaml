@@ -21,8 +21,8 @@ server:
 # The team tier of ADR-0306. The route has no forward-auth, because desk signs people in through the forge.
 ingress: { enabled: true, host: desk.dev.example.com, pathPrefix: "/" }
 migrations: { enabled: false }
-# The forge runs outside the cluster on a public address, per ADR-0116.
-networkPolicy: { egressPublicHTTPS: true }
+# Site DNS gives the forge a private address, which the chart's public HTTPS rule excepts. The `desk` rule of the
+# network-policies chart lets desk reach the forge instead.
 # The OAuth2 client and the session key, from infra/gitops/platform/<env>/secrets/desk.enc.yaml, per ADR-0202.
 secrets: { envFrom: [desk] }
 env:

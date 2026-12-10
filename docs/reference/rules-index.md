@@ -836,7 +836,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Desk adds no field, state, or permission that the forge does not hold. A need that the forge cannot hold is a `kind/tracker-gap` issue, per [ADR-0115](../adr/0115-work-tracking.md). | review |
 | Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file. | review |
 | Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |
-| Desk sends requests only to `FORGE_URL`. Its network policy allows public HTTPS and no service in the cluster. | review |
+| Desk sends requests only to `FORGE_URL`. Its network policy allows HTTPS outside the cluster and no service in the cluster. | review |
 
 ## ADR-0500: Observability
 
