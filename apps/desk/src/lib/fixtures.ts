@@ -1,8 +1,9 @@
 // The design data of desk, per ADR-0701. `next dev` with `DESK_FIXTURES=1` serves it with no sign-in and no forge.
 // It lives in memory and resets when the server restarts, so it is never a store.
 
-import type { Forge, IssueQuery } from "./forge";
+import type { Forge, IssueQuery, Plan } from "./forge";
 import { ForgeError } from "./forge";
+import { escapeHtml } from "./markdown";
 import { weekOf } from "./time";
 import type {
   Comment,
@@ -12,11 +13,14 @@ import type {
   Page,
   Repo,
   Stopwatch,
+  TimelineEvent,
   TrackedTime,
   User,
 } from "./types";
 
 const DAY = 86_400_000;
+const PARAGRAPHS = /\n{2,}/u;
+const BOLD = /\*\*(.+?)\*\*/gu;
 const ORG = "platform";
 
 function isoWeek(date: Date): { year: number; week: number } {
@@ -47,8 +51,6 @@ const LABEL_NAMES: [string, string][] = [
   ["kind/overhead", "bfd4f2"],
   ["priority/high", "e11d21"],
   ["priority/low", "c2e0c6"],
-  ["client/acme", "f9d0c4"],
-  ["client/globex", "fef2c0"],
 ];
 
 type Seed = {
@@ -65,7 +67,7 @@ const SEEDS: Seed[] = [
   {
     repo: "work",
     title: "Prepare the Acme quarterly review",
-    labels: ["status/doing", "team/sales", "kind/feature", "priority/high", "client/acme"],
+    labels: ["status/doing", "team/sales", "kind/feature", "priority/high"],
     assignees: ["dev"],
     sprint: 0,
     due: 2,
@@ -79,13 +81,13 @@ const SEEDS: Seed[] = [
   {
     repo: "work",
     title: "Support: Acme",
-    labels: ["kind/overhead", "team/sales", "client/acme"],
+    labels: ["kind/overhead", "team/sales"],
     assignees: ["omid"],
   },
   {
     repo: "work",
     title: "Price sheet for Globex",
-    labels: ["status/triage", "team/sales", "client/globex"],
+    labels: ["status/triage", "team/sales"],
     assignees: [],
   },
   {
@@ -106,7 +108,7 @@ const SEEDS: Seed[] = [
   {
     repo: "api",
     title: "Add refunds to the payment service",
-    labels: ["status/todo", "team/platform", "kind/feature", "client/acme"],
+    labels: ["status/todo", "team/platform", "kind/feature"],
     assignees: ["dev"],
     sprint: 1,
   },
@@ -133,7 +135,7 @@ const SEEDS: Seed[] = [
   {
     repo: "web",
     title: "Checkout button hidden on small screens",
-    labels: ["status/blocked", "team/product", "kind/bug", "priority/high", "client/globex"],
+    labels: ["status/blocked", "team/product", "kind/bug", "priority/high"],
     assignees: ["sara", "dev"],
     sprint: 0,
   },
@@ -167,6 +169,11 @@ class FixtureForge implements Forge {
   private readonly milestoneList: Map<string, Milestone[]> = new Map();
   private readonly times: TrackedTime[] = [];
   private readonly comment: Map<string, Comment[]> = new Map();
+  private readonly events: Map<string, TimelineEvent[]> = new Map();
+  private readonly people: User[] = ["dev", "sara", "omid"].map((login, i) => ({
+    id: 10 + i,
+    login,
+  }));
   private watches: Stopwatch[] = [];
   private nextId = 1000;
 
@@ -265,8 +272,94 @@ class FixtureForge implements Forge {
     return issue;
   }
 
+  private record(
+    repo: string,
+    number: number,
+    event: Omit<TimelineEvent, "id" | "user" | "created_at">,
+  ): void {
+    const key = `${repo}#${number}`;
+    this.events.set(key, [
+      ...(this.events.get(key) ?? []),
+      { id: this.id(), user: this.user, created_at: new Date().toISOString(), ...event },
+    ]);
+  }
+
   me(): Promise<User> {
     return settle(() => this.user);
+  }
+
+  timeline(repo: string, number: number): Promise<TimelineEvent[]> {
+    return settle(() => {
+      this.find(repo, number);
+      const comments = (this.comment.get(`${repo}#${number}`) ?? []).map(
+        (c): TimelineEvent => ({
+          id: c.id,
+          type: "comment",
+          user: c.user,
+          created_at: c.created_at,
+          body: c.body,
+        }),
+      );
+      return structuredClone(
+        [...(this.events.get(`${repo}#${number}`) ?? []), ...comments].sort((a, b) =>
+          a.created_at.localeCompare(b.created_at),
+        ),
+      );
+    });
+  }
+
+  assignees(_repo: string): Promise<User[]> {
+    return settle(() => structuredClone(this.people));
+  }
+
+  markdown(text: string, _repo: string): Promise<string> {
+    return settle(() =>
+      text
+        .split(PARAGRAPHS)
+        .map((part) => `<p>${escapeHtml(part).replaceAll(BOLD, "<strong>$1</strong>")}</p>`)
+        .join("\n"),
+    );
+  }
+
+  setPlan(repo: string, number: number, plan: Plan): Promise<void> {
+    return settle(() => {
+      const issue = this.find(repo, number);
+      if (plan.assignees !== undefined) {
+        const before = (issue.assignees ?? []).map((u) => u.login);
+        const after = plan.assignees.map((login) => {
+          const user = this.people.find((p) => p.login === login);
+          if (!user) {
+            throw new ForgeError(422, `${login} cannot be assigned`);
+          }
+          return user;
+        });
+        for (const user of after.filter((u) => !before.includes(u.login))) {
+          this.record(repo, number, { type: "assignees", assignee: user, removed_assignee: false });
+        }
+        for (const login of before.filter((l) => !plan.assignees?.includes(l))) {
+          this.record(repo, number, {
+            type: "assignees",
+            assignee: { id: 0, login },
+            removed_assignee: true,
+          });
+        }
+        issue.assignees = after;
+      }
+      if (plan.milestone !== undefined) {
+        const old = issue.milestone;
+        const next =
+          plan.milestone === 0
+            ? null
+            : (this.milestoneList.get(repo)?.find((m) => m.id === plan.milestone) ?? null);
+        if (plan.milestone !== 0 && !next) {
+          throw new ForgeError(422, "no such milestone in this repository");
+        }
+        issue.milestone = next;
+        this.record(repo, number, { type: "milestone", milestone: next, old_milestone: old });
+        this.countMilestones();
+      }
+      issue.updated_at = new Date().toISOString();
+    });
   }
 
   searchIssues(query: IssueQuery): Promise<Page<Issue>> {
@@ -368,7 +461,14 @@ class FixtureForge implements Forge {
   setLabels(repo: string, number: number, labels: number[]): Promise<void> {
     return settle(() => {
       const issue = this.find(repo, number);
-      issue.labels = this.labels.filter((l) => labels.includes(l.id));
+      const next = this.labels.filter((l) => labels.includes(l.id));
+      for (const label of issue.labels.filter((l) => !labels.includes(l.id))) {
+        this.record(repo, number, { type: "label", label, body: "" });
+      }
+      for (const label of next.filter((l) => !issue.labels.some((o) => o.id === l.id))) {
+        this.record(repo, number, { type: "label", label, body: "1" });
+      }
+      issue.labels = next;
       issue.updated_at = new Date().toISOString();
     });
   }
@@ -376,6 +476,9 @@ class FixtureForge implements Forge {
   setState(repo: string, number: number, state: "open" | "closed"): Promise<void> {
     return settle(() => {
       const issue = this.find(repo, number);
+      if (issue.state !== state) {
+        this.record(repo, number, { type: state === "closed" ? "close" : "reopen" });
+      }
       issue.state = state;
       issue.updated_at = new Date().toISOString();
       this.countMilestones();

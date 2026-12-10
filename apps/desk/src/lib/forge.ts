@@ -2,6 +2,7 @@
 // The pages depend on the `Forge` interface, so the design data of `fixtures.ts` can stand in during `next dev`.
 
 import { DisallowedCallError, isAllowed } from "./allowlist";
+import { fixIssueLinks } from "./markdown";
 import type {
   Comment,
   Issue,
@@ -10,9 +11,13 @@ import type {
   Page,
   Repo,
   Stopwatch,
+  TimelineEvent,
   TrackedTime,
   User,
 } from "./types";
+
+/** A change to the plan of an issue, per DSK-015. A milestone of 0 removes the milestone. */
+export type Plan = { assignees?: string[]; milestone?: number };
 
 export type IssueQuery = {
   state: "open" | "closed" | "all";
@@ -35,6 +40,11 @@ export type Forge = {
   myTimes(since: string, before: string): Promise<TrackedTime[]>;
   issue(repo: string, number: number): Promise<Issue>;
   comments(repo: string, number: number): Promise<Comment[]>;
+  timeline(repo: string, number: number): Promise<TimelineEvent[]>;
+  assignees(repo: string): Promise<User[]>;
+  /** The HTML of Markdown, rendered and sanitized by the forge, with references read in a repository. */
+  markdown(text: string, repo: string): Promise<string>;
+  setPlan(repo: string, number: number, plan: Plan): Promise<void>;
   issueTimes(repo: string, number: number): Promise<TrackedTime[]>;
   createIssue(input: { title: string; body: string; labels: number[] }): Promise<Issue>;
   setLabels(repo: string, number: number, labels: number[]): Promise<void>;
@@ -103,7 +113,7 @@ export class ForgeClient implements Forge {
     query?: Query,
     body?: unknown,
   ): Promise<Response> {
-    if (!isAllowed(this.org, this.workRepo, method, path)) {
+    if (!isAllowed(this, method, path, body)) {
       throw new DisallowedCallError(method, path);
     }
     const url = new URL(path, `${this.webUrl}/`);
@@ -209,6 +219,34 @@ export class ForgeClient implements Forge {
 
   async comments(repo: string, number: number): Promise<Comment[]> {
     return (await this.list<Comment>(`${this.repo(repo)}/issues/${number}/comments`)).items;
+  }
+
+  async timeline(repo: string, number: number): Promise<TimelineEvent[]> {
+    return (await this.list<TimelineEvent>(`${this.repo(repo)}/issues/${number}/timeline`)).items;
+  }
+
+  async assignees(repo: string): Promise<User[]> {
+    return (await this.list<User>(`${this.repo(repo)}/assignees`)).items;
+  }
+
+  async markdown(text: string, repo: string): Promise<string> {
+    const res = await this.call("POST", "/api/v1/markdown", undefined, {
+      Text: text,
+      Mode: "comment",
+      Context: `${this.org}/${repo}`,
+    });
+    return fixIssueLinks(await res.text(), this.webUrl, this.org, repo);
+  }
+
+  async setPlan(repo: string, number: number, plan: Plan): Promise<void> {
+    const body: Plan = {};
+    if (plan.assignees !== undefined) {
+      body.assignees = plan.assignees;
+    }
+    if (plan.milestone !== undefined) {
+      body.milestone = plan.milestone;
+    }
+    await this.call("PATCH", `${this.repo(repo)}/issues/${number}`, undefined, body);
   }
 
   async issueTimes(repo: string, number: number): Promise<TrackedTime[]> {

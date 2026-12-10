@@ -42,6 +42,22 @@ export type Comment = {
   html_url: string;
 };
 
+/** One event of an issue's timeline. Forgejo sends more types, and desk reads these, per DSK-068. */
+export type TimelineEvent = {
+  id: number;
+  type: string;
+  user: User | null;
+  created_at: string;
+  body?: string;
+  label?: Label | null;
+  assignee?: User | null;
+  removed_assignee?: boolean;
+  milestone?: Milestone | null;
+  old_milestone?: Milestone | null;
+  ref_issue?: (Issue & { repository?: RepoRef }) | null;
+  ref_commit_sha?: string;
+};
+
 export type TrackedTime = {
   id: number;
   created: string;

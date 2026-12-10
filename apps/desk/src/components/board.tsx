@@ -11,6 +11,8 @@ import {
 } from "react";
 import { moveTask } from "@/app/actions";
 import { FieldChip } from "@/components/chip";
+import { QuickPlan } from "@/components/plan";
+import type { RepoOptions } from "@/lib/plan";
 import type { Task } from "@/lib/task";
 import { text } from "@/lib/text";
 import type { Label } from "@/lib/types";
@@ -25,6 +27,8 @@ export type BoardColumn = {
 
 type Move = { key: string; to: string };
 type MoveFn = (task: Task, to: string) => void;
+type Options = Record<string, RepoOptions>;
+const NO_OPTIONS: RepoOptions = { people: [], milestones: [] };
 
 function applyMove(state: BoardColumn[], move: Move): BoardColumn[] {
   const task = state.flatMap((c) => c.tasks).find((t) => t.key === move.key);
@@ -42,6 +46,7 @@ function Card({
   column,
   columns,
   labels,
+  options,
   now,
   onMove,
 }: {
@@ -49,6 +54,7 @@ function Card({
   column: BoardColumn;
   columns: BoardColumn[];
   labels: Label[];
+  options: Options;
   now: string;
   onMove: MoveFn;
 }) {
@@ -61,6 +67,7 @@ function Card({
     [onMove, task],
   );
   const late = task.due !== "" && task.state === "open" && task.due < now;
+  const due = task.due ? task.due.slice(0, 10) : "";
   return (
     <article className="card" draggable={true} onDragStart={onDragStart}>
       <Link href={`/tasks/${encodeURIComponent(task.repo)}/${task.number}`} className="task-title">
@@ -70,9 +77,21 @@ function Card({
         <span className="key">{task.key}</span>
         <FieldChip scope="priority" field={task.fields.priority} labels={labels} />
         <FieldChip scope="team" field={task.fields.team} labels={labels} />
-        {late ? <span className="overdue">{text.overdue}</span> : null}
+        {due ? (
+          <span className={late ? "overdue" : "muted"}>
+            {due}
+            {task.dueFromSprint ? <span className="hint">{text.sprintHint}</span> : null}
+          </span>
+        ) : null}
       </div>
-      {task.assignees.length > 0 ? <div className="people">{task.assignees.join(", ")}</div> : null}
+      <QuickPlan
+        key={`${task.assignees.join(",")}|${task.milestone}`}
+        repo={task.repo}
+        number={task.number}
+        assignees={task.assignees}
+        milestone={task.milestone}
+        options={options[task.repo] ?? NO_OPTIONS}
+      />
       <label className="move">
         <span className="sr">{text.moveTo}</span>
         <select value={column.value} onChange={onChange}>
@@ -91,6 +110,7 @@ function Column({
   column,
   columns,
   labels,
+  options,
   now,
   onMove,
   find,
@@ -98,6 +118,7 @@ function Column({
   column: BoardColumn;
   columns: BoardColumn[];
   labels: Label[];
+  options: Options;
   now: string;
   onMove: MoveFn;
   find: (key: string) => Task | undefined;
@@ -128,6 +149,7 @@ function Column({
           column={column}
           columns={columns}
           labels={labels}
+          options={options}
           now={now}
           onMove={onMove}
         />
@@ -140,10 +162,12 @@ function Column({
 export function Board({
   columns,
   labels,
+  options,
   now,
 }: {
   columns: BoardColumn[];
   labels: Label[];
+  options: Options;
   now: string;
 }) {
   const [error, setError] = useState("");
@@ -186,6 +210,7 @@ export function Board({
             column={column}
             columns={view}
             labels={labels}
+            options={options}
             now={now}
             onMove={onMove}
             find={find}

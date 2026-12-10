@@ -5,7 +5,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { movedLabels } from "@/lib/board";
-import { attempt, type FormState, load, valuesOf } from "@/lib/result";
+import { milestoneIdFor, NO_MILESTONE, planFromForm, taskRefs } from "@/lib/plan";
+import { attempt, type FormState, load, reasonOf, valuesOf } from "@/lib/result";
 import { forge } from "@/lib/server";
 import { newTaskInput } from "@/lib/task-form";
 import { validEntry } from "@/lib/time";
@@ -46,6 +47,81 @@ export async function moveTask(
   });
   refresh();
   return state;
+}
+
+/** The assignees and milestone of a task from its page, per DSK-065. */
+export async function setPlan(_: FormState, form: FormData): Promise<FormState> {
+  const t = target(form);
+  const people = form.getAll("assignee").map(String);
+  const parsed = planFromForm(people, String(form.get("milestone") ?? "0"));
+  if (!parsed.ok) {
+    return { ok: false, error: parsed.reason, values: valuesOf(form) };
+  }
+  const state = await attempt(form, async () =>
+    (await forge()).setPlan(t.repo, t.number, parsed.plan),
+  );
+  refresh();
+  return state;
+}
+
+/**
+ * One change from a board card or a table row, per DSK-065. A person becomes the only assignee, and `""` removes
+ * every assignee. A milestone ID of 0 removes the milestone.
+ */
+export async function quickPlan(
+  repo: string,
+  number: number,
+  change: { assignee?: string; milestone?: number },
+): Promise<FormState> {
+  const form = new FormData();
+  form.set("repo", repo);
+  form.set("number", String(number));
+  const t = target(form);
+  const people =
+    change.assignee === undefined ? [] : change.assignee === "" ? [] : [change.assignee];
+  const parsed = planFromForm(people, String(change.milestone ?? 0));
+  if (!parsed.ok) {
+    return { ok: false, error: parsed.reason };
+  }
+  const plan = {
+    ...(change.assignee === undefined ? {} : { assignees: parsed.plan.assignees }),
+    ...(change.milestone === undefined ? {} : { milestone: parsed.plan.milestone }),
+  };
+  const state = await attempt(form, async () => (await forge()).setPlan(t.repo, t.number, plan));
+  refresh();
+  return state;
+}
+
+/** The checked tasks of the table move to one sprint or milestone by its title, per DSK-066. */
+export async function bulkMilestone(_: FormState, form: FormData): Promise<FormState> {
+  const tasks = taskRefs(form.getAll("task").map(String));
+  const title = String(form.get("milestone") ?? "");
+  if (tasks.length === 0 || title === "") {
+    return { ok: false, error: "Check tasks and choose a sprint.", values: valuesOf(form) };
+  }
+  const f = await forge();
+  const failed: string[] = [];
+  const byRepo = new Map<string, number | null>();
+  for (const t of tasks) {
+    try {
+      if (!byRepo.has(t.repo)) {
+        byRepo.set(
+          t.repo,
+          title === NO_MILESTONE ? 0 : milestoneIdFor(title, await f.milestones(t.repo)),
+        );
+      }
+      const id = byRepo.get(t.repo);
+      if (id === null || id === undefined) {
+        failed.push(`${t.repo}#${t.number}: ${t.repo} has no ${title}`);
+        continue;
+      }
+      await f.setPlan(t.repo, t.number, { milestone: id });
+    } catch (error) {
+      failed.push(`${t.repo}#${t.number}: ${reasonOf(error)}`);
+    }
+  }
+  refresh();
+  return failed.length > 0 ? { ok: false, error: failed.join(" ") } : { ok: true };
 }
 
 export async function setTaskState(_: FormState, form: FormData): Promise<FormState> {

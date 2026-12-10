@@ -1,27 +1,31 @@
-// The time report as CSV, per DSK-056.
-import { reportEntries } from "@/lib/report";
+// The time report as CSV, exactly as shown: the entries, or the grid, per DSK-084.
+import { loadReport } from "@/lib/report";
+import { buckets, grid, gridCsv } from "@/lib/report-view";
 import { load } from "@/lib/result";
 import { forge } from "@/lib/server";
-import { period, toCsv } from "@/lib/time";
+import { entriesCsv } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
-  const p = period(params.get("from"), params.get("to"), new Date());
-  const data = await load(async () =>
-    reportEntries(await forge("/time/report"), p.since, p.before),
-  );
+  const data = await load(async () => loadReport(await forge("/time/report"), params, new Date()));
   if (!data.ok) {
     return new Response(`${data.reason}\n`, {
       status: 503,
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
-  return new Response(toCsv(data.data), {
+  const { query, shown } = data.data;
+  const asGrid = params.get("as") === "grid";
+  const cols = buckets(query.since, query.before);
+  const body = asGrid
+    ? gridCsv(grid(shown, query.group, cols), cols, query.group)
+    : entriesCsv(shown);
+  return new Response(body, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="time-${p.from}-${p.to}.csv"`,
+      "Content-Disposition": `attachment; filename="time-${asGrid ? "grid" : "entries"}-${query.from}-${query.to}.csv"`,
       "Cache-Control": "no-store",
     },
   });

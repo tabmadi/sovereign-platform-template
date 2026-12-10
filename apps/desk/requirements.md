@@ -28,6 +28,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-012 | When desk calls the forge, it sends the person's access token and no other credential. |
 | DSK-013 | When a list from the forge has more pages, desk reads them up to its limit, and it marks a list that the limit cut. |
 | DSK-014 | If the forge does not answer or returns an error, desk shows that the forge is unavailable and shows no older data as current. |
+| DSK-015 | When desk edits an issue, the edit holds only its state, its assignees, or its milestone. An edit with another field is refused. |
 
 ## Fields
 
@@ -36,6 +37,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-020 | When a task has a label in a field scope of ADR-0115, desk shows the part after the slash as the value of that field. |
 | DSK-021 | If a task has two labels in one scope, desk shows the first by name and marks the field as in conflict. |
 | DSK-022 | The task lists of desk hold only issues, and never a pull request. |
+| DSK-023 | When a task in a sprint has no due date, desk shows the last day of the sprint as its due date. A mark says it comes from the sprint. |
 
 ## Views
 
@@ -59,6 +61,8 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-040 | When a milestone is named `Sprint <year>-W<week>`, desk treats it as a sprint from the Monday of that ISO week to the Sunday 13 days later. |
 | DSK-041 | When a person opens sprints with no sprint chosen, desk shows the sprint that holds today, else the next sprint, else the last one. |
 | DSK-042 | The sprint view shows the tasks by status, the dates, the days left, the share of tasks closed, and the time logged. |
+| DSK-044 | When a person opens the board, desk offers the table's filters except status, state, and sort. With no milestone in the URL, desk shows the sprint that holds today. |
+| DSK-045 | When desk sums time for a sprint, it counts each entry whose date falls in the sprint's dates, whatever the milestone of its task. |
 
 ## Time
 
@@ -69,9 +73,6 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-052 | When a person adds time to a task as hours and minutes, desk adds a tracked time entry of that length to the issue. |
 | DSK-053 | If a time entry is not a positive length of at most 24 hours, desk refuses it and keeps the person's input on the screen. |
 | DSK-054 | When a person opens my week, desk shows their entries from Monday to Sunday of the chosen week, with a total for each day. |
-| DSK-055 | When a person opens the time report for a period, desk sums the entries that the forge returns by person, client, team, and task. |
-| DSK-056 | When a person exports the report, desk returns the same entries as CSV, one row for each entry. |
-| DSK-057 | The time report counts an entry on a task with no `client/` label as having no client. |
 
 ## Tasks
 
@@ -82,6 +83,20 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-062 | When a person opens a task, desk shows its description, its comments, its time entries, and a link to the issue in the forge. |
 | DSK-063 | When a person adds a comment, the comment appears on the issue under that person's name. |
 | DSK-064 | If a write to the forge fails, desk keeps the person's input on the screen and shows the reason. |
+| DSK-065 | When a person changes the assignees or the milestone of a task, desk sets them on the issue. The task page, a board card, and a table row offer this. |
+| DSK-066 | When a person moves the checked tasks of the table to a sprint, desk sets the milestone of that title in each task's repository. It names each task whose repository has none. |
+| DSK-067 | When desk shows a description or a comment, it shows the HTML of the forge's Markdown API. Each issue reference links to its repository. |
+| DSK-068 | When a person opens a task, desk shows its history as short lines of label, assignee, milestone, state, comment, and reference events, newest first. |
+
+## Time report
+
+| ID | Requirement |
+| --- | --- |
+| DSK-080 | When a person opens the time report, desk shows this week. The other presets are last week, this sprint, last sprint, and this month, and a custom range is allowed. |
+| DSK-081 | The URL holds the period, the person, team, kind, and sprint filters, and the grouping, and the same URL opens the same report for anyone. |
+| DSK-082 | The report shows a bar for each group, with its hours, longest first. |
+| DSK-083 | The report shows a grid with a row for each group and a total row. Its columns are days up to 14 days, else weeks, then a total. A row opens to its tasks, or to its entries when grouped by task. |
+| DSK-084 | When a person exports the report, desk returns the shown entries or the shown grid as CSV. |
 
 ## Health
 

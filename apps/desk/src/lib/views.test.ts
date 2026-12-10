@@ -4,6 +4,7 @@ import { isOverdue, sortMyWork, type Task, toTasks, triage } from "./task";
 import type { Issue, Label } from "./types";
 import {
   applyView,
+  boardView,
   DEFAULT_VIEW,
   filterTasks,
   groupTasks,
@@ -23,7 +24,6 @@ const L = {
   high: label("priority/high"),
   low: label("priority/low"),
   bug: label("kind/bug"),
-  acme: label("client/acme"),
 };
 
 function issue(n: number, labels: Label[], extra: Partial<Issue> = {}): Issue {
@@ -49,17 +49,50 @@ const tasks = (...issues: Issue[]): Task[] => toTasks(issues);
 
 describe("fields", () => {
   it("DSK-020 a scoped label is the value of its field", () => {
-    const [t] = tasks(issue(1, [L.doing, L.sales, L.bug, L.high, L.acme, label("misc")]));
+    const [t] = tasks(issue(1, [L.doing, L.sales, L.bug, L.high, label("misc")]));
     expect(t?.fields.status).toEqual({ value: "doing", conflict: false });
     expect(t?.fields.team.value).toBe("sales");
     expect(t?.fields.kind.value).toBe("bug");
     expect(t?.fields.priority.value).toBe("high");
-    expect(t?.fields.client.value).toBe("acme");
+    expect(Object.keys(t?.fields ?? {})).toEqual(["status", "team", "kind", "priority"]);
   });
 
   it("DSK-021 two labels in one scope give the first by name, in conflict", () => {
     const [t] = tasks(issue(1, [L.todo, L.doing]));
     expect(t?.fields.status).toEqual({ value: "doing", conflict: true });
+  });
+
+  it("DSK-023 a task with no due date shows the last day of its sprint, marked as from the sprint", () => {
+    const sprint = {
+      id: 1,
+      title: "Sprint 2026-W46",
+      state: "open" as const,
+      open_issues: 0,
+      closed_issues: 0,
+    };
+    const [own, fromDue, fromName, release, none] = tasks(
+      issue(1, [], {
+        due_date: "2026-11-12T00:00:00Z",
+        milestone: { ...sprint, due_on: "2026-11-22T23:59:59Z" },
+      }),
+      issue(2, [], { milestone: { ...sprint, due_on: "2026-11-22T23:59:59Z" } }),
+      issue(3, [], { milestone: { ...sprint, due_on: null } }),
+      issue(4, [], {
+        milestone: { ...sprint, title: "Release 2", due_on: "2026-12-01T00:00:00Z" },
+      }),
+      issue(5, []),
+    );
+    expect([own, fromDue, fromName, release, none].map((t) => [t?.due, t?.dueFromSprint])).toEqual([
+      ["2026-11-12T00:00:00Z", false],
+      ["2026-11-22T23:59:59Z", true],
+      ["2026-11-22T23:59:59Z", true],
+      ["", false],
+      ["", false],
+    ]);
+    expect(fromDue && isOverdue(fromDue, new Date("2026-11-23T08:00:00Z"))).toBe(true);
+    expect(
+      sortMyWork([none, fromDue, own].filter((t) => t !== undefined)).map((t) => t.number),
+    ).toEqual([1, 2, 5]);
   });
 
   it("DSK-022 a pull request is never a task", () => {
@@ -149,14 +182,14 @@ describe("views", () => {
   it("DSK-035 the URL holds the whole view, and the same URL gives the same view", () => {
     const view = parseView(
       new URLSearchParams(
-        "team=sales,product&state=all&sort=due&dir=desc&group=client&q=api&assignee=-",
+        "team=sales,product&state=all&sort=due&dir=desc&group=kind&q=api&assignee=-",
       ),
     );
     expect(view).toMatchObject({
       state: "all",
       sort: "due",
       dir: "desc",
-      group: "client",
+      group: "kind",
       q: "api",
       assignee: ["-"],
     });
@@ -210,5 +243,32 @@ describe("board", () => {
       L.triage.id,
     ]);
     expect(movedLabels([L.todo, L.sales], null)).toEqual([L.sales.id]);
+  });
+});
+
+describe("board filters", () => {
+  const titles = ["Sprint 2026-W46", "Sprint 2026-W48", "Release 2"];
+  const now = new Date("2026-11-12T10:00:00Z");
+
+  it("DSK-044 the board filters like the table without status, and shows the current sprint first", () => {
+    const view = boardView(
+      new URLSearchParams("status=doing&team=sales&q=x&sort=title&group=team"),
+      titles,
+      now,
+    );
+    expect(view).toMatchObject({
+      state: "open",
+      fields: { team: ["sales"] },
+      q: "x",
+      sort: "priority",
+      dir: "asc",
+      group: "",
+      milestone: ["Sprint 2026-W46"],
+    });
+    expect(boardView(new URLSearchParams("milestone="), titles, now).milestone).toEqual([]);
+    expect(boardView(new URLSearchParams("milestone=Release 2"), titles, now).milestone).toEqual([
+      "Release 2",
+    ]);
+    expect(boardView(new URLSearchParams(""), ["Release 2"], now).milestone).toEqual([]);
   });
 });

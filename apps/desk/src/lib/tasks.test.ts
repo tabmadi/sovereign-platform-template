@@ -3,6 +3,9 @@ import { GET as health } from "../app/api/healthz/route";
 import { loadTaskDetail } from "./detail";
 import { fixtureForge } from "./fixtures";
 import { ForgeError } from "./forge";
+import { history } from "./history";
+import { fixIssueLinks } from "./markdown";
+import { milestoneIdFor, planFromForm, taskRefs } from "./plan";
 import { attempt } from "./result";
 import { newTaskInput } from "./task-form";
 import type { Label } from "./types";
@@ -10,7 +13,7 @@ import type { Label } from "./types";
 const labels: Label[] = [
   { id: 1, name: "status/todo", color: "fff" },
   { id: 2, name: "team/sales", color: "fff" },
-  { id: 3, name: "client/acme", color: "fff" },
+  { id: 3, name: "kind/bug", color: "fff" },
 ];
 
 function form(values: Record<string, string>): FormData {
@@ -25,7 +28,7 @@ describe("tasks", () => {
   it("DSK-060 a new task has the title, the description, and the chosen labels", () => {
     expect(
       newTaskInput(
-        form({ title: " Call Acme ", body: "Renewal", status: "1", team: "2", client: "" }),
+        form({ title: " Call Acme ", body: "Renewal", status: "1", team: "2", kind: "" }),
         labels,
       ),
     ).toEqual({
@@ -51,7 +54,7 @@ describe("tasks", () => {
     await f.addTime("api", 1, 600);
     const d = await loadTaskDetail(f, "api", 1);
     expect(d.task.key).toBe("api#1");
-    expect(d.body).toContain("description");
+    expect(d.bodyHtml).toContain("<strong>");
     expect(d.comments.map((c) => c.body)).toContain("First look");
     expect(d.times.some((t) => t.time === 600)).toBe(true);
     expect(d.seconds).toBe(d.times.reduce((s, t) => s + t.time, 0));
@@ -80,5 +83,127 @@ describe("tasks", () => {
 
   it("DSK-070 the health route answers 200 with no session", () => {
     expect(health().status).toBe(200);
+  });
+
+  it("DSK-065 a person sets the assignees and the milestone of a task", async () => {
+    expect(planFromForm(["sara", "dev", "sara"], "0")).toEqual({
+      ok: true,
+      plan: { assignees: ["sara", "dev"], milestone: 0 },
+    });
+    expect(planFromForm(["bad name"], "0").ok).toBe(false);
+    expect(planFromForm([], "-1").ok).toBe(false);
+    const f = fixtureForge();
+    const before = await loadTaskDetail(f, "web", 2);
+    expect(before.people).toEqual(["dev", "omid", "sara"]);
+    const target = before.milestones.find((m) => m.title.startsWith("Release"));
+    if (!target) {
+      throw new Error("no release milestone");
+    }
+    await f.setPlan("web", 2, { assignees: ["omid"], milestone: target.id });
+    const after = await loadTaskDetail(f, "web", 2);
+    expect([after.task.assignees, after.task.milestone]).toEqual([["omid"], target.title]);
+    await f.setPlan("web", 2, { milestone: 0 });
+    expect((await loadTaskDetail(f, "web", 2)).task.milestone).toBe("");
+  });
+
+  it("DSK-066 a bulk move finds the sprint of each repository by its title", () => {
+    expect(taskRefs(["api#3", "web#12", "api#3", "bad", "x/y#1", "api#0"])).toEqual([
+      { repo: "api", number: 3 },
+      { repo: "web", number: 12 },
+    ]);
+    const ms = [
+      {
+        id: 7,
+        title: "Sprint 2026-W46",
+        state: "open" as const,
+        open_issues: 0,
+        closed_issues: 0,
+        due_on: null,
+      },
+    ];
+    expect(milestoneIdFor("Sprint 2026-W46", ms)).toBe(7);
+    expect(milestoneIdFor("Sprint 2026-W48", ms)).toBeNull();
+    expect(milestoneIdFor("-", ms)).toBe(0);
+  });
+
+  it("DSK-067 descriptions and comments are the forge's rendered Markdown, with issue links in their repository", async () => {
+    expect(
+      fixIssueLinks(
+        '<a href="https://forge.test/issues/2" class="ref-issue">#2</a>',
+        "https://forge.test/",
+        "acme",
+        "api",
+      ),
+    ).toBe('<a href="https://forge.test/acme/api/issues/2" class="ref-issue">#2</a>');
+    const f = fixtureForge();
+    await f.addComment("api", 2, "Looks **fine** <b>x</b>");
+    const d = await loadTaskDetail(f, "api", 2);
+    expect(d.comments.at(-1)?.html).toBe("<p>Looks <strong>fine</strong> &lt;b&gt;x&lt;/b&gt;</p>");
+  });
+
+  it("DSK-068 the history shows label, assignee, milestone, state, comment, and reference events as lines", () => {
+    const user = { id: 1, login: "rez" };
+    const t = (n: number) => `2026-12-10T10:0${n}:00Z`;
+    const lines = history([
+      {
+        id: 1,
+        type: "label",
+        user,
+        created_at: t(1),
+        body: "",
+        label: { id: 1, name: "status/todo", color: "" },
+      },
+      {
+        id: 2,
+        type: "label",
+        user,
+        created_at: t(1),
+        body: "1",
+        label: { id: 2, name: "status/review", color: "" },
+      },
+      {
+        id: 3,
+        type: "label",
+        user,
+        created_at: t(2),
+        body: "1",
+        label: { id: 3, name: "kind/bug", color: "" },
+      },
+      {
+        id: 4,
+        type: "assignees",
+        user,
+        created_at: t(3),
+        assignee: { id: 2, login: "sey" },
+        removed_assignee: false,
+      },
+      {
+        id: 5,
+        type: "milestone",
+        user,
+        created_at: t(4),
+        milestone: {
+          id: 9,
+          title: "Sprint 2026-W50",
+          state: "open",
+          open_issues: 0,
+          closed_issues: 0,
+          due_on: null,
+        },
+      },
+      { id: 6, type: "close", user, created_at: t(5) },
+      { id: 7, type: "comment", user, created_at: t(6), body: "ok" },
+      { id: 8, type: "change_title", user, created_at: t(7) },
+      { id: 9, type: "commit_ref", user, created_at: t(8), ref_commit_sha: "abcdef123456" },
+    ]);
+    expect(lines.map((l) => `${l.who} ${l.text}`)).toEqual([
+      "rez referenced it in commit abcdef1",
+      "rez commented",
+      "rez closed it",
+      "rez added it to Sprint 2026-W50",
+      "rez assigned sey",
+      "rez added kind/bug",
+      "rez moved it to review",
+    ]);
   });
 });

@@ -1,7 +1,9 @@
 // The reads that several pages share.
 import "server-only";
 
+import { milestoneOptions } from "./detail";
 import type { Forge, IssueQuery } from "./forge";
+import type { RepoOptions } from "./plan";
 import { type Task, toTasks } from "./task";
 import type { Label, Milestone, Repo } from "./types";
 
@@ -39,4 +41,53 @@ export function labelGroups(
       .filter((l) => l.name.startsWith(`${scope}/`))
       .sort((a, b) => a.name.localeCompare(b.name)),
   }));
+}
+
+/** The picker options of each repository that holds a task, per DSK-065. */
+export async function planOptions(
+  f: Forge,
+  repos: readonly string[],
+  byRepo: ReadonlyMap<string, readonly Milestone[]> = new Map(),
+): Promise<Record<string, RepoOptions>> {
+  const entries = await Promise.all(
+    [...new Set(repos)].map(async (repo) => {
+      const [people, milestones] = await Promise.all([
+        f.assignees(repo),
+        byRepo.get(repo) ?? f.milestones(repo),
+      ]);
+      const options: RepoOptions = {
+        people: people.map((p) => p.login).sort((a, b) => a.localeCompare(b)),
+        milestones: milestoneOptions(milestones, 0),
+      };
+      return [repo, options] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+/** Every task with its labels, the milestones of each repository, and the picker options, for the table and board. */
+export async function planningData(
+  f: Forge,
+  query: IssueQuery,
+): Promise<{
+  tasks: Task[];
+  labels: Label[];
+  cut: boolean;
+  milestoneTitles: string[];
+  options: Record<string, RepoOptions>;
+}> {
+  const [{ tasks, labels, cut }, repos] = await Promise.all([
+    tasksAndLabels(f, query),
+    issueRepos(f),
+  ]);
+  const byRepo = await milestonesByRepo(f, repos);
+  const options = await planOptions(
+    f,
+    tasks.map((t) => t.repo),
+    byRepo,
+  );
+  const milestoneTitles = [...new Set([...byRepo.values()].flat().map((m) => m.title))].sort(
+    (a, b) => a.localeCompare(b),
+  );
+  return { tasks, labels, cut, milestoneTitles, options };
 }

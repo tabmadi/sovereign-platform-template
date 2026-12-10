@@ -1,8 +1,9 @@
-// A task is a forge issue with its scoped labels read as fields, per DSK-020 to DSK-022 and DSK-039.
+// A task is a forge issue with its scoped labels read as fields, per DSK-020 to DSK-023 and DSK-039.
 
-import type { Issue, Label } from "./types";
+import { isoDate, parseSprint } from "./sprint";
+import type { Issue, Label, Milestone } from "./types";
 
-export const SCOPES = ["status", "team", "kind", "priority", "client"] as const;
+export const SCOPES = ["status", "team", "kind", "priority"] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export type Field = { value: string; conflict: boolean };
@@ -18,7 +19,10 @@ export type Task = {
   fields: Record<Scope, Field>;
   assignees: string[];
   milestone: string;
+  /** The issue's own due date, else the last day of its sprint, per DSK-023. */
   due: string;
+  /** Whether `due` comes from the sprint and not from the issue. */
+  dueFromSprint: boolean;
   created: string;
   updated: string;
 };
@@ -51,6 +55,21 @@ export function isPullRequest(issue: Issue): boolean {
   return issue.pull_request !== undefined && issue.pull_request !== null;
 }
 
+/** The due date of a task: its own, else the last day of its sprint, per DSK-023. */
+export function dueOf(
+  due: string | null,
+  milestone: Milestone | null,
+): { due: string; dueFromSprint: boolean } {
+  if (due) {
+    return { due, dueFromSprint: false };
+  }
+  const sprint = milestone ? parseSprint(milestone.title) : null;
+  if (!(milestone && sprint)) {
+    return { due: "", dueFromSprint: false };
+  }
+  return { due: milestone.due_on ?? `${isoDate(sprint.end)}T23:59:59Z`, dueFromSprint: true };
+}
+
 export function toTask(issue: Issue): Task {
   const { labels } = issue;
   const fields = Object.fromEntries(
@@ -67,7 +86,7 @@ export function toTask(issue: Issue): Task {
     fields,
     assignees: (issue.assignees ?? []).map((user) => user.login).sort((a, b) => a.localeCompare(b)),
     milestone: issue.milestone ? issue.milestone.title : "",
-    due: issue.due_date ?? "",
+    ...dueOf(issue.due_date, issue.milestone),
     created: issue.created_at,
     updated: issue.updated_at,
   };

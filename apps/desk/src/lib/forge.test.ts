@@ -36,6 +36,8 @@ const client = (fetchFn: typeof fetch) =>
     fetchFn,
   });
 
+const ACME = { org: "acme", workRepo: "work" };
+
 const ALLOWED: [string, string][] = [
   ["GET", "/api/v1/user"],
   ["GET", "/api/v1/user/stopwatches"],
@@ -43,6 +45,8 @@ const ALLOWED: [string, string][] = [
   ["GET", "/api/v1/repos/issues/search"],
   ["GET", "/api/v1/orgs/acme/labels"],
   ["GET", "/api/v1/orgs/acme/repos"],
+  ["POST", "/api/v1/markdown"],
+  ["GET", "/api/v1/repos/acme/api/assignees"],
   ["GET", "/api/v1/repos/acme/api/milestones"],
   ["GET", "/api/v1/repos/acme/api/times"],
   ["POST", "/api/v1/repos/acme/work/issues"],
@@ -50,6 +54,7 @@ const ALLOWED: [string, string][] = [
   ["PATCH", "/api/v1/repos/acme/api/issues/7"],
   ["PUT", "/api/v1/repos/acme/api/issues/7/labels"],
   ["GET", "/api/v1/repos/acme/api/issues/7/comments"],
+  ["GET", "/api/v1/repos/acme/api/issues/7/timeline"],
   ["POST", "/api/v1/repos/acme/api/issues/7/comments"],
   ["GET", "/api/v1/repos/acme/api/issues/7/times"],
   ["POST", "/api/v1/repos/acme/api/issues/7/times"],
@@ -59,7 +64,37 @@ const ALLOWED: [string, string][] = [
 
 describe("allow-list", () => {
   it.each(ALLOWED)("DSK-010 allows %s %s", (method, path) => {
-    expect(isAllowed("acme", "work", method, path)).toBe(true);
+    const body = method === "PATCH" ? { state: "closed" } : undefined;
+    expect(isAllowed(ACME, method, path, body)).toBe(true);
+  });
+
+  it("DSK-015 an issue edit may hold only the state, the assignees, and the milestone", async () => {
+    const path = "/api/v1/repos/acme/api/issues/7";
+    expect(isAllowed(ACME, "PATCH", path, { assignees: ["a"], milestone: 3 })).toBe(true);
+    expect(isAllowed(ACME, "PATCH", path, { title: "x" })).toBe(false);
+    expect(isAllowed(ACME, "PATCH", path, { milestone: 3, body: "x" })).toBe(false);
+    expect(isAllowed(ACME, "PATCH", path, {})).toBe(false);
+    expect(isAllowed(ACME, "PATCH", path)).toBe(false);
+    const { fetchFn, calls } = fakeFetch(() => ok({}));
+    await client(fetchFn).setPlan("api", 7, { assignees: ["rez"] });
+    await client(fetchFn).setPlan("api", 7, { milestone: 0 });
+    expect(calls.map((c) => [c.method, c.url.pathname, c.body])).toEqual([
+      ["PATCH", path, { assignees: ["rez"] }],
+      ["PATCH", path, { milestone: 0 }],
+    ]);
+  });
+
+  it("DSK-067 Markdown goes to the forge's renderer with the repository as context", async () => {
+    const { fetchFn, calls } = fakeFetch(
+      () => new Response('<p><a href="https://forge.test/issues/2">#2</a></p>', { status: 200 }),
+    );
+    const html = await client(fetchFn).markdown("see #2", "api");
+    expect([calls[0]?.method, calls[0]?.url.pathname, calls[0]?.body]).toEqual([
+      "POST",
+      "/api/v1/markdown",
+      { Text: "see #2", Mode: "comment", Context: "acme/api" },
+    ]);
+    expect(html).toBe('<p><a href="https://forge.test/acme/api/issues/2">#2</a></p>');
   });
 
   it.each([
@@ -71,7 +106,7 @@ describe("allow-list", () => {
     ["GET", "/api/v1/repos/acme/api/contents/secret.txt"],
     ["PATCH", "/api/v1/repos/acme/api"],
   ])("DSK-010 refuses %s %s", (method, path) => {
-    expect(isAllowed("acme", "work", method, path)).toBe(false);
+    expect(isAllowed(ACME, method, path)).toBe(false);
   });
 
   it("DSK-010 a refused call sends nothing to the forge", async () => {
@@ -90,12 +125,16 @@ describe("allow-list", () => {
     ["GET", "/api/v1/user/"],
     ["GET", "/api/v1/orgs/acmeX/labels"],
   ])("DSK-011 refuses %s %s", (method, path) => {
-    expect(isAllowed("acme", "work", method, path)).toBe(false);
+    expect(isAllowed(ACME, method, path)).toBe(false);
   });
 
   it("DSK-011 an organization name with regex characters matches only itself", () => {
-    expect(isAllowed("a.b", "work", "GET", "/api/v1/orgs/a.b/labels")).toBe(true);
-    expect(isAllowed("a.b", "work", "GET", "/api/v1/orgs/axb/labels")).toBe(false);
+    expect(isAllowed({ org: "a.b", workRepo: "work" }, "GET", "/api/v1/orgs/a.b/labels")).toBe(
+      true,
+    );
+    expect(isAllowed({ org: "a.b", workRepo: "work" }, "GET", "/api/v1/orgs/axb/labels")).toBe(
+      false,
+    );
   });
 });
 

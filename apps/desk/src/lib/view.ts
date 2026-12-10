@@ -1,5 +1,6 @@
 // A view of the table: its filters, sort, and grouping, held in the URL, per DSK-032 to DSK-035.
 
+import { holds, sprints } from "./sprint";
 import { comparePriority, compareText, SCOPES, type Scope, type Task } from "./task";
 
 export const SORT_KEYS = [
@@ -187,4 +188,30 @@ export function groupTasks(tasks: readonly Task[], key: GroupKey): Group[] {
   return [...groups.entries()]
     .sort(([a], [b]) => (a === "" || b === "" ? compareText(a, b) : order(a, b)))
     .map(([value, items]) => ({ value, tasks: items }));
+}
+
+/** The scopes that the board filters by. Status is its columns, so it is not a filter, per DSK-044. */
+export const BOARD_SCOPES: readonly Scope[] = ["kind", "team", "priority"];
+
+/**
+ * The view of the board, per DSK-044: open tasks, ordered by priority, and no status filter. With no `milestone` in
+ * the URL, it shows the sprint that holds today. An empty `milestone` shows every milestone.
+ */
+export function boardView(
+  params: URLSearchParams,
+  milestoneTitles: readonly string[],
+  now: Date,
+): View {
+  const view = parseView(params);
+  const { status: _status, ...fields } = view.fields;
+  const current = sprints(milestoneTitles).find((s) => holds(s, now));
+  return {
+    ...view,
+    fields,
+    state: "open",
+    sort: "priority",
+    dir: "asc",
+    group: "",
+    milestone: params.has("milestone") || !current ? view.milestone : [current.title],
+  };
 }

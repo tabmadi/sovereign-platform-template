@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
+import {
+  buckets,
+  filterEntries,
+  grid,
+  gridCsv,
+  parseReport,
+  reportParams,
+  sprintOfDate,
+} from "./report-view";
 import { chooseSprint, parseSprint, sprintStats, sprints } from "./sprint";
 import { toTasks } from "./task";
 import {
   byDay,
+  entriesCsv,
   formatDuration,
   parseDuration,
-  report,
-  toCsv,
   toReportEntry,
   validEntry,
   weekOf,
@@ -148,32 +156,138 @@ describe("time", () => {
       ["2026-11-15", 60],
     ]);
   });
+});
 
-  const acme: Label = { id: 1, name: "client/acme", color: "fff" };
-  const sales: Label = { id: 2, name: "team/sales", color: "fff" };
-  const entries = [
-    toReportEntry(entry(1, "2026-11-09T08:00:00Z", 3600, { labels: [acme, sales] }), "work"),
-    toReportEntry(entry(2, "2026-11-10T08:00:00Z", 1800, { user: "omid", labels: [acme] }), "api"),
-    toReportEntry(entry(3, "2026-11-10T09:00:00Z", 900), "api"),
-  ];
+const sales: Label = { id: 2, name: "team/sales", color: "fff" };
+const bug: Label = { id: 3, name: "kind/bug", color: "fff" };
+const W46 = parseSprint("Sprint 2026-W46");
+const W48 = parseSprint("Sprint 2026-W48");
+const list = [W46, W48].filter((s) => s !== null);
+const sprintOf = sprintOfDate(list);
+const entries = [
+  toReportEntry(entry(1, "2026-11-09T08:00:00Z", 3600, { labels: [sales, bug] }), "work", sprintOf),
+  toReportEntry(
+    entry(2, "2026-11-10T08:00:00Z", 1800, { user: "omid", labels: [sales] }),
+    "api",
+    sprintOf,
+  ),
+  toReportEntry(entry(3, "2026-11-24T09:00:00Z", 900), "api", sprintOf),
+  toReportEntry(entry(4, "2026-12-08T09:00:00Z", 60), "api", sprintOf),
+];
+const at = (q: string, now = "2026-11-11T12:00:00Z") =>
+  parseReport(new URLSearchParams(q), new Date(now), list);
 
-  it("DSK-055 the report sums the entries by person, client, team, and task", () => {
-    const r = report(entries);
-    expect(r.allSeconds).toBe(6300);
-    expect(r.person).toEqual([
-      { key: "ana", seconds: 4500 },
-      { key: "omid", seconds: 1800 },
+describe("time report", () => {
+  it("DSK-045 an entry counts in the sprint whose dates hold its date", () => {
+    expect(entries.map((e) => e.sprint)).toEqual([
+      "Sprint 2026-W46",
+      "Sprint 2026-W46",
+      "Sprint 2026-W48",
+      "",
     ]);
-    expect(r.team).toEqual([
-      { key: "sales", seconds: 3600 },
-      { key: "", seconds: 2700 },
-    ]);
-    expect(r.task.map((t) => t.key)).toEqual(["work#1 Task 1", "api#2 Task 2", "api#3 Task 3"]);
+    const sprint = W46;
+    if (!sprint) {
+      throw new Error("no sprint");
+    }
+    const outside = toTasks([issue(9, [])]);
+    expect(
+      sprintStats(
+        sprint,
+        outside,
+        [entry(9, "2026-11-12T10:00:00Z", 600)],
+        new Date("2026-11-12T12:00:00Z"),
+      ).seconds,
+    ).toBe(600);
   });
 
-  it("DSK-056 the export has one CSV row for each entry, and a formula is not run", () => {
-    const csv = toCsv([
-      ...entries,
+  it("DSK-080 a period is a preset or a custom range, and this week is the default", () => {
+    const span = (q: string, now?: string) => {
+      const r = at(q, now);
+      return [r.preset, r.from, r.to];
+    };
+    expect(span("")).toEqual(["this-week", "2026-11-09", "2026-11-15"]);
+    expect(span("period=last-week")).toEqual(["last-week", "2026-11-02", "2026-11-08"]);
+    expect(span("period=this-sprint")).toEqual(["this-sprint", "2026-11-09", "2026-11-22"]);
+    expect(span("period=last-sprint", "2026-11-25T00:00:00Z")).toEqual([
+      "last-sprint",
+      "2026-11-09",
+      "2026-11-22",
+    ]);
+    expect(span("period=this-month")).toEqual(["this-month", "2026-11-01", "2026-11-30"]);
+    expect(span("from=2026-11-03&to=2026-11-05")).toEqual(["custom", "2026-11-03", "2026-11-05"]);
+    expect(span("from=2026-11-05&to=2026-11-03")).toEqual([
+      "this-week",
+      "2026-11-09",
+      "2026-11-15",
+    ]);
+  });
+
+  it("DSK-081 the filters and the grouping live in the URL, and the same URL gives the same view", () => {
+    const q = at("period=this-month&team=sales&kind=-&group=task&person=ana");
+    expect(q.filters).toEqual({ team: "sales", kind: "-", person: "ana" });
+    expect(q.group).toBe("task");
+    expect(reportParams(q).toString()).toBe(
+      "period=this-month&person=ana&team=sales&kind=-&group=task",
+    );
+    expect(reportParams(at(reportParams(q).toString()))).toEqual(reportParams(q));
+    expect(filterEntries(entries, at("period=this-month&person=omid")).map((e) => e.id)).toEqual([
+      2,
+    ]);
+    expect(filterEntries(entries, at("period=this-month&kind=-")).map((e) => e.id)).toEqual([2, 3]);
+    expect(
+      filterEntries(entries, at("period=this-month&sprint=Sprint 2026-W48")).map((e) => e.id),
+    ).toEqual([3]);
+    expect(reportParams(at("")).toString()).toBe("");
+  });
+
+  it("DSK-082 the chart has one bar for each group, longest first", () => {
+    const g = grid(
+      filterEntries(entries, at("period=this-month")),
+      "person",
+      buckets(new Date("2026-11-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z")),
+    );
+    expect(g.rows.map((r) => [r.key, r.seconds])).toEqual([
+      ["ana", 4500],
+      ["omid", 1800],
+    ]);
+  });
+
+  it("DSK-083 the grid has a column for each day up to 14 days, else for each week, and totals", () => {
+    const week = at("");
+    expect(buckets(week.since, week.before).map((b) => b.key)).toEqual([
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15",
+    ]);
+    const month = at("period=this-month");
+    const cols = buckets(month.since, month.before);
+    expect(cols.map((b) => b.key)).toEqual([
+      "2026-11-01",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+    ]);
+    const g = grid(filterEntries(entries, month), "team", cols);
+    expect(g.rows.map((r) => [r.key, r.cells, r.seconds])).toEqual([
+      ["sales", [0, 0, 5400, 0, 0, 0], 5400],
+      ["", [0, 0, 0, 0, 900, 0], 900],
+    ]);
+    expect(g.rows[0]?.children.map((c) => c.key)).toEqual(["work#1 Task 1", "api#2 Task 2"]);
+    expect(g.columnSeconds).toEqual([0, 0, 5400, 0, 900, 0]);
+    expect(g.seconds).toBe(6300);
+    const byTask = grid(filterEntries(entries, month), "task", cols);
+    expect(byTask.rows[0]?.children.map((c) => c.key)).toEqual(["2026-11-09 ana"]);
+  });
+
+  it("DSK-084 the export is the shown entries or the shown grid, and a formula is not run", () => {
+    const csv = entriesCsv([
+      ...entries.slice(0, 2),
       {
         ...entries[2],
         id: 9,
@@ -182,23 +296,17 @@ describe("time", () => {
       } as (typeof entries)[number],
     ]);
     const lines = csv.trimEnd().split("\r\n");
-    expect(lines[0]).toBe("date,person,client,team,repo,task_number,task,hours,seconds");
-    expect(lines).toHaveLength(5);
-    expect(lines[1]).toBe("2026-11-09,ana,acme,sales,work,1,Task 1,1.00,3600");
+    expect(lines[0]).toBe("date,person,team,kind,sprint,repo,task_number,task,hours,seconds");
+    expect(lines[1]).toBe("2026-11-09,ana,sales,bug,Sprint 2026-W46,work,1,Task 1,1.00,3600");
     expect(lines.some((l) => l.includes(`"'=HYPERLINK(""x""), ""quoted"""`))).toBe(true);
-  });
-
-  it("DSK-057 an entry on a task with no client label has no client", () => {
-    expect(entries.map((e) => e.client)).toEqual(["acme", "acme", ""]);
-    expect(report(entries).client).toEqual([
-      { key: "acme", seconds: 5400 },
-      { key: "", seconds: 900 },
+    const week = at("");
+    const cols = buckets(week.since, week.before);
+    const g = grid(filterEntries(entries, week), "person", cols);
+    expect(gridCsv(g, cols, "person").trimEnd().split("\r\n")).toEqual([
+      "person,2026-11-09,2026-11-10,2026-11-11,2026-11-12,2026-11-13,2026-11-14,2026-11-15,total",
+      "ana,1.00,0.00,0.00,0.00,0.00,0.00,0.00,1.00",
+      "omid,0.00,0.50,0.00,0.00,0.00,0.00,0.00,0.50",
+      "total,1.00,0.50,0.00,0.00,0.00,0.00,0.00,1.50",
     ]);
-    expect(
-      toReportEntry(
-        { id: 5, created: "2026-11-09T00:00:00Z", time: 60, user_name: "ana", issue_id: 5 },
-        "api",
-      ).client,
-    ).toBe("");
   });
 });

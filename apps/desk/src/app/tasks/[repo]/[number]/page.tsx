@@ -1,10 +1,12 @@
 import { Chip } from "@/components/chip";
 import { AddTimeForm, CommentForm, StateButton, TimerButton } from "@/components/forms";
+import { PlanForm } from "@/components/plan";
 import { StatusSelect } from "@/components/status-select";
 import { Due } from "@/components/task-table";
 import { Unavailable } from "@/components/unavailable";
 import { statusLabels } from "@/lib/board";
 import { loadTaskDetail } from "@/lib/detail";
+import { ago } from "@/lib/history";
 import { load } from "@/lib/result";
 import { config, forge } from "@/lib/server";
 import { scopeValue } from "@/lib/task";
@@ -30,6 +32,7 @@ export default async function TaskPage({
     );
   }
   const d = data.data;
+  const now = new Date();
   const open = d.task.state === "open";
   const options = [
     ...statusLabels(d.labels, config().statusOrder).map((l) => ({
@@ -53,8 +56,8 @@ export default async function TaskPage({
         <div className="stack">
           <section>
             <h2>{text.description}</h2>
-            {d.body ? (
-              <pre className="body">{d.body}</pre>
+            {d.bodyHtml ? (
+              <Rendered html={d.bodyHtml} />
             ) : (
               <p className="muted">{text.noDescription}</p>
             )}
@@ -68,10 +71,24 @@ export default async function TaskPage({
                   <strong>{c.user.login}</strong>{" "}
                   <span className="muted small">{c.created_at.slice(0, 16).replace("T", " ")}</span>
                 </header>
-                <pre className="body">{c.body}</pre>
+                <Rendered html={c.html} />
               </article>
             ))}
             <CommentForm repo={repo} number={number} />
+          </section>
+          <section>
+            <h2>{text.history}</h2>
+            {d.history.length === 0 ? <p className="muted">{text.noHistory}</p> : null}
+            <ul className="history">
+              {d.history.map((h) => (
+                <li key={h.id}>
+                  <strong>{h.who}</strong> {text.historyLine(h.text)}
+                  <time dateTime={h.at} title={h.at.slice(0, 16).replace("T", " ")}>
+                    {ago(h.at, now)}
+                  </time>
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
         <aside className="stack side">
@@ -87,14 +104,18 @@ export default async function TaskPage({
               <Chip key={l.id} label={l} />
             ))}
           </div>
+          <PlanForm
+            repo={repo}
+            number={number}
+            assignees={d.task.assignees}
+            milestoneId={d.milestoneId}
+            options={{ people: d.people, milestones: d.milestones }}
+            key={`${d.task.assignees.join(",")}|${d.milestoneId}`}
+          />
           <dl>
-            <dt>{text.assignee}</dt>
-            <dd>{d.task.assignees.join(", ") || "-"}</dd>
-            <dt>{text.milestone}</dt>
-            <dd>{d.task.milestone || "-"}</dd>
             <dt>{text.due}</dt>
             <dd>
-              <Due task={d.task} now={new Date()} />
+              <Due task={d.task} now={now} />
             </dd>
           </dl>
           <StateButton repo={repo} number={number} open={open} />
@@ -118,4 +139,10 @@ export default async function TaskPage({
       </div>
     </main>
   );
+}
+
+/** HTML that the forge rendered and sanitized, per DSK-067. */
+function Rendered({ html }: { html: string }) {
+  // biome-ignore lint/security/noDangerouslySetInnerHtml: the forge's Markdown API sanitizes this HTML, as it does for its own pages.
+  return <div className="markdown" dangerouslySetInnerHTML={{ __html: html }} />;
 }

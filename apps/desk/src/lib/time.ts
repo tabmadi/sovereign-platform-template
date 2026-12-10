@@ -1,4 +1,4 @@
-// Time from the forge's tracked time, per DSK-052 to DSK-057. Desk stores no entry. Weeks and days are in UTC.
+// Time from the forge's tracked time, per DSK-045, DSK-052 to DSK-054, and DSK-084. Desk stores no entry. Weeks and days are in UTC.
 
 import { fieldOf } from "./task";
 import type { TrackedTime } from "./types";
@@ -92,23 +92,31 @@ export type ReportEntry = {
   id: number;
   date: string;
   person: string;
-  client: string;
   team: string;
+  kind: string;
+  /** The sprint whose dates hold the entry's date, per DSK-045. Empty when no sprint does. */
+  sprint: string;
   repo: string;
   number: number;
   task: string;
   seconds: number;
 };
 
-/** An entry with the fields of its task. A task with no `client/` label has no client, per DSK-057. */
-export function toReportEntry(entry: TrackedTime, repo: string): ReportEntry {
+/** An entry with the fields of its task, and the sprint that holds its date, per DSK-045. */
+export function toReportEntry(
+  entry: TrackedTime,
+  repo: string,
+  sprintOf: (date: string) => string,
+): ReportEntry {
   const labels = entry.issue ? entry.issue.labels : [];
+  const date = entry.created.slice(0, 10);
   return {
     id: entry.id,
-    date: entry.created.slice(0, 10),
+    date,
     person: entry.user_name,
-    client: fieldOf(labels, "client").value,
     team: fieldOf(labels, "team").value,
+    kind: fieldOf(labels, "kind").value,
+    sprint: sprintOf(date),
     repo,
     number: entry.issue ? entry.issue.number : 0,
     task: entry.issue ? entry.issue.title : "",
@@ -116,48 +124,28 @@ export function toReportEntry(entry: TrackedTime, repo: string): ReportEntry {
   };
 }
 
-export type Totals = { key: string; seconds: number }[];
-
-function sum(entries: readonly ReportEntry[], key: (e: ReportEntry) => string): Totals {
-  const totals = new Map<string, number>();
-  for (const entry of entries) {
-    totals.set(key(entry), (totals.get(key(entry)) ?? 0) + entry.seconds);
-  }
-  return [...totals.entries()]
-    .map(([k, seconds]) => ({ key: k, seconds }))
-    .sort((a, b) => b.seconds - a.seconds || a.key.localeCompare(b.key));
-}
-
-/** The sums of the time report, per DSK-055. */
-export function report(entries: readonly ReportEntry[]): {
-  allSeconds: number;
-  person: Totals;
-  client: Totals;
-  team: Totals;
-  task: Totals;
-} {
-  return {
-    allSeconds: entries.reduce((s, e) => s + e.seconds, 0),
-    person: sum(entries, (e) => e.person),
-    client: sum(entries, (e) => e.client),
-    team: sum(entries, (e) => e.team),
-    task: sum(entries, (e) => (e.number ? `${e.repo}#${e.number} ${e.task}` : "")),
-  };
-}
-
-function cell(value: string | number): string {
+export function cell(value: string | number): string {
   const text = String(value);
   const safe = FORMULA_START.test(text) ? `'${text}` : text;
   return NEEDS_QUOTES.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-/** The report as CSV, one row for each entry, per DSK-056. A cell that a spreadsheet would run as a formula is quoted. */
-export function toCsv(entries: readonly ReportEntry[]): string {
+export function csvRows(rows: readonly (readonly (string | number)[])[]): string {
+  return `${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+}
+
+export function toHours(seconds: number): string {
+  return (seconds / 3600).toFixed(2);
+}
+
+/** The shown entries as CSV, one row for each entry, per DSK-084. A cell that a spreadsheet would run is quoted. */
+export function entriesCsv(entries: readonly ReportEntry[]): string {
   const header = [
     "date",
     "person",
-    "client",
     "team",
+    "kind",
+    "sprint",
     "repo",
     "task_number",
     "task",
@@ -169,15 +157,16 @@ export function toCsv(entries: readonly ReportEntry[]): string {
     .map((e) => [
       e.date,
       e.person,
-      e.client,
       e.team,
+      e.kind,
+      e.sprint,
       e.repo,
       e.number,
       e.task,
-      (e.seconds / 3600).toFixed(2),
+      toHours(e.seconds),
       e.seconds,
     ]);
-  return `${[header, ...rows].map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+  return csvRows([header, ...rows]);
 }
 
 /** A period from two `YYYY-MM-DD` values. The end day is included. A bad value gives the current week. */

@@ -21,7 +21,7 @@ export default async function Triage() {
           <TaskTable
             tasks={triage(data.data.tasks)}
             labels={data.data.labels}
-            scopes={["kind", "team", "priority", "client"]}
+            scopes={["kind", "team", "priority"]}
             now={new Date()}
           />
         </>

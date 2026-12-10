@@ -119,12 +119,7 @@ export default async function Sprints({ searchParams }: { searchParams: Promise<
             <h2>
               {c.value || text.noStatus} <span className="count">{c.tasks.length}</span>
             </h2>
-            <TaskTable
-              tasks={c.tasks}
-              labels={labels}
-              scopes={["priority", "team", "client"]}
-              now={now}
-            />
+            <TaskTable tasks={c.tasks} labels={labels} scopes={["priority", "team"]} now={now} />
           </section>
         ))}
       {tasks.some((t) => t.state === "closed") ? (

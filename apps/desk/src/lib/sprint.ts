@@ -73,7 +73,7 @@ export type SprintStats = {
   seconds: number;
 };
 
-/** The numbers of the sprint view, per DSK-042. Time counts the entries made from its first day to its last. */
+/** The numbers of the sprint view, per DSK-042 and DSK-045. Time counts the entries made from its first day to its last, whatever the milestone of their task. */
 export function sprintStats(
   sprint: Sprint,
   tasks: readonly Task[],

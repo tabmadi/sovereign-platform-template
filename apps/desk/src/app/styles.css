@@ -252,18 +252,6 @@ button.link {
   font-weight: 600;
 }
 
-.totals {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.8rem 1rem;
-}
-
-.totals td {
-  padding: 0.25rem 0;
-  font-size: 0.9rem;
-}
-
 .side dl {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -514,12 +502,6 @@ tr.closed .task-title {
   margin: 0;
 }
 
-.card .people {
-  font-size: 0.8rem;
-  color: var(--muted);
-  margin-top: 0.3rem;
-}
-
 .move select {
   margin-top: 0.4rem;
   min-width: 0;
@@ -608,28 +590,11 @@ progress {
   font-size: 0.85rem;
 }
 
-.report {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: 0.9rem;
-}
-
 .num {
   text-align: end;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   padding-inline: 0.75rem;
-}
-
-.bar {
-  width: 35%;
-}
-
-.bar span {
-  display: block;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: var(--accent);
 }
 
 .split {
@@ -642,16 +607,6 @@ progress {
   .split {
     grid-template-columns: 1fr;
   }
-}
-
-.body {
-  white-space: pre-wrap;
-  font: inherit;
-  margin: 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.8rem 1rem;
 }
 
 .comment {
@@ -701,4 +656,169 @@ progress {
   .pulse {
     animation: none;
   }
+}
+
+.hint {
+  margin-inline-start: 0.3rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.35rem;
+}
+
+.quick-plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-block-start: 0.35rem;
+}
+
+.quick-plan select {
+  font-size: 0.8rem;
+  max-inline-size: 11rem;
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.6rem;
+  margin-block: 0.75rem;
+}
+
+.people-picker {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.markdown {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.markdown > :first-child {
+  margin-block-start: 0;
+}
+
+.markdown > :last-child {
+  margin-block-end: 0;
+}
+
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.history li {
+  padding-block: 0.3rem;
+  border-block-end: 1px solid var(--line);
+}
+
+.history time {
+  color: var(--muted);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-end: 0.75rem;
+}
+
+.presets a {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+}
+
+.presets a[aria-current="page"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.chart {
+  display: grid;
+  gap: 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  margin-block: 0.75rem;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 16rem) 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.88rem;
+}
+
+.chart-key {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-bar span {
+  display: block;
+  block-size: 0.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.timesheet {
+  border-collapse: collapse;
+  inline-size: 100%;
+  background: var(--surface);
+  font-size: 0.88rem;
+}
+
+.timesheet :where(th, td) {
+  border-block-end: 1px solid var(--line);
+  padding-block: 0.35rem;
+  text-align: start;
+}
+
+.timesheet .num {
+  text-align: end;
+}
+
+.timesheet tfoot :where(th, td),
+.timesheet .total {
+  font-weight: 600;
+}
+
+.child-row > :where(th) {
+  padding-inline-start: 1.75rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.expand {
+  inline-size: 1.4rem;
+  margin-inline-end: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
 }

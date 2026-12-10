@@ -1,36 +1,69 @@
-// The detail of one task, per DSK-062.
+// The detail of one task, per DSK-062, DSK-065, DSK-067, and DSK-068.
 
 import type { Forge } from "./forge";
+import { type HistoryLine, history } from "./history";
 import { type Task, toTask } from "./task";
 import type { Comment, Label, TrackedTime } from "./types";
 
+export type MilestoneOption = { id: number; title: string };
+
 export type TaskDetail = {
   task: Task;
-  body: string;
+  /** The description as HTML that the forge rendered and sanitized. */
+  bodyHtml: string;
   forgeUrl: string;
-  comments: Comment[];
+  comments: (Comment & { html: string })[];
+  history: HistoryLine[];
   times: TrackedTime[];
   seconds: number;
   labels: Label[];
   running: boolean;
+  /** The people that the repository lets a person assign. */
+  people: string[];
+  /** The open milestones of the repository, and the current one even when it is closed. */
+  milestones: MilestoneOption[];
+  milestoneId: number;
 };
 
 export async function loadTaskDetail(f: Forge, repo: string, number: number): Promise<TaskDetail> {
-  const [issue, comments, times, labels, watches] = await Promise.all([
+  const [issue, comments, events, times, labels, watches, people, milestones] = await Promise.all([
     f.issue(repo, number),
     f.comments(repo, number),
+    f.timeline(repo, number),
     f.issueTimes(repo, number),
     f.orgLabels(),
     f.stopwatches(),
+    f.assignees(repo),
+    f.milestones(repo),
   ]);
+  const [bodyHtml, ...commentHtml] = await Promise.all([
+    issue.body ? f.markdown(issue.body, repo) : Promise.resolve(""),
+    ...comments.map((c) => f.markdown(c.body, repo)),
+  ]);
+  const current = issue.milestone;
   return {
     task: toTask(issue),
-    body: issue.body,
+    bodyHtml: bodyHtml ?? "",
     forgeUrl: issue.html_url,
-    comments,
+    comments: comments.map((c, i) => ({ ...c, html: commentHtml[i] ?? "" })),
+    history: history(events),
     times: [...times].sort((a, b) => b.created.localeCompare(a.created)),
     seconds: times.reduce((sum, t) => sum + t.time, 0),
     labels,
     running: watches.some((w) => w.repo_name === repo && w.issue_index === number),
+    people: people.map((p) => p.login).sort((a, b) => a.localeCompare(b)),
+    milestones: milestoneOptions(milestones, current?.id ?? 0),
+    milestoneId: current?.id ?? 0,
   };
+}
+
+/** The milestones that a person can choose: the open ones by title, and the current one even when it is closed. */
+export function milestoneOptions(
+  list: readonly { id: number; title: string; state: "open" | "closed" }[],
+  currentId: number,
+): MilestoneOption[] {
+  return list
+    .filter((m) => m.state === "open" || m.id === currentId)
+    .map((m) => ({ id: m.id, title: m.title }))
+    .sort((a, b) => a.title.localeCompare(b.title));
 }
