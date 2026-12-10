@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 221 |
-| Review-enforced | 441 |
-| **Total** | **662** |
+| Review-enforced | 449 |
+| **Total** | **670** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -548,6 +548,21 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A NixOS release upgrade of the host is `just hypervisor-deploy-boot`, never a live switch. | review |
 | `just hypervisor-test install` passes before a deploy that changes `vms.nix`, `host.nix`, or the images. | review |
 | Each lab run stays inside a memory cap, and stops before the workstation runs short of memory. | review |
+
+## ADR-0213: Deploy Strategy
+
+[Full decision](../adr/0213-deploy-strategy.md)
+
+| Rule | Enforced by |
+| --- | --- |
+| Every server `Deployment` uses `RollingUpdate` with `maxUnavailable: 0`, `maxSurge: 1`, and `minReadySeconds: 10`, from the shared chart. A values file does not override the strategy. | review |
+| No server `Deployment` uses the `Recreate` strategy. | review |
+| Every server container has a `preStop` hook with the native `sleep` action for the drain delay. It never uses an `exec` hook, because the image has no shell. | review |
+| The chart derives `terminationGracePeriodSeconds` from the drain delay, the server shutdown timeout, and a buffer. It is never set on its own. | review |
+| A server finishes `http.Server.Shutdown` inside its shutdown timeout. A server with long-lived connections closes them through `RegisterOnShutdown`. | review |
+| Every release is compatible with the version before it: schemas per [ADR-0300](../adr/0300-data.md), APIs per [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md), and workflows per [ADR-0302](../adr/0302-temporal.md). | review |
+| A rollback is a git revert of the digest pin. `kubectl rollout undo` is not used. | review |
+| A canary release is adopted only on its recorded trigger, with Argo Rollouts and a `Rollout` that references the server `Deployment` through `workloadRef`. | review |
 
 ## ADR-0300: Data and Migrations
 
