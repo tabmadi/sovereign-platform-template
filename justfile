@@ -625,7 +625,7 @@ ci-design-preview *args: in-shell
 forge-apply: in-shell
     tabkit-ops forge-apply
 
-# Start the sprint of today. It refuses while an ended sprint has open issues, per ADR-0115
+# Start the sprint of today in every repository. It moves no issue, per ADR-0115
 forge-sprint: in-shell
     tabkit-ops forge-sprint
 
