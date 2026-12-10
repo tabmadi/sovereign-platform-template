@@ -28,6 +28,13 @@ spec:
         - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: otel-cluster }
       toPorts:
         - ports: [{ port: "9090", protocol: TCP }]
+    # A dial to a stale ring member loops between the nodes until its TTL runs out. The node then answers with an ICMP
+    # error. Without this rule the policy drops that answer, and the drops page through PolicyDropsDetected.
+    - fromEntities: [host, remote-node]
+      icmps:
+        - fields:
+            - { type: 3, family: IPv4 }
+            - { type: 11, family: IPv4 }
   egress:
     # Stale ring members: dead peer IPs that no longer belong to any pod.
     - toCIDR: [{{ .Values.podCIDR | quote }}]
