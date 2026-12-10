@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.29
-# The desk, per ADR-0402. Bun installs it from the root lockfile, and Node.js builds and runs it, per ADR-0110.
+# Desk, per ADR-0402. Bun installs it from the root lockfile, and Node.js builds and runs it, per ADR-0110.
 ARG NODE_VERSION=26.14.0
 ARG BUN_VERSION=1.4.5
 
