@@ -148,7 +148,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `test-alerts` | Every alert with simulated time, per ADR-0500 | flake.nix |
 | `test-frontend` | The frontend tests, with a coverage floor for each route group, per ADR-0400 | flake.nix |
 | `test-go` | Every Go test, per ADR-0601 | flake.nix |
-| `test-ts` | The tests of the shared TypeScript libraries and the admin console, on Vitest, per ADR-0110 | flake.nix |
+| `test-ts` | The tests of the shared TypeScript libraries, the admin console, and desk, on Vitest, per ADR-0110 | flake.nix |
 
 <!-- machinery:end -->
 
