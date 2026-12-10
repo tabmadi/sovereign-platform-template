@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 221 |
-| Review-enforced | 449 |
-| **Total** | **670** |
+| Review-enforced | 453 |
+| **Total** | **674** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -342,6 +342,10 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | In the `forgejo` mode, a forge team whose members do not write code has the issues and projects units only, never the code unit. | review |
 | A planning need that the forge cannot hold is filed as an issue with the `kind/tracker-gap` label. Three such issues in one quarter reopen this comparison. | review |
 | A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](../adr/0000-foundations.md) before it is adopted. | review |
+| Time tracking is opt-in. In the `forgejo` mode, time is logged on Forgejo issues, and no second tool holds time. | review |
+| Time with no task is logged on an open issue in the `work` repository with the `kind/overhead` label. A pull request never closes such an issue. | review |
+| Billable time is time on an issue with a `client/<name>` label. | review |
+| A time report sums the forge's entries and stores no time of its own. | review |
 
 ## ADR-0116: Source Control and CI Platform
 

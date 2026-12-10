@@ -149,6 +149,25 @@ Forgejo has no sprint object and no iteration field. A milestone with a fixed na
 
 The forge holds the data that a planning view needs: labels, milestones, due dates, dependencies, and tracked time. A small app over the forge's API can show that data as a table, a board by any label scope, or a timeline. The tasks stay in the forge, so ranks 2 to 5 still hold. Leaving the app deletes code, not data.
 
+### Time tracking is opt-in, and it lives in the forge
+
+A project that tracks time logs it on forge issues. No time tracker joins the floor, and no second tool holds time.
+
+| Forge mode | Where time is logged | How a project turns it on |
+| --- | --- | --- |
+| `forgejo` | the tracked time and the stopwatch of Forgejo issues | the time tracking setting of each repository. It is off unless the project turns it on |
+| `github` | nowhere by default. GitHub stores no time on an issue | a tracker that the project compares on the drivers of this ADR. A managed one is recorded in principle 3 of [ADR-0000](0000-foundations.md) first |
+
+| Concern | Decision |
+| --- | --- |
+| What time is for | client billing and checks of estimates. A record of working hours for payroll or for the law is an HR concern, and it is out of scope |
+| Where time is logged | on the issue of the work. Time with no task goes on an overhead issue in the `work` repository |
+| Overhead issues | long-lived issues in `work` with the `kind/overhead` label, one for each recurring activity, such as meetings, hiring, or support for one client. They stay open, and a pull request never closes them |
+| Billable time | time on an issue with a `client/<name>` label. A client is a label, not a field, so every view reads it |
+| Reports | the view layer over the forge's API, per the section above. It sums entries by person, label, and period, and it stores no time of its own |
+| Who reads time | every person who can read the issue. Time for each person is personal data, per [ADR-0301](0301-data-lifecycle-privacy.md) |
+| A need that the forge cannot hold | an issue with the `kind/tracker-gap` label, such as an approved and locked timesheet. It counts toward the trigger below |
+
 ### The forge's planning features are watched
 
 | Field | Value |
@@ -191,3 +210,7 @@ The forge holds the data that a planning view needs: labels, milestones, due dat
 - In the `forgejo` mode, a forge team whose members do not write code has the issues and projects units only, never the code unit.
 - A planning need that the forge cannot hold is filed as an issue with the `kind/tracker-gap` label. Three such issues in one quarter reopen this comparison.
 - A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](0000-foundations.md) before it is adopted.
+- Time tracking is opt-in. In the `forgejo` mode, time is logged on Forgejo issues, and no second tool holds time.
+- Time with no task is logged on an open issue in the `work` repository with the `kind/overhead` label. A pull request never closes such an issue.
+- Billable time is time on an issue with a `client/<name>` label.
+- A time report sums the forge's entries and stores no time of its own.
