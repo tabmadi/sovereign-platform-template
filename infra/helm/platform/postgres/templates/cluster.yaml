@@ -14,6 +14,14 @@ spec:
   # Per ADR-0204.
   resources: {{- toYaml .Values.cluster.resources | nindent 4 }}
   priorityClassName: {{ .Values.cluster.priorityClassName }}
+  # The pooler logs in to Postgres as the owner with its own client certificate, not with SCRAM pass-through. PgBouncer
+  # lost the SCRAM keys of a client between two server logins, so every service failed its login for a moment.
+  # Only the pooler reaches Postgres as the owner over TLS. The services that dial Postgres directly use no TLS.
+  postgresql:
+    pg_hba:
+      - hostssl all {{ .Values.cluster.initdb.owner }} all cert map=pooler
+    pg_ident:
+      - pooler cnpg_pooler_pgbouncer {{ .Values.cluster.initdb.owner }}
   storage:
     size: {{ .Values.cluster.storage.size }}
     {{- with .Values.cluster.storage.storageClass }}
