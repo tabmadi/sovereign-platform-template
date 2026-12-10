@@ -4,6 +4,7 @@ import { importKey, pkceChallenge, randomToken, seal, toBase64Url, unseal } from
 import {
   completeSignIn,
   ensureFresh,
+  errorDetail,
   type Flow,
   isOpenPath,
   RefreshRefusedError,
@@ -87,11 +88,36 @@ describe("sign-in", () => {
     const params = new URLSearchParams({ code: "c", state: "other" });
     expect(
       await completeSignIn({ state: "s", verifier: "v", returnTo: "/" }, params, exchange),
-    ).toEqual({
+    ).toMatchObject({ ok: false, reason: "state" });
+    expect(await completeSignIn(null, params, exchange)).toMatchObject({
       ok: false,
       reason: "state",
     });
-    expect(await completeSignIn(null, params, exchange)).toEqual({ ok: false, reason: "state" });
+  });
+
+  it("DSK-009 a failed sign-in names its step, and its detail holds no code", async () => {
+    const flow: Flow = { state: "s", verifier: "v", returnTo: "/" };
+    const denied = await completeSignIn(
+      flow,
+      new URLSearchParams({ state: "s", error: "access_denied" }),
+      () => Promise.reject(new Error("must not be called")),
+    );
+    expect(denied).toEqual({ ok: false, reason: "consent", detail: "access_denied" });
+    const network = new Error("fetch failed", {
+      cause: Object.assign(new Error("connect ETIMEDOUT 10.0.0.1:443"), { code: "ETIMEDOUT" }),
+    });
+    const failed = await completeSignIn(
+      flow,
+      new URLSearchParams({ code: "secret-c0de", state: "s" }),
+      () => Promise.reject(network),
+    );
+    expect(failed).toEqual({
+      ok: false,
+      reason: "exchange",
+      detail: "fetch failed: connect ETIMEDOUT 10.0.0.1:443 (ETIMEDOUT)",
+    });
+    expect(JSON.stringify(failed)).not.toContain("secret-c0de");
+    expect(errorDetail("plain")).toBe("plain");
   });
 
   it("DSK-004 a return address outside desk becomes the home page", () => {

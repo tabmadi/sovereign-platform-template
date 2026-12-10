@@ -13,7 +13,14 @@ export const text = {
   signIn: "Sign in with the forge",
   signOut: "Sign out",
   signedOut: "You are signed out of desk.",
-  signInRefused: "The sign-in was refused. Open desk again to start a new sign-in.",
+  signInRefused: {
+    state:
+      "The sign-in was refused: it expired, or it started in another browser. Open desk again to sign in.",
+    consent:
+      "The sign-in was refused: the forge did not authorize desk. Open desk again to sign in.",
+    exchange:
+      "The sign-in was refused: desk could not finish it with the forge. Open desk again to sign in. If it fails again, the desk log names the cause.",
+  },
   designData: "Design data",
   unavailable: "The forge is unavailable",
   cut: "The forge has more tasks than desk reads at once. Use a filter to see the rest.",

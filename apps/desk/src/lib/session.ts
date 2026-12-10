@@ -1,4 +1,4 @@
-// The session and the sign-in flow, per DSK-001 to DSK-008. Every function here is pure, so the proxy, the routes, and
+// The session and the sign-in flow, per DSK-001 to DSK-009. Every function here is pure, so the proxy, the routes, and
 // the tests share one logic.
 
 export const SESSION_COOKIE = "desk_session";
@@ -68,22 +68,52 @@ export async function ensureFresh(
   }
 }
 
+/** The step at which a sign-in failed, per DSK-009. */
+export type SignInFailure = "state" | "consent" | "exchange";
+
+/** A failed sign-in: the step, and a detail for the log that holds no token or code. */
+export type SignInRefusal = { ok: false; reason: SignInFailure; detail: string };
+
+/** The message of an error and of its causes, such as the network error behind `fetch failed`. */
+export function errorDetail(error: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = error;
+  while (current instanceof Error && parts.length < 4) {
+    const code = (current as { code?: unknown }).code;
+    parts.push(typeof code === "string" ? `${current.message} (${code})` : current.message);
+    current = current.cause;
+  }
+  return parts.length > 0 ? parts.join(": ") : String(error);
+}
+
 /**
- * The end of a sign-in, per DSK-002 and DSK-003. The state of the callback must match the flow that started it.
+ * The end of a sign-in, per DSK-002, DSK-003, and DSK-009. The state of the callback must match the flow that started
+ * it.
  */
 export async function completeSignIn(
   flow: Flow | null,
   params: URLSearchParams,
   exchange: (code: string, verifier: string) => Promise<Session>,
-): Promise<{ ok: true; session: Session; returnTo: string } | { ok: false; reason: string }> {
+): Promise<{ ok: true; session: Session; returnTo: string } | SignInRefusal> {
   const code = params.get("code");
   const state = params.get("state");
-  if (!(flow && state) || state !== flow.state) {
-    return { ok: false, reason: "state" };
+  if (!flow) {
+    return { ok: false, reason: "state", detail: "no sign-in in progress in this browser" };
+  }
+  if (!state || state !== flow.state) {
+    return { ok: false, reason: "state", detail: "the state value does not match" };
   }
   if (!code) {
-    return { ok: false, reason: params.get("error") ?? "code" };
+    return {
+      ok: false,
+      reason: "consent",
+      detail: params.get("error") ?? "the forge returned no code",
+    };
   }
-  const session = await exchange(code, flow.verifier);
-  return { ok: true, session, returnTo: safeReturnTo(flow.returnTo) };
+  try {
+    const session = await exchange(code, flow.verifier);
+    return { ok: true, session, returnTo: safeReturnTo(flow.returnTo) };
+  } catch (error) {
+    return { ok: false, reason: "exchange", detail: errorDetail(error) };
+  }
 }

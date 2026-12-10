@@ -17,6 +17,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-006 | When the access token ends within one minute, desk renews it with the refresh token before it reads the forge. |
 | DSK-007 | If the forge refuses the refresh token, desk ends the session and sends the person to sign in again. |
 | DSK-008 | When a person signs out, desk deletes the session cookie. |
+| DSK-009 | If a sign-in fails, desk shows which step failed: the state check, the forge's consent, or the code exchange. It logs the step and the error, with no token or code. |
 
 ## Calls to the forge
 
