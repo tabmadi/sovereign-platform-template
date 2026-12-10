@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 222 |
-| Review-enforced | 459 |
-| **Total** | **681** |
+| Machine-enforced | 223 |
+| Review-enforced | 462 |
+| **Total** | **685** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -338,13 +338,16 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A pull request closes the issue that it resolves with a closing keyword. | review |
 | In the `github` mode, a sprint is the iteration field of the team's project. | review |
 | In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it. | review |
+| `just forge-sprint` moves no issue. It refuses to start a sprint while an ended sprint has an open issue, and it lists those issues. | review |
+| An open issue of an ended sprint moves to the next sprint, goes back to the backlog, or is closed. Back in the backlog, it has no milestone and the `status/backlog` label. | review |
+| A repository uses its milestones either as sprints or as releases and dated goals, never both. | review |
+| The due date of an issue is set only for a hard deadline from outside the team. | review |
 | A security report lives in a private repository that only its handlers can read. | review |
 | In the `forgejo` mode, a forge team whose members do not write code has the issues and projects units only, never the code unit. | review |
 | A planning need that the forge cannot hold is filed as an issue with the `kind/tracker-gap` label. Three such issues in one quarter reopen this comparison. | review |
 | A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](../adr/0000-foundations.md) before it is adopted. | review |
 | Time tracking is opt-in. In the `forgejo` mode, time is logged on Forgejo issues, and no second tool holds time. | review |
 | Time with no task is logged on an open issue in the `work` repository with the `kind/overhead` label. A pull request never closes such an issue. | review |
-| Billable time is time on an issue with a `client/<name>` label. | review |
 | A time report sums the forge's entries and stores no time of its own. | review |
 
 ## ADR-0116: Source Control and CI Platform
@@ -833,6 +836,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | `apps/desk/` reads and writes only through the Forgejo API, as the signed-in person. It has no database, cache, queue, or file store. | review |
 | Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. | `test-ts` in CI |
 | Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token. | review |
+| Desk edits an issue's assignees, milestone, labels, and state, and nothing else of the issue. A test covers the fields that it sends. | `test-ts` in CI |
 | Desk adds no field, state, or permission that the forge does not hold. A need that the forge cannot hold is a `kind/tracker-gap` issue, per [ADR-0115](../adr/0115-work-tracking.md). | review |
 | Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file. | review |
 | Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |
