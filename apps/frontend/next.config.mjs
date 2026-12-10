@@ -34,6 +34,7 @@ const nextConfig = {
   // Without this entry, Next blocks the cross-origin dev and HMR requests. Only the dev server reads it, and the prod build ignores it.
   allowedDevOrigins: ["dev.localtest.me"],
   experimental: {
+    agentUpgrade: false,
     serverActions: {
       allowedOrigins,
     },
