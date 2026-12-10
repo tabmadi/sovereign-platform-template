@@ -23,6 +23,12 @@ export type Task = {
   updated: string;
 };
 
+/** The value of a scoped label name, or an empty value when the name has no scope. */
+export function scopeValue(name: string): string {
+  const parsed = scopeOf(name);
+  return parsed ? parsed.value : "";
+}
+
 export function scopeOf(name: string): { scope: string; value: string } | null {
   const slash = name.indexOf("/");
   if (slash <= 0 || slash === name.length - 1) {
@@ -59,8 +65,8 @@ export function toTask(issue: Issue): Task {
     state: issue.state,
     labels,
     fields,
-    assignees: (issue.assignees ?? []).map((user) => user.login).sort(),
-    milestone: issue.milestone?.title ?? "",
+    assignees: (issue.assignees ?? []).map((user) => user.login).sort((a, b) => a.localeCompare(b)),
+    milestone: issue.milestone ? issue.milestone.title : "",
     due: issue.due_date ?? "",
     created: issue.created_at,
     updated: issue.updated_at,

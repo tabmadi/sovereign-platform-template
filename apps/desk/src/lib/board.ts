@@ -1,6 +1,6 @@
 // The board: one column for each `status/` label, per DSK-036 and DSK-037.
 
-import { scopeOf, type Task } from "./task";
+import { scopeOf, scopeValue, type Task } from "./task";
 import type { Label } from "./types";
 
 export type Column = { value: string; label: Label | null; tasks: Task[] };
@@ -12,7 +12,7 @@ export type Column = { value: string; label: Label | null; tasks: Task[] };
 export function statusLabels(labels: readonly Label[], order: readonly string[]): Label[] {
   const status = labels.filter((label) => scopeOf(label.name)?.scope === "status");
   const rank = (label: Label): number => {
-    const index = order.indexOf(scopeOf(label.name)?.value ?? "");
+    const index = order.indexOf(scopeValue(label.name));
     return index >= 0 ? index : order.length;
   };
   return status.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
@@ -25,7 +25,7 @@ export function columns(
 ): Column[] {
   const status = statusLabels(labels, order);
   const out: Column[] = status.map((label) => ({
-    value: scopeOf(label.name)?.value ?? "",
+    value: scopeValue(label.name),
     label,
     tasks: [],
   }));

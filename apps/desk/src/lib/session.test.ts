@@ -21,7 +21,7 @@ const cfg = {
 const key = () => importKey(toBase64Url(crypto.getRandomValues(new Uint8Array(32))));
 const session: Session = {
   login: "ana",
-  accessToken: "a1",
+  accessToken: "access-token-plaintext",
   refreshToken: "r1",
   expiresAt: 10_000_000,
 };
@@ -107,7 +107,7 @@ describe("session", () => {
   it("DSK-005 a sealed session reads back, and a changed or foreign cookie reads as no session", async () => {
     const k = await key();
     const sealed = await seal(k, session);
-    expect(sealed).not.toContain("a1");
+    expect(sealed).not.toContain("access-token-plaintext");
     expect(await unseal<Session>(k, sealed)).toEqual(session);
     const at = 20;
     const changed = `${sealed.slice(0, at)}${sealed[at] === "A" ? "B" : "A"}${sealed.slice(at + 1)}`;

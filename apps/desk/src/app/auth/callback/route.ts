@@ -17,13 +17,11 @@ export const dynamic = "force-dynamic";
 
 function cookieValue(request: Request, name: string): string | undefined {
   const header = request.headers.get("cookie") ?? "";
-  for (const part of header.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) {
-      return rest.join("=");
-    }
-  }
-  return undefined;
+  const part = header
+    .split(";")
+    .map((p) => p.trim())
+    .find((p) => p.startsWith(`${name}=`));
+  return part?.slice(name.length + 1);
 }
 
 export async function GET(request: Request): Promise<NextResponse> {

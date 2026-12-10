@@ -102,7 +102,7 @@ export type ReportEntry = {
 
 /** An entry with the fields of its task. A task with no `client/` label has no client, per DSK-057. */
 export function toReportEntry(entry: TrackedTime, repo: string): ReportEntry {
-  const labels = entry.issue?.labels ?? [];
+  const labels = entry.issue ? entry.issue.labels : [];
   return {
     id: entry.id,
     date: entry.created.slice(0, 10),
@@ -110,8 +110,8 @@ export function toReportEntry(entry: TrackedTime, repo: string): ReportEntry {
     client: fieldOf(labels, "client").value,
     team: fieldOf(labels, "team").value,
     repo,
-    number: entry.issue?.number ?? 0,
-    task: entry.issue?.title ?? "",
+    number: entry.issue ? entry.issue.number : 0,
+    task: entry.issue ? entry.issue.title : "",
     seconds: entry.time,
   };
 }

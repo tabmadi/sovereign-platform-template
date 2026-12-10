@@ -51,7 +51,8 @@ describe("sprints", () => {
       1,
       0,
     ]);
-    expect(parseSprint("Sprint 2026-W01")?.start.toISOString().slice(0, 10)).toBe("2025-12-29");
+    const w01 = parseSprint("Sprint 2026-W01");
+    expect(w01 ? iso(w01.start) : null).toBe("2025-12-29");
     expect(parseSprint("Sprint 2027-W53")).toBeNull();
     expect(parseSprint("Sprint 2026-W53")).not.toBeNull();
     expect(parseSprint("Release 1")).toBeNull();
@@ -224,7 +225,7 @@ describe("time", () => {
   });
 
   it("DSK-057 an entry on a task with no client label has no client", () => {
-    expect(entries[2]?.client).toBe("");
+    expect(entries.map((e) => e.client)).toEqual(["acme", "acme", ""]);
     expect(report(entries).client).toEqual([
       { key: "acme", seconds: 5400 },
       { key: "", seconds: 900 },

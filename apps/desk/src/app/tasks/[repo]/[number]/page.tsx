@@ -7,7 +7,7 @@ import { statusLabels } from "@/lib/board";
 import { loadTaskDetail } from "@/lib/detail";
 import { load } from "@/lib/result";
 import { config, forge } from "@/lib/server";
-import { scopeOf } from "@/lib/task";
+import { scopeValue } from "@/lib/task";
 import { text } from "@/lib/text";
 import { formatDuration } from "@/lib/time";
 
@@ -33,9 +33,9 @@ export default async function TaskPage({
   const open = d.task.state === "open";
   const options = [
     ...statusLabels(d.labels, config().statusOrder).map((l) => ({
-      value: scopeOf(l.name)?.value ?? "",
+      value: scopeValue(l.name),
       labelId: l.id,
-      title: scopeOf(l.name)?.value ?? l.name,
+      title: scopeValue(l.name) || l.name,
     })),
     { value: "", labelId: null, title: text.noStatus },
   ];
