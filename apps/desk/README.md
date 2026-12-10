@@ -1,11 +1,11 @@
 # desk: planning and time over the forge
 
-Desk is an opt-in app for planning and time, per [ADR-0402](../../docs/adr/0402-desk.md). It shows the issues of one Forgejo organization as my work, triage, a table, a board, sprints, a roadmap, and time. Every task, label, milestone, and time entry stays in the forge. Desk has no database. [requirements.md](requirements.md) holds what desk must do.
+Desk is an opt-in app for planning and time, per [ADR-0402](../../docs/adr/0402-desk.md). It shows the issues of one Forgejo organization as my work, triage, a table, a board, sprints, and time. Every task, label, milestone, and time entry stays in the forge. Desk has no database. [requirements.md](requirements.md) holds what desk must do.
 
 | Path | Holds |
 | --- | --- |
 | `src/lib/forge.ts` | the forge client, which checks each call against `src/lib/allowlist.ts` |
-| `src/lib/` | the fields, views, board, sprints, roadmap, and time, as functions with tests |
+| `src/lib/` | the fields, views, board, sprints, and time, as functions with tests |
 | `src/proxy.ts` | the sign-in check and the renewal of the token before each page |
 | `src/app/` | the pages, the sign-in routes, and the Server Actions in `actions.ts` |
 | `src/lib/fixtures.ts` | the design data that `just desk-run` serves |

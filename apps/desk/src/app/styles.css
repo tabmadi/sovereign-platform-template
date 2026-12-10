@@ -572,43 +572,6 @@ progress {
   height: 0.5rem;
 }
 
-.roadmap {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.roadmap li {
-  display: grid;
-  grid-template-columns: 7rem 1fr 14rem;
-  gap: 1rem;
-  align-items: center;
-  padding: 0.8rem 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.roadmap li:last-child {
-  border-bottom: 0;
-}
-
-.roadmap li.closed {
-  opacity: 0.6;
-}
-
-.roadmap time {
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
-.progress {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
 .stat-line {
   font-size: 1.05rem;
 }
@@ -677,10 +640,6 @@ progress {
 
 @media (max-width: 860px) {
   .split {
-    grid-template-columns: 1fr;
-  }
-
-  .roadmap li {
     grid-template-columns: 1fr;
   }
 }

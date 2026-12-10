@@ -7,7 +7,6 @@ export const text = {
   table: "Table",
   board: "Board",
   sprints: "Sprints",
-  roadmap: "Roadmap",
   time: "Time",
   newTask: "New task",
   signIn: "Sign in with the forge",
@@ -63,8 +62,6 @@ export const text = {
   timeLogged: "Time logged",
   timeYouSee:
     "The time that the forge shows you. Only people who can write issues see the time of others.",
-  noMilestones: "No milestone has a due date.",
-  noDate: "No due date",
   myWeek: "My week",
   report: "Report",
   from: "From",

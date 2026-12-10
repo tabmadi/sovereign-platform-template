@@ -52,14 +52,13 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-038 | When a person closes or reopens a task, desk sets the state of the issue in the forge. |
 | DSK-039 | While a task is open and past its due date, desk marks it as overdue in every view. |
 
-## Sprints and roadmap
+## Sprints
 
 | ID | Requirement |
 | --- | --- |
 | DSK-040 | When a milestone is named `Sprint <year>-W<week>`, desk treats it as a sprint from the Monday of that ISO week to the Sunday 13 days later. |
 | DSK-041 | When a person opens sprints with no sprint chosen, desk shows the sprint that holds today, else the next sprint, else the last one. |
 | DSK-042 | The sprint view shows the tasks by status, the dates, the days left, the share of tasks closed, and the time logged. |
-| DSK-043 | When a person opens the roadmap, desk shows each milestone name once at its due date, with its open and closed tasks in every repository. |
 
 ## Time
 

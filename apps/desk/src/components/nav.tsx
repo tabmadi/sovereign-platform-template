@@ -10,7 +10,6 @@ const LINKS = [
   ["/table", text.table],
   ["/board", text.board],
   ["/sprints", text.sprints],
-  ["/roadmap", text.roadmap],
   ["/time", text.time],
 ] as const;
 

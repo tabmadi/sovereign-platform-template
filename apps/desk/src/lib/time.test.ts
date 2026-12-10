@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { roadmap } from "./roadmap";
 import { chooseSprint, parseSprint, sprintStats, sprints } from "./sprint";
 import { toTasks } from "./task";
 import {
@@ -103,41 +102,6 @@ describe("sprints", () => {
     });
     expect(sprintStats(sprint, list, entries, new Date("2026-12-01T00:00:00Z")).daysLeft).toBe(0);
     expect(sprintStats(sprint, list, entries, new Date("2026-11-01T00:00:00Z")).daysLeft).toBe(14);
-  });
-
-  it("DSK-043 the roadmap shows each milestone name once with the counts of every repository", () => {
-    const m = (
-      title: string,
-      due: string | null,
-      counts: [number, number],
-      state: "open" | "closed" = "open",
-    ): Milestone => ({
-      id: 0,
-      title,
-      state,
-      open_issues: counts[0],
-      closed_issues: counts[1],
-      due_on: due,
-    });
-    const rows = roadmap(
-      new Map([
-        ["web", [m("Release 2", "2026-06-01T00:00:00Z", [2, 1]), m("Someday", null, [1, 0])]],
-        [
-          "api",
-          [
-            m("Release 2", "2026-06-03T00:00:00Z", [1, 3]),
-            m("Release 1", "2026-03-01T00:00:00Z", [0, 4], "closed"),
-          ],
-        ],
-      ]),
-    );
-    expect(
-      rows.map((r) => [r.title, r.due.slice(0, 10), r.open, r.closed, r.repos.join(","), r.state]),
-    ).toEqual([
-      ["Release 1", "2026-03-01", 0, 4, "api", "closed"],
-      ["Release 2", "2026-06-03", 3, 4, "api,web", "open"],
-      ["Someday", "", 1, 0, "web", "open"],
-    ]);
   });
 });
 
