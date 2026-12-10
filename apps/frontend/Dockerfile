@@ -13,6 +13,7 @@ COPY package.json bun.lock bunfig.toml ./
 # A member in the root package.json that is not in the build context fails the install with `Workspace not found`.
 # A new member needs a line here: the root list and this stage are one decision.
 COPY apps/admin/package.json apps/admin/
+COPY apps/desk/package.json apps/desk/
 COPY apps/frontend/package.json apps/frontend/
 COPY libs/ts/id/package.json libs/ts/id/
 COPY libs/ts/money/package.json libs/ts/money/

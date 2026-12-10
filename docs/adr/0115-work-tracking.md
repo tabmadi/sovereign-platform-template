@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-11-03
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0300](0300-data.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0503](0503-error-tracking.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0300](0300-data.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0402](0402-desk.md), [ADR-0503](0503-error-tracking.md)
 - **Decides:** The task manager of a project is the issues and projects of its own forge, in each forge mode, for technical and non-technical teams.
 
 ## Context
@@ -94,7 +94,7 @@ The table holds the options that passed. A cell shows the facts, and the verdict
 | Vikunja | one Go binary and a Postgres tenant | free | a REST API | no | shared projects with permissions | list, board, Gantt, and table views. No intake form | yes | Loses on rank 1 against Forgejo, which costs nothing new, and on rank 6 against the managed options *(reasoned)* |
 | Asana, ClickUp, Notion, Trello, and Monday | none | free tiers end at a user or feature limit. Single sign-on is in Business or Enterprise plans | APIs | no | varies | strong | no | Each matches Linear on ranks 1 to 5 and does not pass it on rank 6 *(reasoned)* |
 | Huly, Leantime, Tuleap, and WeKan | Huly needs CockroachDB, Elasticsearch, and Redpanda, per [huly-selfhost](https://github.com/hcengineering/huly-selfhost). Leantime and Tuleap need MySQL, per [Tuleap's requirements](https://docs.tuleap.com/installation-guide/step-by-step/requirements.html). WeKan needs MongoDB *(documented)* | free | APIs | no | varies | varies | yes | Each loses on rank 1. A second database engine is the cost that [ADR-0300](0300-data.md) rejects |
-| A view layer over the forge's issues | one stateless app | free, plus the work to build it | the forge's API | yes | the forge's | the views that the app builds: tables, boards by any label scope, and timelines | yes | Not the default, because a project builds and keeps it. It is the first answer to the trigger when the gap is views, not data *(reasoned)* |
+| A view layer over the forge's issues | one stateless app | free, plus the work to build it | the forge's API | yes | the forge's | the views that the app builds: tables, boards by any label scope, and timelines | yes | Not the default, because a project runs and keeps it. Desk is this option, as an opt-in, per [ADR-0402](0402-desk.md) *(reasoned)* |
 | Two tools: the forge for engineers, a second tracker for the other teams | the second tool | the second tool | the second tool | **no.** Work that crosses teams lives in two places, or a sync keeps two copies | varies | the second tool's | varies | Loses on rank 4 for every task that crosses teams, and adds a sync mechanism to rank 1 *(reasoned)* |
 | The forge's issues with no conventions, the do-nothing baseline | none | free | the forge's API | yes | no rule for it | no forms, no team boards, and no home for work with no code | the forge's answer | The tool of the chosen rows without their Decision. The other teams keep work in chat and documents, so a second backlog grows anyway |
 
@@ -115,9 +115,9 @@ The task manager of a project is the issues and projects of its own forge. We do
 | --- | --- |
 | Where a task lives | an issue in the repository where its change lands. Work with no code change lives in a repository named `work`, which holds no code |
 | How a request enters | an issue form, with labels that the form sets |
-| How work is classified | scoped labels: `kind/`, `team/`, and `priority/` |
+| How work is classified | scoped labels: `status/`, `kind/`, `team/`, `priority/`, and `client/` |
 | What is committed | the issue forms and the label set, per principle 1 of [ADR-0000](0000-foundations.md) |
-| How work is planned | one organization project for each team. An issue from any repository of the organization can sit on it |
+| How work is planned | in the `github` mode, one organization project for each team. In the `forgejo` mode, the `status/` and `team/` labels, which desk shows as a board when a project turns it on, per [ADR-0402](0402-desk.md). Forgejo project boards have no API, so desk does not read them |
 | Dates and order | milestones for a release or a date, a due date on an issue, and issue dependencies for order |
 | Sprints | in the `github` mode, the iteration field of the team's project. In the `forgejo` mode, a milestone named `Sprint <year>-W<week>`, per *Sprints in the forgejo mode* below |
 | How work is done | a pull request closes the issue that it resolves with a closing keyword. A task with no code change is closed by hand |
@@ -149,6 +149,8 @@ Forgejo has no sprint object and no iteration field. A milestone with a fixed na
 
 The forge holds the data that a planning view needs: labels, milestones, due dates, dependencies, and tracked time. A small app over the forge's API can show that data as a table, a board by any label scope, or a timeline. The tasks stay in the forge, so ranks 2 to 5 still hold. Leaving the app deletes code, not data.
 
+Desk is that app for the `forgejo` mode, per [ADR-0402](0402-desk.md). A project turns it on when the gap appears.
+
 ### Time tracking is opt-in, and it lives in the forge
 
 A project that tracks time logs it on forge issues. No time tracker joins the floor, and no second tool holds time.
@@ -164,7 +166,7 @@ A project that tracks time logs it on forge issues. No time tracker joins the fl
 | Where time is logged | on the issue of the work. Time with no task goes on an overhead issue in the `work` repository |
 | Overhead issues | long-lived issues in `work` with the `kind/overhead` label, one for each recurring activity, such as meetings, hiring, or support for one client. They stay open, and a pull request never closes them |
 | Billable time | time on an issue with a `client/<name>` label. A client is a label, not a field, so every view reads it |
-| Reports | the view layer over the forge's API, per the section above. It sums entries by person, label, and period, and it stores no time of its own |
+| Reports | desk, per [ADR-0402](0402-desk.md). It sums entries by person, label, and period, and it stores no time of its own |
 | Who reads time | every person who can read the issue. Time for each person is personal data, per [ADR-0301](0301-data-lifecycle-privacy.md) |
 | A need that the forge cannot hold | an issue with the `kind/tracker-gap` label, such as an approved and locked timesheet. It counts toward the trigger below |
 
@@ -202,7 +204,7 @@ A project that tracks time logs it on forge issues. No time tracker joins the fl
 - A tracker gives no person a new credential. Sign-in goes through an identity that the person already has.
 - Work with no code change lives in a repository named `work`, which holds no code.
 - A request enters through an issue form and follows [ADR-0101](0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](0000-foundations.md).
-- Each team plans on one organization project.
+- In the `github` mode, each team plans on one organization project. In the `forgejo` mode, a team plans with the `status/` and `team/` labels, and desk does not read Forgejo project boards.
 - A pull request closes the issue that it resolves with a closing keyword.
 - In the `github` mode, a sprint is the iteration field of the team's project.
 - In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it.

@@ -119,9 +119,10 @@ services/<name>/              # one backend service (package, not a module)
 apps/
 ├── frontend/                 # one frontend app, route groups inside (ADR-0400)
 │   └── src/app/(landing|panel|devportal)/
-└── admin/                    # the admin console (ADR-0401)
-    ├── _generated/           # the page manifest from OpenAPI, drift-checked
-    └── src/app/              # the generic pages, and the hand-written ones
+├── admin/                    # the admin console (ADR-0401)
+│   ├── _generated/           # the page manifest from OpenAPI, drift-checked
+│   └── src/app/              # the generic pages, and the hand-written ones
+└── desk/                     # planning and time over the forge (ADR-0402)
 
 libs/
 ├── go/                       # all shared Go (single go.mod, no per-library module)
@@ -164,7 +165,7 @@ docs/                         # genre decides the directory (ADR-0001)
 | `tools/` holds only the module that pins Go tools | It holds no program. The own module of `tools/` keeps `ogen`, `workflowcheck`, and the ruleguard DSL out of the graph that every service image builds from. Custom rules and generators come from tabkit, per [ADR-0104](0104-formatters-and-linters.md) |
 | `scripts/` holds shell, and shell only | This is the other side of the row above, so the split is a language boundary, not a habit. When the work of a script is a program, it is not a script: the recipe calls the program directly. A wrapper that only changes directory and shells out puts one name in two trees |
 | `test/` holds external harnesses, and is singular for that reason | Each suite drives an assembled, running system from outside it, so no suite belongs to one service, per [ADR-0601](0601-testing-strategy.md). It is not where the tests live. A Go test of an `internal/` package **cannot** move here. Only the subtree under the parent of `internal/` can import it, so the compiler rejects the import. Unit tests sit beside their code. This also lets `ci-affected` map a changed package to the tests that cover it |
-| Every JS package is a member of the root Bun workspace | `apps/admin/`, `apps/frontend/`, `libs/ts/`, and `test/e2e/` share one `bun.lock`, per [ADR-0110](0110-language-and-runtime.md). `test/` itself has no `package.json`. `(CI: lint-node-scope)` |
+| Every JS package is a member of the root Bun workspace | `apps/admin/`, `apps/desk/`, `apps/frontend/`, `libs/ts/`, and `test/e2e/` share one `bun.lock`, per [ADR-0110](0110-language-and-runtime.md). `test/` itself has no `package.json`. `(CI: lint-node-scope)` |
 
 ### Recipe names
 

@@ -91,6 +91,7 @@ The shared toolchain is 0100 to 0109, with the same number for the same topic in
 | --- | --- | --- |
 | [0400](0400-frontend.md) | Frontend Stack and Conventions | Next.js, rendering, styling, forms, CSP, portals |
 | [0401](0401-internal-admin.md) | Internal Admin Tool | a first-party console over the API, and the write-path invariant |
+| [0402](0402-desk.md) | Desk | an opt-in app for planning and time over the forge's issues, with no store of its own |
 
 ### 05xx: Observability
 

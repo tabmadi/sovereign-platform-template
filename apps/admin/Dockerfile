@@ -10,8 +10,9 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 # Every workspace member's manifest, because `bun install` resolves the workspace list before it installs anything.
-# The frontend Dockerfile holds the same list. A new member needs a line in both.
+# Every app Dockerfile holds the same list. A new member needs a line in each.
 COPY apps/admin/package.json apps/admin/
+COPY apps/desk/package.json apps/desk/
 COPY apps/frontend/package.json apps/frontend/
 COPY libs/ts/id/package.json libs/ts/id/
 COPY libs/ts/money/package.json libs/ts/money/

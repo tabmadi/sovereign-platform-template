@@ -299,6 +299,7 @@ The button copies every file, the `template/` folder included. Its first commit,
 services/<name>/     Go service: OpenAPI contract, server, worker, sqlc, migrations
 apps/frontend/       one Next.js app, with the route groups landing, panel, analytics, and devportal
 apps/admin/          the admin console, rendered from the specs
+apps/desk/           planning and time over the forge's issues, opt-in
 libs/go/<name>/      shared Go packages: observability, middleware, errors
 libs/{go,ts}/sdks/   generated OpenAPI clients, committed and drift-checked in CI
 infra/helm/          the shared service chart, and the platform component charts

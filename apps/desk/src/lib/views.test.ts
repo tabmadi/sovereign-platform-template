@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vitest";
+import { columns, movedLabels, statusLabels } from "./board";
+import { isOverdue, sortMyWork, type Task, toTasks, triage } from "./task";
+import type { Issue, Label } from "./types";
+import {
+  applyView,
+  DEFAULT_VIEW,
+  filterTasks,
+  groupTasks,
+  parseView,
+  sortTasks,
+  viewToParams,
+} from "./view";
+
+let nextId = 1;
+const label = (name: string): Label => ({ id: nextId++, name, color: "cccccc" });
+const L = {
+  todo: label("status/todo"),
+  doing: label("status/doing"),
+  triage: label("status/triage"),
+  sales: label("team/sales"),
+  product: label("team/product"),
+  high: label("priority/high"),
+  low: label("priority/low"),
+  bug: label("kind/bug"),
+  acme: label("client/acme"),
+};
+
+function issue(n: number, labels: Label[], extra: Partial<Issue> = {}): Issue {
+  return {
+    id: n,
+    number: n,
+    title: `Task ${n}`,
+    body: "",
+    html_url: `https://forge.test/acme/api/issues/${n}`,
+    state: "open",
+    labels,
+    assignees: [],
+    milestone: null,
+    due_date: null,
+    created_at: `2026-01-${String(n).padStart(2, "0")}T00:00:00Z`,
+    updated_at: `2026-02-${String(n).padStart(2, "0")}T00:00:00Z`,
+    repository: { name: "api", owner: "acme", full_name: "acme/api" },
+    ...extra,
+  };
+}
+
+const tasks = (...issues: Issue[]): Task[] => toTasks(issues);
+
+describe("fields", () => {
+  it("DSK-020 a scoped label is the value of its field", () => {
+    const [t] = tasks(issue(1, [L.doing, L.sales, L.bug, L.high, L.acme, label("misc")]));
+    expect(t?.fields.status).toEqual({ value: "doing", conflict: false });
+    expect(t?.fields.team.value).toBe("sales");
+    expect(t?.fields.kind.value).toBe("bug");
+    expect(t?.fields.priority.value).toBe("high");
+    expect(t?.fields.client.value).toBe("acme");
+  });
+
+  it("DSK-021 two labels in one scope give the first by name, in conflict", () => {
+    const [t] = tasks(issue(1, [L.todo, L.doing]));
+    expect(t?.fields.status).toEqual({ value: "doing", conflict: true });
+  });
+
+  it("DSK-022 a pull request is never a task", () => {
+    const list = tasks(
+      issue(1, []),
+      issue(2, [], { pull_request: { merged: false } }),
+      issue(3, [], { pull_request: null }),
+    );
+    expect(list.map((t) => t.number)).toEqual([1, 3]);
+  });
+});
+
+describe("views", () => {
+  it("DSK-030 my work is ordered by priority and then by due date", () => {
+    const list = tasks(
+      issue(1, [L.low], { due_date: "2026-03-01T00:00:00Z" }),
+      issue(2, []),
+      issue(3, [L.high], { due_date: "2026-04-01T00:00:00Z" }),
+      issue(4, [L.high], { due_date: "2026-03-15T00:00:00Z" }),
+      issue(5, [L.high]),
+    );
+    expect(sortMyWork(list).map((t) => t.number)).toEqual([4, 3, 5, 1, 2]);
+  });
+
+  it("DSK-031 triage holds the open tasks with status/triage, oldest first", () => {
+    const list = tasks(
+      issue(3, [L.triage]),
+      issue(1, [L.triage]),
+      issue(2, [L.todo]),
+      issue(4, [L.triage], { state: "closed" }),
+    );
+    expect(triage(list).map((t) => t.number)).toEqual([1, 3]);
+  });
+
+  it("DSK-032 the table filters by field, assignee, milestone, state, and text", () => {
+    const list = tasks(
+      issue(1, [L.sales], {
+        assignees: [{ id: 1, login: "ana" }],
+        milestone: {
+          id: 1,
+          title: "M1",
+          state: "open",
+          open_issues: 0,
+          closed_issues: 0,
+          due_on: null,
+        },
+      }),
+      issue(2, [L.product], { title: "Fix login" }),
+      issue(3, [], { state: "closed" }),
+    );
+    const view = (q: string) => parseView(new URLSearchParams(q));
+    expect(filterTasks(list, view("team=sales")).map((t) => t.number)).toEqual([1]);
+    expect(filterTasks(list, view("team=-")).map((t) => t.number)).toEqual([]);
+    expect(filterTasks(list, view("team=-&state=all")).map((t) => t.number)).toEqual([3]);
+    expect(filterTasks(list, view("assignee=ana")).map((t) => t.number)).toEqual([1]);
+    expect(filterTasks(list, view("assignee=-")).map((t) => t.number)).toEqual([2]);
+    expect(filterTasks(list, view("milestone=M1")).map((t) => t.number)).toEqual([1]);
+    expect(filterTasks(list, view("q=LOGIN")).map((t) => t.number)).toEqual([2]);
+    expect(filterTasks(list, view("state=closed")).map((t) => t.number)).toEqual([3]);
+  });
+
+  it("DSK-033 a sort orders every task, and an empty value is last in both directions", () => {
+    const list = tasks(issue(1, [L.sales]), issue(2, []), issue(3, [L.product]));
+    expect(sortTasks(list, "team", "asc").map((t) => t.number)).toEqual([3, 1, 2]);
+    expect(sortTasks(list, "team", "desc").map((t) => t.number)).toEqual([1, 3, 2]);
+    expect(
+      sortTasks(tasks(issue(1, [L.low]), issue(2, [L.high])), "priority", "asc").map(
+        (t) => t.number,
+      ),
+    ).toEqual([2, 1]);
+  });
+
+  it("DSK-034 a grouping has one section for each value with the empty value last", () => {
+    const list = tasks(
+      issue(1, [L.sales]),
+      issue(2, []),
+      issue(3, [L.product]),
+      issue(4, [L.sales]),
+    );
+    expect(groupTasks(list, "team").map((g) => [g.value, g.tasks.length])).toEqual([
+      ["product", 1],
+      ["sales", 2],
+      ["", 1],
+    ]);
+  });
+
+  it("DSK-035 the URL holds the whole view, and the same URL gives the same view", () => {
+    const view = parseView(
+      new URLSearchParams(
+        "team=sales,product&state=all&sort=due&dir=desc&group=client&q=api&assignee=-",
+      ),
+    );
+    expect(view).toMatchObject({
+      state: "all",
+      sort: "due",
+      dir: "desc",
+      group: "client",
+      q: "api",
+      assignee: ["-"],
+    });
+    expect(parseView(viewToParams(view))).toEqual(view);
+    expect(viewToParams(DEFAULT_VIEW).toString()).toBe("");
+    const list = tasks(issue(1, [L.sales]), issue(2, [L.product]));
+    expect(applyView(list, parseView(viewToParams(view)))).toEqual(applyView(list, view));
+  });
+
+  it("DSK-039 an open task past its due date is overdue, and a closed one is not", () => {
+    const now = new Date("2026-05-10T12:00:00Z");
+    const [late, later, closed, none] = tasks(
+      issue(1, [], { due_date: "2026-05-09T00:00:00Z" }),
+      issue(2, [], { due_date: "2026-05-11T00:00:00Z" }),
+      issue(3, [], { due_date: "2026-05-01T00:00:00Z", state: "closed" }),
+      issue(4, []),
+    );
+    expect([late, later, closed, none].map((t) => t && isOverdue(t, now))).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+});
+
+describe("board", () => {
+  const labels = [L.todo, L.doing, L.triage, L.sales, label("status/review")];
+
+  it("DSK-036 the columns follow the status order setting, then names, then no status", () => {
+    expect(statusLabels(labels, ["triage", "todo", "doing"]).map((l) => l.name)).toEqual([
+      "status/triage",
+      "status/todo",
+      "status/doing",
+      "status/review",
+    ]);
+    const cols = columns(tasks(issue(1, [L.doing]), issue(2, [])), labels, []);
+    expect(cols.map((c) => [c.value, c.tasks.map((t) => t.number)])).toEqual([
+      ["doing", [1]],
+      ["review", []],
+      ["todo", []],
+      ["triage", []],
+      ["", [2]],
+    ]);
+  });
+
+  it("DSK-037 a move leaves the target as the only status label and keeps the rest", () => {
+    expect(movedLabels([L.todo, L.doing, L.sales, L.high], L.triage)).toEqual([
+      L.sales.id,
+      L.high.id,
+      L.triage.id,
+    ]);
+    expect(movedLabels([L.todo, L.sales], null)).toEqual([L.sales.id]);
+  });
+});

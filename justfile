@@ -153,6 +153,18 @@ admin-run: in-shell
 admin-lint: in-shell
     cd apps/admin && node ../../node_modules/typescript/bin/tsc --noEmit -p .
 
+# Build desk for production, per ADR-0402
+desk-build: in-shell
+    cd apps/desk && node --run build
+
+# Run desk on :3002 with live reload, on its design data and with no forge, per ADR-0402 and ADR-0701
+desk-run: in-shell
+    cd apps/desk && DESK_FIXTURES=1 node --run dev
+
+# Type-check desk, per ADR-0402
+desk-lint: in-shell
+    cd apps/desk && node ../../node_modules/typescript/bin/tsc --noEmit -p .
+
 # Build the frontend for production, per ADR-0400
 frontend-build: in-shell
     cd apps/frontend && node --run build
@@ -241,7 +253,7 @@ format-data: in-shell
     nixfmt $(git ls-files --cached --others --exclude-standard '*.nix')
 
 # Run every linter
-lint: lint-go lint-gostyle lint-template-build lint-determinism lint-ts admin-lint lint-prose lint-md lint-data lint-nix lint-just lint-secrets lint-platform
+lint: lint-go lint-gostyle lint-template-build lint-determinism lint-ts admin-lint desk-lint lint-prose lint-md lint-data lint-nix lint-just lint-secrets lint-platform
 
 # The gates of the platform that run with no network and no cluster. CI runs them in the sandbox
 lint-platform: lint-sql lint-service-deps lint-activity-register lint-authz-dual-write lint-money lint-naming lint-helm-deps lint-app-versions lint-openapi lint-api-audience lint-floating-tags lint-shell lint-node-scope lint-auth-inline lint-authz lint-log-vocab lint-resource-governance lint-ports lint-l7-routes lint-service-databases lint-workspace-copies lint-service-contract lint-adr-xref lint-readme-drift lint-rules-index lint-data-classes lint-image-allowlist lint-thin-workflows lint-workarounds lint-dns lint-contrast lint-i18n lint-fixtures lint-tool-register lint-alert-severity lint-parity lint-gitops-env-scope lint-etcd-addresses
@@ -474,7 +486,7 @@ test-alerts: in-shell
 test-go: in-shell
     go test ./...
 
-# The tests of the shared TypeScript libraries and the admin console, on Vitest, per ADR-0110
+# The tests of the shared TypeScript libraries, the admin console, and desk, on Vitest, per ADR-0110
 test-ts: in-shell
     node node_modules/vitest/vitest.mjs run
 

@@ -8,12 +8,13 @@
 
 ## Context
 
-Every environment exposes two kinds of HTTP surface behind one Traefik edge:
+Every environment exposes several kinds of HTTP surface behind one Traefik edge:
 
 | Surface | Contents | Code ownership |
 | --- | --- | --- |
 | **Product** | the Next.js app, the service APIs, browser telemetry ingest | first-party |
 | **Operations console** | the admin console of [ADR-0401](0401-internal-admin.md) | first-party, on its own ops origin |
+| **Team tool** | desk, per [ADR-0402](0402-desk.md) | first-party, on its own origin, with the forge sign-in |
 | **Operations tooling** | Hubble UI, Grafana, Argo CD, the Temporal UI, Headlamp, pgweb, the Mailpit viewer, the SeaweedFS admin UI | **third-party: deployed, not authored** |
 
 This ADR fixes three things:
@@ -79,7 +80,7 @@ Sources:
 
 ## Decision
 
-### Two tiers under one registrable host
+### Three tiers under one registrable host
 
 `<host>` is the environment host.
 
@@ -87,6 +88,7 @@ Sources:
 | --- | --- | --- |
 | **Product** | `<host>`, the apex | the Next.js app with landing, auth, `panel`, and `devportal`. `/api/<resource>/*`. The browser telemetry ingest path |
 | **Ops** | `*.ops.<host>` | one origin per operator tool |
+| **Team** | `{tool}.<host>`, a sibling of the apex | a first-party team tool that signs people in through the forge, outside the ops gate: desk, per [ADR-0402](0402-desk.md) |
 
 The service APIs stay **same-origin** under the flat path. The browser app is their only first-party client. So same-origin avoids CORS and keeps the session cookie scoped naturally.
 
@@ -298,7 +300,7 @@ Self-hosting multiplies consoles: Forgejo, zot, Grafana, Argo CD, Headlamp, Hubb
 
 ## Rules
 
-- Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](0701-product-design-and-discovery.md).
+- Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](0701-product-design-and-discovery.md).
 - A project that ships a public API adds a deferred external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain.
 - Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public.
 - The public API docs portal is anonymous. Only credential management is authenticated.

@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 221 |
-| Review-enforced | 453 |
-| **Total** | **674** |
+| Machine-enforced | 222 |
+| Review-enforced | 459 |
+| **Total** | **681** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -334,7 +334,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A tracker gives no person a new credential. Sign-in goes through an identity that the person already has. | review |
 | Work with no code change lives in a repository named `work`, which holds no code. | review |
 | A request enters through an issue form and follows [ADR-0101](../adr/0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](../adr/0000-foundations.md). | review |
-| Each team plans on one organization project. | review |
+| In the `github` mode, each team plans on one organization project. In the `forgejo` mode, a team plans with the `status/` and `team/` labels, and desk does not read Forgejo project boards. | review |
 | A pull request closes the issue that it resolves with a closing keyword. | review |
 | In the `github` mode, a sprint is the iteration field of the team's project. | review |
 | In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it. | review |
@@ -722,7 +722,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
+| Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
 | A project that ships a public API adds a deferred external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain. | review |
 | Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public. | review |
 | The public API docs portal is anonymous. Only credential management is authenticated. | review |
@@ -822,7 +822,21 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The console has no auth or session store of its own, and no datastore is deployed for it. | review |
 | The admin console is served on its own ops-tier origin behind the forward-auth. Fine-grained authorization is the `Checker` call inside the service APIs that the pages call. | review |
 | The spec markers determine the generated pages. A service with neither marker gets no generated pages. | `lint-openapi` in CI |
-| `apps/admin/` is the only first-party application under `apps/` besides the frontend. A third one requires its own ADR. | review |
+| The first-party applications under `apps/` are the frontend, the admin console, and desk, per [ADR-0402](../adr/0402-desk.md). Another one requires its own ADR. | review |
+
+## ADR-0402: Desk
+
+[Full decision](../adr/0402-desk.md)
+
+| Rule | Enforced by |
+| --- | --- |
+| `apps/desk/` reads and writes only through the Forgejo API, as the signed-in person. It has no database, cache, queue, or file store. | review |
+| Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. | `test-ts` in CI |
+| Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token. | review |
+| Desk adds no field, state, or permission that the forge does not hold. A need that the forge cannot hold is a `kind/tracker-gap` issue, per [ADR-0115](../adr/0115-work-tracking.md). | review |
+| Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. The template ships no such file. | review |
+| Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |
+| Desk sends requests only to `FORGE_URL`. Its network policy allows public HTTPS and no service in the cluster. | review |
 
 ## ADR-0500: Observability
 

@@ -1,0 +1,31 @@
+# The values of desk in one environment, per ADR-0402. Copy this file to infra/gitops/services/<env>/values/desk.yaml
+# to turn desk on there. Argo CD deploys it from that file, and promotion pins its image like any service.
+name: desk
+image:
+  repository: ghcr.io/tabmadi/sovereign-platform-template/desk
+  tag: "0000000000000000000000000000000000000000"
+  digest: ""
+worker: { enabled: false }
+server:
+  port: 3000
+  # A Next standalone server serves one port, so the chart's default probes must not point at a second port.
+  adminPort: null
+  replicas: 1
+  probes:
+    readiness: {
+      httpGet: { path: /api/healthz, port: http },
+      initialDelaySeconds: 2,
+      timeoutSeconds: 4,
+    }
+    liveness: { httpGet: { path: /api/healthz, port: http }, periodSeconds: 30 }
+# The team tier of ADR-0306. The route has no forward-auth, because desk signs people in through the forge.
+ingress: { enabled: true, host: desk.dev.example.com, pathPrefix: "/" }
+migrations: { enabled: false }
+# The forge runs outside the cluster on a public address, per ADR-0116.
+networkPolicy: { egressPublicHTTPS: true }
+# The OAuth2 client and the session key, from infra/gitops/platform/<env>/secrets/desk.enc.yaml, per ADR-0202.
+secrets: { envFrom: [desk] }
+env:
+  FORGE_URL: https://forge.example.com
+  FORGE_ORG: platform
+  DESK_ORIGIN: https://desk.dev.example.com

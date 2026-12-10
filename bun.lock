@@ -29,6 +29,23 @@
         "vitest": "5.1.2",
       },
     },
+    "apps/desk": {
+      "name": "desk",
+      "version": "2026.11.0",
+      "dependencies": {
+        "next": "16.5.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "server-only": "0.0.1",
+      },
+      "devDependencies": {
+        "@types/node": "26.6.11",
+        "@types/react": "19.3.3",
+        "@types/react-dom": "19.3.0",
+        "typescript": "7.0.2",
+        "vitest": "5.1.2",
+      },
+    },
     "apps/frontend": {
       "name": "frontend",
       "version": "2026.11.0",
@@ -1276,6 +1293,8 @@
     "depd": ["depd@2.0.0", "", {}, "sha512-g7nH6P6dyDioJogAAGprGpCtVImJhpPk/roCzdb3fIh61/s/nPsfR6onyMwkCAR/OlC3yBC0lESvUoQEAssIrw=="],
 
     "dequal": ["dequal@2.0.3", "", {}, "sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA=="],
+
+    "desk": ["desk@workspace:apps/desk"],
 
     "destroy": ["destroy@1.2.0", "", {}, "sha512-2sJGJTaXIIaR1w4iJSNoN0hnMY7Gpc/n8D4qSCJw8QqFWXf7cuAgnEHxBpweaVcPevC2l3KpjYCx3NypQQgaJg=="],
 

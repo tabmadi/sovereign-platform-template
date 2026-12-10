@@ -164,4 +164,4 @@ A view that the generator cannot make, such as the dashboard across services, is
 - The console has no auth or session store of its own, and no datastore is deployed for it.
 - The admin console is served on its own ops-tier origin behind the forward-auth. Fine-grained authorization is the `Checker` call inside the service APIs that the pages call.
 - The spec markers determine the generated pages. A service with neither marker gets no generated pages. `(CI: lint-openapi)`
-- `apps/admin/` is the only first-party application under `apps/` besides the frontend. A third one requires its own ADR.
+- The first-party applications under `apps/` are the frontend, the admin console, and desk, per [ADR-0402](0402-desk.md). Another one requires its own ADR.
