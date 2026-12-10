@@ -30,7 +30,7 @@ Desk is an opt-in app for planning and time, per [ADR-0402](../../docs/adr/0402-
 2. Set its redirect URI to `<DESK_ORIGIN>/auth/callback`.
 3. Put `DESK_OAUTH_CLIENT_ID`, `DESK_OAUTH_CLIENT_SECRET`, and `DESK_SESSION_KEY` in `infra/gitops/platform/<env>/secrets/desk.enc.yaml`, as a Secret named `desk`, per ADR-0202.
 4. Copy `values.example.yaml` to `infra/gitops/services/<env>/values/desk.yaml`. Set the host, the forge, and the image of that environment.
-5. Set `desk.enabled` to `true` in `infra/gitops/platform/<env>/values.yaml`. Then the network policy lets desk reach the forge.
+5. Set `desk.enabled` to `true` in `infra/gitops/platform/<env>/values.yaml`. Then the network policy lets desk reach the forge. If the local overlay runs no desk, list `desk` in `infra/gitops/parity-allowlist.txt`, per ADR-0205.
 6. Create the scoped labels of ADR-0115 on the organization: `status/`, `team/`, `kind/`, `priority/`, and `client/`. Turn on time tracking in each repository that logs time.
 
 Removing the values file and the flag turns desk off. No data moves.
