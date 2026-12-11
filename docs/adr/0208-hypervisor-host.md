@@ -98,6 +98,8 @@ Anyone on the private bridge can pull from the host registry over HTTP. A push n
 
 `just site-bundle` writes the bundle: each machine, the installer, the dev shells, the locked package caches, the repository, and every image. A name with both a tag and a digest enters the list by its digest, because skopeo refuses both.
 
+Each image travels in the `dir` format of skopeo. It keeps each manifest as upstream wrote it, so an image in the Docker manifest format keeps its digest. The host registry accepts the Docker manifest types, as the platform registry does.
+
 The installer is an ISO that holds the host and its VM images. It changes no disk until a person runs `install-host` and types the name of the disk.
 
 ### The install and the deploy
@@ -136,6 +138,7 @@ The `disko` input is in `flake.nix` in every mode. A project in another mode nev
 - The host carries each NixOS image of a VM as compressed qcow2, never as raw.
 - At the `internal` and `airgap` levels, the host and its VMs open a connection only to the ranges of `site`. `(CI: ci)`
 - The registry of a closed host listens only on the private bridge, and only root on the host can push. `(CI: ci)`
+- A nightly job compares the images that the pods of each deployed environment run with the site image list. It fails on an image that the list misses. `(CI: ci-image-audit)`
 - The installer of a closed site erases a disk only after a person types its name.
 - The first deploy after `just hypervisor-install` changes nothing.
 - A NixOS release upgrade of the host is `just hypervisor-deploy-boot`, never a live switch.

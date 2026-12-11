@@ -1,0 +1,40 @@
+{{- /*
+The identity of the nightly image audit, per ADR-0208. It lists pods and reads nothing else, so its token shows only image names.
+A person writes its token into the forge secret IMAGE_AUDIT_KUBECONFIG. The audit compares the running images with the site image list.
+*/}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: image-audit
+  namespace: kube-system
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: image-audit-token
+  namespace: kube-system
+  annotations:
+    kubernetes.io/service-account.name: image-audit
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: image-audit
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: image-audit
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: image-audit
+subjects:
+  - kind: ServiceAccount
+    name: image-audit
+    namespace: kube-system

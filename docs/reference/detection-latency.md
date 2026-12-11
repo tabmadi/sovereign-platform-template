@@ -25,6 +25,7 @@ Each decision below is defensible alone, and no ADR puts them together. This doc
 | Latency regression inside the SLO | the burn-rate rule at `ticket` severity, per [ADR-0502](../adr/0502-alerting-and-on-call.md) | hours | next working day |
 | Cross-service regression merged to `master` | the nightly full e2e suite, unless the PR had the e2e label | **up to a day** | **up to a day** |
 | Operator dashboard broken | the nightly suite only. No per-PR coverage exists | **up to a day** | **up to a day** |
+| An image that runs in an environment and misses the site image list | the nightly image audit of [ADR-0208](../adr/0208-hypervisor-host.md) | **up to a day** | **up to a day** |
 | Cluster drift from the repository | an Argo CD notification, because production does not self-heal | hours | next working day |
 | Certificate close to expiry | the cert-manager renewal failure alert | minutes to hours | next working day. The renewal window is weeks, so this is the slowest failure to become urgent |
 | Backup failing | the backup job's own alert. For a backup that *runs* and cannot be restored, the quarterly restore rehearsal | minutes for a failed job. **Up to a quarter** for a backup that cannot be restored | same |

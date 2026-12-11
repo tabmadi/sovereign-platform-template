@@ -263,6 +263,7 @@ Bun workspaces join the app and the TS libraries:
 | `history.yml` | the checks that need the git history or the network: `just ci-lint`, `ci-affected-adversarial`, and `ci-scan` |
 | `publish.yml` | builds and pushes images on merges to `master` |
 | `e2e.yml` | the full suite nightly and before a release, plus a label-gated smoke job, per [ADR-0601](0601-testing-strategy.md) |
+| `image-audit.yml` | nightly, compares the images that a deployed environment runs with the site image list, per [ADR-0208](0208-hypervisor-host.md) |
 
 Lint, test, and build run over **the whole repo and both modules**. They are not affected-scoped. The linters have no per-service subset to take, and the Go build cache keeps the repeat cost small. `ci-affected` scopes what is built and promoted, not what is analysed.
 

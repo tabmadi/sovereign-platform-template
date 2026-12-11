@@ -413,6 +413,7 @@ A short, listed set of manifests has no production equivalent:
 - Every local cluster is created without a CNI and without kube-proxy. A distribution that bundles either is not used.
 - No local tier applies a machine config. The delivery mechanism that [ADR-0206](0206-cluster-networking.md) decides is exercised in a deployed environment, and `infra/talos/` carries no local variant.
 - Cilium is in the floor of both tiers. It comes from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy, and is installed imperatively before Argo CD exists. No Cilium value differs between tiers.
+- `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0114](0114-image-registry.md).
 - Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0114](0114-image-registry.md). So the local image path is not a second product.
 - What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc-*` for every service it calls over HTTP. `(CI: lint-service-contract, lint-service-deps)`
 - A `justfile` carries declarations only. Component logic lives in one idempotent installer script for each component, and each script exits fast when its component is already ready.

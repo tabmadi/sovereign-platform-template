@@ -764,6 +764,13 @@ act-local *args: in-shell
 dns-check: in-shell
     tabkit-ops dns check
 
+# The nightly image audit, per ADR-0208. IMAGE_AUDIT_KUBECONFIG holds a kubeconfig that may list the pods of the environment
+ci-image-audit env: in-shell
+    source infra/hypervisor/site-images.sh; \
+    list="$(mktemp)"; site_images >"$list"; \
+    if [ -n "${IMAGE_AUDIT_KUBECONFIG:-}" ]; then export KUBECONFIG="$(mktemp)"; printf '%s\n' "$IMAGE_AUDIT_KUBECONFIG" >"$KUBECONFIG"; fi; \
+    tabkit-ops image-audit "$1" --list "$list"
+
 # The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0206
 ci-dns-drift: in-shell
     eval "$(tabkit-ops egress env)"; \

@@ -1,0 +1,35 @@
+# Nightly image audit, per ADR-0208. It compares the images that the pods of an environment run with the site image list.
+# A chart renders most images, but an operator creates more at runtime. A site bundle carries only the list, so a gap stops a pod there.
+name: image-audit
+
+on:
+  schedule:
+    # 04:00 UTC: after the supply-chain inventory, when the day's promotions run.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  # The binary cache of ADR-0101, read by the setup action. Without the variables both are empty.
+  NIX_CACHE_URL: ${{ vars.NIX_CACHE_URL }}
+  NIX_CACHE_PUBLIC_KEY: ${{ vars.NIX_CACHE_PUBLIC_KEY }}
+  # Every checkout runs `git init`, which prints a hint on each job while git has no default branch name.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: master
+
+jobs:
+  audit:
+    runs-on: ubuntu-26.04
+    env:
+      # The token of the image-audit ServiceAccount, which may only list pods. Unset on a fork and before a person sets it.
+      IMAGE_AUDIT_KUBECONFIG: ${{ secrets.IMAGE_AUDIT_KUBECONFIG }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Compare the running images with the site image list
+        if: env.IMAGE_AUDIT_KUBECONFIG != ''
+        run: nix develop --command just ci-image-audit dev

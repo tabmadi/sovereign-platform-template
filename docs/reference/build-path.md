@@ -70,6 +70,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-dns-drift` | The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0206 | dns.yml |
 | `ci-e2e-gate` | Whether a pull request runs the smoke suite, per ADR-0601 | e2e.yml |
 | `ci-gen` | Generate and format everything, and fail on a change, per ADR-0111 and ADR-0303 | flake.nix |
+| `ci-image-audit` | The nightly image audit, per ADR-0208. IMAGE_AUDIT_KUBECONFIG holds a kubeconfig that may list the pods of the environment | image-audit.yml |
 | `ci-lighthouse-gate` | Whether a pull request runs Lighthouse, per ADR-0400 | lighthouse.yml |
 | `ci-nightly-gate` | Whether the nightly suite runs tonight, per ADR-0601 | _nightly-gate.yml |
 | `ci-preview` | The preview environment of a pull request, per ADR-0205 | preview.yml |

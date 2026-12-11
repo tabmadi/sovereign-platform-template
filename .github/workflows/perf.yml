@@ -80,6 +80,8 @@ jobs:
       - name: Bring up cluster-up full
         run: nix develop --command just cluster-up full
         env:
+          # Strict mode syncs only infra/local/image-refs.txt, so an unlisted image fails here as on a closed site, per ADR-0114.
+          TABKIT_CLUSTER_STRICT: "1"
           # The job's token clones a private repository for the full tier's Argo CD.
           ARGOCD_REPO_USERNAME: ${{ github.actor }}
           ARGOCD_REPO_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
@@ -132,6 +134,8 @@ jobs:
       - name: Bring up cluster-up full
         run: nix develop --command just cluster-up full
         env:
+          # Strict mode syncs only infra/local/image-refs.txt, so an unlisted image fails here as on a closed site, per ADR-0114.
+          TABKIT_CLUSTER_STRICT: "1"
           # The job's token clones a private repository for the full tier's Argo CD.
           ARGOCD_REPO_USERNAME: ${{ github.actor }}
           ARGOCD_REPO_PASSWORD: ${{ secrets.GITHUB_TOKEN }}

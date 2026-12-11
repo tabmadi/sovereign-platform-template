@@ -110,7 +110,7 @@ A second upstream endpoint looks like a safety net, but it cannot act as one. co
 **The warm list is generated, never written by hand.** This disqualifies the push-filled mirror above, not the mirroring itself. `just gen-image-allowlist` renders every chart and emits two outputs:
 
 - the repository allow-list of Kyverno
-- `infra/local/image-refs.txt`, the full references that the warm reads
+- `infra/local/image-refs.txt`, the full references that the warm reads. Its `deployed` tier holds the images that only a deployed environment renders, and the site bundle reads the whole file
 
 One render gives both outputs, and CI checks them for drift. So the warm set cannot fall behind the charts. An image behind a conditional in a chart is as visible as any other.
 
@@ -162,6 +162,8 @@ This reduces the number of layers that need a proxy. It does not remove the prox
 - The local registry mirrors only repository paths with a namespace, so a first-party name never reaches an upstream.
 - The local nodes pull from that registry and from nowhere else. No upstream is configured as a fallback endpoint, and `cluster-up` warms the registry before it creates the cluster.
 - The warm set is generated from the charts together with the allow-list of Kyverno, never written by hand. `(CI: lint-image-allowlist)`
+- The image list holds every third-party image that any environment renders. The site bundle reads it, so a closed site needs no image copied by hand. `(CI: lint-image-allowlist)`
+- CI starts each local cluster in strict mode, which syncs only the repositories of the image list. A local cluster stays open, and `cluster-up` warns about each repository that the list misses. `(review)`
 - Signatures, SBOMs, and provenance are OCI referrers on the image they describe, per [ADR-0113](0113-supply-chain-security.md). `(ref: OCI 1.1)`
 - Vulnerability scanning runs in CI, not in the registry.
 - Forge variables set the registry that the pipeline pushes to. It is never written into a workflow.

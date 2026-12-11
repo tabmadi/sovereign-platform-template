@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 223 |
-| Review-enforced | 464 |
-| **Total** | **687** |
+| Machine-enforced | 225 |
+| Review-enforced | 466 |
+| **Total** | **691** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -319,6 +319,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The local registry mirrors only repository paths with a namespace, so a first-party name never reaches an upstream. | review |
 | The local nodes pull from that registry and from nowhere else. No upstream is configured as a fallback endpoint, and `cluster-up` warms the registry before it creates the cluster. | review |
 | The warm set is generated from the charts together with the allow-list of Kyverno, never written by hand. | `lint-image-allowlist` in CI |
+| The image list holds every third-party image that any environment renders. The site bundle reads it, so a closed site needs no image copied by hand. | `lint-image-allowlist` in CI |
+| CI starts each local cluster in strict mode, which syncs only the repositories of the image list. A local cluster stays open, and `cluster-up` warns about each repository that the list misses. `(review)` | review |
 | Signatures, SBOMs, and provenance are OCI referrers on the image they describe, per [ADR-0113](../adr/0113-supply-chain-security.md). | standard: OCI 1.1 |
 | Vulnerability scanning runs in CI, not in the registry. | review |
 | Forge variables set the registry that the pipeline pushes to. It is never written into a workflow. | review |
@@ -552,6 +554,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The host carries each NixOS image of a VM as compressed qcow2, never as raw. | review |
 | At the `internal` and `airgap` levels, the host and its VMs open a connection only to the ranges of `site`. | `ci` in CI |
 | The registry of a closed host listens only on the private bridge, and only root on the host can push. | `ci` in CI |
+| A nightly job compares the images that the pods of each deployed environment run with the site image list. It fails on an image that the list misses. | `ci-image-audit` in CI |
 | The installer of a closed site erases a disk only after a person types its name. | review |
 | The first deploy after `just hypervisor-install` changes nothing. | review |
 | A NixOS release upgrade of the host is `just hypervisor-deploy-boot`, never a live switch. | review |
@@ -924,6 +927,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Every local cluster is created without a CNI and without kube-proxy. A distribution that bundles either is not used. | review |
 | No local tier applies a machine config. The delivery mechanism that [ADR-0206](../adr/0206-cluster-networking.md) decides is exercised in a deployed environment, and `infra/talos/` carries no local variant. | review |
 | Cilium is in the floor of both tiers. It comes from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy, and is installed imperatively before Argo CD exists. No Cilium value differs between tiers. | review |
+| `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0114](../adr/0114-image-registry.md). | review |
 | Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0114](../adr/0114-image-registry.md). So the local image path is not a second product. | review |
 | What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc-*` for every service it calls over HTTP. | `lint-service-contract, lint-service-deps` in CI |
 | A `justfile` carries declarations only. Component logic lives in one idempotent installer script for each component, and each script exits fast when its component is already ready. | review |
