@@ -40,6 +40,9 @@ let
       address = cfg.private.gateway;
       port = toString site.registryPort;
       auth.htpasswd.path = "${passwords}/htpasswd";
+      # Accepts Docker's manifest media types, as the platform's zot does. An image that upstream publishes in the
+      # Docker format keeps its digest only in that format, and the bundle pins it by digest.
+      compat = [ "docker2s2" ];
       accessControl.repositories."**" = {
         anonymousPolicy = [ "read" ];
         policies = [
