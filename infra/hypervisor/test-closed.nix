@@ -193,7 +193,7 @@ in
             "mkdir -p /tmp/b/images/0",
             "nix-store --generate-binary-cache-key site-1 /tmp/site.key /tmp/site.pub",
             "nix-store --generate-binary-cache-key other-1 /tmp/other.key /tmp/other.pub",
-            "skopeo --insecure-policy copy docker-archive:${image} oci:/tmp/b/images/0:image",
+            "skopeo --insecure-policy copy docker-archive:${image} dir:/tmp/b/images/0",
         )
         path = guest.succeed(
             "nix-build --no-out-link -E 'derivation { name = \"carried\"; system = builtins.currentSystem;"
@@ -203,7 +203,7 @@ in
             "nix --extra-experimental-features nix-command copy"
             f" --to 'file:///tmp/b/nix?compression=zstd&secret-key=/tmp/site.key' {path}"
         )
-        digest = guest.succeed("skopeo inspect --raw oci:/tmp/b/images/0:image | sha256sum | cut -d' ' -f1").strip()
+        digest = guest.succeed("skopeo inspect --raw dir:/tmp/b/images/0 | sha256sum | cut -d' ' -f1").strip()
         name = f"docker.io/library/pinned@sha256:{digest}"
         guest.succeed(
             f"printf 'rev test\nimage 0 {name}\n' > /tmp/b/manifest.txt",
