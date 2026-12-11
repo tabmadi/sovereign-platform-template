@@ -97,6 +97,7 @@ These are the security controls that every instance of this platform holds. Each
 | No dedicated service mesh is deployed, with sidecars or ambient. A mesh runs over the CNI, not in place of it. So a mesh is a second component that provides encryption, identity, and L4 policy again, after Cilium. The edge and the app already cover its L7 layer. | review |
 | Each environment has one wildcard `A` record and one wildcard certificate. `external-dns` is not used. | review |
 | Every record in every zone that the project owns is declared in `infra/dns/` and applied from it. A record created in the provider's console does not survive the next apply. | `dns-check` in CI |
+| At the internal and airgap levels, the provider is outside the gap, and the drift job skips. A person runs `just dns-check` from a workstation before each `just dns-apply`. | review |
 | An environment is provisioned only where the provider offers a DNS API that cert-manager supports and `PTR` delegation on the mail egress IP. | review |
 
 ## Durable data and recovery

@@ -67,6 +67,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-affected-matrix` | The affected manifest, split into the arrays of the image jobs, per ADR-0116 | publish.yml |
 | `ci-build-images` | Build, push, and sign every affected image: services or apps | publish.yml |
 | `ci-design-preview` | The design preview of a pull request, per ADR-0701: build or comment | design-preview.yml |
+| `ci-dns-drift` | The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0206 | dns.yml |
 | `ci-e2e-gate` | Whether a pull request runs the smoke suite, per ADR-0601 | e2e.yml |
 | `ci-gen` | Generate and format everything, and fail on a change, per ADR-0111 and ADR-0303 | flake.nix |
 | `ci-lighthouse-gate` | Whether a pull request runs Lighthouse, per ADR-0400 | lighthouse.yml |
@@ -82,7 +83,6 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `cluster-down` | Delete the cluster of the tier and its image cache | e2e.yml, perf.yml |
 | `cluster-up` | Create, resume, or repair a local tier. The argument `full` selects the full tier | e2e.yml, perf.yml |
 | `dns-apply` | Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0206 | dns.yml |
-| `dns-check` | Report how the zones of the provider differ from infra/dns/dnsconfig.js, per ADR-0206 | dns.yml |
 | `e2e` | The full browser suite against a running full tier, per ADR-0601 | e2e.yml |
 | `e2e-diagnose` | Print the errors of the workloads on the path of an ops route, after a failed e2e run | e2e.yml |
 | `e2e-install` | The dependencies of the e2e suite from the root Bun lockfile, per ADR-0601. The browsers come from nixpkgs | e2e.yml, lighthouse.yml, preview.yml, publish.yml |

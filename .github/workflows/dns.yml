@@ -32,8 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
+      # The recipe skips on an internal or airgap site, where the provider is outside the gap, per ADR-0206.
       - name: Compare the zone with the provider
         env:
           # CI's age key, which is a recipient of the provider credential, per ADR-0202. It is unset on a fork.
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY_CI }}
-        run: nix develop --command just dns-check
+        run: nix develop --command just ci-dns-drift

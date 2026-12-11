@@ -180,4 +180,5 @@ Cilium covers CNI and mesh as one component. Its eBPF datapath without sidecars 
 - No dedicated service mesh is deployed, with sidecars or ambient. A mesh runs over the CNI, not in place of it. So a mesh is a second component that provides encryption, identity, and L4 policy again, after Cilium. The edge and the app already cover its L7 layer.
 - Each environment has one wildcard `A` record and one wildcard certificate. `external-dns` is not used.
 - Every record in every zone that the project owns is declared in `infra/dns/` and applied from it. A record created in the provider's console does not survive the next apply. `(CI: dns-check)`
+- At the internal and airgap levels, the provider is outside the gap, and the drift job skips. A person runs `just dns-check` from a workstation before each `just dns-apply`.
 - An environment is provisioned only where the provider offers a DNS API that cert-manager supports and `PTR` delegation on the mail egress IP.
