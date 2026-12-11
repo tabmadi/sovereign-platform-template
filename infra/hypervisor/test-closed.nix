@@ -149,7 +149,8 @@ in
     read = "socat -T 5 - TCP:{}:{},connect-timeout=5 </dev/null"
 
     with subtest("Inbound SSH and the edge work"):
-        assert "SSH-2.0" in outside.wait_until_succeeds(read.format("${hostAddress}", 22), timeout=60)
+        # The read succeeds with no output while sshd still makes its host keys, so the wait checks the banner itself.
+        outside.wait_until_succeeds(read.format("${hostAddress}", 22) + " | grep -F SSH-2.0", timeout=120)
         outside.wait_until_succeeds(read.format("${edge}", 443) + " | grep -F ${outsideAddress}", timeout=60)
 
     with subtest("No direct path leaves, for a node and for the host"):
