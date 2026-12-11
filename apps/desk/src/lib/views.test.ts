@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { columns, movedLabels, statusLabels } from "./board";
 import { milestoneOptions } from "./detail";
 import { lastEndedSprint, milestoneStyle, splitBySprint } from "./milestones";
-import { isOverdue, sortMyWork, type Task, toTasks, triage } from "./task";
+import { isOverdue, sortMyWork, type Task, toTasks } from "./task";
 import type { Issue, Label } from "./types";
 import {
   applyView,
@@ -119,16 +119,6 @@ describe("views", () => {
       issue(5, [L.high]),
     );
     expect(sortMyWork(list).map((t) => t.number)).toEqual([4, 3, 5, 1, 2]);
-  });
-
-  it("DSK-031 triage holds the open tasks with status/triage, oldest first", () => {
-    const list = tasks(
-      issue(3, [L.triage]),
-      issue(1, [L.triage]),
-      issue(2, [L.todo]),
-      issue(4, [L.triage], { state: "closed" }),
-    );
-    expect(triage(list).map((t) => t.number)).toEqual([1, 3]);
   });
 
   it("DSK-046 the table filters by status with Closed, field, assignee, milestone, and text", () => {

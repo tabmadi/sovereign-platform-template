@@ -59,6 +59,29 @@ export function validEntry(
   return { ok: true, seconds };
 }
 
+/**
+ * The day of a new entry, per DSK-058. An empty value or today dates the entry now. An earlier day, however far back,
+ * dates it at noon UTC on that day, so it counts on that day in every view. A future day is refused.
+ */
+export function entryDay(
+  text: string,
+  now: Date,
+): { ok: true; created?: string } | { ok: false; reason: string } {
+  const day = text.trim();
+  const today = now.toISOString().slice(0, 10);
+  if (day === "" || day === today) {
+    return { ok: true };
+  }
+  const at = new Date(`${day}T12:00:00Z`);
+  if (!ISO_DAY.test(day) || Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== day) {
+    return { ok: false, reason: "Choose a day from the calendar." };
+  }
+  if (day > today) {
+    return { ok: false, reason: "Time cannot be logged for a day that has not come yet." };
+  }
+  return { ok: true, created: at.toISOString() };
+}
+
 export function formatDuration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   const h = Math.floor(minutes / 60);

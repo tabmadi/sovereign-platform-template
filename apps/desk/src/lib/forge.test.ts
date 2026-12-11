@@ -217,6 +217,12 @@ describe("client", () => {
     ]);
   });
 
+  it("DSK-058 time for an earlier day is sent with that day", async () => {
+    const { fetchFn, calls } = fakeFetch(() => ok({}));
+    await client(fetchFn).addTime("api", 7, 3600, "2025-03-04T12:00:00.000Z");
+    expect(calls[0]?.body).toEqual({ time: 3600, created: "2025-03-04T12:00:00.000Z" });
+  });
+
   it("DSK-060 a new task is an issue in the work repository with its labels", async () => {
     const { fetchFn, calls } = fakeFetch(() => ok({ number: 4 }));
     await client(fetchFn).createIssue({

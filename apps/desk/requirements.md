@@ -44,7 +44,6 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | ID | Requirement |
 | --- | --- |
 | DSK-030 | When a person opens Me, desk shows the open tasks assigned to them across the organization, ordered by priority and then by due date. |
-| DSK-031 | When a person opens triage, desk shows the open tasks with the `status/triage` label, oldest first. |
 | DSK-033 | When a person sorts the table by a column, desk orders every matching task by that column, and an empty value sorts last. |
 | DSK-034 | When a person groups the table by a field, desk shows one section for each value with its count, and the empty value last. |
 | DSK-035 | The URL holds the filters, sort, and grouping of a view, and the same URL opens the same view for anyone. |
@@ -76,6 +75,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-052 | When a person adds time to a task as hours and minutes, desk adds a tracked time entry of that length to the issue. |
 | DSK-053 | If a time entry is not a positive length of at most 24 hours, desk refuses it and keeps the person's input on the screen. |
 | DSK-054 | When a person opens their time, desk shows their entries from Monday to Sunday of the chosen week, with a total for each day. |
+| DSK-058 | When a person adds time for an earlier day, desk dates the entry on that day, however far back. If the day is in the future, desk refuses the entry. |
 
 ## Tasks
 

@@ -6,7 +6,6 @@ import { text } from "@/lib/text";
 
 const LINKS = [
   ["/", text.me],
-  ["/triage", text.triage],
   ["/table", text.table],
   ["/board", text.board],
   ["/sprints", text.sprints],

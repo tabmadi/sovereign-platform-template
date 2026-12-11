@@ -134,16 +134,6 @@ export function sortMyWork(tasks: readonly Task[]): Task[] {
   );
 }
 
-/** Triage, per DSK-031: the open tasks with `status/triage`, oldest first. */
-export function triage(tasks: readonly Task[]): Task[] {
-  return tasks
-    .filter(
-      (task) =>
-        task.state === "open" && task.labels.some((label) => label.name === "status/triage"),
-    )
-    .sort((a, b) => a.created.localeCompare(b.created));
-}
-
 /** Text order with the empty value last. */
 export function compareText(a: string, b: string): number {
   if (a === b) {

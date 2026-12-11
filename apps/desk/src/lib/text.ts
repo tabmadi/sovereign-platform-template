@@ -5,7 +5,6 @@ export const text = {
   me: "Me",
   myTasks: "Tasks",
   myTime: "Time",
-  triage: "Triage",
   table: "Table",
   board: "Board",
   sprints: "Sprints",
@@ -51,7 +50,6 @@ export const text = {
   created: "Created",
   tasks: (n: number) => (n === 1 ? "1 task" : `${n} tasks`),
   myWorkLead: "The open tasks assigned to you, by priority and due date.",
-  triageLead: "New tasks that nobody has reviewed yet, oldest first. Give each one a status.",
   boardLead:
     "Drag a card to another column, or choose its status. Desk writes the change to the forge.",
   moveTo: "Move to",
@@ -101,6 +99,7 @@ export const text = {
   stop: "Stop",
   running: "Running",
   addTime: "Add time",
+  day: "Day",
   addTimeHint: "For example 1h 30m, 45m, or 1:30",
   add: "Add",
   comments: "Comments",

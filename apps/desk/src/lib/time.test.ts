@@ -13,6 +13,7 @@ import { toTasks } from "./task";
 import {
   byDay,
   entriesCsv,
+  entryDay,
   formatDuration,
   parseDuration,
   toReportEntry,
@@ -132,6 +133,17 @@ describe("time", () => {
     expect(validEntry("24h")).toEqual({ ok: true, seconds: 86_400 });
     expect(validEntry("abc").ok).toBe(false);
     expect(validEntry("").ok).toBe(false);
+  });
+
+  it("DSK-058 an entry for an earlier day is dated on that day, however far back, and a future day is refused", () => {
+    const now = new Date("2026-12-11T09:00:00Z");
+    expect(entryDay("", now)).toEqual({ ok: true });
+    expect(entryDay("2026-12-11", now)).toEqual({ ok: true });
+    expect(entryDay("2026-12-02", now)).toEqual({ ok: true, created: "2026-12-02T12:00:00.000Z" });
+    expect(entryDay("2019-01-31", now)).toEqual({ ok: true, created: "2019-01-31T12:00:00.000Z" });
+    expect(entryDay("2026-12-12", now).ok).toBe(false);
+    expect(entryDay("2026-02-30", now).ok).toBe(false);
+    expect(entryDay("last week", now).ok).toBe(false);
   });
 
   it("DSK-054 my week runs Monday to Sunday with a total for each day", () => {

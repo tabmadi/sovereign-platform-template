@@ -500,12 +500,12 @@ class FixtureForge implements Forge {
     });
   }
 
-  addTime(repo: string, number: number, seconds: number): Promise<void> {
+  addTime(repo: string, number: number, seconds: number, created?: string): Promise<void> {
     return settle(() => {
       const issue = this.find(repo, number);
       this.times.push({
         id: this.id(),
-        created: new Date().toISOString(),
+        created: created ?? new Date().toISOString(),
         time: seconds,
         user_name: this.user.login,
         issue_id: issue.id,
