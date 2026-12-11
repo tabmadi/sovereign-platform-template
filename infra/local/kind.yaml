@@ -4,6 +4,9 @@ kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
   - role: control-plane
+    # The default node image of the pinned kind, by digest. A site with a registry mirror pulls it from there, and the
+    # site bundle carries it. Change it with kind, from the release notes of the new version.
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
     kubeadmConfigPatches:
       - |
         kind: InitConfiguration
