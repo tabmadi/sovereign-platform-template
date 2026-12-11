@@ -6,6 +6,7 @@
 #
 # The first column is the earliest tier that needs the image. Every tier warms `base`.
 # Only the full tier warms `full`, because only it runs ArgoCD and what ArgoCD deploys.
+# `deployed` is an image that only a deployed environment renders. No local cluster warms it, and a site bundle carries it.
 # One file, not two, because the set is one decision, and a second list needs upkeep.
 base alpine/k8s:1.37.2
 base docker.io/busybox:stable
@@ -63,3 +64,6 @@ full temporalio/admin-tools:1.32.2
 full temporalio/server:1.32.2
 full temporalio/temporal-worker-controller:v1.14.0
 full temporalio/ui:2.58.1
+deployed foxcpp/maddy:0.9.8
+deployed quay.io/oauth2-proxy/oauth2-proxy:v7.15.5
+deployed rancher/local-path-provisioner:v0.0.37@sha256:e757967a5ec338f6a9b371c5a9688bedaa8c3578ea3dd4db329ea0084be0a86f
