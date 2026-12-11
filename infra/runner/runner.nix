@@ -11,6 +11,9 @@ let
   forge = import ../forge-host/settings.nix;
   names = map toString (lib.range 1 settings.instances);
   home = n: "/var/lib/gitea-runner/${n}";
+  # The zot store of a job, outside the state directory. systemd maps that directory to the dynamic user, and Docker
+  # mounts it unmapped, so zot in its container cannot write there. The service owns this one from its first start.
+  zotStore = n: "/var/cache/runner-zot/${n}";
   # `just runner-token` writes the registration token here. It never enters the Nix store.
   tokenFile = "/var/lib/forgejo-runner/token";
   labels = [
@@ -69,7 +72,7 @@ let
       # A job's zot store gathers the first-party images of every commit. Past 20GB, and with no registry serving it,
       # it goes. The next job restores the third-party mirror from the Actions cache.
       if [ -z "$(docker ps -q --filter name=registry.localhost)" ]; then
-        for d in /var/lib/gitea-runner/*/.cache/zot/*; do
+        for d in /var/cache/runner-zot/*; do
           if [ -d "$d" ] && [ "$(du -s "$d" | cut -f1)" -gt 20000000 ]; then rm -rf "$d"; fi
         done
       fi
@@ -123,6 +126,7 @@ in
             PATH = "/run/wrappers/bin:/run/current-system/sw/bin";
             XDG_RUNTIME_DIR = "${home n}/run";
             TMPDIR = "${home n}/tmp";
+            ZOT_DATA = zotStore n;
           };
         };
         cache = {
@@ -153,6 +157,8 @@ in
             SupplementaryGroups = lib.mkForce [ "docker" ];
             ExecStartPre = lib.mkAfter [
               "${pkgs.coreutils}/bin/mkdir -p ${home n}/run ${home n}/tmp ${home n}/work"
+              # As root, because the dynamic user changes across boots and the store must belong to the current one.
+              "+${pkgs.bash}/bin/bash -c 'u=$(${pkgs.coreutils}/bin/id -u gitea-runner); ${pkgs.coreutils}/bin/mkdir -p ${zotStore n}; [ \"$(${pkgs.coreutils}/bin/stat -c %%u ${zotStore n})\" = \"$u\" ] || ${pkgs.coreutils}/bin/chown -R \"$u:$u\" ${zotStore n}'"
             ];
           };
         };
