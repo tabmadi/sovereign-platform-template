@@ -38,6 +38,8 @@ site_images() {
   {
     node_images
     grep -v '^#' infra/local/image-refs.txt | awk 'NF { print $NF }'
+    # The node image of the local cluster, which the runner starts for e2e and perf.
+    awk '$1 == "image:" { print $2 }' infra/local/kind.yaml
     build_images
   } | awk '
     {
