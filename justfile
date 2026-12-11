@@ -766,12 +766,10 @@ dns-check: in-shell
 
 # The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0206
 ci-dns-drift: in-shell
-    #!/usr/bin/env bash
-    set -euo pipefail
-    eval "$(tabkit-ops egress env)"
-    case "${TABKIT_EGRESS:-direct}" in
-    internal | airgap) echo "skipped: the ${TABKIT_EGRESS} level reaches no DNS provider. Run 'just dns-check' from a workstation" ;;
-    *) tabkit-ops dns check ;;
+    eval "$(tabkit-ops egress env)"; \
+    case "${TABKIT_EGRESS:-direct}" in \
+    internal | airgap) echo "skipped: the ${TABKIT_EGRESS} level reaches no DNS provider. Run 'just dns-check' from a workstation" ;; \
+    *) tabkit-ops dns check ;; \
     esac
 
 # Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0206
