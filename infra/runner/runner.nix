@@ -52,6 +52,7 @@ let
       docker
       findutils
       procps
+      config.nix.package
     ];
     text = ''
       cutoff=$(date -d '-3 hours' +%s)
@@ -85,6 +86,9 @@ let
       fi
       docker image prune -af --filter until=6h >/dev/null
       docker builder prune -af --filter until=6h >/dev/null
+      # min-free acts only while Nix builds. Images and volumes alone can fill the disk and leave the store as it is.
+      # Below 20GB free, the hourly pass frees the dead store paths too.
+      if [ "$(df --output=avail -B1G / | tail -1)" -lt 20 ]; then nix-store --gc >/dev/null; fi
     '';
   };
 in
@@ -92,6 +96,13 @@ in
   imports = [ ../forge-host/machine.nix ];
 
   networking.hostName = "runner";
+
+  # A runner builds the closure of every commit, and the weekly GC lets the store fill the disk between runs. kind then
+  # evicts pods at its ephemeral-storage threshold. Below min-free, Nix frees dead paths during a build.
+  nix.settings = {
+    min-free = 20 * 1024 * 1024 * 1024;
+    max-free = 50 * 1024 * 1024 * 1024;
+  };
 
   virtualisation.docker.enable = true;
   # kind runs a kubelet in each node container. Each one holds inotify instances, and the default runs out.
