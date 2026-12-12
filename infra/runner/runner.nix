@@ -56,9 +56,10 @@ let
       pkgs.systemd
     ];
     text = ''
-      for unit in ${lib.concatMapStringsSep " " (n: "gitea-runner-${n}") names}; do
-        if systemctl is-active --quiet "$unit"; then exit 0; fi
-      done
+      # is-active succeeds when any of the units is active.
+      if systemctl is-active --quiet ${
+        lib.concatMapStringsSep " " (n: "gitea-runner-${n}") names
+      }; then exit 0; fi
       for label in io.x-k8s.kind.cluster platform.ci-job; do
         docker ps -aq --filter "label=$label" | xargs -r docker rm -f -v
       done
