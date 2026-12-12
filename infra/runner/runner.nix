@@ -176,6 +176,30 @@ in
       }) names
     )
     // {
+      # A reboot ends every job, so each kind node and job registry that Docker starts again is stale. It would hold
+      # the registry and edge of the runner, and the next job would wait an hour for it.
+      runner-boot-reset = {
+        description = "Remove the clusters and registries of the jobs that a reboot ended";
+        wantedBy = [ "multi-user.target" ];
+        requires = [ "docker.service" ];
+        after = [ "docker.service" ];
+        before = map (n: "gitea-runner-${n}.service") names;
+        path = [
+          pkgs.docker
+          pkgs.findutils
+        ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        # A deploy starts the unit too, while jobs run. Only a boot of the last ten minutes means that no job runs.
+        script = ''
+          if [ "$(cut -d. -f1 /proc/uptime)" -gt 600 ]; then exit 0; fi
+          for label in io.x-k8s.kind.cluster platform.ci-job; do
+            docker ps -aq --filter "label=$label" | xargs -r docker rm -f -v
+          done
+        '';
+      };
       runner-gc = {
         description = "Reclaim what finished CI jobs left behind";
         serviceConfig = {
