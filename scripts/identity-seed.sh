@@ -63,7 +63,10 @@ run_post_registration() {
     email="$(jq -r .email <<<"$id")"
     identity_id="$(identity_id_for "$email")"
     [ -n "$identity_id" ] || continue
-    curl -fsS -H 'Content-Type: application/json' -X POST "http://localhost:18093/identity-created" \
+    # orgs waits 25s for the provisioning workflow. A slow tier can pass that, and the workflow ID makes a retry join
+    # the same run.
+    curl -fsS --retry 3 --retry-all-errors --retry-delay 5 -H 'Content-Type: application/json' \
+      -X POST "http://localhost:18093/identity-created" \
       -d "$(jq -n --arg id "$identity_id" --arg e "$email" '{identity_id: $id, email: $e}')" >/dev/null
     detail "post-registration process enqueued for ${email}"
   done
