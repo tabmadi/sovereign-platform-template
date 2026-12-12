@@ -980,3 +980,80 @@ tests:
       - eval_time: 15m
         alertname: EtcdBackendCommitSlow
         exp_alerts: []
+  - name: SiteHostDiskSpaceLow fires on a full runner disk
+    interval: 1m
+    input_series:
+      - series: node_filesystem_avail_bytes{service_name="site-host",instance="10.0.10.40:9100",mountpoint="/"}
+        values: 10x25
+      - series: node_filesystem_size_bytes{service_name="site-host",instance="10.0.10.40:9100",mountpoint="/"}
+        values: 100x25
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: SiteHostDiskSpaceLow
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: SiteHostDiskSpaceLow
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              service_name: site-host
+              instance: 10.0.10.40:9100
+              mountpoint: /
+  - name: SiteHostDiskSpaceLow stays quiet with room left
+    interval: 1m
+    input_series:
+      - series: node_filesystem_avail_bytes{service_name="site-host",instance="10.0.10.40:9100",mountpoint="/"}
+        values: 50x25
+      - series: node_filesystem_size_bytes{service_name="site-host",instance="10.0.10.40:9100",mountpoint="/"}
+        values: 100x25
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SiteHostDiskSpaceLow
+        exp_alerts: []
+  - name: SiteHostMemoryPressure fires on a sustained stall
+    interval: 1m
+    input_series:
+      - series: node_pressure_memory_waiting_seconds_total{service_name="site-host",instance="10.0.10.40:9100"}
+        values: 0+12x40
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: SiteHostMemoryPressure
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              service_name: site-host
+              instance: 10.0.10.40:9100
+  - name: SiteHostMemoryPressure stays quiet on a calm machine
+    interval: 1m
+    input_series:
+      - series: node_pressure_memory_waiting_seconds_total{service_name="site-host",instance="10.0.10.40:9100"}
+        values: 0+1x40
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: SiteHostMemoryPressure
+        exp_alerts: []
+  - name: SiteHostMetricsMissing fires after its wait
+    interval: 1m
+    input_series:
+      - series: up{service_name="site-host",instance="10.0.10.30:9100"}
+        values: "0x25"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: SiteHostMetricsMissing
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: SiteHostMetricsMissing
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              service_name: site-host
+              instance: 10.0.10.30:9100
+  - name: SiteHostMetricsMissing stays quiet on healthy input
+    interval: 1m
+    input_series:
+      - series: up{service_name="site-host",instance="10.0.10.30:9100"}
+        values: 1x25
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SiteHostMetricsMissing
+        exp_alerts: []

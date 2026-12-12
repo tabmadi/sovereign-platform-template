@@ -115,5 +115,12 @@ oauth2Proxy:
   forgeUrl: ""
 
 # The private address of each etcd member, from `infra/talos/inventory/dev/nodes.yml`, per ADR-0500.
+# The node exporters of the hypervisor host, the forge, and the runner, per ADR-0208.
+hostMetrics:
+  addresses:
+    - 10.0.10.1
+    - 10.0.10.30
+    - 10.0.10.40
+
 etcdMetrics:
   addresses: ["10.0.1.11", "10.0.1.12", "10.0.1.13"]

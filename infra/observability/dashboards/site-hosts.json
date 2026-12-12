@@ -1,0 +1,58 @@
+{
+  "title": "Site hosts",
+  "uid": "site-hosts",
+  "schemaVersion": 39,
+  "tags": ["site", "hypervisor", "forge", "runner"],
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Root disk free",
+      "description": "The hypervisor host, the forge, and the runner, per ADR-0208. Below 20% SiteHostDiskSpaceLow pages. On the runner, the Nix store and the Docker caches fill the disk, and kind then evicts pods.",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 0 },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "targets": [
+        {
+          "legendFormat": "{{instance}}",
+          "expr": "100 * node_filesystem_avail_bytes{service_name=\"site-host\",mountpoint=\"/\"} / node_filesystem_size_bytes{service_name=\"site-host\",mountpoint=\"/\"}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory available",
+      "description": "The memory that each machine can still give without swapping.",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 9 },
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } },
+      "targets": [
+        {
+          "legendFormat": "{{instance}}",
+          "expr": "100 * node_memory_MemAvailable_bytes{service_name=\"site-host\"} / node_memory_MemTotal_bytes{service_name=\"site-host\"}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Pressure stall",
+      "description": "The share of time that processes wait on CPU, memory, or I/O. Over 10% on memory for 15 minutes raises SiteHostMemoryPressure.",
+      "datasource": "Prometheus",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+      "fieldConfig": { "defaults": { "unit": "percentunit" } },
+      "targets": [
+        {
+          "legendFormat": "{{instance}} memory",
+          "expr": "rate(node_pressure_memory_waiting_seconds_total{service_name=\"site-host\"}[5m])"
+        },
+        {
+          "legendFormat": "{{instance}} io",
+          "expr": "rate(node_pressure_io_waiting_seconds_total{service_name=\"site-host\"}[5m])"
+        },
+        {
+          "legendFormat": "{{instance}} cpu",
+          "expr": "rate(node_pressure_cpu_waiting_seconds_total{service_name=\"site-host\"}[5m])"
+        }
+      ]
+    }
+  ]
+}

@@ -178,15 +178,18 @@ subjects:
                 - target_label: __address__
                   replacement: {{ required "externalProbe.exporter is required" .Values.externalProbe.exporter }}
 {{- end }}
-{{- if .Values.hostMetrics.address }}
-            # The hypervisor host, per ADR-0208. Its exporter listens only on the private bridge.
-            - job_name: hypervisor-host
+{{- if .Values.hostMetrics.addresses }}
+            # The site machines outside the cluster, per ADR-0208. Each exporter listens only on the private network.
+            - job_name: site-host
               scrape_interval: 30s
               static_configs:
-                - targets: [{{ printf "%s:%v" .Values.hostMetrics.address .Values.hostMetrics.port | quote }}]
+                - targets:
+                  {{- range .Values.hostMetrics.addresses }}
+                    - {{ printf "%s:%v" . $.Values.hostMetrics.port | quote }}
+                  {{- end }}
               metric_relabel_configs:
                 - source_labels: [__name__]
-                  regex: "node_pressure_(cpu|memory|io)_waiting_seconds_total|node_disk_(read|write)_time_seconds_total|node_disk_(reads|writes)_completed_total"
+                  regex: "node_pressure_(cpu|memory|io)_waiting_seconds_total|node_disk_(read|write)_time_seconds_total|node_disk_(reads|writes)_completed_total|node_filesystem_(avail|size)_bytes|node_memory_Mem(Available|Total)_bytes"
                   action: keep
 {{- end }}
     processors:

@@ -217,9 +217,10 @@ externalProbe:
     secretName: external-probe-auth
     secretKey: password
 
-# The node exporter of the NixOS hypervisor host, per ADR-0208. An empty address turns the scrape off.
+# The node exporters of the site machines outside the cluster, per ADR-0208: the hypervisor host, the forge, and the
+# runner. An empty list turns the scrape off.
 hostMetrics:
-  address: ""
+  addresses: []
   port: 9100
 
 # The private address of each etcd member, per ADR-0500. An empty list turns the scrape off.

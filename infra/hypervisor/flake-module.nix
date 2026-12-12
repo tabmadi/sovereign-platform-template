@@ -40,7 +40,6 @@ let
   # laptop, so the test key reaches nothing else.
   lab = settings // {
     hostName = "hypervisor-lab";
-    hostMetrics.enable = true;
     disk = "/dev/vda";
     adminKeys = [ keys.snakeOilEd25519PublicKey ];
     uplink = {

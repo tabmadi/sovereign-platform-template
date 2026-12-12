@@ -119,9 +119,9 @@ spec:
       toPorts:
         - ports: [{ port: {{ .Values.etcdMetrics.port | quote }}, protocol: TCP }]
 {{- end }}
-{{- if .Values.hostMetrics.address }}
+{{- if .Values.hostMetrics.addresses }}
 ---
-## otel-cluster to the node exporter of the hypervisor host, per ADR-0208.
+## otel-cluster to the node exporters of the site machines, per ADR-0208.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -131,7 +131,10 @@ spec:
     matchLabels:
       app.kubernetes.io/name: otel-cluster
   egress:
-    - toCIDR: [{{ printf "%s/32" .Values.hostMetrics.address | quote }}]
+    - toCIDR:
+      {{- range .Values.hostMetrics.addresses }}
+        - {{ printf "%s/32" . | quote }}
+      {{- end }}
       toPorts:
         - ports: [{ port: {{ .Values.hostMetrics.port | quote }}, protocol: TCP }]
 {{- end }}

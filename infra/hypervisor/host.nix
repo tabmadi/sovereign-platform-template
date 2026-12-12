@@ -128,17 +128,15 @@ in
   environment.systemPackages = [ pkgs.talosctl ];
 
   # Host pressure and disk latency, per ADR-0208. The exporter binds the bridge address, so the uplink never serves it.
-  services.prometheus.exporters.node = lib.mkIf (settings.hostMetrics.enable or false) {
+  services.prometheus.exporters.node = {
     enable = true;
     listenAddress = settings.private.gateway;
     port = 9100;
     enabledCollectors = [ "pressure" ];
   };
-  systemd.services.prometheus-node-exporter = lib.mkIf (settings.hostMetrics.enable or false) {
+  systemd.services.prometheus-node-exporter = {
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
   };
-  networking.firewall.interfaces.private0.allowedTCPPorts = lib.mkIf (settings.hostMetrics.enable
-    or false
-  ) [ 9100 ];
+  networking.firewall.interfaces.private0.allowedTCPPorts = [ 9100 ];
 }

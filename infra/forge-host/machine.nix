@@ -32,4 +32,12 @@
   # The hypervisor gives each VM the address that its MAC names, over DHCP.
   networking.usePredictableInterfaceNames = false;
   networking.useDHCP = true;
+
+  # Disk, memory, and pressure for the cluster to scrape, per ADR-0208. Only the private network reaches the port.
+  services.prometheus.exporters.node = {
+    enable = true;
+    port = 9100;
+    openFirewall = true;
+    enabledCollectors = [ "pressure" ];
+  };
 }

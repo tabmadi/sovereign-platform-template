@@ -1,6 +1,42 @@
 # Capacity and saturation alerts, per ADR-0500. Native Prometheus rule-file format, mounted into Prometheus through
 # the `prometheus-alerts` ConfigMap. See `service-availability.yaml` for the delivery path.
 groups:
+  # The site machines outside the cluster, per ADR-0208: the hypervisor host, the forge, and the runner. A full runner
+  # disk makes kind evict pods, and a CI job then hangs until its timeout.
+  - name: capacity.site-host
+    rules:
+      - alert: SiteHostDiskSpaceLow
+        expr: |
+          100 * node_filesystem_avail_bytes{service_name="site-host",mountpoint="/"}
+            / node_filesystem_size_bytes{service_name="site-host",mountpoint="/"} < 20
+        for: 15m
+        labels: { severity: page }
+        annotations:
+          summary: "Site machine {{ $labels.instance }} has less than 20% of its root disk free"
+          description: >-
+            On the runner, the Nix store and the Docker caches fill the disk. Run
+            `nix-store --gc` and `systemctl start runner-gc` on the machine. On
+            another machine, look at what grew with `du -xh / | sort -h | tail`.
+      - alert: SiteHostMemoryPressure
+        expr: |
+          rate(node_pressure_memory_waiting_seconds_total{service_name="site-host"}[5m]) > 0.1
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Site machine {{ $labels.instance }} stalls on memory for over 10% of the time"
+          description: >-
+            Its processes wait for memory. On the runner, two heavy jobs at once
+            cause it. Check the running jobs, and the memory of the VM.
+      - alert: SiteHostMetricsMissing
+        expr: |
+          up{service_name="site-host"} == 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The node exporter of site machine {{ $labels.instance }} does not answer"
+          description: >-
+            This alert does not show that the machine is down. Check the machine,
+            its node exporter, and the network path from the cluster to port 9100.
   - name: capacity.disk
     rules:
       # Threshold: the condition that has hit this project, a full host disk.
