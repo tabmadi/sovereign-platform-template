@@ -107,6 +107,16 @@
       "groupSlug": "pins"
     },
     {
+      "description": "Forgejo Actions reject the artifact protocol of upload-artifact v4 and later, so a forge workflow stays on v3.",
+      "matchFileNames": [
+        ".forgejo/workflows/**"
+      ],
+      "matchPackageNames": [
+        "actions/upload-artifact"
+      ],
+      "allowedVersions": "<4"
+    },
+    {
       "description": "A major version is a decision, so it is proposed alone, never joins a group, and opens only after a person ticks it on the dashboard, per ADR-0117. This rule is after every group rule, so it wins.",
       "matchUpdateTypes": [
         "major"

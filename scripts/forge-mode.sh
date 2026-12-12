@@ -68,6 +68,9 @@ ${PullRequestTitle} (${PullRequestReference})
 EOF
 fi
 
+# Forgejo rejects the artifact protocol of upload-artifact v4 and later, so a forge project uploads with v3.
+sed -i -E 's#actions/upload-artifact@v[0-9.]+#actions/upload-artifact@v3.2.2#' .forgejo/workflows/*.yml
+
 # Forgejo ignores `permissions` and warns on every run. Its token scope is fixed, per ADR-0116.
 # A block is the key line and every deeper line after it. A blank line that the removal doubles goes too.
 for f in .forgejo/workflows/*.yml; do
@@ -91,4 +94,4 @@ for f in .forgejo/workflows/*.yml; do
   ' "$f" >"$f.tmp"
   mv "$f.tmp" "$f"
 done
-ok "workflows fitted to forgejo: moved to .forgejo/workflows, no permissions blocks, squash template written"
+ok "workflows fitted to forgejo: moved to .forgejo/workflows, artifacts on v3, no permissions blocks, squash template written"
