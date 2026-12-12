@@ -73,15 +73,20 @@ run_post_registration() {
 }
 
 # OpenFGA rejects a duplicate tuple with a 400. `-sS` without `-f` keeps the body, which separates it from a real failure.
+# A slow tier can pass the OpenFGA request deadline. A retried write that landed answers `already exist`.
 grant_operator() {
-  local sid=$1 identity_id=$2 email=$3 resp code body
-  resp="$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer ${sk}" \
-    -H 'Content-Type: application/json' \
-    -X POST "http://localhost:18080/stores/${sid}/write" \
-    -d "$(jq -n --arg u "user:${identity_id}" \
-      '{writes:{tuple_keys:[{user:$u,relation:"member",object:"group:operator"}]}}')")"
-  code="${resp##*$'\n'}"
-  body="${resp%$'\n'*}"
+  local sid=$1 identity_id=$2 email=$3 resp code body attempt
+  for attempt in 1 2 3; do
+    resp="$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer ${sk}" \
+      -H 'Content-Type: application/json' \
+      -X POST "http://localhost:18080/stores/${sid}/write" \
+      -d "$(jq -n --arg u "user:${identity_id}" \
+        '{writes:{tuple_keys:[{user:$u,relation:"member",object:"group:operator"}]}}')")"
+    code="${resp##*$'\n'}"
+    body="${resp%$'\n'*}"
+    [ "$code" -ge 500 ] && [ "$attempt" -lt 3 ] || break
+    sleep 5
+  done
   if [ "$code" = "200" ]; then
     detail "group:operator granted to ${email}"
   elif grep -q "already exist" <<<"$body"; then
