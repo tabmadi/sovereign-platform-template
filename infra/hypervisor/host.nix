@@ -44,6 +44,7 @@ let
         image = guestImages.runner;
         address = (import runnerSettings).address;
         inherit (settings.sizes.runner) cores memory disk;
+        writeLimit = settings.sizes.runner.writeLimit or null;
       };
     };
 in

@@ -71,6 +71,9 @@
       cores = 4;
       memory = 16384;
       disk = 160;
+      # The runner writes tens of MB/s in a CI job. On a shared disk, that pushes the etcd fsync of the nodes past one
+      # second, and leader leases fail. The limit keeps the etcd p99 near 0.25s.
+      writeLimit = "20M";
     };
   };
 
