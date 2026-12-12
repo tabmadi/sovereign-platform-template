@@ -345,6 +345,9 @@ in
         lib.nameValuePair "vm-${vm.name}" {
           description = "The VM ${vm.name}";
           wantedBy = [ "multi-user.target" ];
+          # A host deploy must not restart a VM: it would reboot every node at once and end each CI job. A VM takes
+          # its disk image only at its first start, and deploy-rs changes a guest. A unit change applies at the next start.
+          restartIfChanged = false;
           after = [
             "systemd-networkd.service"
             "dnsmasq.service"
