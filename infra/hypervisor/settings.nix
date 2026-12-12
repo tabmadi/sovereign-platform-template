@@ -61,6 +61,9 @@
       cores = 4;
       memory = 8192;
       disk = 60;
+      # A CI job on the runner writes tens of MB/s to the shared disk. Without a target, the etcd fsync p99 of the
+      # nodes passed one second, and leader leases failed. The kernel now slows the other VMs to keep this latency.
+      latencyTarget = "20ms";
     };
     forge = {
       cores = 2;
@@ -71,9 +74,6 @@
       cores = 4;
       memory = 16384;
       disk = 160;
-      # The runner writes tens of MB/s in a CI job. On a shared disk, that pushes the etcd fsync of the nodes past one
-      # second, and leader leases fail. The limit keeps the etcd p99 near 0.25s.
-      writeLimit = "20M";
     };
   };
 

@@ -27,6 +27,7 @@ let
     kind = "talos";
     inherit (node) address;
     inherit (settings.sizes.node) cores memory disk;
+    latencyTarget = settings.sizes.node.latencyTarget or null;
   }) (settings.nodes or inventory.nodes);
 
   guests =
@@ -44,7 +45,6 @@ let
         image = guestImages.runner;
         address = (import runnerSettings).address;
         inherit (settings.sizes.runner) cores memory disk;
-        writeLimit = settings.sizes.runner.writeLimit or null;
       };
     };
 in

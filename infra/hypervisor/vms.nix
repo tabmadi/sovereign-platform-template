@@ -81,10 +81,10 @@ let
           type = types.ints.positive;
           description = "The disk of the VM, in GiB.";
         };
-        writeLimit = mkOption {
+        latencyTarget = mkOption {
           type = types.nullOr types.str;
           default = null;
-          description = "The most that the VM writes to the host disk each second, such as `20M`. Null sets no limit.";
+          description = "The disk latency that the host keeps for the VM, such as `20ms`. The kernel slows other VMs to keep it.";
         };
       };
     };
@@ -360,9 +360,9 @@ in
             # The first start writes the whole disk image. A start timeout kills it and starts the write again.
             TimeoutStartSec = "infinity";
           }
-          # systemd finds the disk under this folder, so the limit needs no device name.
-          // lib.optionalAttrs (vm.writeLimit != null) {
-            IOWriteBandwidthMax = "/var/lib/vms ${vm.writeLimit}";
+          # systemd finds the disk under this folder, so the target needs no device name.
+          // lib.optionalAttrs (vm.latencyTarget != null) {
+            IODeviceLatencyTargetSec = "/var/lib/vms ${vm.latencyTarget}";
           };
           preStart = ''
             disk=/var/lib/vms/${vm.name}.raw
