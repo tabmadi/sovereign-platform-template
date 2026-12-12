@@ -63,7 +63,7 @@
       disk = 60;
       # A CI job on the runner writes tens of MB/s to the shared disk. Without a target, the etcd fsync p99 of the
       # nodes passed one second, and leader leases failed. The kernel now slows the other VMs to keep this latency.
-      latencyTarget = "20ms";
+      latencyTarget = "50ms";
     };
     forge = {
       cores = 2;

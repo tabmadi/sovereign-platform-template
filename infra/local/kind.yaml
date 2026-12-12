@@ -17,6 +17,14 @@ nodes:
             eviction-hard: "imagefs.available<2%,nodefs.available<2%"
             image-gc-high-threshold: "98"
             image-gc-low-threshold: "80"
+      # A local or CI cluster is thrown away, so its etcd needs no fsync. On a runner, the fsync of each write slowed
+      # every etcd on the shared disk, and the API server timed out.
+      - |
+        kind: ClusterConfiguration
+        etcd:
+          local:
+            extraArgs:
+              unsafe-no-fsync: "true"
     extraPortMappings:
       - containerPort: 30080
         hostPort: 8080
