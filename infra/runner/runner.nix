@@ -45,6 +45,26 @@ let
 
   # A job that dies before its post steps leaves its BuildKit builder or its kind cluster running. Nothing else on a
   # machine that outlives its jobs removes them. Anything younger than the job cap is left, because a live job can use it.
+  # The jobs of a stopped runner leave their kind nodes and job registries running. They hold the registry and edge of
+  # the machine, and the next job waits an hour for them. A runner that stops ends its jobs, so a cleanup is safe once
+  # no runner instance is active.
+  clusterReset = pkgs.writeShellApplication {
+    name = "runner-cluster-reset";
+    runtimeInputs = [
+      pkgs.docker
+      pkgs.findutils
+      pkgs.systemd
+    ];
+    text = ''
+      for unit in ${lib.concatMapStringsSep " " (n: "gitea-runner-${n}") names}; do
+        if systemctl is-active --quiet "$unit"; then exit 0; fi
+      done
+      for label in io.x-k8s.kind.cluster platform.ci-job; do
+        docker ps -aq --filter "label=$label" | xargs -r docker rm -f -v
+      done
+    '';
+  };
+
   gc = pkgs.writeShellApplication {
     name = "runner-gc";
     runtimeInputs = with pkgs; [
@@ -166,6 +186,8 @@ in
               "/etc/tabkit/egress.env"
             ];
             SupplementaryGroups = lib.mkForce [ "docker" ];
+            # A deploy or a restart stops the runners and ends their jobs. The last runner to stop removes their clusters.
+            ExecStopPost = "+${lib.getExe clusterReset}";
             # systemd mounts the state folder of the dynamic user noexec. A job runs the tools of its workspace, such as
             # node_modules/.bin/playwright, and a recipe runs its own script files.
             ExecPaths = [ "/var/lib/private/gitea-runner" ];
@@ -179,29 +201,18 @@ in
       }) names
     )
     // {
-      # A reboot ends every job, so each kind node and job registry that Docker starts again is stale. It would hold
-      # the registry and edge of the runner, and the next job would wait an hour for it.
+      # A reboot ends every job. This runs before the runners start, so no runner is active yet.
       runner-boot-reset = {
         description = "Remove the clusters and registries of the jobs that a reboot ended";
         wantedBy = [ "multi-user.target" ];
         requires = [ "docker.service" ];
         after = [ "docker.service" ];
         before = map (n: "gitea-runner-${n}.service") names;
-        path = [
-          pkgs.docker
-          pkgs.findutils
-        ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
+          ExecStart = lib.getExe clusterReset;
         };
-        # A deploy starts the unit too, while jobs run. Only a boot of the last ten minutes means that no job runs.
-        script = ''
-          if [ "$(cut -d. -f1 /proc/uptime)" -gt 600 ]; then exit 0; fi
-          for label in io.x-k8s.kind.cluster platform.ci-job; do
-            docker ps -aq --filter "label=$label" | xargs -r docker rm -f -v
-          done
-        '';
       };
       runner-gc = {
         description = "Reclaim what finished CI jobs left behind";
