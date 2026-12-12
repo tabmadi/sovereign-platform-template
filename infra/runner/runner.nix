@@ -166,6 +166,9 @@ in
               "/etc/tabkit/egress.env"
             ];
             SupplementaryGroups = lib.mkForce [ "docker" ];
+            # systemd mounts the state folder of the dynamic user noexec. A job runs the tools of its workspace, such as
+            # node_modules/.bin/playwright, and a recipe runs its own script files.
+            ExecPaths = [ "/var/lib/private/gitea-runner" ];
             ExecStartPre = lib.mkAfter [
               "${pkgs.coreutils}/bin/mkdir -p ${home n}/run ${home n}/tmp ${home n}/work"
               # As root, because the dynamic user changes across boots and the store must belong to the current one.
