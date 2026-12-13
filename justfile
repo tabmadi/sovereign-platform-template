@@ -514,7 +514,7 @@ cache-push: in-shell
 
 # Make the labels of the forge match .github/labels.yml, per ADR-0101. It deletes every other label
 labels: in-shell
-    tabkit-labels --prune
+    tabkit-labels --prune --forge "$(yq -r '.forge' infra/project.yaml)"
 
 # The services and apps that a change affects, as JSON, per ADR-0111
 ci-affected *args: in-shell

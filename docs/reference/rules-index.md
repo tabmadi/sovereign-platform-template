@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 225 |
-| Review-enforced | 466 |
-| **Total** | **691** |
+| Machine-enforced | 226 |
+| Review-enforced | 470 |
+| **Total** | **696** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -169,6 +169,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Commit messages and pull request titles follow Conventional Commits with the types in `.config/cog.toml`. | standard: Conventional Commits 1.0.0 |
 | A commit message is a title only, with no body. The squash commit of a pull request is its title only. | review |
 | The labels of a repo are `.github/labels.yml` and `.github/labels.extra.yml`. No label exists on the forge that is not in them. | review |
+| `just labels` is the one command that writes labels to the forge, in each forge mode. | review |
+| Before a label leaves the files, every issue that carries it moves to a label that stays. `just labels` deletes the label from every issue. | review |
 | An issue title is plain language, with no Conventional Commits prefix. An issue filed through a CLI or an API uses the fields and labels of the matching form. | review |
 | An issue opens with what needs to change, who it affects, and why it matters. Technical details follow. | review |
 | A scheduled issue states how the team checks that the work is done. | review |
@@ -334,23 +336,25 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | The task manager of a project is the issues and projects of its forge, per the `forge` mode of [ADR-0117](../adr/0117-updates-and-setup-modes.md). No second tracker holds the state of a task, per principle 5 of [ADR-0000](../adr/0000-foundations.md). | review |
 | A tracker gives no person a new credential. Sign-in goes through an identity that the person already has. | review |
-| Work with no code change lives in a repository named `work`, which holds no code. | review |
+| A task is an issue in the main repository, or in the repository where its change lands. Work with no code change lives in the main repository. | review |
 | A request enters through an issue form and follows [ADR-0101](../adr/0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](../adr/0000-foundations.md). | review |
-| In the `github` mode, each team plans on one organization project. In the `forgejo` mode, a team plans with the `status/` and `team/` labels, and desk does not read Forgejo project boards. | review |
+| The planning labels are `kind/feature`, `kind/bug`, `kind/chore`, and `status/triage`, `status/todo`, `status/doing`, `status/review`, `status/blocked`. No other `kind/` or `status/` label exists. | review |
+| No label names a team or a priority. The team of a task is the forge team of its assignee. | review |
+| An open issue with no milestone is in the backlog. A closed issue is done. | review |
+| Every hour of tracked time sits on the task of the work. No issue stays open to collect time. | review |
+| Each sprint has one meeting task with `kind/chore` in that sprint, and every person at a ritual logs their time on it. A project with release milestones has one for each release. | review |
+| In the `github` mode, each team plans on one organization project. In the `forgejo` mode, a team plans with the `status/` labels and milestones, and desk does not read Forgejo project boards. | review |
 | A pull request closes the issue that it resolves with a closing keyword. | review |
 | In the `github` mode, a sprint is the iteration field of the team's project. | review |
 | In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it. | review |
 | `just forge-sprint` only creates the sprint. It moves no issue, closes no sprint, and never refuses. | review |
 | An open issue of an ended sprint stays in it until the team decides. The team moves it to the next sprint, sends it back to the backlog, or closes it. A sprint is never extended. | review |
-| A closed issue is done. The label set has no `status/done` label. | review |
 | A repository uses its milestones either as sprints or as releases and dated goals, never both. | review |
 | The due date of an issue is set only for a hard deadline from outside the team. | review |
-| A security report lives in a private repository that only its handlers can read. | review |
+| A security report lives in a private repository that only its handlers can read. A project whose code is public keeps its private tasks in a private repository. | review |
 | In the `forgejo` mode, a forge team whose members do not write code has the issues and projects units only, never the code unit. | review |
-| A planning need that the forge cannot hold is filed as an issue with the `kind/tracker-gap` label. Three such issues in one quarter reopen this comparison. | review |
 | A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](../adr/0000-foundations.md) before it is adopted. | review |
 | Time tracking is opt-in. In the `forgejo` mode, time is logged on Forgejo issues, and no second tool holds time. | review |
-| Time with no task is logged on an open issue in the `work` repository with the `kind/overhead` label. A pull request never closes such an issue. | review |
 | A time report sums the forge's entries and stores no time of its own. | review |
 
 ## ADR-0116: Source Control and CI Platform
@@ -842,7 +846,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. | `test-ts` in CI |
 | Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token. | review |
 | Desk edits an issue's assignees, milestone, labels, and state, and nothing else of the issue. A test covers the fields that it sends. | `test-ts` in CI |
-| Desk adds no field, state, or permission that the forge does not hold. A need that the forge cannot hold is a `kind/tracker-gap` issue, per [ADR-0115](../adr/0115-work-tracking.md). | review |
+| Desk adds no field, state, team, or permission that the forge does not hold. A need that the forge cannot hold is the trigger of [ADR-0115](../adr/0115-work-tracking.md). | review |
+| Desk creates an issue only in the repository that `DESK_TASK_REPO` names. A test covers it. | `test-ts` in CI |
 | Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file. | review |
 | Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |
 | Desk sends requests only to `FORGE_URL`. Its network policy allows HTTPS outside the cluster and no service in the cluster. | review |

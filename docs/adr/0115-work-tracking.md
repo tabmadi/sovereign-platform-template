@@ -1,10 +1,10 @@
 # ADR-0115: Work Tracking
 
 - **Status:** Accepted
-- **Date:** 2026-11-03
+- **Date:** 2026-12-13
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0300](0300-data.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0402](0402-desk.md), [ADR-0503](0503-error-tracking.md)
-- **Decides:** The task manager of a project is the issues and projects of its own forge, in each forge mode, for technical and non-technical teams.
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0300](0300-data.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0402](0402-desk.md), [ADR-0503](0503-error-tracking.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0111](0111-monorepo.md)
+- **Decides:** The task manager of a project is the issues of its own forge, with three kinds, five statuses, and one rule: every hour sits on the task of the work.
 
 ## Context
 
@@ -109,20 +109,87 @@ The task manager of a project is the issues and projects of its own forge. We do
 | `github` | GitHub Issues and Projects | the GitHub account |
 | `forgejo` | Forgejo issues and projects | the forge account. It moves to Kratos over OIDC when Hydra runs, per [ADR-0306](0306-trust-tiers-and-urls.md) |
 
-### Conventions in both modes
+The model has few concepts on purpose. A concept that a team does not use every week costs every reader, and it drifts.
+
+### Where a task lives
+
+A task is an issue in the main repository, because the project is one monorepo, per [ADR-0111](0111-monorepo.md). Work with no code change lives there too, such as a meeting, a hire, or a server move.
 
 | Concern | Decision |
 | --- | --- |
-| Where a task lives | an issue in the repository where its change lands. Work with no code change lives in a repository named `work`, which holds no code |
-| How a request enters | an issue form, with labels that the form sets |
-| How work is classified | scoped labels: `status/`, `kind/`, `team/`, and `priority/` |
-| What is committed | the issue forms and the label set, per principle 1 of [ADR-0000](0000-foundations.md) |
-| How work is planned | in the `github` mode, one organization project for each team. In the `forgejo` mode, the `status/` and `team/` labels, which desk shows as a board when a project turns it on, per [ADR-0402](0402-desk.md). Forgejo project boards have no API, so desk does not read them |
-| Dates and order | the milestones of a repository, in one style, per *Milestone styles* below. A due date on an issue is for a hard deadline from outside the team. Issue dependencies give the order |
-| Sprints | in the `github` mode, the iteration field of the team's project. In the `forgejo` mode, a milestone named `Sprint <year>-W<week>`, per *Sprints in the forgejo mode* below |
+| A project with more repositories | a task lives in the repository where its change lands. Work with no code change lives in the main repository |
+| A person who does not write code | in the `forgejo` mode, a member of a forge team with the issues and projects units and no code unit. GitHub has no role with issues and no code, so the `github` mode grants the lowest role that can triage |
+| Confidential work | a private repository that only its handlers can read. A security report lives there. A project whose code is public also keeps its private tasks there |
+| How a request enters | an issue form, which sets the `kind/` label and `status/triage` |
 | How work is done | a pull request closes the issue that it resolves with a closing keyword. A task with no code change is closed by hand |
-| Confidential work | a security report lives in a private repository that only its handlers can read |
-| What a team that does not write code reaches | in the `forgejo` mode, issues and projects only, through the unit permissions of its forge team. GitHub has no role with issues and no code, so the `github` mode grants the lowest role that can triage |
+
+Forgejo cannot move an issue to another repository. So a task starts in the repository where it stays.
+
+### Labels
+
+The label set has two scopes for planning and one scope for CI. `.github/labels.yml` holds it, per [ADR-0101](0101-source-control-and-ci.md).
+
+| Scope | Labels | Says |
+| --- | --- | --- |
+| `kind/` | `feature`, `bug`, `chore` | what the work is |
+| `status/` | `triage`, `todo`, `doing`, `review`, `blocked` | where an open issue stands |
+| `run/` | `preview`, `design-preview`, `e2e-smoke`, `perf-smoke` | which costly job CI runs on a pull request |
+
+| Kind | Holds |
+| --- | --- |
+| `feature` | a new capability, or a change to one |
+| `bug` | behaviour that does not match what was decided |
+| `chore` | work that changes no product behaviour: infra, CI, docs, dependencies, and meetings |
+
+| State of an issue | How it shows |
+| --- | --- |
+| New, nobody decided on it | `status/triage` |
+| Backlog | an open issue with no milestone |
+| Planned | an open issue in a sprint or a release milestone |
+| Done | a closed issue. No `status/done` label exists |
+
+The model has no `team/` label. The team of a task is the forge team of its assignee. A forge team is both a permission group and a group of people, such as Engineering, Product, or Sales.
+
+The model has no `priority/` label. The milestone says when, and issue dependencies give the order.
+
+A person asks for review by moving the issue to `status/review` and assigning or mentioning the reviewer. This works for a task with no pull request as well.
+
+### Time
+
+Time tracking is opt-in. A project that tracks time logs it on forge issues, and no second tool holds time.
+
+| Forge mode | Where time is logged | How a project turns it on |
+| --- | --- | --- |
+| `forgejo` | the tracked time and the stopwatch of Forgejo issues | the time tracking setting of each repository. It is off unless the project turns it on |
+| `github` | nowhere by default. GitHub stores no time on an issue | a tracker that the project compares on the drivers of this ADR. A managed one is recorded in principle 3 of [ADR-0000](0000-foundations.md) first |
+
+**Every hour sits on the task of the work.** No issue stays open to collect time, and no kind of work is an exception.
+
+| Work | Where its time goes |
+| --- | --- |
+| A fix that belongs to a feature | the task of that feature. Find the task before you create one |
+| New work | a new task, opened before the work starts |
+| A meeting about one subject | the task of that subject |
+| The rituals of a sprint: planning, standups, review, and retro | one meeting task for the sprint, with `kind/chore`, in that sprint. It closes with the sprint |
+| The rituals of a project with release milestones | one meeting task for each release milestone |
+
+Every person at a ritual logs their own time on the meeting task. A scrum master works on that task like any other person. Its title names the work, such as `Sprint 2026-W50 planning, standups, and review`.
+
+| Concern | Decision |
+| --- | --- |
+| What time is for | checks of estimates and of where the team spends its time. A record of working hours for payroll or for the law is an HR concern, and it is out of scope |
+| Reports | desk, per [ADR-0402](0402-desk.md). It sums entries by person, team, kind, and period, and it stores no time of its own |
+| Who reads time | every person who can read the issue. Time for each person is personal data, per [ADR-0301](0301-data-lifecycle-privacy.md) |
+| Who logs time | in the `forgejo` mode, a person with write access to issues, the poster of the issue, or an assignee |
+| The date of an entry | the forge stores the time of the insert, per [forgejo#13437](https://codeberg.org/forgejo/forgejo/issues/13437) *(documented)*. A backfill sets the date with SQL on the forge host |
+
+### How work is planned
+
+| Concern | Decision |
+| --- | --- |
+| A board | in the `github` mode, one organization project for each team. In the `forgejo` mode, the `status/` labels, which desk shows as a board when a project turns it on, per [ADR-0402](0402-desk.md). Forgejo project boards have no API, so desk does not read them |
+| Dates | the milestones of a repository, in one style, per *Milestone styles* below. A due date on an issue is for a hard deadline from outside the team |
+| Sprints | in the `github` mode, the iteration field of the team's project. In the `forgejo` mode, a milestone named `Sprint <year>-W<week>`, per *Sprints in the forgejo mode* below |
 
 ### Sprints in the forgejo mode
 
@@ -136,9 +203,7 @@ Forgejo has no sprint object and no iteration field. A milestone with a fixed na
 | Scope | every repository of the organization carries the milestone with the same name. Forgejo keeps milestones for each repository |
 | Start | `just forge-sprint` creates the sprint that holds today in every repository. It moves no issue, closes no sprint, and never refuses |
 | An ended sprint with open issues | each open issue stays in the ended sprint and shows as overdue. Desk offers the open issues of the last sprint in one click, and the team moves them with the bulk move of the table. A sprint is never extended |
-| Back to the backlog | the issue loses its milestone, and its status becomes `status/backlog` |
-| Done | a closed issue. No `status/done` label exists, because the state of the issue already says it |
-| What is in it | an issue planned for the sprint. Its `status/` label still shows where it is |
+| Back to the backlog | the issue loses its milestone |
 | Due date of a task | a task with no due date of its own shows the last day of its sprint |
 
 ### Milestone styles
@@ -150,8 +215,6 @@ An issue holds one milestone. So a repository uses its milestones for one purpos
 | Sprint | `Sprint <year>-W<week>`, per *Sprints in the forgejo mode* above | a team that plans in two-week cycles |
 | Flow | one milestone for each release or dated goal | a team that ships when the work is done |
 
-Both styles keep the `priority/` labels. A repository never mixes sprints and release milestones.
-
 ### Where a tracker sits on the adoption path
 
 | Tracker | Place | Why |
@@ -162,33 +225,15 @@ Both styles keep the `priority/` labels. A repository never mixes sprints and re
 
 ### A view layer is the first answer to a gap in views
 
-The forge holds the data that a planning view needs: labels, milestones, due dates, dependencies, and tracked time. A small app over the forge's API can show that data as a table, a board by any label scope, or a timeline. The tasks stay in the forge, so ranks 2 to 5 still hold. Leaving the app deletes code, not data.
+The forge holds the data that a planning view needs: labels, milestones, due dates, dependencies, teams, and tracked time. A small app over the forge's API can show that data as a table, a board, or a report. The tasks stay in the forge, so ranks 2 to 5 still hold. Leaving the app deletes code, not data.
 
 Desk is that app for the `forgejo` mode, per [ADR-0402](0402-desk.md). A project turns it on when the gap appears.
-
-### Time tracking is opt-in, and it lives in the forge
-
-A project that tracks time logs it on forge issues. No time tracker joins the floor, and no second tool holds time.
-
-| Forge mode | Where time is logged | How a project turns it on |
-| --- | --- | --- |
-| `forgejo` | the tracked time and the stopwatch of Forgejo issues | the time tracking setting of each repository. It is off unless the project turns it on |
-| `github` | nowhere by default. GitHub stores no time on an issue | a tracker that the project compares on the drivers of this ADR. A managed one is recorded in principle 3 of [ADR-0000](0000-foundations.md) first |
-
-| Concern | Decision |
-| --- | --- |
-| What time is for | checks of estimates and of where the team spends its time. A record of working hours for payroll or for the law is an HR concern, and it is out of scope |
-| Where time is logged | on the issue of the work. Time with no task goes on an overhead issue in the `work` repository |
-| Overhead issues | long-lived issues in `work` with the `kind/overhead` label, one for each recurring activity, such as meetings, hiring, or support. They stay open, and a pull request never closes them |
-| Reports | desk, per [ADR-0402](0402-desk.md). It sums entries by person, label, and period, and it stores no time of its own |
-| Who reads time | every person who can read the issue. Time for each person is personal data, per [ADR-0301](0301-data-lifecycle-privacy.md) |
-| A need that the forge cannot hold | an issue with the `kind/tracker-gap` label, such as an approved and locked timesheet. It counts toward the trigger below |
 
 ### The forge's planning features are watched
 
 | Field | Value |
 | --- | --- |
-| **Trigger** | three issues with the `kind/tracker-gap` label in one quarter. Each one records a planning need that the forge cannot hold, such as a timeline across tasks, a custom field, or a table view |
+| **Trigger** | the team names a planning need that the forge cannot hold. Examples are a timeline across tasks, a custom field, or a locked timesheet |
 | **What fires** | a view layer over the forge's API is weighed first, when the gap is views and not data. Otherwise the differentiator table is read again at the team size of that day. Linear, Plane, and GitHub Projects are its first rows. OpenProject replaces them when sovereignty binds for the tracker |
 | **Seam** | ✗ none. No importer reads Forgejo, so a move is a script between two APIs. This is a **bet** |
 | **Cost if adopted late** | the issue body to migrate grows for as long as the decision waits. Commit and pull request links stay in the forge and do not migrate. A managed tracker also loses rank 4: a merge no longer closes its task |
@@ -201,12 +246,16 @@ A project that tracks time logs it on forge issues. No time tracker joins the fl
 - No person gets a new credential. Offboarding the forge account ends access to the tracker.
 - A pull request closes its task. No sync mechanism exists to fail.
 - Agents and platform automation use one API for code, review, and tasks.
-- Request forms and labels are reviewed in pull requests like any other configuration.
+- Eight planning labels and one time rule are the whole model. A new person learns it in one reading.
+- A report by task shows all the work. No overhead issue hides the time of meetings or support.
 
 ### Negative and Risks
 
-- **People who do not write code work in a developer tool.** The `work` repository, the forms, and the team boards hide most repository concepts. This cost is accepted for ranks 1 and 2.
-- **The `forgejo` mode has no table, timeline, or custom field.** Milestones and scoped labels cover dates and classes. The `kind/tracker-gap` label measures the remaining gap, and it is the trigger.
+- **People who do not write code work in a developer tool.** The forms, the forge team units, and desk hide most repository concepts. This cost is accepted for ranks 1 and 2.
+- **`kind/chore` is broad.** It holds infra, docs, dependencies, and meetings. A report that must show meetings apart is the reason to add `kind/meeting`, and no other reason is.
+- **A project whose code is public needs a second repository for its private tasks.** Desk reads every repository of the organization, so its views still show the private tasks to the people who can read them.
+- **A person logs time only on issues that they can write, post, or are assigned to.** A person outside the forge team of the main repository is assigned to the task first.
+- **The `forgejo` mode has no table, timeline, or custom field.** Milestones and labels cover dates and classes. The trigger above watches the remaining gap.
 - **The two modes differ in planning features.** A project that moves from `github` to `forgejo` loses tables, roadmaps, and custom fields. Its migration also carries every issue, as [ADR-0116](0116-forge-and-pipelines.md) already states.
 - **A forge outage stops planning as well as delivery and review.** Running workloads are not touched, per [`operational-surface.md`](../operational-surface.md).
 - **In the `github` mode, a person who does not write code can read the code.** GitHub has no role with issues and no code. Repository visibility is the only control.
@@ -216,21 +265,23 @@ A project that tracks time logs it on forge issues. No time tracker joins the fl
 
 - The task manager of a project is the issues and projects of its forge, per the `forge` mode of [ADR-0117](0117-updates-and-setup-modes.md). No second tracker holds the state of a task, per principle 5 of [ADR-0000](0000-foundations.md).
 - A tracker gives no person a new credential. Sign-in goes through an identity that the person already has.
-- Work with no code change lives in a repository named `work`, which holds no code.
+- A task is an issue in the main repository, or in the repository where its change lands. Work with no code change lives in the main repository.
 - A request enters through an issue form and follows [ADR-0101](0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](0000-foundations.md).
-- In the `github` mode, each team plans on one organization project. In the `forgejo` mode, a team plans with the `status/` and `team/` labels, and desk does not read Forgejo project boards.
+- The planning labels are `kind/feature`, `kind/bug`, `kind/chore`, and `status/triage`, `status/todo`, `status/doing`, `status/review`, `status/blocked`. No other `kind/` or `status/` label exists.
+- No label names a team or a priority. The team of a task is the forge team of its assignee.
+- An open issue with no milestone is in the backlog. A closed issue is done.
+- Every hour of tracked time sits on the task of the work. No issue stays open to collect time.
+- Each sprint has one meeting task with `kind/chore` in that sprint, and every person at a ritual logs their time on it. A project with release milestones has one for each release.
+- In the `github` mode, each team plans on one organization project. In the `forgejo` mode, a team plans with the `status/` labels and milestones, and desk does not read Forgejo project boards.
 - A pull request closes the issue that it resolves with a closing keyword.
 - In the `github` mode, a sprint is the iteration field of the team's project.
 - In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it.
 - `just forge-sprint` only creates the sprint. It moves no issue, closes no sprint, and never refuses.
 - An open issue of an ended sprint stays in it until the team decides. The team moves it to the next sprint, sends it back to the backlog, or closes it. A sprint is never extended.
-- A closed issue is done. The label set has no `status/done` label.
 - A repository uses its milestones either as sprints or as releases and dated goals, never both.
 - The due date of an issue is set only for a hard deadline from outside the team.
-- A security report lives in a private repository that only its handlers can read.
+- A security report lives in a private repository that only its handlers can read. A project whose code is public keeps its private tasks in a private repository.
 - In the `forgejo` mode, a forge team whose members do not write code has the issues and projects units only, never the code unit.
-- A planning need that the forge cannot hold is filed as an issue with the `kind/tracker-gap` label. Three such issues in one quarter reopen this comparison.
 - A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](0000-foundations.md) before it is adopted.
 - Time tracking is opt-in. In the `forgejo` mode, time is logged on Forgejo issues, and no second tool holds time.
-- Time with no task is logged on an open issue in the `work` repository with the `kind/overhead` label. A pull request never closes such an issue.
 - A time report sums the forge's entries and stores no time of its own.

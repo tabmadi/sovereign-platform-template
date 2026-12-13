@@ -33,7 +33,7 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | A partner credential tier | a party outside the organisation gets credentials for the API | **event** | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
 | Console sign-on through Hydra | the `hydra_thirdparty` flag is on for another reason, or an offboarding leaves a forge account active | **event** | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
 | The forge migration to Forgejo | the platform cluster serves its first environment | **event** | [ADR-0116](../adr/0116-forge-and-pipelines.md) |
-| A tracker beside the forge's issues | three issues with the `kind/tracker-gap` label in one quarter | **query**: a label search over the forge's issues API. Labelled a **bet**: no importer reads Forgejo | [ADR-0115](../adr/0115-work-tracking.md) |
+| A tracker beside the forge's issues | the team names a planning need that the forge cannot hold | **event**. Labelled a **bet**: no importer reads Forgejo | [ADR-0115](../adr/0115-work-tracking.md) |
 | SemVer for a published artifact | an artifact is published for a consumer outside this repository to pin | **event** | [ADR-0112](../adr/0112-release-and-versioning.md) |
 | Escalation and paging | a response-time obligation outside working hours: an availability target with consequences, or a contract that names one | **event**. This is the largest row here: it is the trigger that bounds [`detection-latency.md`](detection-latency.md) | [ADR-0502](../adr/0502-alerting-and-on-call.md) |
 | Keyless signing | a first-party image is published for an external party to verify | **event** | [ADR-0113](../adr/0113-supply-chain-security.md) |

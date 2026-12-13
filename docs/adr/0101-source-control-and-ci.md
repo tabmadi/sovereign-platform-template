@@ -87,15 +87,11 @@ CI also checks the pull request title with `cog`, because the title becomes the 
 
 Issue forms ask for the context and expected result in Simple English, per [ADR-0001](0001-documentation-conventions.md). Reporters can leave the finish check for the team to write during refinement.
 
-**The labels are a committed file.** `.github/labels.yml` holds the labels that every repo shares, in three scopes:
+**The labels are a committed file.** `.github/labels.yml` holds the labels that every repo shares: the `kind/` and `status/` labels of [ADR-0115](0115-work-tracking.md), and the `run/` labels that start costly CI jobs. A repo adds its own labels in `.github/labels.extra.yml`.
 
-| Scope | Says | Labels |
-| --- | --- | --- |
-| `kind/` | What the work is | `bug`, `feature`, `docs`, `dependencies`, `maintenance` |
-| `status/` | Where the issue stands | `triage`, `undecided`, `blocked` |
-| `priority/` | What comes first | `high`, `low` |
+`just labels` makes the labels of the forge match both files and deletes every other label. It reads the `forge` mode from `infra/project.yaml`. In the `github` mode it writes the labels of the repository. In the `forgejo` mode it writes the labels of the organization. There a label with a scope is exclusive, so an issue holds one label of each scope. A label that is not in a file does not exist.
 
-A repo adds its own labels in `.github/labels.extra.yml`, such as an `area/` scope. `just labels` makes the labels of the forge match both files and deletes every other label. A label that is not in a file does not exist. The issue forms set `kind/` and `status/triage`, and Renovate sets `kind/dependencies`.
+The three issue forms set `kind/feature`, `kind/bug`, or `kind/chore`, and `status/triage`. Renovate sets `kind/chore`.
 
 The pull request template asks for a summary, the checks that the author ran with their results, and the related issue.
 
@@ -113,6 +109,8 @@ The pull request template asks for a summary, the checks that the author ran wit
 - Commit messages and pull request titles follow Conventional Commits with the types in `.config/cog.toml`. `(ref: Conventional Commits 1.0.0)`
 - A commit message is a title only, with no body. The squash commit of a pull request is its title only.
 - The labels of a repo are `.github/labels.yml` and `.github/labels.extra.yml`. No label exists on the forge that is not in them.
+- `just labels` is the one command that writes labels to the forge, in each forge mode.
+- Before a label leaves the files, every issue that carries it moves to a label that stays. `just labels` deletes the label from every issue.
 - An issue title is plain language, with no Conventional Commits prefix. An issue filed through a CLI or an API uses the fields and labels of the matching form.
 - An issue opens with what needs to change, who it affects, and why it matters. Technical details follow.
 - A scheduled issue states how the team checks that the work is done.
