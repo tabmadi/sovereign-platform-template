@@ -89,7 +89,7 @@ Issue forms ask for the context and expected result in Simple English, per [ADR-
 
 **The labels are a committed file.** `.github/labels.yml` holds the labels that every repo shares: the `kind/` and `status/` labels of [ADR-0115](0115-work-tracking.md), and the `run/` labels that start costly CI jobs. A repo adds its own labels in `.github/labels.extra.yml`.
 
-`just labels` makes the labels of the forge match both files and deletes every other label. It reads the `forge` mode from `infra/project.yaml`. In the `github` mode it writes the labels of the repository. In the `forgejo` mode it writes the labels of the organization. There a label with a scope is exclusive, so an issue holds one label of each scope. A label that is not in a file does not exist.
+`just labels` makes the labels of the forge match both files and deletes every other label. It reads the `forge` mode from `infra/project.yaml`. In the `github` mode it writes the labels of the repository. In the `forgejo` mode it writes the labels of the organization. A label marked `exclusive` is exclusive there, so an issue holds one kind and one status. A label that is not in a file does not exist.
 
 The three issue forms set `kind/feature`, `kind/bug`, or `kind/chore`, and `status/triage`. Renovate sets `kind/chore`.
 

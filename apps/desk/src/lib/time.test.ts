@@ -254,7 +254,7 @@ describe("time report", () => {
       sprintOf,
       teamsOf,
     );
-    expect([both.team, entries[2]?.team]).toEqual(["product, sales", ""]);
+    expect([both.team, entries.find((e) => e.id === 3)?.team]).toEqual(["product, sales", ""]);
     const month = [...entries, both];
     expect(filterEntries(month, at("period=this-month&team=product")).map((e) => e.id)).toEqual([
       5,

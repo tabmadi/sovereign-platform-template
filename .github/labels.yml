@@ -1,29 +1,37 @@
 # The labels of every repo, per ADR-0115 and ADR-0101. `just labels` makes the labels of the forge match this file and
-# .github/labels.extra.yml, which holds the labels of this repo alone.
+# .github/labels.extra.yml, which holds the labels of this repo alone. An issue holds one label of an `exclusive` scope.
 - name: kind/feature
   color: "22c55e"
   description: A new capability, or a change to one
+  exclusive: true
 - name: kind/bug
   color: "d73a4a"
   description: Something does not work as documented
+  exclusive: true
 - name: kind/chore
   color: "bfdadc"
   description: Work that changes no product behaviour, such as infra, CI, docs, dependencies, or a meeting
+  exclusive: true
 - name: status/triage
   color: "fbca04"
   description: New, and nobody has decided on it yet
+  exclusive: true
 - name: status/todo
   color: "60a5fa"
   description: Decided, and nobody works on it yet
+  exclusive: true
 - name: status/doing
   color: "f59e0b"
   description: Someone works on it now
+  exclusive: true
 - name: status/review
   color: "a78bfa"
   description: Waits for a review or an approval
+  exclusive: true
 - name: status/blocked
   color: "b60205"
   description: Waits on another issue or on a person
+  exclusive: true
 # A `run/` label starts a costly job on a pull request. A maintainer adds it after reading the code.
 - name: run/preview
   color: "5319e7"
