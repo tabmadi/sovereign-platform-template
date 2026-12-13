@@ -75,7 +75,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | DSK-052 | When a person adds time to a task as hours and minutes, desk adds a tracked time entry of that length to the issue. |
 | DSK-053 | If a time entry is not a positive length of at most 24 hours, desk refuses it and keeps the person's input on the screen. |
 | DSK-054 | When a person opens their time, desk shows their entries from Monday to Sunday of the chosen week, with a total for each day. |
-| DSK-058 | When a person adds time for an earlier day, desk dates the entry on that day, however far back. If the day is in the future, desk refuses the entry. |
+| DSK-085 | When a person adds time, desk sends the entry with no date, and the forge dates it at that moment. The form offers no choice of day and says that the entry counts today. |
 
 ## Tasks
 

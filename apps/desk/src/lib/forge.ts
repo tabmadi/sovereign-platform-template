@@ -50,8 +50,11 @@ export type Forge = {
   setLabels(repo: string, number: number, labels: number[]): Promise<void>;
   setState(repo: string, number: number, state: "open" | "closed"): Promise<void>;
   addComment(repo: string, number: number, body: string): Promise<Comment>;
-  /** `created`, when set, is the moment that the entry is dated at, per DSK-058. */
-  addTime(repo: string, number: number, seconds: number, created?: string): Promise<void>;
+  /**
+   * The entry has no date, per DSK-085. Workaround for forgejo 17.0.2 in infra/helm/platform/forgejo/values.yaml: it
+   * echoes `created` but stores the insert time, forgejo/forgejo#13437. Retest: post a past `created` and read it back.
+   */
+  addTime(repo: string, number: number, seconds: number): Promise<void>;
   startStopwatch(repo: string, number: number): Promise<void>;
   stopStopwatch(repo: string, number: number): Promise<void>;
   stopwatches(): Promise<Stopwatch[]>;
@@ -270,10 +273,9 @@ export class ForgeClient implements Forge {
     return this.json("POST", `${this.repo(repo)}/issues/${number}/comments`, undefined, { body });
   }
 
-  async addTime(repo: string, number: number, seconds: number, created?: string): Promise<void> {
+  async addTime(repo: string, number: number, seconds: number): Promise<void> {
     await this.call("POST", `${this.repo(repo)}/issues/${number}/times`, undefined, {
       time: seconds,
-      ...(created ? { created } : {}),
     });
   }
 

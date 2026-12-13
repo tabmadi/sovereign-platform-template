@@ -80,20 +80,9 @@ export function StateButton({
 
 export function AddTimeForm({ repo, number }: { repo: string; number: number }) {
   const [state, action, pending] = useActionState(addTime, EMPTY);
-  const today = new Date().toISOString().slice(0, 10);
   return (
     <form action={action} className="row">
       <Target repo={repo} number={number} />
-      <label className="field">
-        <span>{text.day}</span>
-        <input
-          type="date"
-          name="day"
-          max={today}
-          defaultValue={state.ok ? today : (state.values?.day ?? today)}
-          key={state.ok ? "saved-day" : (state.values?.day ?? today)}
-        />
-      </label>
       <label className="field">
         <span>{text.addTime}</span>
         <input
@@ -107,6 +96,7 @@ export function AddTimeForm({ repo, number }: { repo: string; number: number }) 
       <button type="submit" className="button" disabled={pending}>
         {text.add}
       </button>
+      <span className="muted small">{text.addTimeToday}</span>
       <Message state={state} />
     </form>
   );

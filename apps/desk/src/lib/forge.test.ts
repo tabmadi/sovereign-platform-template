@@ -217,10 +217,10 @@ describe("client", () => {
     ]);
   });
 
-  it("DSK-058 time for an earlier day is sent with that day", async () => {
+  it("DSK-085 added time is sent with no date, so the forge dates it now", async () => {
     const { fetchFn, calls } = fakeFetch(() => ok({}));
-    await client(fetchFn).addTime("api", 7, 3600, "2025-03-04T12:00:00.000Z");
-    expect(calls[0]?.body).toEqual({ time: 3600, created: "2025-03-04T12:00:00.000Z" });
+    await client(fetchFn).addTime("api", 7, 3600);
+    expect(calls[0]?.body).not.toHaveProperty("created");
   });
 
   it("DSK-060 a new task is an issue in the work repository with its labels", async () => {

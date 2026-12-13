@@ -9,7 +9,7 @@ import { milestoneIdFor, NO_MILESTONE, planFromForm, taskRefs } from "@/lib/plan
 import { attempt, type FormState, load, reasonOf, valuesOf } from "@/lib/result";
 import { forge } from "@/lib/server";
 import { newTaskInput } from "@/lib/task-form";
-import { entryDay, validEntry } from "@/lib/time";
+import { validEntry } from "@/lib/time";
 
 const REPO_NAME = /^[A-Za-z0-9_.-]+$/u;
 
@@ -152,12 +152,8 @@ export async function addTime(_: FormState, form: FormData): Promise<FormState> 
   if (!entry.ok) {
     return { ok: false, error: entry.reason, values: valuesOf(form) };
   }
-  const day = entryDay(String(form.get("day") ?? ""), new Date());
-  if (!day.ok) {
-    return { ok: false, error: day.reason, values: valuesOf(form) };
-  }
   const state = await attempt(form, async () =>
-    (await forge()).addTime(t.repo, t.number, entry.seconds, day.created),
+    (await forge()).addTime(t.repo, t.number, entry.seconds),
   );
   refresh();
   return state;
