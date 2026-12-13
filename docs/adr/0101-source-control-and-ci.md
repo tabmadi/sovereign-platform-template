@@ -87,15 +87,20 @@ CI also checks the pull request title with `cog`, because the title becomes the 
 
 Issue forms ask for the context and expected result in Simple English, per [ADR-0001](0001-documentation-conventions.md). Reporters can leave the finish check for the team to write during refinement.
 
-**The labels are a committed file.** `.github/labels.yml` holds the labels that every repo shares: the `kind/` and `status/` labels of [ADR-0115](0115-work-tracking.md), and the `run/` labels that start costly CI jobs. A repo adds its own labels in `.github/labels.extra.yml`.
+**The labels are a committed file.** `.github/labels.yml` holds the labels that every repo shares, in two scopes. An issue holds one label of each scope.
 
-`just labels` makes the labels of the forge match both files and deletes every other label. It reads the `forge` mode from `infra/project.yaml`. In the `github` mode it writes the labels of the repository. In the `forgejo` mode it writes the labels of the organization. A label marked `exclusive` is exclusive there, so an issue holds one kind and one status. A label that is not in a file does not exist.
+| Scope | Says | Labels |
+| --- | --- | --- |
+| `kind/` | What the work is | `feature`, `bug`, `chore` |
+| `status/` | Where the issue stands | `triage`, `todo`, `doing`, `review`, `blocked` |
+
+A `chore` is work that changes no product behaviour, such as infra, CI, docs, or dependencies. A repo adds its own labels in `.github/labels.extra.yml`. `just labels` makes the labels of the forge match both files and deletes every other label. A label that is not in a file does not exist.
 
 The three issue forms set `kind/feature`, `kind/bug`, or `kind/chore`, and `status/triage`. Renovate sets `kind/chore`.
 
 The pull request template asks for a summary, the checks that the author ran with their results, and the related issue.
 
-**CI can read and write a binary cache.** The repository variables `NIX_CACHE_URL` and `NIX_CACHE_PUBLIC_KEY` add a cache as a substituter, so a job downloads the paths that an earlier job built. A hosted job starts with an empty store, so each job that builds a large path pushes it. After `just ci`, the publish apps job, and the full e2e job, `just cache-push` uploads what the job built. It uses the OIDC token of the job. A pull request never pushes, and the push never fails the job. Without the variables, the cache settings are empty, and the gate runs as before. The tabkit module holds the cache server and the push.
+**CI can read and write a binary cache.** The repository variables `NIX_CACHE_URL` and `NIX_CACHE_PUBLIC_KEY` add a cache as a substituter, so a job downloads the paths that an earlier job built. After `just ci` on a push to `master`, `just cache-push` uploads the paths that the job built, with the OIDC token of the job. The push never fails the gate. Without the variables, the cache settings are empty, and the gate runs as before. The tabkit module holds the cache server and the push.
 
 ## Consequences
 
@@ -109,7 +114,6 @@ The pull request template asks for a summary, the checks that the author ran wit
 - Commit messages and pull request titles follow Conventional Commits with the types in `.config/cog.toml`. `(ref: Conventional Commits 1.0.0)`
 - A commit message is a title only, with no body. The squash commit of a pull request is its title only.
 - The labels of a repo are `.github/labels.yml` and `.github/labels.extra.yml`. No label exists on the forge that is not in them.
-- `just labels` is the one command that writes labels to the forge, in each forge mode.
 - Before a label leaves the files, every issue that carries it moves to a label that stays. `just labels` deletes the label from every issue.
 - An issue title is plain language, with no Conventional Commits prefix. An issue filed through a CLI or an API uses the fields and labels of the matching form.
 - An issue opens with what needs to change, who it affects, and why it matters. Technical details follow.

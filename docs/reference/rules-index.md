@@ -169,7 +169,6 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Commit messages and pull request titles follow Conventional Commits with the types in `.config/cog.toml`. | standard: Conventional Commits 1.0.0 |
 | A commit message is a title only, with no body. The squash commit of a pull request is its title only. | review |
 | The labels of a repo are `.github/labels.yml` and `.github/labels.extra.yml`. No label exists on the forge that is not in them. | review |
-| `just labels` is the one command that writes labels to the forge, in each forge mode. | review |
 | Before a label leaves the files, every issue that carries it moves to a label that stays. `just labels` deletes the label from every issue. | review |
 | An issue title is plain language, with no Conventional Commits prefix. An issue filed through a CLI or an API uses the fields and labels of the matching form. | review |
 | An issue opens with what needs to change, who it affects, and why it matters. Technical details follow. | review |
@@ -340,6 +339,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A request enters through an issue form and follows [ADR-0101](../adr/0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](../adr/0000-foundations.md). | review |
 | The planning labels are `kind/feature`, `kind/bug`, `kind/chore`, and `status/triage`, `status/todo`, `status/doing`, `status/review`, `status/blocked`. No other `kind/` or `status/` label exists. | review |
 | No label names a team or a priority. The team of a task is the forge team of its assignee. | review |
+| `just labels` is the one command that writes labels to the forge, in each forge mode. | review |
 | An open issue with no milestone is in the backlog. A closed issue is done. | review |
 | Every hour of tracked time sits on the task of the work. No issue stays open to collect time. | review |
 | Each sprint has one meeting task with `kind/chore` in that sprint, and every person at a ritual logs their time on it. A project with release milestones has one for each release. | review |

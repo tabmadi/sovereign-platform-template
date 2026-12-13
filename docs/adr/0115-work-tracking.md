@@ -127,7 +127,9 @@ Forgejo cannot move an issue to another repository. So a task starts in the repo
 
 ### Labels
 
-The label set has two scopes for planning and one scope for CI. `.github/labels.yml` holds it, per [ADR-0101](0101-source-control-and-ci.md).
+The label set has two scopes for planning and one scope for CI. `.github/labels.yml` holds the planning scopes, and `.github/labels.extra.yml` holds the `run/` scope, per [ADR-0101](0101-source-control-and-ci.md).
+
+`just labels` reads the `forge` mode from `infra/project.yaml`. In the `github` mode it writes the labels of the repository. In the `forgejo` mode it writes the labels of the organization. A label marked `exclusive` is exclusive there, so an issue holds one kind and one status.
 
 | Scope | Labels | Says |
 | --- | --- | --- |
@@ -269,6 +271,7 @@ Desk is that app for the `forgejo` mode, per [ADR-0402](0402-desk.md). A project
 - A request enters through an issue form and follows [ADR-0101](0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](0000-foundations.md).
 - The planning labels are `kind/feature`, `kind/bug`, `kind/chore`, and `status/triage`, `status/todo`, `status/doing`, `status/review`, `status/blocked`. No other `kind/` or `status/` label exists.
 - No label names a team or a priority. The team of a task is the forge team of its assignee.
+- `just labels` is the one command that writes labels to the forge, in each forge mode.
 - An open issue with no milestone is in the backlog. A closed issue is done.
 - Every hour of tracked time sits on the task of the work. No issue stays open to collect time.
 - Each sprint has one meeting task with `kind/chore` in that sprint, and every person at a ritual logs their time on it. A project with release milestones has one for each release.

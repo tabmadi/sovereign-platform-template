@@ -1,5 +1,6 @@
-# The labels of every repo, per ADR-0115 and ADR-0101. `just labels` makes the labels of the forge match this file and
-# .github/labels.extra.yml, which holds the labels of this repo alone. An issue holds one label of an `exclusive` scope.
+# The labels of every repo, per ADR-0101. `just labels` makes the labels of the forge match this file and
+# .github/labels.extra.yml, which holds the labels of this repo alone. An issue holds one label of each scope.
+# `exclusive` makes a scope exclusive on Forgejo. GitHub ignores the key.
 - name: kind/feature
   color: "22c55e"
   description: A new capability, or a change to one
@@ -32,16 +33,3 @@
   color: "b60205"
   description: Waits on another issue or on a person
   exclusive: true
-# A `run/` label starts a costly job on a pull request. A maintainer adds it after reading the code.
-- name: run/preview
-  color: "5319e7"
-  description: Start the full platform preview of this pull request, per ADR-0205
-- name: run/design-preview
-  color: "5319e7"
-  description: Start the design preview of this pull request, per ADR-0701
-- name: run/e2e-smoke
-  color: "5319e7"
-  description: Run the e2e smoke test on this pull request, per ADR-0601
-- name: run/perf-smoke
-  color: "5319e7"
-  description: Run the performance smoke test on this pull request, per ADR-0601
