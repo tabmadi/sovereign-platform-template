@@ -79,6 +79,11 @@ jobs:
     needs: affected
     if: ${{ needs.affected.outputs.apps != '[]' }}
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+      # A push to the binary cache authenticates with the OIDC token of the job, so no secret is stored.
+      id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/setup
@@ -98,6 +103,11 @@ jobs:
           LOKI_PUSH_AUTH: ${{ secrets.LOKI_PUSH_AUTH }}
           LOKI_PUSH_TENANT: ${{ vars.LOKI_PUSH_TENANT }}
         run: nix develop --command just ci-build-images apps
+      # A push stores what the job built, so the next job downloads it instead of building it. It never fails the job.
+      - name: Push to the binary cache
+        if: always() && github.event_name != 'pull_request' && vars.NIX_CACHE_URL != ''
+        continue-on-error: true
+        run: nix develop --command just cache-push
 
   # One job after every image, not a workflow that this one triggers. The forge of ADR-0116 does not raise a completed-run event.
   promote:

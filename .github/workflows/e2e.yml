@@ -56,6 +56,10 @@ jobs:
     runs-on: ubuntu-26.04
     # Up to an hour of this can be a wait for another job's cluster on a shared runner, per ADR-0116.
     timeout-minutes: 150
+    permissions:
+      contents: read
+      # A push to the binary cache authenticates with the OIDC token of the job, so no secret is stored.
+      id-token: write
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -117,6 +121,11 @@ jobs:
       - name: Tear down
         if: always()
         run: nix develop --command just cluster-down full
+      # A push stores what the job built, so the next job downloads it instead of building it. It never fails the job.
+      - name: Push to the binary cache
+        if: always() && github.event_name != 'pull_request' && vars.NIX_CACHE_URL != ''
+        continue-on-error: true
+        run: nix develop --command just cache-push
 
   # Only an e2e test sees a change across more than one service, per ADR-0601.
   # This is a task, not an expression, because it reads the affected manifest, per ADR-0116.

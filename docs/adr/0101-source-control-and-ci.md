@@ -95,7 +95,7 @@ The three issue forms set `kind/feature`, `kind/bug`, or `kind/chore`, and `stat
 
 The pull request template asks for a summary, the checks that the author ran with their results, and the related issue.
 
-**CI can read and write a binary cache.** The repository variables `NIX_CACHE_URL` and `NIX_CACHE_PUBLIC_KEY` add a cache as a substituter, so a job downloads the paths that an earlier job built. After `just ci` on a push to `master`, `just cache-push` uploads the paths that the job built, with the OIDC token of the job. The push never fails the gate. Without the variables, the cache settings are empty, and the gate runs as before. The tabkit module holds the cache server and the push.
+**CI can read and write a binary cache.** The repository variables `NIX_CACHE_URL` and `NIX_CACHE_PUBLIC_KEY` add a cache as a substituter, so a job downloads the paths that an earlier job built. A hosted job starts with an empty store, so each job that builds a large path pushes it. After `just ci`, the publish apps job, and the full e2e job, `just cache-push` uploads what the job built. It uses the OIDC token of the job. A pull request never pushes, and the push never fails the job. Without the variables, the cache settings are empty, and the gate runs as before. The tabkit module holds the cache server and the push.
 
 ## Consequences
 
