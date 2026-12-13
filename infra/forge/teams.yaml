@@ -1,8 +1,10 @@
 # Team access, per ADR-0116: Developers read code, so a change comes from a fork through a pull request.
-# `forge-apply` updates these teams in the organization that owns FORGE_REPO. It never creates a team or changes membership.
+# `forge-apply` creates a missing team and updates each team in the organization that owns FORGE_REPO. It never changes membership.
 
 teams:
   - name: Developers
+    # Every repository of the organization, so a new repository needs no grant.
+    includes_all_repositories: true
     units_map:
       repo.code: read
       repo.pulls: write
