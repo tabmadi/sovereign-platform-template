@@ -536,7 +536,7 @@ ci-test: test
 
 # The affected manifest, split into the arrays of the image jobs, per ADR-0116
 ci-affected-matrix *args: in-shell
-    tabkit-ops ci-affected-matrix "$@"
+    tabkit-ops ci-affected-matrix "$@" >>"${GITHUB_OUTPUT:-/dev/stdout}"
 
 # Delete the first-party image tags that nothing pins, per ADR-0114
 ci-prune-registry: in-shell
@@ -596,7 +596,7 @@ release *args: in-shell
 
 # A release tag as a version and a commit, per ADR-0112
 ci-release-info *args: in-shell
-    tabkit-ops ci-release-info "$@"
+    tabkit-ops ci-release-info "$@" >>"${GITHUB_OUTPUT:-/dev/stdout}"
 
 # Pin the dev and staging values of $SERVICES and $APPS to $SHA
 promote-dev-staging: in-shell

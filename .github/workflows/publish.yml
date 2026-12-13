@@ -38,7 +38,7 @@ jobs:
       - id: affected
         env:
           BEFORE: ${{ github.event.before }}
-        run: nix develop --command just ci-affected-matrix >> "$GITHUB_OUTPUT"
+        run: nix develop --command just ci-affected-matrix
 
   images:
     needs: affected

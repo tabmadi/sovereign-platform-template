@@ -43,7 +43,7 @@ jobs:
 
       - name: Resolve release
         id: rel
-        run: nix develop --command just ci-release-info >> "$GITHUB_OUTPUT"
+        run: nix develop --command just ci-release-info
 
       - name: Pin prod to digests and label images with the CalVer
         env:
