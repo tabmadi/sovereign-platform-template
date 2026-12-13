@@ -11,6 +11,7 @@ import {
   type Session,
   safeReturnTo,
 } from "./session";
+import { signOutResponse } from "./sign-out";
 
 const EXPIRED = /Expires=Thu, 01 Jan 1970|Max-Age=0/u;
 const cfg = {
@@ -182,8 +183,7 @@ describe("session", () => {
 });
 
 describe("sign-out", () => {
-  it("DSK-008 a sign-out deletes the session cookie", async () => {
-    const { signOutResponse } = await import("./sign-out");
+  it("DSK-008 a sign-out deletes the session cookie", () => {
     const res = signOutResponse("https://desk.test");
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("https://desk.test/auth/signed-out");
