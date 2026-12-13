@@ -96,12 +96,15 @@ let
       cutoff=$(date -d '-3 hours' +%s)
       old() { [ "$(date -d "$(docker inspect -f '{{.Created}}' "$1")" +%s)" -lt "$cutoff" ]; }
       avail() { df --output=avail -B1G / | tail -1; }
+      # An idle builder runs docker-init and buildkitd. Any other process is a build step of a live job.
+      busy() { [ "$(docker top "$1" -o pid 2>/dev/null | wc -l)" -gt 3 ]; }
       # The newest `ci-keep-` builder is the cache that every slot shares. An older one is from an earlier builder
       # configuration, and no job uses it again.
       keep=$(docker ps -a --filter name=buildx_buildkit_ci-keep- --format '{{.CreatedAt}}\t{{.Names}}' | sort -r | head -1 | cut -f2)
       docker ps -a --filter name=buildx_buildkit_ --format '{{.Names}}' | while read -r c; do
         [ "$c" != "$keep" ] || continue
         old "$c" || continue
+        busy "$c" && continue
         docker rm -f -v "$c" >/dev/null && docker volume rm "''${c}_state" >/dev/null 2>&1 || true
       done
       # buildx reads the GC limit only when it creates a builder, and a builder from an older configuration has none.
