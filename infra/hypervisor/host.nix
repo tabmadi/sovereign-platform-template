@@ -45,6 +45,8 @@ let
         image = guestImages.runner;
         address = (import runnerSettings).address;
         inherit (settings.sizes.runner) cores memory disk;
+        # The disk holds only CI state, and the host creates it again from the image. Its flushes stall the etcd of the nodes.
+        scratchDisk = true;
       };
     };
 in

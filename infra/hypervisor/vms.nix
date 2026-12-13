@@ -86,6 +86,11 @@ let
           default = null;
           description = "The disk latency that the host keeps for the VM, such as `20ms`. The kernel slows other VMs to keep it.";
         };
+        scratchDisk = mkOption {
+          type = types.bool;
+          default = false;
+          description = "Whether the host ignores the flushes of the VM. Set it only for a VM whose disk the host can create again, such as the runner.";
+        };
       };
     };
 in
@@ -381,7 +386,9 @@ in
               -smp ${toString vm.cores} -m ${toString vm.memory} \
               -nographic -monitor none -serial file:/var/lib/vms/${vm.name}.console \
               -device virtio-scsi-pci,id=scsi0 \
-              -drive file=/var/lib/vms/${vm.name}.raw,if=none,id=disk0,format=raw,cache=none,aio=native \
+              -drive file=/var/lib/vms/${vm.name}.raw,if=none,id=disk0,format=raw,${
+                if vm.scratchDisk then "cache=unsafe,aio=threads" else "cache=none,aio=native"
+              } \
               -device scsi-hd,drive=disk0,bus=scsi0.0 \
               ${seedDrive vm} \
               -netdev tap,id=net0,ifname=${tap vm.name},script=no,downscript=no,vhost=on \
