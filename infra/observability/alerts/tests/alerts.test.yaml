@@ -61,7 +61,7 @@ tests:
   - name: KyvernoRejectionsSustained fires after its wait
     interval: 1m
     input_series:
-      - series: kyverno_policy_results_total{rule_result="fail"}
+      - series: kyverno_validating_policy_results_total{result="fail"}
         values: 0+60x45
     alert_rule_test:
       - eval_time: 29m
@@ -75,7 +75,7 @@ tests:
   - name: KyvernoRejectionsSustained stays quiet on healthy input
     interval: 1m
     input_series:
-      - series: kyverno_policy_results_total{rule_result="fail"}
+      - series: kyverno_validating_policy_results_total{result="fail"}
         values: 0+1x45
     alert_rule_test:
       - eval_time: 40m

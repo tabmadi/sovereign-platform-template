@@ -413,7 +413,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Policy results by rule",
+      "title": "Policy results by policy",
       "description": "kyverno_policy_results_total, split by policy, rule, and outcome. A `fail` here is an image that this platform refused to run: an unsigned build, a floating tag, or a registry that is not on the allow-list. Sustained fails mean that a pipeline makes images that the cluster will not accept.",
       "datasource": "Prometheus",
       "gridPos": {
@@ -430,8 +430,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (policy_name, rule_name, rule_result) (rate(kyverno_policy_results_total[5m]))",
-          "legendFormat": "{{policy_name}}/{{rule_name}} {{rule_result}}"
+          "expr": "sum by (policy_name, result) (rate({__name__=~\"kyverno_.*_policy_results_total\"}[5m]))",
+          "legendFormat": "{{policy_name}} {{result}}"
         }
       ]
     },
