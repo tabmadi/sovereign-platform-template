@@ -252,8 +252,9 @@ alloy:
 # available replicas, restart counts, and resource limits as series.
 otelCluster:
   image: otel/opentelemetry-collector-contrib:0.165.0
+  # The request covers the daily p95 of CPU, per ADR-0204. On a three-node dev cluster that p95 was 109m.
   resources:
-    requests: { cpu: "50m", memory: "192Mi" }
+    requests: { cpu: "120m", memory: "192Mi" }
     limits: { memory: "512Mi" }
 
 # The same gate as in the maddy chart, `infra/helm/platform/maddy`. Both read the same per-environment overlay. So
