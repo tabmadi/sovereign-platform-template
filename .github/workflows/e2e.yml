@@ -104,13 +104,9 @@ jobs:
         run: nix develop --command just e2e
       - name: Print the ops path logs
         if: failure()
-        continue-on-error: true
         run: nix develop --command just e2e-diagnose
       - name: Upload Playwright report
         if: always()
-        # Workaround for forgejo 17.0.2 in infra/helm/platform/forgejo/values.yaml: its artifact service refuses v4 and later.
-        # A report is a diagnostic, so the refusal must not fail a passing run. Retest: remove this line and upload a report.
-        continue-on-error: true
         uses: actions/upload-artifact@v7.0.2
         with:
           name: playwright-report-full
@@ -121,10 +117,9 @@ jobs:
       - name: Tear down
         if: always()
         run: nix develop --command just cluster-down full
-      # A push stores what the job built, so the next job downloads it instead of building it. It never fails the job.
+      # A push stores what the job built, so the next job downloads it instead of building it.
       - name: Push to the binary cache
         if: always() && github.event_name != 'pull_request' && vars.NIX_CACHE_URL != ''
-        continue-on-error: true
         run: nix develop --command just cache-push
 
   # Only an e2e test sees a change across more than one service, per ADR-0601.
@@ -192,9 +187,6 @@ jobs:
         run: nix develop --command just e2e-smoke
       - name: Upload Playwright report
         if: always()
-        # Workaround for forgejo 17.0.2 in infra/helm/platform/forgejo/values.yaml: its artifact service refuses v4 and later.
-        # A report is a diagnostic, so the refusal must not fail a passing run. Retest: remove this line and upload a report.
-        continue-on-error: true
         uses: actions/upload-artifact@v7.0.2
         with:
           name: playwright-report-smoke

@@ -303,6 +303,8 @@
               ];
               env = {
                 PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
+                # Lighthouse finds no Chrome on the runner, so it drives the Chromium that Playwright uses.
+                CHROME_PATH = "${pkgs.playwright-driver.passthru.components.chromium}/chrome-linux64/chrome";
                 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
                 PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
                 # The browser draws a glyph that a web font lacks with a system font. Each host has its own, so a

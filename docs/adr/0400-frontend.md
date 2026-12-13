@@ -1,7 +1,7 @@
 # ADR-0400: Frontend Stack and Conventions
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
+- **Date:** 2026-12-14
 - **Deciders:** Platform team
 - **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** One Next.js app with route groups, server components by default, and `shadcn/ui` on Tailwind wired CSS-first, with every screen reading its data through one seam.
@@ -293,7 +293,7 @@ CSRF protection applies to state changes authenticated by a cookie. The browser 
 | Mocking in tests | MSW, an in-process double scoped to the test runner |
 | End-to-end and visual | owned by [ADR-0601](0601-testing-strategy.md), and driven by Playwright from the repo-root workspace. MSW and the development API mock are both forbidden there |
 | Bundle size | budgets per route group fail the build on regression |
-| Web vitals | Lighthouse CI on every PR that changes what the frontend serves. It measures **LCP under 2.5s**, **INP under 200ms**, and **CLS under 0.1** on the mobile profile. It is advisory until every page meets the LCP budget. It beats WebPageTest and Calibre, which are hosted and so fail principle 3. It also beats bundle-size checks alone, which measure a proxy, not the metric |
+| Web vitals | Lighthouse CI on every PR that changes what the frontend serves. It measures **LCP under 2.5s**, **INP under 200ms**, and **CLS under 0.1** on the mobile profile. A page that misses a budget fails the job. It beats WebPageTest and Calibre, which are hosted and so fail principle 3. It also beats bundle-size checks alone, which measure a proxy, not the metric |
 | Images and fonts | `next/image` and `next/font`. Raw `<img>` and `@font-face` are not used |
 
 ### Observability
@@ -383,8 +383,8 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - A redirect into or out of the auth subtree replaces the history entry and never pushes one. When the login UI finds an existing session, it replaces its own entry with the destination.
 - A redirect that depends on the session carries `Cache-Control: no-store`.
 - Server components do not call the identity provider. Browser flows reach it through the edge, per [ADR-0304](0304-identity-and-authorization.md). That is the only path the network policy allows.
-- Bundle budgets and the Lighthouse thresholds are advisory. The `lighthouse` job reports on every PR that changes `apps/frontend`, a TypeScript lib, or a global path, and it blocks no merge. `(CI: ci-lighthouse-gate)`
-- The trigger for a merge gate is a `master` run where every measured page meets the LCP budget. Then the step drops `continue-on-error`, and `lighthouse` joins the required checks.
+- The `lighthouse` job runs on every PR that changes `apps/frontend`, a TypeScript lib, or a global path. A missed bundle budget or Lighthouse threshold fails it. `(CI: ci-lighthouse-gate)`
+- Lighthouse drives the Chromium of the `e2e` dev shell, through `CHROME_PATH`. A run that finds no browser fails.
 - Images go through `next/image`, and fonts go through `next/font`. `(CI: ci-lint)`
 - Every string that a reader sees comes from `src/messages/<locale>.json` through next-intl. A literal in JSX or in an attribute that carries copy blocks the merge. `(CI: lint-ts)`
 - Every catalogue has identical keys, and the locale set includes at least one right-to-left locale. `(CI: lint-i18n)`

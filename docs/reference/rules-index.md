@@ -174,7 +174,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | An issue opens with what needs to change, who it affects, and why it matters. Technical details follow. | review |
 | A scheduled issue states how the team checks that the work is done. | review |
 | A pull request states its verification, and uses `Closes #123` when it resolves an issue. | review |
-| `just ci` is the only gate step after setup. A push to the binary cache may follow it, and never fails the job. | `ci` in CI |
+| `just ci` is the only gate step after setup. A push to the binary cache may follow it, and a failed push fails the job. | `ci` in CI |
 | A binary cache is turned on by repository variables, never by a value in a committed file. | review |
 | A workflow never puts event text, such as a pull request title, directly into a `run` script. | `ci` in CI |
 | A secret never enters a commit. | `lint-secrets` in CI |
@@ -809,8 +809,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A redirect into or out of the auth subtree replaces the history entry and never pushes one. When the login UI finds an existing session, it replaces its own entry with the destination. | review |
 | A redirect that depends on the session carries `Cache-Control: no-store`. | review |
 | Server components do not call the identity provider. Browser flows reach it through the edge, per [ADR-0304](../adr/0304-identity-and-authorization.md). That is the only path the network policy allows. | review |
-| Bundle budgets and the Lighthouse thresholds are advisory. The `lighthouse` job reports on every PR that changes `apps/frontend`, a TypeScript lib, or a global path, and it blocks no merge. | `ci-lighthouse-gate` in CI |
-| The trigger for a merge gate is a `master` run where every measured page meets the LCP budget. Then the step drops `continue-on-error`, and `lighthouse` joins the required checks. | review |
+| The `lighthouse` job runs on every PR that changes `apps/frontend`, a TypeScript lib, or a global path. A missed bundle budget or Lighthouse threshold fails it. | `ci-lighthouse-gate` in CI |
+| Lighthouse drives the Chromium of the `e2e` dev shell, through `CHROME_PATH`. A run that finds no browser fails. | review |
 | Images go through `next/image`, and fonts go through `next/font`. | `ci-lint` in CI |
 | Every string that a reader sees comes from `src/messages/<locale>.json` through next-intl. A literal in JSX or in an attribute that carries copy blocks the merge. | `lint-ts` in CI |
 | Every catalogue has identical keys, and the locale set includes at least one right-to-left locale. | `lint-i18n` in CI |
