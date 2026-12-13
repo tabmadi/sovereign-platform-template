@@ -13,6 +13,7 @@ node_images() {
 }
 
 # The base images of each Dockerfile, its frontend, and the builder. A name with no default for its ARG is skipped.
+# A `COPY --from` that names no stage also pulls an image.
 build_images() {
   local file
   printf 'moby/buildkit:buildx-stable-1\n'
@@ -28,6 +29,12 @@ build_images() {
         }
         if (image != "" && image != "scratch" && !(image in stage)) print image
         if (toupper($3) == "AS") stage[$4] = 1
+      }
+      toupper($1) == "COPY" {
+        for (i = 2; i <= NF; i++) if ($i ~ /^--from=/) {
+          image = substr($i, 8)
+          if (!(image in stage) && image !~ /^[0-9]+$/) print image
+        }
       }
     ' "$file"
   done < <(git ls-files | grep -E '(^|/)Dockerfile$')
