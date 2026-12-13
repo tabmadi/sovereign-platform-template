@@ -124,3 +124,8 @@ hostMetrics:
 
 etcdMetrics:
   addresses: ["10.0.1.11", "10.0.1.12", "10.0.1.13"]
+
+# An empty adminPassword gets a new random value on each Argo CD render, and each new value restarts Grafana.
+grafana:
+  admin:
+    existingSecret: grafana-admin

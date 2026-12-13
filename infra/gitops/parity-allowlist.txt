@@ -14,6 +14,7 @@ maddy                            # the mail agent, only on deployed environments
 maddyEnabled                     # the mail agent's toggle, only on deployed environments
 alertmanager.email               # alert routing, only on deployed environments, per ADR-0502
 grafana.replicas                 # scale
+grafana.admin.existingSecret     # a SOPS Secret of the deployed tier. Local keeps a fixed adminPassword
 loki.singleBinary.replicas       # scale
 tempo.replicas                   # scale
 podDisruptionBudgets             # HA exists only with more than 1 replica

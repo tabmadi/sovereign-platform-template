@@ -112,6 +112,11 @@ spec:
       stringData:
         email: ""
         password: ""
+    # The Grafana admin, per ADR-0500. A fixed Secret keeps Grafana from restarting on each render.
+    - name: grafana-admin
+      stringData:
+        admin-user: admin
+        admin-password: ""
     # Only where this environment delivers mail and does not sink it, per ADR-0307.
     # The DKIM private half, whose public half is the committed `DKIM` record. And
     # the submission password, as the BCRYPT hash that maddy compares against.
