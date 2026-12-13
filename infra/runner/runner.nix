@@ -131,7 +131,8 @@ let
         done
       fi
       docker image prune -af --filter until=6h >/dev/null
-      docker builder prune -af --filter until=6h >/dev/null
+      # An `until` filter leaves records much older than its limit, so a size limit bounds the default build cache.
+      docker builder prune -af --max-used-space 5GB >/dev/null
       # The Nix auto-GC deletes the dead paths that the next job needs, and it stalls a build. So Docker space goes
       # first, and dead store paths go only for what is still missing.
       if [ "$(avail)" -lt ${toString freeGB} ]; then
@@ -226,12 +227,14 @@ in
             # systemd mounts the state folder of the dynamic user noexec. A job runs the tools of its workspace, such as
             # node_modules/.bin/playwright, and a recipe runs its own script files.
             ExecPaths = [ "/var/lib/private/gitea-runner" ];
+            # DynamicUser makes the rest of /var read-only, and buildx writes its builder state here.
+            ReadWritePaths = [ buildxConfig ];
             ExecStartPre = lib.mkAfter [
               "${pkgs.coreutils}/bin/mkdir -p ${home n}/run ${home n}/tmp ${home n}/work"
               # As root, because the dynamic user changes across boots and the store must belong to the current one.
               "+${pkgs.bash}/bin/bash -c 'u=$(${pkgs.coreutils}/bin/id -u gitea-runner); for d in ${zotStore n} ${buildxConfig}; do ${pkgs.coreutils}/bin/mkdir -p $d; [ \"$(${pkgs.coreutils}/bin/stat -c %%u $d)\" = \"$u\" ] || ${pkgs.coreutils}/bin/chown -R \"$u:$u\" $d; done'"
               # buildx reads this file when it creates a builder.
-              "${pkgs.coreutils}/bin/install -D -m 0644 ${buildkitConfig} ${buildxConfig}/buildkitd.default.toml"
+              "+${pkgs.coreutils}/bin/install -m 0644 ${buildkitConfig} ${buildxConfig}/buildkitd.default.toml"
             ];
           };
         };
@@ -259,6 +262,8 @@ in
         };
       };
     };
+  # It exists before a runner starts, because ReadWritePaths needs it.
+  systemd.tmpfiles.rules = [ "d ${buildxConfig} 0755 root root -" ];
   systemd.timers.runner-gc = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
