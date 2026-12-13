@@ -14,7 +14,9 @@ This directory exists in a project whose `forge` answer is `forgejo`, per [modes
 | higher inotify limits | each kind node runs a kubelet, and the default runs out |
 | one home, temp directory, and Actions cache for each instance | one job's cache restore or registry logout otherwise lands in another running job |
 | the `ubuntu-24.04:host` label, with `ubuntu-latest:host` beside it | a job runs on the machine, so kind can publish on loopback and bind-mount the checkout |
-| an hourly `runner-gc` timer | a job that dies early leaves BuildKit builders, kind clusters, and images that nothing else removes |
+| the `heavy:host` label on instance 1 only | two jobs that build and run a cluster slow each other on one disk, so a `runs-on: heavy` job waits for the other |
+| one buildx configuration for every instance | one builder name means one BuildKit container and one cache, with a GC limit |
+| a `runner-gc` timer every 15 minutes | a job that dies early leaves BuildKit builders, kind clusters, volumes, and images that nothing else removes. It frees Docker space before Nix store paths, so the Nix auto-GC seldom stalls a build |
 | the blackbox exporter, when `probe.enable` is set | the registry probe of [ADR-0500](../../docs/adr/0500-observability.md) |
 
 `instances` in `settings.nix` is 1 by default. A machine has one registry port and one set of edge ports, so a second job that starts a cluster waits for the first one.

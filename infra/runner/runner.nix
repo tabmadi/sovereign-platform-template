@@ -9,6 +9,19 @@
 let
   settings = import ./settings.nix;
   forge = import ../forge-host/settings.nix;
+  # BuildKit collects its own cache during a build, so a big build does not fill the disk before runner-gc runs.
+  buildkitConfig = pkgs.writeText "buildkitd.default.toml" ''
+    [worker.oci]
+      gc = true
+      reservedSpace = "5GB"
+      maxUsedSpace = "${toString buildkitCacheGB}GB"
+  '';
+  # Every slot reads this buildx configuration, so a builder name means one BuildKit container and one cache.
+  buildxConfig = "/var/cache/runner-buildx";
+  # The free space that runner-gc keeps. It frees Docker space first, then dead store paths.
+  freeGB = 40;
+  # The size of the one kept BuildKit cache.
+  buildkitCacheGB = 20;
   names = map toString (lib.range 1 settings.instances);
   home = n: "/var/lib/gitea-runner/${n}";
   # The zot store of a job, outside the state directory. systemd maps that directory to the dynamic user, and Docker
@@ -16,10 +29,14 @@ let
   zotStore = n: "/var/cache/runner-zot/${n}";
   # `just runner-token` writes the registration token here. It never enters the Nix store.
   tokenFile = "/var/lib/forgejo-runner/token";
-  labels = [
-    "ubuntu-24.04:host"
-    "ubuntu-latest:host"
-  ];
+  # Only slot 1 takes a `heavy` job, so two jobs that build and run a cluster never share the disk.
+  labels =
+    n:
+    [
+      "ubuntu-24.04:host"
+      "ubuntu-latest:host"
+    ]
+    ++ lib.optional (n == "1") "heavy:host";
   # What a provider-hosted image carries and a job assumes: Node for JavaScript actions, and Docker for kind and images.
   tools = with pkgs; [
     bash
@@ -78,19 +95,27 @@ let
     text = ''
       cutoff=$(date -d '-3 hours' +%s)
       old() { [ "$(date -d "$(docker inspect -f '{{.Created}}' "$1")" +%s)" -lt "$cutoff" ]; }
-      # A `ci-keep-` builder is the cache that ci-build-images keeps between jobs on purpose, and BuildKit's own GC bounds it.
+      avail() { df --output=avail -B1G / | tail -1; }
+      # The newest `ci-keep-` builder is the cache that every slot shares. An older one is from an earlier builder
+      # configuration, and no job uses it again.
+      keep=$(docker ps -a --filter name=buildx_buildkit_ci-keep- --format '{{.CreatedAt}}\t{{.Names}}' | sort -r | head -1 | cut -f2)
       docker ps -a --filter name=buildx_buildkit_ --format '{{.Names}}' | while read -r c; do
-        case "$c" in buildx_buildkit_ci-keep-*) continue ;; esac
+        [ "$c" != "$keep" ] || continue
         old "$c" || continue
-        docker rm -f "$c" >/dev/null && docker volume rm "''${c}_state" >/dev/null 2>&1 || true
+        docker rm -f -v "$c" >/dev/null && docker volume rm "''${c}_state" >/dev/null 2>&1 || true
       done
+      # buildx reads the GC limit only when it creates a builder, and a builder from an older configuration has none.
+      if [ -n "$keep" ]; then docker exec "$keep" buildctl prune --keep-storage ${
+        toString (buildkitCacheGB * 1000)
+      } >/dev/null 2>&1 || true; fi
       # An orphaned kind node or job registry also holds the ports and the lock that every later job needs.
       for label in io.x-k8s.kind.cluster platform.ci-job; do
         docker ps -a --filter "label=$label" --format '{{.Names}}' | while read -r c; do
           if old "$c"; then docker rm -f -v "$c" >/dev/null; fi
         done
       done
-      docker volume prune -f >/dev/null
+      # Without --all, Docker prunes only anonymous volumes, and a named kind volume stays.
+      docker volume prune -af >/dev/null
       # A job's zot store gathers the first-party images of every commit. Past 20GB, and with no registry serving it,
       # it goes. The next job restores the third-party mirror from the Actions cache.
       if [ -z "$(docker ps -q --filter name=registry.localhost)" ]; then
@@ -107,9 +132,16 @@ let
       fi
       docker image prune -af --filter until=6h >/dev/null
       docker builder prune -af --filter until=6h >/dev/null
-      # min-free acts only while Nix builds. Images and volumes alone can fill the disk and leave the store as it is.
-      # Below 20GB free, the hourly pass frees the dead store paths too.
-      if [ "$(df --output=avail -B1G / | tail -1)" -lt 20 ]; then nix-store --gc >/dev/null; fi
+      # The Nix auto-GC deletes the dead paths that the next job needs, and it stalls a build. So Docker space goes
+      # first, and dead store paths go only for what is still missing.
+      if [ "$(avail)" -lt ${toString freeGB} ]; then
+        docker builder prune -af >/dev/null
+        if [ -n "$keep" ]; then docker exec "$keep" buildctl prune --keep-storage 5000 >/dev/null 2>&1 || true; fi
+        docker image prune -af --filter until=1h >/dev/null
+      fi
+      if [ "$(avail)" -lt ${toString freeGB} ]; then
+        nix-store --gc --max-freed "$(((${toString freeGB} - $(avail)) * 1024 * 1024 * 1024))" >/dev/null
+      fi
     '';
   };
 in
@@ -118,11 +150,11 @@ in
 
   networking.hostName = "runner";
 
-  # A runner builds the closure of every commit, and the weekly GC lets the store fill the disk between runs. kind then
-  # evicts pods at its ephemeral-storage threshold. Below min-free, Nix frees dead paths during a build.
+  # runner-gc keeps freeGB free, so this auto-GC during a build is a last resort. kind evicts pods at its
+  # ephemeral-storage threshold. A high max-free makes one auto-GC delete most dead paths, and the next job builds them again.
   nix.settings = {
-    min-free = 20 * 1024 * 1024 * 1024;
-    max-free = 50 * 1024 * 1024 * 1024;
+    min-free = 10 * 1024 * 1024 * 1024;
+    max-free = 15 * 1024 * 1024 * 1024;
   };
 
   virtualisation.docker.enable = true;
@@ -147,7 +179,8 @@ in
       enable = true;
       name = "runner-${n}";
       url = lib.mkDefault "https://${forge.domain}";
-      inherit tokenFile labels;
+      inherit tokenFile;
+      labels = labels n;
       hostPackages = tools;
       settings = {
         runner = {
@@ -159,6 +192,7 @@ in
             XDG_RUNTIME_DIR = "${home n}/run";
             TMPDIR = "${home n}/tmp";
             ZOT_DATA = zotStore n;
+            BUILDX_CONFIG = buildxConfig;
           };
         };
         cache = {
@@ -195,7 +229,9 @@ in
             ExecStartPre = lib.mkAfter [
               "${pkgs.coreutils}/bin/mkdir -p ${home n}/run ${home n}/tmp ${home n}/work"
               # As root, because the dynamic user changes across boots and the store must belong to the current one.
-              "+${pkgs.bash}/bin/bash -c 'u=$(${pkgs.coreutils}/bin/id -u gitea-runner); ${pkgs.coreutils}/bin/mkdir -p ${zotStore n}; [ \"$(${pkgs.coreutils}/bin/stat -c %%u ${zotStore n})\" = \"$u\" ] || ${pkgs.coreutils}/bin/chown -R \"$u:$u\" ${zotStore n}'"
+              "+${pkgs.bash}/bin/bash -c 'u=$(${pkgs.coreutils}/bin/id -u gitea-runner); for d in ${zotStore n} ${buildxConfig}; do ${pkgs.coreutils}/bin/mkdir -p $d; [ \"$(${pkgs.coreutils}/bin/stat -c %%u $d)\" = \"$u\" ] || ${pkgs.coreutils}/bin/chown -R \"$u:$u\" $d; done'"
+              # buildx reads this file when it creates a builder.
+              "${pkgs.coreutils}/bin/install -D -m 0644 ${buildkitConfig} ${buildxConfig}/buildkitd.default.toml"
             ];
           };
         };
@@ -226,7 +262,8 @@ in
   systemd.timers.runner-gc = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
-      OnCalendar = "hourly";
+      # A heavy job can write tens of GB in an hour, and the Nix auto-GC then acts before this pass.
+      OnCalendar = "*:0/15";
       Persistent = true;
     };
   };
