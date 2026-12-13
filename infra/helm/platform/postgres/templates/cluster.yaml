@@ -22,6 +22,9 @@ spec:
       - hostssl all {{ .Values.cluster.initdb.owner }} all cert map=pooler
     pg_ident:
       - pooler cnpg_pooler_pgbouncer {{ .Values.cluster.initdb.owner }}
+    {{- with .Values.cluster.parameters }}
+    parameters: {{- toYaml . | nindent 6 }}
+    {{- end }}
   storage:
     size: {{ .Values.cluster.storage.size }}
     {{- with .Values.cluster.storage.storageClass }}

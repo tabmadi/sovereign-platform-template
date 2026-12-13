@@ -26,6 +26,10 @@ cluster:
     requests: { cpu: "200m", memory: "512Mi" }
     limits: { memory: "1Gi" }
   priorityClassName: platform-critical
+  # The pools of the pooler, Temporal, and the operators connect at once. The default limit of 100 left no room. A
+  # load test of the org read at 800 users then failed each session check of Kratos.
+  parameters:
+    max_connections: "300"
   storage:
     size: 20Gi
     storageClass: "" # the cluster's default StorageClass, per ADR-0207
