@@ -308,13 +308,13 @@
                 # The browser draws a glyph that a web font lacks with a system font. Each host has its own, so a
                 # screenshot baseline from one machine failed on another. These fonts make every host draw the same.
                 # The file names no system folder, so a host font never takes part.
+                # No emoji font: the offline runner builds noto-fonts-color-emoji from source, and its tests fail under load.
                 FONTCONFIG_FILE = "${pkgs.writeText "e2e-fonts.conf" ''
                   <?xml version="1.0"?>
                   <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
                   <fontconfig>
                     <dir>${pkgs.dejavu_fonts}/share/fonts</dir>
                     <dir>${pkgs.liberation_ttf}/share/fonts</dir>
-                    <dir>${pkgs.noto-fonts-color-emoji}/share/fonts</dir>
                     <cachedir prefix="xdg">fontconfig-e2e</cachedir>
                     <include ignore_missing="yes">${pkgs.fontconfig.out}/etc/fonts/conf.d</include>
                   </fontconfig>
