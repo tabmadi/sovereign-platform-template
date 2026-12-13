@@ -33,3 +33,18 @@ spec:
         - remote-node
       toPorts:
         - ports: [{ port: "6443", protocol: TCP }]
+---
+## A dial to the IP of a deleted pod loops until its TTL runs out, and the node answers with an ICMP error.
+## Path MTU discovery needs destination unreachable too. Without this policy, default-deny drops each answer.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: platform-icmp-errors
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities: [host, remote-node]
+      icmps:
+        - fields:
+            - { type: 3, family: IPv4 }
+            - { type: 11, family: IPv4 }
