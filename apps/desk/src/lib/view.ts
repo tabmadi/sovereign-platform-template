@@ -135,11 +135,7 @@ function statusMatches(values: string[] | undefined, task: Task): boolean {
   return matches(open, task.fields.status.value ? [task.fields.status.value] : []);
 }
 
-/** The values of a field. A task has one value in each label scope, and a team for each team of its assignees. */
 function valuesOf(task: Task, scope: Scope): string[] {
-  if (scope === "team") {
-    return task.teams;
-  }
   return task.fields[scope].value ? [task.fields[scope].value] : [];
 }
 
@@ -201,8 +197,12 @@ export type Group = { value: string; tasks: Task[] };
 export function groupTasks(tasks: readonly Task[], key: GroupKey): Group[] {
   const groups = new Map<string, Task[]>();
   for (const task of tasks) {
-    const many = key === "assignee" ? task.assignees : key === "team" ? task.teams : null;
-    const values = many ? (many.length > 0 ? many : [""]) : [fieldValue(task, key)];
+    const values =
+      key === "assignee"
+        ? task.assignees.length > 0
+          ? task.assignees
+          : [""]
+        : [fieldValue(task, key)];
     for (const value of values) {
       groups.set(value, [...(groups.get(value) ?? []), task]);
     }
@@ -213,7 +213,7 @@ export function groupTasks(tasks: readonly Task[], key: GroupKey): Group[] {
 }
 
 /** The scopes that the board filters by. Status is its columns, so it is not a filter, per DSK-044. */
-export const BOARD_SCOPES: readonly Scope[] = ["kind", "team"];
+export const BOARD_SCOPES: readonly Scope[] = ["kind"];
 
 /**
  * The view of the board, per DSK-044: open tasks, ordered by due date, and no status filter. With no `milestone` in

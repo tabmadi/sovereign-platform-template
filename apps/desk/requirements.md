@@ -35,7 +35,6 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | ID | Requirement |
 | --- | --- |
 | DSK-020 | When a task has a label in a field scope of ADR-0115, desk shows the part after the slash as the value of that field. |
-| DSK-087 | When desk shows the team of a task, it names the forge teams of its assignees that the person can read. A team filter or grouping counts a task in each of its teams. |
 | DSK-021 | If a task has two labels in one scope, desk shows the first by name and marks the field as in conflict. |
 | DSK-022 | The task lists of desk hold only issues, and never a pull request. |
 | DSK-023 | When a task in a sprint has no due date, desk shows the last day of the sprint as its due date. A mark says it comes from the sprint. |
@@ -97,8 +96,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | ID | Requirement |
 | --- | --- |
 | DSK-080 | When a person opens the time report, desk shows this week. The other presets are last week, this sprint, last sprint, and this month, and a custom range is allowed. |
-| DSK-089 | When desk shows the team of a time entry, it names the forge teams of its person that the viewer can read. A team filter matches an entry in any of its teams. |
-| DSK-081 | The URL holds the period, the person, team, kind, and sprint filters, and the grouping, and the same URL opens the same report for anyone. |
+| DSK-090 | The URL holds the period, the person, kind, and sprint filters, and the grouping, and the same URL opens the same report for anyone. |
 | DSK-082 | The report shows a bar for each group, with its hours, longest first. |
 | DSK-083 | The report shows a grid with a row for each group and a total row. Its columns are days up to 14 days, else weeks, then a total. A row opens to its tasks, or to its entries when grouped by task. |
 | DSK-084 | When a person exports the report, desk returns the shown entries or the shown grid as CSV. |

@@ -180,7 +180,7 @@ Every person at a ritual logs their own time on the meeting task. A scrum master
 | Concern | Decision |
 | --- | --- |
 | What time is for | checks of estimates and of where the team spends its time. A record of working hours for payroll or for the law is an HR concern, and it is out of scope |
-| Reports | desk, per [ADR-0402](0402-desk.md). It sums entries by person, team, kind, and period, and it stores no time of its own |
+| Reports | desk, per [ADR-0402](0402-desk.md). It sums entries by person, kind, and period, and it stores no time of its own |
 | Who reads time | every person who can read the issue. Time for each person is personal data, per [ADR-0301](0301-data-lifecycle-privacy.md) |
 | Who logs time | in the `forgejo` mode, a person with write access to issues, the poster of the issue, or an assignee |
 | The date of an entry | the forge stores the time of the insert, per [forgejo#13437](https://codeberg.org/forgejo/forgejo/issues/13437) *(documented)*. A backfill sets the date with SQL on the forge host |

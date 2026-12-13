@@ -2,7 +2,7 @@
 // the forge shows to the person.
 import "server-only";
 
-import { issueRepos, milestonesByRepo, teamsAndLabels } from "./data";
+import { issueRepos, milestonesByRepo } from "./data";
 import type { Forge } from "./forge";
 import { filterEntries, parseReport, type ReportQuery, sprintOfDate } from "./report-view";
 import { type Sprint, sprints } from "./sprint";
@@ -24,7 +24,7 @@ export async function loadReport(
   params: URLSearchParams,
   now: Date,
 ): Promise<ReportData> {
-  const [repos, { teamsOf, labels }] = await Promise.all([issueRepos(f), teamsAndLabels(f)]);
+  const [repos, labels] = await Promise.all([issueRepos(f), f.orgLabels()]);
   const byRepo = await milestonesByRepo(f, repos);
   const list = sprints([...byRepo.values()].flat().map((m) => m.title));
   const query = parseReport(params, now, list);
@@ -32,7 +32,7 @@ export async function loadReport(
   const lists = await Promise.all(
     repos.map(async (repo) =>
       (await f.repoTimes(repo.name, query.since.toISOString(), query.before.toISOString())).map(
-        (e) => toReportEntry(e, repo.name, sprintOf, teamsOf),
+        (e) => toReportEntry(e, repo.name, sprintOf),
       ),
     ),
   );

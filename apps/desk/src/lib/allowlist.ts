@@ -30,8 +30,6 @@ function rules(org: string, taskRepo: string): Rule[] {
     exact("GET", "/api/v1/repos/issues/search"),
     exact("GET", `/api/v1/orgs/${o}/labels`),
     exact("GET", `/api/v1/orgs/${o}/repos`),
-    exact("GET", `/api/v1/orgs/${o}/teams`),
-    exact("GET", `/api/v1/teams/${NUMBER}/members`),
     exact("POST", "/api/v1/markdown"),
     exact("GET", `${repo}/assignees`),
     exact("GET", `${repo}/milestones`),

@@ -3,7 +3,7 @@ import { Unavailable } from "@/components/unavailable";
 import { labelGroups } from "@/lib/data";
 import { load } from "@/lib/result";
 import { forge } from "@/lib/server";
-import { LABEL_SCOPES } from "@/lib/task";
+import { SCOPES } from "@/lib/task";
 import { text } from "@/lib/text";
 
 export default async function NewTask() {
@@ -13,7 +13,7 @@ export default async function NewTask() {
       <h1>{text.newTask}</h1>
       <p className="lead">{text.newTaskLead}</p>
       {labels.ok ? (
-        <NewTaskForm groups={labelGroups(labels.data, LABEL_SCOPES)} />
+        <NewTaskForm groups={labelGroups(labels.data, SCOPES)} />
       ) : (
         <Unavailable reason={labels.reason} />
       )}

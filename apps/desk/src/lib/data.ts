@@ -5,34 +5,15 @@ import { milestoneOptions } from "./detail";
 import type { Forge, IssueQuery } from "./forge";
 import { type MilestoneStyle, milestoneStyle } from "./milestones";
 import type { RepoOptions } from "./plan";
-import { type Task, type TeamsOf, toTasks } from "./task";
+import { type Task, toTasks } from "./task";
 import type { Label, Milestone, Repo } from "./types";
-
-/** The color of a team in a chip. A team is not a label, so it has no color of its own. */
-const TEAM_COLOR = "dddddd";
-
-/**
- * The forge teams of each person, per DSK-087. Each team also joins the labels as a `team/` entry, so a filter or a
- * chip lists it like a field. These entries never reach a write to the forge.
- */
-export async function teamsAndLabels(f: Forge): Promise<{ teamsOf: TeamsOf; labels: Label[] }> {
-  const [byPerson, labels] = await Promise.all([f.teams(), f.orgLabels()]);
-  const names = [...new Set(Object.values(byPerson).flat())].sort((a, b) => a.localeCompare(b));
-  return {
-    teamsOf: (login) => byPerson[login] ?? [],
-    labels: [
-      ...labels,
-      ...names.map((name, i) => ({ id: -1 - i, name: `team/${name}`, color: TEAM_COLOR })),
-    ],
-  };
-}
 
 export async function tasksAndLabels(
   f: Forge,
   query: IssueQuery,
 ): Promise<{ tasks: Task[]; labels: Label[]; cut: boolean }> {
-  const [page, { teamsOf, labels }] = await Promise.all([f.searchIssues(query), teamsAndLabels(f)]);
-  return { tasks: toTasks(page.items, teamsOf), labels, cut: page.cut };
+  const [page, labels] = await Promise.all([f.searchIssues(query), f.orgLabels()]);
+  return { tasks: toTasks(page.items), labels, cut: page.cut };
 }
 
 /** The repositories that hold issues. */

@@ -47,13 +47,6 @@ const LABEL_NAMES: [string, string][] = [
   ["kind/chore", "bfdadc"],
 ];
 
-/** The forge teams of the design data, by login. */
-const TEAMS: Record<string, string[]> = {
-  dev: ["Engineering"],
-  omid: ["Engineering", "Sales"],
-  sara: ["Product"],
-};
-
 type Seed = {
   repo: string;
   title: string;
@@ -375,10 +368,6 @@ class FixtureForge implements Forge {
       );
       return { items: structuredClone(items), cut: false };
     });
-  }
-
-  teams(): Promise<Record<string, string[]>> {
-    return Promise.resolve(structuredClone(TEAMS));
   }
 
   orgLabels(): Promise<Label[]> {

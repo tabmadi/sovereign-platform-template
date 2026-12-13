@@ -11,7 +11,6 @@ import type {
   Page,
   Repo,
   Stopwatch,
-  Team,
   TimelineEvent,
   TrackedTime,
   User,
@@ -35,8 +34,6 @@ export type Forge = {
   me(): Promise<User>;
   searchIssues(query: IssueQuery): Promise<Page<Issue>>;
   orgLabels(): Promise<Label[]>;
-  /** The forge teams of each person, by login, from the teams whose members the person may list, per DSK-087. */
-  teams(): Promise<Record<string, string[]>>;
   repos(): Promise<Repo[]>;
   milestones(repo: string): Promise<Milestone[]>;
   repoTimes(repo: string, since: string, before: string): Promise<TrackedTime[]>;
@@ -202,34 +199,6 @@ export class ForgeClient implements Forge {
 
   async orgLabels(): Promise<Label[]> {
     return (await this.list<Label>(`/api/v1/orgs/${encodeURIComponent(this.org)}/labels`)).items;
-  }
-
-  async teams(): Promise<Record<string, string[]>> {
-    const teams = (await this.list<Team>(`/api/v1/orgs/${encodeURIComponent(this.org)}/teams`))
-      .items;
-    const byPerson: Record<string, string[]> = {};
-    const lists = await Promise.all(
-      teams.map(async (team) => {
-        try {
-          return {
-            team,
-            members: (await this.list<User>(`/api/v1/teams/${team.id}/members`)).items,
-          };
-        } catch (error) {
-          // Forgejo lists the members of a team only to its members and to the owners of the organization.
-          if (error instanceof ForgeError && (error.status === 403 || error.status === 404)) {
-            return { team, members: [] };
-          }
-          throw error;
-        }
-      }),
-    );
-    for (const { team, members } of lists) {
-      for (const member of members) {
-        byPerson[member.login] = [...(byPerson[member.login] ?? []), team.name];
-      }
-    }
-    return byPerson;
   }
 
   async repos(): Promise<Repo[]> {

@@ -74,7 +74,6 @@ export const text = {
   range: (from: string, to: string) => `${from} to ${to}`,
   percent: (n: number) => `${n}%`,
   person: "Person",
-  team: "Team",
   task: "Task",
   exportEntries: "Export the entries as CSV",
   exportGrid: "Export the grid as CSV",
@@ -131,6 +130,5 @@ export const text = {
 
 export const scopeTitle: Record<string, string> = {
   status: "Status",
-  team: "Team",
   kind: "Kind",
 };

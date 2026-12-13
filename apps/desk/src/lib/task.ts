@@ -1,22 +1,11 @@
-// A task is a forge issue with its scoped labels read as fields, per DSK-020 to DSK-023, DSK-039, and DSK-087.
+// A task is a forge issue with its scoped labels read as fields, per DSK-020 to DSK-023, and DSK-039.
 
 import { isoDate, parseSprint } from "./sprint";
 import type { Issue, Label, Milestone } from "./types";
 
 /** The label scopes of ADR-0115. */
-export const LABEL_SCOPES = ["status", "kind"] as const;
-/** The fields of a task: its label scopes, and its team, which comes from the forge teams of its assignees. */
-export const SCOPES = [...LABEL_SCOPES, "team"] as const;
+export const SCOPES = ["status", "kind"] as const;
 export type Scope = (typeof SCOPES)[number];
-
-/** The forge teams of each person that the signed-in person can read, by login. */
-export type TeamsOf = (login: string) => readonly string[];
-const NO_TEAMS: TeamsOf = () => [];
-
-/** The teams of a set of people, by name, with no repeat. */
-export function teamsOfPeople(people: readonly string[], teamsOf: TeamsOf): string[] {
-  return [...new Set(people.flatMap((login) => teamsOf(login)))].sort((a, b) => a.localeCompare(b));
-}
 
 export type Field = { value: string; conflict: boolean };
 
@@ -30,8 +19,6 @@ export type Task = {
   labels: Label[];
   fields: Record<Scope, Field>;
   assignees: string[];
-  /** The forge teams of the assignees, per DSK-087. */
-  teams: string[];
   milestone: string;
   /** The issue's own due date, else the last day of its sprint, per DSK-023. */
   due: string;
@@ -84,16 +71,14 @@ export function dueOf(
   return { due: milestone.due_on ?? `${isoDate(sprint.end)}T23:59:59Z`, dueFromSprint: true };
 }
 
-export function toTask(issue: Issue, teamsOf: TeamsOf = NO_TEAMS): Task {
+export function toTask(issue: Issue): Task {
   const { labels } = issue;
   const assignees = (issue.assignees ?? [])
     .map((user) => user.login)
     .sort((a, b) => a.localeCompare(b));
-  const teams = teamsOfPeople(assignees, teamsOf);
-  const fields = {
-    ...Object.fromEntries(LABEL_SCOPES.map((scope) => [scope, fieldOf(labels, scope)])),
-    team: { value: teams.join(", "), conflict: false },
-  } as Record<Scope, Field>;
+  const fields = Object.fromEntries(
+    SCOPES.map((scope) => [scope, fieldOf(labels, scope)]),
+  ) as Record<Scope, Field>;
   return {
     key: `${issue.repository.name}#${issue.number}`,
     repo: issue.repository.name,
@@ -104,7 +89,6 @@ export function toTask(issue: Issue, teamsOf: TeamsOf = NO_TEAMS): Task {
     labels,
     fields,
     assignees,
-    teams,
     milestone: issue.milestone ? issue.milestone.title : "",
     ...dueOf(issue.due_date, issue.milestone),
     created: issue.created_at,
@@ -118,8 +102,8 @@ export function taskHref(task: Pick<Task, "repo" | "number">): string {
 }
 
 /** The tasks of a list of issues. Pull requests are dropped, per DSK-022. */
-export function toTasks(issues: readonly Issue[], teamsOf: TeamsOf = NO_TEAMS): Task[] {
-  return issues.filter((issue) => !isPullRequest(issue)).map((issue) => toTask(issue, teamsOf));
+export function toTasks(issues: readonly Issue[]): Task[] {
+  return issues.filter((issue) => !isPullRequest(issue)).map((issue) => toTask(issue));
 }
 
 /** Whether an open task is past its due date, per DSK-039. */

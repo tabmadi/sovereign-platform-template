@@ -23,7 +23,7 @@ export default async function MyWork() {
           <TaskTable
             tasks={sortMyWork(data.data.tasks)}
             labels={data.data.labels}
-            scopes={["status", "kind", "team"]}
+            scopes={["status", "kind"]}
             now={new Date()}
           />
         </>

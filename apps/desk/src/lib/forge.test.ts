@@ -50,8 +50,6 @@ const ALLOWED: [string, string][] = [
   ["GET", "/api/v1/repos/acme/api/milestones"],
   ["GET", "/api/v1/repos/acme/api/times"],
   ["POST", "/api/v1/repos/acme/app/issues"],
-  ["GET", "/api/v1/orgs/acme/teams"],
-  ["GET", "/api/v1/teams/4/members"],
   ["GET", "/api/v1/repos/acme/api/issues/7"],
   ["PATCH", "/api/v1/repos/acme/api/issues/7"],
   ["PUT", "/api/v1/repos/acme/api/issues/7/labels"],
@@ -240,32 +238,6 @@ describe("client", () => {
   it("DSK-088 desk refuses to create an issue in any other repository", () => {
     expect(isAllowed(ACME, "POST", "/api/v1/repos/acme/work/issues")).toBe(false);
     expect(isAllowed(ACME, "POST", "/api/v1/repos/acme/api/issues")).toBe(false);
-  });
-
-  it("DSK-087 the teams of each person come from the teams whose members the person may list", async () => {
-    const { fetchFn } = fakeFetch(({ url }) => {
-      if (url.pathname === "/api/v1/orgs/acme/teams") {
-        return ok([
-          { id: 1, name: "Engineering" },
-          { id: 2, name: "Sales" },
-          { id: 3, name: "Product" },
-        ]);
-      }
-      if (url.pathname === "/api/v1/teams/1/members") {
-        return ok([
-          { id: 1, login: "ana" },
-          { id: 2, login: "omid" },
-        ]);
-      }
-      if (url.pathname === "/api/v1/teams/2/members") {
-        return ok([{ id: 2, login: "omid" }]);
-      }
-      return new Response(JSON.stringify({ message: "Must be a team member" }), { status: 403 });
-    });
-    expect(await client(fetchFn).teams()).toEqual({
-      ana: ["Engineering"],
-      omid: ["Engineering", "Sales"],
-    });
   });
 
   it("DSK-063 a comment is posted on the issue as the person", async () => {

@@ -27,12 +27,6 @@ const L = {
   chore: label("kind/chore"),
 };
 
-/** The forge teams of the people in these tests, per DSK-087. */
-const TEAMS: Record<string, string[]> = {
-  ana: ["sales"],
-  bo: ["product"],
-  cy: ["product", "sales"],
-};
 const person = (login: string) => ({ id: login.length, login });
 const SALES = { assignees: [person("ana")] };
 const PRODUCT = { assignees: [person("bo")] };
@@ -56,29 +50,14 @@ function issue(n: number, labels: Label[], extra: Partial<Issue> = {}): Issue {
   };
 }
 
-const tasks = (...issues: Issue[]): Task[] => toTasks(issues, (login) => TEAMS[login] ?? []);
+const tasks = (...issues: Issue[]): Task[] => toTasks(issues);
 
 describe("fields", () => {
   it("DSK-020 a scoped label is the value of its field", () => {
     const [t] = tasks(issue(1, [L.doing, L.bug, label("team/sales"), label("misc")]));
     expect(t?.fields.status).toEqual({ value: "doing", conflict: false });
     expect(t?.fields.kind.value).toBe("bug");
-    expect(t?.fields.team.value).toBe("");
-    expect(Object.keys(t?.fields ?? {})).toEqual(["status", "kind", "team"]);
-  });
-
-  it("DSK-087 the team of a task is the readable forge teams of its assignees", () => {
-    const [one, two, unknown, none] = tasks(
-      issue(1, [], SALES),
-      issue(2, [], { assignees: [person("ana"), person("bo")] }),
-      issue(3, [], { assignees: [person("zed")] }),
-      issue(4, []),
-    );
-    expect(one?.fields.team).toEqual({ value: "sales", conflict: false });
-    expect(two?.teams).toEqual(["product", "sales"]);
-    expect(two?.fields.team.value).toBe("product, sales");
-    expect(unknown?.fields.team.value).toBe("");
-    expect(none?.teams).toEqual([]);
+    expect(Object.keys(t?.fields ?? {})).toEqual(["status", "kind"]);
   });
 
   it("DSK-021 two labels in one scope give the first by name, in conflict", () => {
@@ -169,9 +148,7 @@ describe("views", () => {
         stateOf,
       ),
     ).toEqual(["open", "open", "closed", "all"]);
-    expect(filterTasks(list, view("team=sales")).map((t) => t.number)).toEqual([1]);
-    expect(filterTasks(list, view("team=-")).map((t) => t.number)).toEqual([2, 4]);
-    expect(filterTasks(list, view("team=-&status=closed")).map((t) => t.number)).toEqual([3]);
+    expect(filterTasks(list, view("kind=-&status=closed")).map((t) => t.number)).toEqual([3]);
     expect(filterTasks(list, view("assignee=ana")).map((t) => t.number)).toEqual([1]);
     expect(filterTasks(list, view("assignee=-")).map((t) => t.number)).toEqual([2, 4]);
     expect(filterTasks(list, view("milestone=M1")).map((t) => t.number)).toEqual([1]);
@@ -179,14 +156,14 @@ describe("views", () => {
   });
 
   it("DSK-048 a column header sorts by its column, and a second click reverses it", () => {
-    const view = parseView(new URLSearchParams("team=sales&q=x"));
+    const view = parseView(new URLSearchParams("kind=bug&q=x"));
     expect(sortHref(view, "due", "/table")).toEqual({
-      href: "/table?team=sales&q=x&sort=due&dir=asc",
+      href: "/table?kind=bug&q=x&sort=due&dir=asc",
       active: null,
     });
-    const byDue = parseView(new URLSearchParams("team=sales&q=x&sort=due&dir=asc"));
+    const byDue = parseView(new URLSearchParams("kind=bug&q=x&sort=due&dir=asc"));
     expect(sortHref(byDue, "due", "/table")).toEqual({
-      href: "/table?team=sales&q=x&sort=due&dir=desc",
+      href: "/table?kind=bug&q=x&sort=due&dir=desc",
       active: "asc",
     });
     expect(sortHref(byDue, "title", "/table").active).toBeNull();
@@ -194,8 +171,8 @@ describe("views", () => {
 
   it("DSK-033 a sort orders every task, and an empty value is last in both directions", () => {
     const list = tasks(issue(1, [], SALES), issue(2, []), issue(3, [], PRODUCT));
-    expect(sortTasks(list, "team", "asc").map((t) => t.number)).toEqual([3, 1, 2]);
-    expect(sortTasks(list, "team", "desc").map((t) => t.number)).toEqual([1, 3, 2]);
+    expect(sortTasks(list, "assignee", "asc").map((t) => t.number)).toEqual([1, 3, 2]);
+    expect(sortTasks(list, "assignee", "desc").map((t) => t.number)).toEqual([3, 1, 2]);
   });
 
   it("DSK-034 a grouping has one section for each value with the empty value last", () => {
@@ -204,11 +181,11 @@ describe("views", () => {
       issue(2, []),
       issue(3, [], PRODUCT),
       issue(4, [], SALES),
-      issue(5, [], { assignees: [person("cy")] }),
+      issue(5, [], { assignees: [person("ana"), person("bo")] }),
     );
-    expect(groupTasks(list, "team").map((g) => [g.value, g.tasks.length])).toEqual([
-      ["product", 2],
-      ["sales", 3],
+    expect(groupTasks(list, "assignee").map((g) => [g.value, g.tasks.length])).toEqual([
+      ["ana", 3],
+      ["bo", 2],
       ["", 1],
     ]);
   });
@@ -216,11 +193,11 @@ describe("views", () => {
   it("DSK-035 the URL holds the whole view, and the same URL gives the same view", () => {
     const view = parseView(
       new URLSearchParams(
-        "team=sales,product&status=closed&sort=due&dir=desc&group=kind&q=api&assignee=-",
+        "kind=bug,chore&status=closed&sort=due&dir=desc&group=kind&q=api&assignee=-",
       ),
     );
     expect(view).toMatchObject({
-      fields: { team: ["sales", "product"], status: ["closed"] },
+      fields: { kind: ["bug", "chore"], status: ["closed"] },
       sort: "due",
       dir: "desc",
       group: "kind",
@@ -286,12 +263,12 @@ describe("board filters", () => {
 
   it("DSK-044 the board filters like the table without status, and shows the current sprint first", () => {
     const view = boardView(
-      new URLSearchParams("status=doing&team=sales&q=x&sort=title&group=team"),
+      new URLSearchParams("status=doing&kind=bug&q=x&sort=title&group=kind"),
       titles,
       now,
     );
     expect(view).toMatchObject({
-      fields: { team: ["sales"] },
+      fields: { kind: ["bug"] },
       q: "x",
       sort: "due",
       dir: "asc",

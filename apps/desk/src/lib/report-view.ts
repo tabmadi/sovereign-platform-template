@@ -17,10 +17,10 @@ export const PRESETS = [
 ] as const;
 export type Preset = (typeof PRESETS)[number];
 
-export const REPORT_GROUPS = ["person", "team", "kind", "task", "repo", "sprint"] as const;
+export const REPORT_GROUPS = ["person", "kind", "task", "repo", "sprint"] as const;
 export type ReportGroup = (typeof REPORT_GROUPS)[number];
 
-export const REPORT_FILTERS = ["person", "team", "kind", "sprint"] as const;
+export const REPORT_FILTERS = ["person", "kind", "sprint"] as const;
 export type ReportFilter = (typeof REPORT_FILTERS)[number];
 
 /** The value `-` in a filter means the field is empty. */
@@ -73,7 +73,7 @@ export function presetSpan(preset: Preset, now: Date, list: readonly Sprint[]): 
   }
 }
 
-/** The report view of a URL, per DSK-080 and DSK-081. A custom `from` and `to` win over a preset. The default is this week. */
+/** The report view of a URL, per DSK-080 and DSK-090. A custom `from` and `to` win over a preset. The default is this week. */
 export function parseReport(
   params: URLSearchParams,
   now: Date,
@@ -144,11 +144,7 @@ export function filterEntries(entries: readonly ReportEntry[], q: ReportQuery): 
         if (want === undefined) {
           return true;
         }
-        if (want === EMPTY_VALUE) {
-          return e[key] === "";
-        }
-        // A person in two teams counts in each, per DSK-089.
-        return key === "team" ? e.team.split(", ").includes(want) : e[key] === want;
+        return e[key] === (want === EMPTY_VALUE ? "" : want);
       }),
   );
 }

@@ -28,7 +28,6 @@ const PRESET_TITLE: Record<string, string> = {
 
 const GROUP_TITLE: Record<string, string> = {
   person: text.person,
-  team: text.team,
   kind: text.kind,
   task: text.task,
   repo: text.repo,
@@ -83,7 +82,7 @@ export default async function Report({ searchParams }: { searchParams: Promise<R
   const max = Math.max(1, ...g.rows.map((r) => r.seconds));
   const people = [...new Set(all.map((e) => e.person))].sort((a, b) => a.localeCompare(b));
   const value = (scope: string) => (l: { name: string }) => l.name.slice(scope.length + 1);
-  const [teams, kinds] = labelGroups(labels, ["team", "kind"]).map((group) =>
+  const [kinds] = labelGroups(labels, ["kind"]).map((group) =>
     group.labels.map(value(group.scope)),
   );
   return (
@@ -110,7 +109,6 @@ export default async function Report({ searchParams }: { searchParams: Promise<R
           <input type="date" name="to" defaultValue={q.to} />
         </label>
         <Select name="person" title={text.person} value={q.filters.person ?? ""} options={people} />
-        <Select name="team" title={text.team} value={q.filters.team ?? ""} options={teams ?? []} />
         <Select name="kind" title={text.kind} value={q.filters.kind ?? ""} options={kinds ?? []} />
         <Select
           name="sprint"
