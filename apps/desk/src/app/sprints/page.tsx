@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TaskTable } from "@/components/task-table";
 import { Unavailable } from "@/components/unavailable";
 import { columns } from "@/lib/board";
-import { issueRepos, milestonesByRepo } from "@/lib/data";
+import { issueRepos, milestonesByRepo, teamsAndLabels } from "@/lib/data";
 import { first, type RawParams } from "@/lib/params";
 import { load } from "@/lib/result";
 import { config, forge } from "@/lib/server";
@@ -26,10 +26,10 @@ export default async function Sprints({ searchParams }: { searchParams: Promise<
     const reposWith = repos.filter((r) =>
       byRepo.get(r.name)?.some((m) => m.title === sprint.title),
     );
-    const [open, closed, labels, times] = await Promise.all([
+    const [open, closed, { teamsOf, labels }, times] = await Promise.all([
       f.searchIssues({ state: "open" }),
       f.searchIssues({ state: "closed", since: sprint.start.toISOString() }),
-      f.orgLabels(),
+      teamsAndLabels(f),
       Promise.all(
         reposWith.map((r) =>
           f.repoTimes(
@@ -40,7 +40,7 @@ export default async function Sprints({ searchParams }: { searchParams: Promise<
         ),
       ),
     ]);
-    const tasks = toTasks([...open.items, ...closed.items]).filter(
+    const tasks = toTasks([...open.items, ...closed.items], teamsOf).filter(
       (t) => t.milestone === sprint.title,
     );
     return {
@@ -119,7 +119,7 @@ export default async function Sprints({ searchParams }: { searchParams: Promise<
             <h2>
               {c.value || text.noStatus} <span className="count">{c.tasks.length}</span>
             </h2>
-            <TaskTable tasks={c.tasks} labels={labels} scopes={["priority", "team"]} now={now} />
+            <TaskTable tasks={c.tasks} labels={labels} scopes={["kind", "team"]} now={now} />
           </section>
         ))}
       {tasks.some((t) => t.state === "closed") ? (

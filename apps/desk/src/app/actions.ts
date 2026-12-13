@@ -191,5 +191,5 @@ export async function createTask(_: FormState, form: FormData): Promise<FormStat
     return state;
   }
   refresh();
-  redirect(`/tasks/${encodeURIComponent(f.workRepo)}/${number}`);
+  redirect(`/tasks/${encodeURIComponent(f.taskRepo)}/${number}`);
 }

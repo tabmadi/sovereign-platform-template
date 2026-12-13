@@ -78,7 +78,7 @@ function Card({
       </Link>
       <div className="meta">
         <span className="key">{task.key}</span>
-        <FieldChip scope="priority" field={task.fields.priority} labels={labels} />
+        <FieldChip scope="kind" field={task.fields.kind} labels={labels} />
         <FieldChip scope="team" field={task.fields.team} labels={labels} />
         {due ? (
           <span className={late ? "overdue" : "muted"}>

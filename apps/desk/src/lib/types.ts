@@ -2,6 +2,8 @@
 
 export type User = { id: number; login: string; full_name?: string; avatar_url?: string };
 
+export type Team = { id: number; name: string };
+
 export type Label = { id: number; name: string; color: string; description?: string };
 
 export type Milestone = {

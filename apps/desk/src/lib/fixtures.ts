@@ -38,20 +38,21 @@ function sprintTitle(date: Date): string {
 
 const LABEL_NAMES: [string, string][] = [
   ["status/triage", "fbca04"],
-  ["status/todo", "c5def5"],
-  ["status/doing", "1d76db"],
-  ["status/review", "5319e7"],
+  ["status/todo", "60a5fa"],
+  ["status/doing", "f59e0b"],
+  ["status/review", "a78bfa"],
   ["status/blocked", "b60205"],
-  ["team/product", "0e8a16"],
-  ["team/sales", "d93f0b"],
-  ["team/platform", "006b75"],
+  ["kind/feature", "22c55e"],
   ["kind/bug", "d73a4a"],
-  ["kind/feature", "a2eeef"],
-  ["kind/docs", "0075ca"],
-  ["kind/overhead", "bfd4f2"],
-  ["priority/high", "e11d21"],
-  ["priority/low", "c2e0c6"],
+  ["kind/chore", "bfdadc"],
 ];
+
+/** The forge teams of the design data, by login. */
+const TEAMS: Record<string, string[]> = {
+  dev: ["Engineering"],
+  omid: ["Engineering", "Sales"],
+  sara: ["Product"],
+};
 
 type Seed = {
   repo: string;
@@ -65,89 +66,91 @@ type Seed = {
 
 const SEEDS: Seed[] = [
   {
-    repo: "work",
+    repo: "app",
     title: "Prepare the Acme quarterly review",
-    labels: ["status/doing", "team/sales", "kind/feature", "priority/high"],
+    labels: ["status/doing", "kind/feature"],
     assignees: ["dev"],
     sprint: 0,
     due: 2,
   },
   {
-    repo: "work",
-    title: "Internal: meetings",
-    labels: ["kind/overhead", "team/product"],
-    assignees: ["dev", "sara"],
+    repo: "app",
+    title: "Sprint planning, standups, and review",
+    labels: ["status/doing", "kind/chore"],
+    assignees: ["dev", "sara", "omid"],
+    sprint: 0,
   },
   {
-    repo: "work",
-    title: "Support: Acme",
-    labels: ["kind/overhead", "team/sales"],
+    repo: "app",
+    title: "Answer the Acme support questions",
+    labels: ["status/todo", "kind/chore"],
     assignees: ["omid"],
+    sprint: 0,
   },
   {
-    repo: "work",
+    repo: "app",
     title: "Price sheet for Globex",
-    labels: ["status/triage", "team/sales"],
+    labels: ["status/triage"],
     assignees: [],
   },
   {
-    repo: "work",
+    repo: "app",
     title: "Write the onboarding checklist",
-    labels: ["status/todo", "team/product", "kind/docs"],
+    labels: ["status/todo", "kind/chore"],
     assignees: ["sara"],
     sprint: 0,
   },
   {
-    repo: "api",
+    repo: "app",
     title: "Orders list times out above 5000 rows",
-    labels: ["status/doing", "team/platform", "kind/bug", "priority/high"],
+    labels: ["status/doing", "kind/bug"],
     assignees: ["omid"],
     sprint: 0,
     due: -1,
   },
   {
-    repo: "api",
+    repo: "app",
     title: "Add refunds to the payment service",
-    labels: ["status/todo", "team/platform", "kind/feature"],
+    labels: ["status/todo", "kind/feature"],
     assignees: ["dev"],
     sprint: 1,
   },
   {
-    repo: "api",
+    repo: "app",
     title: "Rate limit the login endpoint",
-    labels: ["status/review", "team/platform", "kind/feature", "priority/high"],
+    labels: ["status/review", "kind/feature"],
     assignees: ["dev"],
     sprint: 0,
   },
   {
-    repo: "api",
+    repo: "app",
     title: "Typo in the invoice email",
-    labels: ["status/triage", "kind/bug", "priority/low"],
+    labels: ["status/triage", "kind/bug"],
     assignees: [],
   },
   {
-    repo: "web",
+    repo: "site",
     title: "Dark mode for the panel",
-    labels: ["status/todo", "team/product", "kind/feature", "priority/low"],
+    labels: ["status/todo", "kind/feature"],
     assignees: ["sara"],
     sprint: 1,
   },
   {
-    repo: "web",
+    repo: "site",
     title: "Checkout button hidden on small screens",
-    labels: ["status/blocked", "team/product", "kind/bug", "priority/high"],
+    labels: ["status/blocked", "kind/bug"],
     assignees: ["sara", "dev"],
     sprint: 0,
   },
   {
-    repo: "web",
+    repo: "site",
     title: "Show the order history",
-    labels: ["team/product", "kind/feature"],
+    labels: ["kind/feature"],
     assignees: ["sara"],
     sprint: 0,
     state: "closed",
   },
-  { repo: "web", title: "Landing page copy", labels: ["team/product", "kind/docs"], assignees: [] },
+  { repo: "site", title: "Landing page copy", labels: ["kind/chore"], assignees: [] },
 ];
 
 /** The value of a call as a promise, and a thrown error as a rejection, the way the forge client answers. */
@@ -161,7 +164,7 @@ function settle<T>(read: () => T): Promise<T> {
 
 class FixtureForge implements Forge {
   readonly org = ORG;
-  readonly workRepo = "work";
+  readonly taskRepo = "app";
   readonly webUrl = "https://forge.example.com";
   private readonly user: User = { id: 1, login: "dev", full_name: "Dev Person" };
   private readonly labels: Label[];
@@ -181,7 +184,7 @@ class FixtureForge implements Forge {
     this.labels = LABEL_NAMES.map(([name, color], i) => ({ id: i + 1, name, color }));
     const week = weekOf(now).start;
     const sprintTitles = [sprintTitle(week), sprintTitle(new Date(week.getTime() + 14 * DAY))];
-    for (const repo of ["work", "api", "web"]) {
+    for (const repo of ["app", "site"]) {
       this.milestoneList.set(
         repo,
         sprintTitles.map((title, i) => ({
@@ -194,7 +197,7 @@ class FixtureForge implements Forge {
         })),
       );
     }
-    this.milestoneList.get("web")?.push({
+    this.milestoneList.get("site")?.push({
       id: this.id(),
       title: "Release 2.0",
       state: "open",
@@ -374,13 +377,17 @@ class FixtureForge implements Forge {
     });
   }
 
+  teams(): Promise<Record<string, string[]>> {
+    return Promise.resolve(structuredClone(TEAMS));
+  }
+
   orgLabels(): Promise<Label[]> {
     return settle(() => structuredClone(this.labels));
   }
 
   repos(): Promise<Repo[]> {
     return settle(() =>
-      ["api", "web", "work"].map((name, i) => ({
+      ["app", "site"].map((name, i) => ({
         id: i + 1,
         name,
         full_name: `${ORG}/${name}`,
@@ -433,7 +440,7 @@ class FixtureForge implements Forge {
       const number =
         Math.max(
           0,
-          ...this.issues.filter((i) => i.repository.name === "work").map((i) => i.number),
+          ...this.issues.filter((i) => i.repository.name === "app").map((i) => i.number),
         ) + 1;
       const now = new Date().toISOString();
       const issue: Issue = {
@@ -450,7 +457,7 @@ class FixtureForge implements Forge {
         due_date: null,
         created_at: now,
         updated_at: now,
-        repository: { name: "work", owner: ORG, full_name: `${ORG}/work` },
+        repository: { name: "app", owner: ORG, full_name: `${ORG}/app` },
       };
       this.issues.push(issue);
       return structuredClone(issue);

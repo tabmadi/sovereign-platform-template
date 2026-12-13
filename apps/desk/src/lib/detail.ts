@@ -29,23 +29,25 @@ export type TaskDetail = {
 };
 
 export async function loadTaskDetail(f: Forge, repo: string, number: number): Promise<TaskDetail> {
-  const [issue, comments, events, times, labels, watches, people, milestones] = await Promise.all([
-    f.issue(repo, number),
-    f.comments(repo, number),
-    f.timeline(repo, number),
-    f.issueTimes(repo, number),
-    f.orgLabels(),
-    f.stopwatches(),
-    f.assignees(repo),
-    f.milestones(repo),
-  ]);
+  const [issue, comments, events, times, labels, watches, people, milestones, teams] =
+    await Promise.all([
+      f.issue(repo, number),
+      f.comments(repo, number),
+      f.timeline(repo, number),
+      f.issueTimes(repo, number),
+      f.orgLabels(),
+      f.stopwatches(),
+      f.assignees(repo),
+      f.milestones(repo),
+      f.teams(),
+    ]);
   const [bodyHtml, ...commentHtml] = await Promise.all([
     issue.body ? f.markdown(issue.body, repo) : Promise.resolve(""),
     ...comments.map((c) => f.markdown(c.body, repo)),
   ]);
   const current = issue.milestone;
   return {
-    task: toTask(issue),
+    task: toTask(issue, (login) => teams[login] ?? []),
     bodyHtml: bodyHtml ?? "",
     forgeUrl: issue.html_url,
     comments: comments.map((c, i) => ({ ...c, html: commentHtml[i] ?? "" })),

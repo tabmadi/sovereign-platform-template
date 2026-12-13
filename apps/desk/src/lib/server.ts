@@ -49,7 +49,7 @@ export async function forge(returnTo = "/"): Promise<Forge> {
   return new ForgeClient({
     forgeUrl: cfg.forgeUrl,
     org: cfg.org,
-    workRepo: cfg.workRepo,
+    taskRepo: cfg.taskRepo,
     token: session.accessToken,
   });
 }

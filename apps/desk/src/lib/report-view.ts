@@ -141,7 +141,14 @@ export function filterEntries(entries: readonly ReportEntry[], q: ReportQuery): 
       e.date < before &&
       REPORT_FILTERS.every((key) => {
         const want = q.filters[key];
-        return want === undefined || (want === EMPTY_VALUE ? e[key] === "" : e[key] === want);
+        if (want === undefined) {
+          return true;
+        }
+        if (want === EMPTY_VALUE) {
+          return e[key] === "";
+        }
+        // A person in two teams counts in each, per DSK-089.
+        return key === "team" ? e.team.split(", ").includes(want) : e[key] === want;
       }),
   );
 }

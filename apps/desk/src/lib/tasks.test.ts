@@ -12,7 +12,7 @@ import type { Label } from "./types";
 
 const labels: Label[] = [
   { id: 1, name: "status/todo", color: "fff" },
-  { id: 2, name: "team/sales", color: "fff" },
+  { id: 2, name: "kind/feature", color: "fff" },
   { id: 3, name: "kind/bug", color: "fff" },
 ];
 
@@ -25,17 +25,17 @@ function form(values: Record<string, string>): FormData {
 }
 
 describe("tasks", () => {
-  it("DSK-060 a new task has the title, the description, and the chosen labels", () => {
+  it("DSK-088 a new task has the title, the description, and the chosen labels", () => {
     expect(
       newTaskInput(
-        form({ title: " Call Acme ", body: "Renewal", status: "1", team: "2", kind: "" }),
+        form({ title: " Call Acme ", body: "Renewal", status: "1", kind: "2", team: "3" }),
         labels,
       ),
     ).toEqual({
       ok: true,
       value: { title: "Call Acme", body: "Renewal", labels: [1, 2] },
     });
-    expect(newTaskInput(form({ title: "x", team: "1" }), labels)).toEqual({
+    expect(newTaskInput(form({ title: "x", kind: "1" }), labels)).toEqual({
       ok: false,
       reason: "Choose labels from the list.",
     });
@@ -50,33 +50,33 @@ describe("tasks", () => {
 
   it("DSK-062 a task shows its description, comments, time entries, and forge link", async () => {
     const f = fixtureForge();
-    await f.addComment("api", 1, "First look");
-    await f.addTime("api", 1, 600);
-    const d = await loadTaskDetail(f, "api", 1);
-    expect(d.task.key).toBe("api#1");
+    await f.addComment("app", 1, "First look");
+    await f.addTime("app", 1, 600);
+    const d = await loadTaskDetail(f, "app", 1);
+    expect(d.task.key).toBe("app#1");
     expect(d.bodyHtml).toContain("<strong>");
     expect(d.comments.map((c) => c.body)).toContain("First look");
     expect(d.times.some((t) => t.time === 600)).toBe(true);
     expect(d.seconds).toBe(d.times.reduce((s, t) => s + t.time, 0));
-    expect(d.forgeUrl).toBe("https://forge.example.com/platform/api/issues/1");
+    expect(d.forgeUrl).toBe("https://forge.example.com/platform/app/issues/1");
   });
 
   it("DSK-050 the running timer of the person shows on the task", async () => {
     const f = fixtureForge();
-    await f.startStopwatch("web", 1);
-    expect((await loadTaskDetail(f, "web", 1)).running).toBe(true);
-    await f.stopStopwatch("web", 1);
-    expect((await loadTaskDetail(f, "web", 1)).running).toBe(false);
+    await f.startStopwatch("site", 1);
+    expect((await loadTaskDetail(f, "site", 1)).running).toBe(true);
+    await f.stopStopwatch("site", 1);
+    expect((await loadTaskDetail(f, "site", 1)).running).toBe(false);
   });
 
   it("DSK-064 a failed write keeps the input and gives the reason", async () => {
-    const result = await attempt(form({ duration: "1h", repo: "api" }), () =>
+    const result = await attempt(form({ duration: "1h", repo: "app" }), () =>
       Promise.reject(new ForgeError(403, "403: forbidden")),
     );
     expect(result).toEqual({
       ok: false,
       error: "The forge refused this. You may not have the rights for it.",
-      values: { duration: "1h", repo: "api" },
+      values: { duration: "1h", repo: "app" },
     });
     expect(await attempt(form({}), () => Promise.resolve())).toEqual({ ok: true });
   });
@@ -93,17 +93,17 @@ describe("tasks", () => {
     expect(planFromForm(["bad name"], "0").ok).toBe(false);
     expect(planFromForm([], "-1").ok).toBe(false);
     const f = fixtureForge();
-    const before = await loadTaskDetail(f, "web", 2);
+    const before = await loadTaskDetail(f, "site", 2);
     expect(before.people).toEqual(["dev", "omid", "sara"]);
     const target = before.milestones.find((m) => m.title.startsWith("Release"));
     if (!target) {
       throw new Error("no release milestone");
     }
-    await f.setPlan("web", 2, { assignees: ["omid"], milestone: target.id });
-    const after = await loadTaskDetail(f, "web", 2);
+    await f.setPlan("site", 2, { assignees: ["omid"], milestone: target.id });
+    const after = await loadTaskDetail(f, "site", 2);
     expect([after.task.assignees, after.task.milestone]).toEqual([["omid"], target.title]);
-    await f.setPlan("web", 2, { milestone: 0 });
-    expect((await loadTaskDetail(f, "web", 2)).task.milestone).toBe("");
+    await f.setPlan("site", 2, { milestone: 0 });
+    expect((await loadTaskDetail(f, "site", 2)).task.milestone).toBe("");
   });
 
   it("DSK-066 a bulk move finds the sprint of each repository by its title", () => {
@@ -132,12 +132,12 @@ describe("tasks", () => {
         '<a href="https://forge.test/issues/2" class="ref-issue">#2</a>',
         "https://forge.test/",
         "acme",
-        "api",
+        "app",
       ),
-    ).toBe('<a href="https://forge.test/acme/api/issues/2" class="ref-issue">#2</a>');
+    ).toBe('<a href="https://forge.test/acme/app/issues/2" class="ref-issue">#2</a>');
     const f = fixtureForge();
-    await f.addComment("api", 2, "Looks **fine** <b>x</b>");
-    const d = await loadTaskDetail(f, "api", 2);
+    await f.addComment("app", 2, "Looks **fine** <b>x</b>");
+    const d = await loadTaskDetail(f, "app", 2);
     expect(d.comments.at(-1)?.html).toBe("<p>Looks <strong>fine</strong> &lt;b&gt;x&lt;/b&gt;</p>");
   });
 

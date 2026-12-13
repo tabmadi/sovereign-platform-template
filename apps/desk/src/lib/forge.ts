@@ -11,6 +11,7 @@ import type {
   Page,
   Repo,
   Stopwatch,
+  Team,
   TimelineEvent,
   TrackedTime,
   User,
@@ -29,11 +30,13 @@ export type IssueQuery = {
 
 export type Forge = {
   readonly org: string;
-  readonly workRepo: string;
+  readonly taskRepo: string;
   readonly webUrl: string;
   me(): Promise<User>;
   searchIssues(query: IssueQuery): Promise<Page<Issue>>;
   orgLabels(): Promise<Label[]>;
+  /** The forge teams of each person, by login, from the teams whose members the person may list, per DSK-087. */
+  teams(): Promise<Record<string, string[]>>;
   repos(): Promise<Repo[]>;
   milestones(repo: string): Promise<Milestone[]>;
   repoTimes(repo: string, since: string, before: string): Promise<TrackedTime[]>;
@@ -90,7 +93,7 @@ const TRAILING_SLASHES = /\/+$/u;
 export type ForgeClientOptions = {
   forgeUrl: string;
   org: string;
-  workRepo: string;
+  taskRepo: string;
   /** The access token of the signed-in person. */
   token: string;
   fetchFn?: typeof fetch;
@@ -99,14 +102,14 @@ export type ForgeClientOptions = {
 export class ForgeClient implements Forge {
   readonly webUrl: string;
   readonly org: string;
-  readonly workRepo: string;
+  readonly taskRepo: string;
   private readonly token: string;
   private readonly fetchFn: typeof fetch;
 
   constructor(options: ForgeClientOptions) {
     this.webUrl = options.forgeUrl.replace(TRAILING_SLASHES, "");
     this.org = options.org;
-    this.workRepo = options.workRepo;
+    this.taskRepo = options.taskRepo;
     this.token = options.token;
     this.fetchFn = options.fetchFn ?? fetch;
   }
@@ -201,6 +204,34 @@ export class ForgeClient implements Forge {
     return (await this.list<Label>(`/api/v1/orgs/${encodeURIComponent(this.org)}/labels`)).items;
   }
 
+  async teams(): Promise<Record<string, string[]>> {
+    const teams = (await this.list<Team>(`/api/v1/orgs/${encodeURIComponent(this.org)}/teams`))
+      .items;
+    const byPerson: Record<string, string[]> = {};
+    const lists = await Promise.all(
+      teams.map(async (team) => {
+        try {
+          return {
+            team,
+            members: (await this.list<User>(`/api/v1/teams/${team.id}/members`)).items,
+          };
+        } catch (error) {
+          // Forgejo lists the members of a team only to its members and to the owners of the organization.
+          if (error instanceof ForgeError && (error.status === 403 || error.status === 404)) {
+            return { team, members: [] };
+          }
+          throw error;
+        }
+      }),
+    );
+    for (const { team, members } of lists) {
+      for (const member of members) {
+        byPerson[member.login] = [...(byPerson[member.login] ?? []), team.name];
+      }
+    }
+    return byPerson;
+  }
+
   async repos(): Promise<Repo[]> {
     return (await this.list<Repo>(`/api/v1/orgs/${encodeURIComponent(this.org)}/repos`)).items;
   }
@@ -258,7 +289,7 @@ export class ForgeClient implements Forge {
   }
 
   createIssue(input: { title: string; body: string; labels: number[] }): Promise<Issue> {
-    return this.json("POST", `${this.repo(this.workRepo)}/issues`, undefined, input);
+    return this.json("POST", `${this.repo(this.taskRepo)}/issues`, undefined, input);
   }
 
   async setLabels(repo: string, number: number, labels: number[]): Promise<void> {

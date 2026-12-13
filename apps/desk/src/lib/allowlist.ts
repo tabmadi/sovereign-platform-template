@@ -14,7 +14,7 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
-function rules(org: string, workRepo: string): Rule[] {
+function rules(org: string, taskRepo: string): Rule[] {
   const o = escapeRegex(org);
   const repo = `/api/v1/repos/${o}/${SEGMENT}`;
   const issue = `${repo}/issues/${NUMBER}`;
@@ -30,11 +30,13 @@ function rules(org: string, workRepo: string): Rule[] {
     exact("GET", "/api/v1/repos/issues/search"),
     exact("GET", `/api/v1/orgs/${o}/labels`),
     exact("GET", `/api/v1/orgs/${o}/repos`),
+    exact("GET", `/api/v1/orgs/${o}/teams`),
+    exact("GET", `/api/v1/teams/${NUMBER}/members`),
     exact("POST", "/api/v1/markdown"),
     exact("GET", `${repo}/assignees`),
     exact("GET", `${repo}/milestones`),
     exact("GET", `${repo}/times`),
-    exact("POST", `/api/v1/repos/${o}/${escapeRegex(workRepo)}/issues`),
+    exact("POST", `/api/v1/repos/${o}/${escapeRegex(taskRepo)}/issues`),
     exact("GET", issue),
     exact("PATCH", issue, ISSUE_FIELDS),
     exact("PUT", `${issue}/labels`),
@@ -61,7 +63,7 @@ function bodyFits(rule: Rule, body: unknown): boolean {
 
 /** Whether desk may send this call. The query is not part of the check. A rule with fields also checks the body. */
 export function isAllowed(
-  scope: { org: string; workRepo: string },
+  scope: { org: string; taskRepo: string },
   method: string,
   path: string,
   body?: unknown,
@@ -70,7 +72,7 @@ export function isAllowed(
   if (bare.split("/").some((part, i) => (i > 0 && part === "") || part === "." || part === "..")) {
     return false;
   }
-  return rules(scope.org, scope.workRepo).some(
+  return rules(scope.org, scope.taskRepo).some(
     (rule) => rule.method === method && rule.path.test(bare) && bodyFits(rule, body),
   );
 }

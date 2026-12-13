@@ -31,12 +31,12 @@ const client = (fetchFn: typeof fetch) =>
   new ForgeClient({
     forgeUrl: "https://forge.test/",
     org: "acme",
-    workRepo: "work",
+    taskRepo: "app",
     token: "tok",
     fetchFn,
   });
 
-const ACME = { org: "acme", workRepo: "work" };
+const ACME = { org: "acme", taskRepo: "app" };
 
 const ALLOWED: [string, string][] = [
   ["GET", "/api/v1/user"],
@@ -49,7 +49,9 @@ const ALLOWED: [string, string][] = [
   ["GET", "/api/v1/repos/acme/api/assignees"],
   ["GET", "/api/v1/repos/acme/api/milestones"],
   ["GET", "/api/v1/repos/acme/api/times"],
-  ["POST", "/api/v1/repos/acme/work/issues"],
+  ["POST", "/api/v1/repos/acme/app/issues"],
+  ["GET", "/api/v1/orgs/acme/teams"],
+  ["GET", "/api/v1/teams/4/members"],
   ["GET", "/api/v1/repos/acme/api/issues/7"],
   ["PATCH", "/api/v1/repos/acme/api/issues/7"],
   ["PUT", "/api/v1/repos/acme/api/issues/7/labels"],
@@ -129,10 +131,8 @@ describe("allow-list", () => {
   });
 
   it("DSK-011 an organization name with regex characters matches only itself", () => {
-    expect(isAllowed({ org: "a.b", workRepo: "work" }, "GET", "/api/v1/orgs/a.b/labels")).toBe(
-      true,
-    );
-    expect(isAllowed({ org: "a.b", workRepo: "work" }, "GET", "/api/v1/orgs/axb/labels")).toBe(
+    expect(isAllowed({ org: "a.b", taskRepo: "app" }, "GET", "/api/v1/orgs/a.b/labels")).toBe(true);
+    expect(isAllowed({ org: "a.b", taskRepo: "app" }, "GET", "/api/v1/orgs/axb/labels")).toBe(
       false,
     );
   });
@@ -223,7 +223,7 @@ describe("client", () => {
     expect(calls[0]?.body).not.toHaveProperty("created");
   });
 
-  it("DSK-060 a new task is an issue in the work repository with its labels", async () => {
+  it("DSK-088 a new task is an issue in the task repository with its labels", async () => {
     const { fetchFn, calls } = fakeFetch(() => ok({ number: 4 }));
     await client(fetchFn).createIssue({
       title: "Call Acme",
@@ -232,9 +232,40 @@ describe("client", () => {
     });
     expect([calls[0]?.method, calls[0]?.url.pathname, calls[0]?.body]).toEqual([
       "POST",
-      "/api/v1/repos/acme/work/issues",
+      "/api/v1/repos/acme/app/issues",
       { title: "Call Acme", body: "About the renewal", labels: [3, 9] },
     ]);
+  });
+
+  it("DSK-088 desk refuses to create an issue in any other repository", () => {
+    expect(isAllowed(ACME, "POST", "/api/v1/repos/acme/work/issues")).toBe(false);
+    expect(isAllowed(ACME, "POST", "/api/v1/repos/acme/api/issues")).toBe(false);
+  });
+
+  it("DSK-087 the teams of each person come from the teams whose members the person may list", async () => {
+    const { fetchFn } = fakeFetch(({ url }) => {
+      if (url.pathname === "/api/v1/orgs/acme/teams") {
+        return ok([
+          { id: 1, name: "Engineering" },
+          { id: 2, name: "Sales" },
+          { id: 3, name: "Product" },
+        ]);
+      }
+      if (url.pathname === "/api/v1/teams/1/members") {
+        return ok([
+          { id: 1, login: "ana" },
+          { id: 2, login: "omid" },
+        ]);
+      }
+      if (url.pathname === "/api/v1/teams/2/members") {
+        return ok([{ id: 2, login: "omid" }]);
+      }
+      return new Response(JSON.stringify({ message: "Must be a team member" }), { status: 403 });
+    });
+    expect(await client(fetchFn).teams()).toEqual({
+      ana: ["Engineering"],
+      omid: ["Engineering", "Sales"],
+    });
   });
 
   it("DSK-063 a comment is posted on the issue as the person", async () => {

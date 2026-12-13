@@ -1,6 +1,6 @@
-// The input of a new task, per DSK-060 and DSK-061. Labels are chosen by ID from the labels of the organization.
+// The input of a new task, per DSK-088 and DSK-061. Labels are chosen by ID from the labels of the organization.
 
-import { SCOPES } from "./task";
+import { LABEL_SCOPES } from "./task";
 import type { Label } from "./types";
 
 export type NewTask = { title: string; body: string; labels: number[] };
@@ -15,7 +15,7 @@ export function newTaskInput(
   }
   const known = new Map(orgLabels.map((label) => [label.id, label]));
   const labels: number[] = [];
-  for (const scope of SCOPES) {
+  for (const scope of LABEL_SCOPES) {
     const raw = String(form.get(scope) ?? "");
     if (raw === "") {
       continue;

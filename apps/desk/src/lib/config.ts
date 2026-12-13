@@ -5,7 +5,7 @@ const TRAILING_SLASHES = /\/+$/u;
 export type Config = {
   forgeUrl: string;
   org: string;
-  workRepo: string;
+  taskRepo: string;
   origin: string;
   clientId: string;
   clientSecret: string;
@@ -21,6 +21,7 @@ const REQUIRED = [
   "DESK_OAUTH_CLIENT_ID",
   "DESK_OAUTH_CLIENT_SECRET",
   "DESK_SESSION_KEY",
+  "DESK_TASK_REPO",
 ] as const;
 
 export function readConfig(env: Record<string, string | undefined> = process.env): Config {
@@ -33,7 +34,7 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   return {
     forgeUrl: (env.FORGE_URL ?? "https://forge.example.com").replace(TRAILING_SLASHES, ""),
     org: env.FORGE_ORG || "platform",
-    workRepo: env.DESK_WORK_REPO || "work",
+    taskRepo: env.DESK_TASK_REPO || "app",
     origin,
     clientId: env.DESK_OAUTH_CLIENT_ID ?? "",
     clientSecret: env.DESK_OAUTH_CLIENT_SECRET ?? "",

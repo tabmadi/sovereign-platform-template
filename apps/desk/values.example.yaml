@@ -28,4 +28,5 @@ secrets: { envFrom: [desk] }
 env:
   FORGE_URL: https://forge.example.com
   FORGE_ORG: platform
+  DESK_TASK_REPO: example
   DESK_ORIGIN: https://desk.dev.example.com

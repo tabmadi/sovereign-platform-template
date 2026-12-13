@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { text } from "@/lib/text";
 
-/** The two views of Me: the person's open tasks and their week of time, per DSK-030 and DSK-054. */
+/** The two views of Me: the person's open tasks and their week of time, per DSK-086 and DSK-054. */
 export function MeTabs({ active }: { active: "tasks" | "time" }) {
   return (
     <nav className="tabs" aria-label={text.me}>

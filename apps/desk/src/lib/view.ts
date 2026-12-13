@@ -1,7 +1,7 @@
 // A view of the table: its filters, sort, and grouping, held in the URL, per DSK-033 to DSK-035 and DSK-046 to DSK-048.
 
 import { holds, sprints } from "./sprint";
-import { comparePriority, compareText, SCOPES, type Scope, type Task } from "./task";
+import { compareText, SCOPES, type Scope, type Task } from "./task";
 
 export const SORT_KEYS = [
   "title",
@@ -135,13 +135,21 @@ function statusMatches(values: string[] | undefined, task: Task): boolean {
   return matches(open, task.fields.status.value ? [task.fields.status.value] : []);
 }
 
+/** The values of a field. A task has one value in each label scope, and a team for each team of its assignees. */
+function valuesOf(task: Task, scope: Scope): string[] {
+  if (scope === "team") {
+    return task.teams;
+  }
+  return task.fields[scope].value ? [task.fields[scope].value] : [];
+}
+
 export function filterTasks(tasks: readonly Task[], view: View): Task[] {
   const q = view.q.toLowerCase();
   return tasks.filter(
     (task) =>
       statusMatches(view.fields.status, task) &&
       SCOPES.filter((scope) => scope !== "status").every((scope) =>
-        matches(view.fields[scope], task.fields[scope].value ? [task.fields[scope].value] : []),
+        matches(view.fields[scope], valuesOf(task, scope)),
       ) &&
       matches(view.assignee, task.assignees) &&
       matches(view.milestone, task.milestone ? [task.milestone] : []) &&
@@ -179,8 +187,7 @@ export function sortTasks(tasks: readonly Task[], key: SortKey, dir: "asc" | "de
     if (va === "" || vb === "") {
       return compareText(va, vb) || a.key.localeCompare(b.key);
     }
-    const order = key === "priority" ? comparePriority(va, vb) : va.localeCompare(vb);
-    return sign * order || a.key.localeCompare(b.key);
+    return sign * va.localeCompare(vb) || a.key.localeCompare(b.key);
   });
 }
 
@@ -194,27 +201,22 @@ export type Group = { value: string; tasks: Task[] };
 export function groupTasks(tasks: readonly Task[], key: GroupKey): Group[] {
   const groups = new Map<string, Task[]>();
   for (const task of tasks) {
-    const values =
-      key === "assignee"
-        ? task.assignees.length > 0
-          ? task.assignees
-          : [""]
-        : [fieldValue(task, key)];
+    const many = key === "assignee" ? task.assignees : key === "team" ? task.teams : null;
+    const values = many ? (many.length > 0 ? many : [""]) : [fieldValue(task, key)];
     for (const value of values) {
       groups.set(value, [...(groups.get(value) ?? []), task]);
     }
   }
-  const order = key === "priority" ? comparePriority : compareText;
   return [...groups.entries()]
-    .sort(([a], [b]) => (a === "" || b === "" ? compareText(a, b) : order(a, b)))
+    .sort(([a], [b]) => compareText(a, b))
     .map(([value, items]) => ({ value, tasks: items }));
 }
 
 /** The scopes that the board filters by. Status is its columns, so it is not a filter, per DSK-044. */
-export const BOARD_SCOPES: readonly Scope[] = ["kind", "team", "priority"];
+export const BOARD_SCOPES: readonly Scope[] = ["kind", "team"];
 
 /**
- * The view of the board, per DSK-044: open tasks, ordered by priority, and no status filter. With no `milestone` in
+ * The view of the board, per DSK-044: open tasks, ordered by due date, and no status filter. With no `milestone` in
  * the URL, it shows the sprint that holds today. An empty `milestone` shows every milestone.
  */
 export function boardView(
@@ -228,7 +230,7 @@ export function boardView(
   return {
     ...view,
     fields,
-    sort: "priority",
+    sort: "due",
     dir: "asc",
     group: "",
     milestone: params.has("milestone") || !current ? view.milestone : [current.title],

@@ -35,6 +35,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | ID | Requirement |
 | --- | --- |
 | DSK-020 | When a task has a label in a field scope of ADR-0115, desk shows the part after the slash as the value of that field. |
+| DSK-087 | When desk shows the team of a task, it names the forge teams of its assignees that the person can read. A team filter or grouping counts a task in each of its teams. |
 | DSK-021 | If a task has two labels in one scope, desk shows the first by name and marks the field as in conflict. |
 | DSK-022 | The task lists of desk hold only issues, and never a pull request. |
 | DSK-023 | When a task in a sprint has no due date, desk shows the last day of the sprint as its due date. A mark says it comes from the sprint. |
@@ -43,7 +44,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 
 | ID | Requirement |
 | --- | --- |
-| DSK-030 | When a person opens Me, desk shows the open tasks assigned to them across the organization, ordered by priority and then by due date. |
+| DSK-086 | When a person opens Me, desk shows the open tasks assigned to them across the organization, ordered by due date with no due date last. |
 | DSK-033 | When a person sorts the table by a column, desk orders every matching task by that column, and an empty value sorts last. |
 | DSK-034 | When a person groups the table by a field, desk shows one section for each value with its count, and the empty value last. |
 | DSK-035 | The URL holds the filters, sort, and grouping of a view, and the same URL opens the same view for anyone. |
@@ -81,7 +82,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 
 | ID | Requirement |
 | --- | --- |
-| DSK-060 | When a person creates a task, desk opens an issue in the `work` repository with the title, the description, and the chosen labels. |
+| DSK-088 | When a person creates a task, desk opens an issue in the repository that `DESK_TASK_REPO` names, with the title, the description, and the chosen labels. |
 | DSK-061 | If a new task has an empty title, desk refuses it and keeps the person's input on the screen. |
 | DSK-062 | When a person opens a task, desk shows its description, its comments, its time entries, and a link to the issue in the forge. |
 | DSK-063 | When a person adds a comment, the comment appears on the issue under that person's name. |
@@ -96,6 +97,7 @@ What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md)
 | ID | Requirement |
 | --- | --- |
 | DSK-080 | When a person opens the time report, desk shows this week. The other presets are last week, this sprint, last sprint, and this month, and a custom range is allowed. |
+| DSK-089 | When desk shows the team of a time entry, it names the forge teams of its person that the viewer can read. A team filter matches an entry in any of its teams. |
 | DSK-081 | The URL holds the period, the person, team, kind, and sprint filters, and the grouping, and the same URL opens the same report for anyone. |
 | DSK-082 | The report shows a bar for each group, with its hours, longest first. |
 | DSK-083 | The report shows a grid with a row for each group and a total row. Its columns are days up to 14 days, else weeks, then a total. A row opens to its tasks, or to its entries when grouped by task. |

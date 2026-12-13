@@ -1,6 +1,6 @@
 // Time from the forge's tracked time, per DSK-045, DSK-052 to DSK-054, and DSK-084. Desk stores no entry. Weeks and days are in UTC.
 
-import { fieldOf } from "./task";
+import { fieldOf, type TeamsOf, teamsOfPeople } from "./task";
 import type { TrackedTime } from "./types";
 
 const DAY = 86_400_000;
@@ -92,6 +92,7 @@ export type ReportEntry = {
   id: number;
   date: string;
   person: string;
+  /** The forge teams of the person, joined, per DSK-089. */
   team: string;
   kind: string;
   /** The sprint whose dates hold the entry's date, per DSK-045. Empty when no sprint does. */
@@ -107,6 +108,7 @@ export function toReportEntry(
   entry: TrackedTime,
   repo: string,
   sprintOf: (date: string) => string,
+  teamsOf: TeamsOf = () => [],
 ): ReportEntry {
   const labels = entry.issue ? entry.issue.labels : [];
   const date = entry.created.slice(0, 10);
@@ -114,7 +116,7 @@ export function toReportEntry(
     id: entry.id,
     date,
     person: entry.user_name,
-    team: fieldOf(labels, "team").value,
+    team: teamsOfPeople([entry.user_name], teamsOf).join(", "),
     kind: fieldOf(labels, "kind").value,
     sprint: sprintOf(date),
     repo,

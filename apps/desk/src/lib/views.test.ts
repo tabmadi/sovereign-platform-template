@@ -23,12 +23,19 @@ const L = {
   todo: label("status/todo"),
   doing: label("status/doing"),
   triage: label("status/triage"),
-  sales: label("team/sales"),
-  product: label("team/product"),
-  high: label("priority/high"),
-  low: label("priority/low"),
   bug: label("kind/bug"),
+  chore: label("kind/chore"),
 };
+
+/** The forge teams of the people in these tests, per DSK-087. */
+const TEAMS: Record<string, string[]> = {
+  ana: ["sales"],
+  bo: ["product"],
+  cy: ["product", "sales"],
+};
+const person = (login: string) => ({ id: login.length, login });
+const SALES = { assignees: [person("ana")] };
+const PRODUCT = { assignees: [person("bo")] };
 
 function issue(n: number, labels: Label[], extra: Partial<Issue> = {}): Issue {
   return {
@@ -49,16 +56,29 @@ function issue(n: number, labels: Label[], extra: Partial<Issue> = {}): Issue {
   };
 }
 
-const tasks = (...issues: Issue[]): Task[] => toTasks(issues);
+const tasks = (...issues: Issue[]): Task[] => toTasks(issues, (login) => TEAMS[login] ?? []);
 
 describe("fields", () => {
   it("DSK-020 a scoped label is the value of its field", () => {
-    const [t] = tasks(issue(1, [L.doing, L.sales, L.bug, L.high, label("misc")]));
+    const [t] = tasks(issue(1, [L.doing, L.bug, label("team/sales"), label("misc")]));
     expect(t?.fields.status).toEqual({ value: "doing", conflict: false });
-    expect(t?.fields.team.value).toBe("sales");
     expect(t?.fields.kind.value).toBe("bug");
-    expect(t?.fields.priority.value).toBe("high");
-    expect(Object.keys(t?.fields ?? {})).toEqual(["status", "team", "kind", "priority"]);
+    expect(t?.fields.team.value).toBe("");
+    expect(Object.keys(t?.fields ?? {})).toEqual(["status", "kind", "team"]);
+  });
+
+  it("DSK-087 the team of a task is the readable forge teams of its assignees", () => {
+    const [one, two, unknown, none] = tasks(
+      issue(1, [], SALES),
+      issue(2, [], { assignees: [person("ana"), person("bo")] }),
+      issue(3, [], { assignees: [person("zed")] }),
+      issue(4, []),
+    );
+    expect(one?.fields.team).toEqual({ value: "sales", conflict: false });
+    expect(two?.teams).toEqual(["product", "sales"]);
+    expect(two?.fields.team.value).toBe("product, sales");
+    expect(unknown?.fields.team.value).toBe("");
+    expect(none?.teams).toEqual([]);
   });
 
   it("DSK-021 two labels in one scope give the first by name, in conflict", () => {
@@ -110,21 +130,21 @@ describe("fields", () => {
 });
 
 describe("views", () => {
-  it("DSK-030 my work is ordered by priority and then by due date", () => {
+  it("DSK-086 my work is ordered by due date, with no due date last", () => {
     const list = tasks(
-      issue(1, [L.low], { due_date: "2026-03-01T00:00:00Z" }),
+      issue(1, [], { due_date: "2026-03-01T00:00:00Z" }),
       issue(2, []),
-      issue(3, [L.high], { due_date: "2026-04-01T00:00:00Z" }),
-      issue(4, [L.high], { due_date: "2026-03-15T00:00:00Z" }),
-      issue(5, [L.high]),
+      issue(3, [], { due_date: "2026-04-01T00:00:00Z" }),
+      issue(4, [], { due_date: "2026-03-15T00:00:00Z" }),
+      issue(5, []),
     );
-    expect(sortMyWork(list).map((t) => t.number)).toEqual([4, 3, 5, 1, 2]);
+    expect(sortMyWork(list).map((t) => t.number)).toEqual([1, 4, 3, 2, 5]);
   });
 
   it("DSK-046 the table filters by status with Closed, field, assignee, milestone, and text", () => {
     const list = tasks(
-      issue(1, [L.sales], {
-        assignees: [{ id: 1, login: "ana" }],
+      issue(1, [], {
+        assignees: [person("ana")],
         milestone: {
           id: 1,
           title: "M1",
@@ -134,7 +154,7 @@ describe("views", () => {
           due_on: null,
         },
       }),
-      issue(2, [L.product], { title: "Fix login" }),
+      issue(2, [], { title: "Fix login" }),
       issue(3, [L.doing], { state: "closed" }),
       issue(4, [L.doing]),
     );
@@ -150,7 +170,7 @@ describe("views", () => {
       ),
     ).toEqual(["open", "open", "closed", "all"]);
     expect(filterTasks(list, view("team=sales")).map((t) => t.number)).toEqual([1]);
-    expect(filterTasks(list, view("team=-")).map((t) => t.number)).toEqual([4]);
+    expect(filterTasks(list, view("team=-")).map((t) => t.number)).toEqual([2, 4]);
     expect(filterTasks(list, view("team=-&status=closed")).map((t) => t.number)).toEqual([3]);
     expect(filterTasks(list, view("assignee=ana")).map((t) => t.number)).toEqual([1]);
     expect(filterTasks(list, view("assignee=-")).map((t) => t.number)).toEqual([2, 4]);
@@ -173,26 +193,22 @@ describe("views", () => {
   });
 
   it("DSK-033 a sort orders every task, and an empty value is last in both directions", () => {
-    const list = tasks(issue(1, [L.sales]), issue(2, []), issue(3, [L.product]));
+    const list = tasks(issue(1, [], SALES), issue(2, []), issue(3, [], PRODUCT));
     expect(sortTasks(list, "team", "asc").map((t) => t.number)).toEqual([3, 1, 2]);
     expect(sortTasks(list, "team", "desc").map((t) => t.number)).toEqual([1, 3, 2]);
-    expect(
-      sortTasks(tasks(issue(1, [L.low]), issue(2, [L.high])), "priority", "asc").map(
-        (t) => t.number,
-      ),
-    ).toEqual([2, 1]);
   });
 
   it("DSK-034 a grouping has one section for each value with the empty value last", () => {
     const list = tasks(
-      issue(1, [L.sales]),
+      issue(1, [], SALES),
       issue(2, []),
-      issue(3, [L.product]),
-      issue(4, [L.sales]),
+      issue(3, [], PRODUCT),
+      issue(4, [], SALES),
+      issue(5, [], { assignees: [person("cy")] }),
     );
     expect(groupTasks(list, "team").map((g) => [g.value, g.tasks.length])).toEqual([
-      ["product", 1],
-      ["sales", 2],
+      ["product", 2],
+      ["sales", 3],
       ["", 1],
     ]);
   });
@@ -213,7 +229,7 @@ describe("views", () => {
     });
     expect(parseView(viewToParams(view))).toEqual(view);
     expect(viewToParams(DEFAULT_VIEW).toString()).toBe("");
-    const list = tasks(issue(1, [L.sales]), issue(2, [L.product]));
+    const list = tasks(issue(1, [], SALES), issue(2, [], PRODUCT));
     expect(applyView(list, parseView(viewToParams(view)))).toEqual(applyView(list, view));
   });
 
@@ -235,7 +251,7 @@ describe("views", () => {
 });
 
 describe("board", () => {
-  const labels = [L.todo, L.doing, L.triage, L.sales, label("status/review")];
+  const labels = [L.todo, L.doing, L.triage, L.bug, label("status/review")];
 
   it("DSK-036 the columns follow the status order setting, then names, then no status", () => {
     expect(statusLabels(labels, ["triage", "todo", "doing"]).map((l) => l.name)).toEqual([
@@ -255,12 +271,12 @@ describe("board", () => {
   });
 
   it("DSK-037 a move leaves the target as the only status label and keeps the rest", () => {
-    expect(movedLabels([L.todo, L.doing, L.sales, L.high], L.triage)).toEqual([
-      L.sales.id,
-      L.high.id,
+    expect(movedLabels([L.todo, L.doing, L.bug, L.chore], L.triage)).toEqual([
+      L.bug.id,
+      L.chore.id,
       L.triage.id,
     ]);
-    expect(movedLabels([L.todo, L.sales], null)).toEqual([L.sales.id]);
+    expect(movedLabels([L.todo, L.bug], null)).toEqual([L.bug.id]);
   });
 });
 
@@ -277,7 +293,7 @@ describe("board filters", () => {
     expect(view).toMatchObject({
       fields: { team: ["sales"] },
       q: "x",
-      sort: "priority",
+      sort: "due",
       dir: "asc",
       group: "",
       milestone: ["Sprint 2026-W46"],

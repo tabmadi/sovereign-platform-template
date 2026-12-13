@@ -49,7 +49,7 @@ export const text = {
   updated: "Updated",
   created: "Created",
   tasks: (n: number) => (n === 1 ? "1 task" : `${n} tasks`),
-  myWorkLead: "The open tasks assigned to you, by priority and due date.",
+  myWorkLead: "The open tasks assigned to you, by due date.",
   boardLead:
     "Drag a card to another column, or choose its status. Desk writes the change to the forge.",
   moveTo: "Move to",
@@ -133,5 +133,4 @@ export const scopeTitle: Record<string, string> = {
   status: "Status",
   team: "Team",
   kind: "Kind",
-  priority: "Priority",
 };

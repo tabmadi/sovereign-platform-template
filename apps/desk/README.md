@@ -21,7 +21,7 @@ Desk is an opt-in app for planning and time, per [ADR-0402](../../docs/adr/0402-
 | `DESK_OAUTH_CLIENT_ID` | the client ID of the OAuth2 app of desk in Forgejo |
 | `DESK_OAUTH_CLIENT_SECRET` | the client secret of that app |
 | `DESK_SESSION_KEY` | 32 random bytes in base64. It seals the session cookie. `openssl rand -base64 32` makes one |
-| `DESK_WORK_REPO` | the repository of new tasks. The default is `work`, per ADR-0115 |
+| `DESK_TASK_REPO` | the main repository, where desk creates new tasks, per ADR-0115 |
 | `DESK_STATUS_ORDER` | the order of the board columns, by the part after `status/`. The default is `triage,todo,doing,review,blocked`. Other status labels follow by name |
 
 ## Turn desk on in an environment
@@ -31,7 +31,7 @@ Desk is an opt-in app for planning and time, per [ADR-0402](../../docs/adr/0402-
 3. Put `DESK_OAUTH_CLIENT_ID`, `DESK_OAUTH_CLIENT_SECRET`, and `DESK_SESSION_KEY` in `infra/gitops/platform/<env>/secrets/desk.enc.yaml`, as a Secret named `desk`, per ADR-0202.
 4. Copy `values.example.yaml` to `infra/gitops/services/<env>/values/desk.yaml`. Set the host, the forge, and the image of that environment.
 5. Set `desk.enabled` to `true` in `infra/gitops/platform/<env>/values.yaml`. Then the network policy lets desk reach the forge. If the local overlay runs no desk, list `desk` in `infra/gitops/parity-allowlist.txt`, per ADR-0205.
-6. Create the scoped labels of ADR-0115 on the organization: `status/`, `team/`, `kind/`, and `priority/`. Turn on time tracking in each repository that logs time.
+6. Run `just labels` to create the labels of ADR-0115 on the organization. Turn on time tracking in each repository that logs time.
 
 Removing the values file and the flag turns desk off. No data moves.
 

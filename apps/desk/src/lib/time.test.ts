@@ -158,21 +158,28 @@ describe("time", () => {
   });
 });
 
-const sales: Label = { id: 2, name: "team/sales", color: "fff" };
+/** The forge teams of the people in the report, per DSK-089. */
+const TEAMS: Record<string, string[]> = {
+  ana: ["sales"],
+  omid: ["sales"],
+  cy: ["product", "sales"],
+};
+const teamsOf = (login: string) => TEAMS[login] ?? [];
 const bug: Label = { id: 3, name: "kind/bug", color: "fff" };
 const W46 = parseSprint("Sprint 2026-W46");
 const W48 = parseSprint("Sprint 2026-W48");
 const list = [W46, W48].filter((s) => s !== null);
 const sprintOf = sprintOfDate(list);
 const entries = [
-  toReportEntry(entry(1, "2026-11-09T08:00:00Z", 3600, { labels: [sales, bug] }), "work", sprintOf),
   toReportEntry(
-    entry(2, "2026-11-10T08:00:00Z", 1800, { user: "omid", labels: [sales] }),
-    "api",
+    entry(1, "2026-11-09T08:00:00Z", 3600, { labels: [bug] }),
+    "app",
     sprintOf,
+    teamsOf,
   ),
-  toReportEntry(entry(3, "2026-11-24T09:00:00Z", 900), "api", sprintOf),
-  toReportEntry(entry(4, "2026-12-08T09:00:00Z", 60), "api", sprintOf),
+  toReportEntry(entry(2, "2026-11-10T08:00:00Z", 1800, { user: "omid" }), "api", sprintOf, teamsOf),
+  toReportEntry(entry(3, "2026-11-24T09:00:00Z", 900, { user: "zed" }), "api", sprintOf, teamsOf),
+  toReportEntry(entry(4, "2026-12-08T09:00:00Z", 60, { user: "zed" }), "api", sprintOf, teamsOf),
 ];
 const at = (q: string, now = "2026-11-11T12:00:00Z") =>
   parseReport(new URLSearchParams(q), new Date(now), list);
@@ -240,6 +247,24 @@ describe("time report", () => {
     expect(reportParams(at("")).toString()).toBe("");
   });
 
+  it("DSK-089 the team of an entry is the readable forge teams of its person, and a filter matches each", () => {
+    const both = toReportEntry(
+      entry(5, "2026-11-11T08:00:00Z", 600, { user: "cy" }),
+      "app",
+      sprintOf,
+      teamsOf,
+    );
+    expect([both.team, entries[2]?.team]).toEqual(["product, sales", ""]);
+    const month = [...entries, both];
+    expect(filterEntries(month, at("period=this-month&team=product")).map((e) => e.id)).toEqual([
+      5,
+    ]);
+    expect(filterEntries(month, at("period=this-month&team=sales")).map((e) => e.id)).toEqual([
+      1, 2, 5,
+    ]);
+    expect(filterEntries(month, at("period=this-month&team=-")).map((e) => e.id)).toEqual([3]);
+  });
+
   it("DSK-082 the chart has one bar for each group, longest first", () => {
     const g = grid(
       filterEntries(entries, at("period=this-month")),
@@ -247,8 +272,9 @@ describe("time report", () => {
       buckets(new Date("2026-11-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z")),
     );
     expect(g.rows.map((r) => [r.key, r.seconds])).toEqual([
-      ["ana", 4500],
+      ["ana", 3600],
       ["omid", 1800],
+      ["zed", 900],
     ]);
   });
 
@@ -278,7 +304,7 @@ describe("time report", () => {
       ["sales", [0, 0, 5400, 0, 0, 0], 5400],
       ["", [0, 0, 0, 0, 900, 0], 900],
     ]);
-    expect(g.rows.at(0)?.children.map((c) => c.key)).toEqual(["work#1 Task 1", "api#2 Task 2"]);
+    expect(g.rows.at(0)?.children.map((c) => c.key)).toEqual(["app#1 Task 1", "api#2 Task 2"]);
     expect(g.columnSeconds).toEqual([0, 0, 5400, 0, 900, 0]);
     expect(g.seconds).toBe(6300);
     const byTask = grid(filterEntries(entries, month), "task", cols);
@@ -297,7 +323,7 @@ describe("time report", () => {
     ]);
     const lines = csv.trimEnd().split("\r\n");
     expect(lines[0]).toBe("date,person,team,kind,sprint,repo,task_number,task,hours,seconds");
-    expect(lines[1]).toBe("2026-11-09,ana,sales,bug,Sprint 2026-W46,work,1,Task 1,1.00,3600");
+    expect(lines[1]).toBe("2026-11-09,ana,sales,bug,Sprint 2026-W46,app,1,Task 1,1.00,3600");
     expect(lines.some((l) => l.includes(`"'=HYPERLINK(""x""), ""quoted"""`))).toBe(true);
     const week = at("");
     const cols = buckets(week.since, week.before);
