@@ -6,7 +6,7 @@ let
   forge = import ./settings.nix;
   runner = import ../runner/settings.nix;
   # A machine on a private network is reached through its jump host.
-  through = jump: lib.optionals (jump != null) [ "-J ${jump}" ];
+  inherit (import ./deploy-ssh.nix { inherit lib; }) through;
   pkgs = inputs.nixos.legacyPackages.x86_64-linux;
 in
 {

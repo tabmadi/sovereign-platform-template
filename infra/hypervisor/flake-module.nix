@@ -114,7 +114,10 @@ in
 
   # A deploy that loses SSH rolls back by itself, per ADR-0208.
   tabkit.deploy.nodes = {
-    hypervisor.hostname = settings.address;
+    hypervisor = {
+      hostname = settings.address;
+      sshOpts = (import ../forge-host/deploy-ssh.nix { inherit lib; }).jumpHost;
+    };
   }
   # The QEMU copies deploy only in `just hypervisor-test`. The real host proves the same modules in the checks.
   // lib.genAttrs [ "hypervisor-lab" "hypervisor-lab-broken" "hypervisor-lab-next" ] (name: {
