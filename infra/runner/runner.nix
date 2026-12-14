@@ -162,6 +162,8 @@ in
   };
 
   virtualisation.docker.enable = true;
+  # The userland proxy timed out on a busy runner, so a published port never answered. The kernel maps the port instead.
+  virtualisation.docker.daemon.settings.userland-proxy = false;
   # kind runs a kubelet in each node container. Each one holds inotify instances, and the default runs out.
   boot.kernel.sysctl = {
     "fs.inotify.max_user_watches" = 524288;

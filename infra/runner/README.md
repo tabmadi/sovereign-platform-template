@@ -12,6 +12,7 @@ This directory exists in a project whose `forge` answer is `forgejo`, per [modes
 | --- | --- |
 | Docker, Nix, Node, git, and the build tools | what a provider-hosted `ubuntu-24.04` image carries and a job assumes |
 | higher inotify limits | each kind node runs a kubelet, and the default runs out |
+| Docker without its userland proxy | the proxy process timed out on a busy runner, so a published port never answered. The kernel maps the port instead |
 | one home, temp directory, and Actions cache for each instance | one job's cache restore or registry logout otherwise lands in another running job |
 | the `ubuntu-24.04:host` label, with `ubuntu-latest:host` beside it | a job runs on the machine, so kind can publish on loopback and bind-mount the checkout |
 | the `heavy:host` label on instance 1 only | two jobs that build and run a cluster slow each other on one disk, so a `runs-on: heavy` job waits for the other |
