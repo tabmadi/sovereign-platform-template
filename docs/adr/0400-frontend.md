@@ -389,6 +389,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - Content in the first viewport shows without JavaScript. An entrance effect there is a CSS animation, never a reveal that waits for hydration, because LCP waits for the reveal.
 - Images go through `next/image`, and fonts go through `next/font`. `(CI: ci-lint)`
 - Every string that a reader sees comes from `src/messages/<locale>.json` through next-intl. A literal in JSX or in an attribute that carries copy blocks the merge. `(CI: lint-ts)`
+- A route group's `NextIntlClientProvider` sends only the catalogue namespaces that its client components read, from `src/i18n/client-namespaces.ts`. A server component translates on the server, and the whole catalogue in every page grows with the product. `(CI: test-frontend)`
 - Every catalogue has identical keys, and the locale set includes at least one right-to-left locale. `(CI: lint-i18n)`
 - Layout classes are logical, such as `ms-`, `pe-`, `text-start`, and `start-`, and never physical. Centring fractions are the stated exception. `(CI: lint-i18n)`
 - A sentence broken by a link or a `<code>` stays one key, interpolated with `t.rich`. It is never split into two keys.
