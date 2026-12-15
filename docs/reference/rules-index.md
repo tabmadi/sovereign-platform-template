@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 226 |
-| Review-enforced | 470 |
-| **Total** | **696** |
+| Machine-enforced | 228 |
+| Review-enforced | 473 |
+| **Total** | **701** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
