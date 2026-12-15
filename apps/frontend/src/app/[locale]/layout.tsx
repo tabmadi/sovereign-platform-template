@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { clientMessages } from "@/i18n/client-messages";
+import { CLIENT_NAMESPACES } from "@/i18n/client-namespaces";
 import { type Locale, localeDirection, routing } from "@/i18n/routing";
 import { ObservabilityInit } from "./observability-init";
 import { Providers } from "./providers";
@@ -62,7 +64,7 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={await clientMessages(CLIENT_NAMESPACES.root)}>
           <Providers>
             <ObservabilityInit />
             {children}
