@@ -91,6 +91,8 @@ Sources:
 
 **testcontainers is the strongest rejected option**, for one specific reason. This platform's dependencies are operator-managed, so a plain `postgres:19` container is not what production runs. For a platform built on plain images, that verdict reverses.
 
+**A database test is the exception.** It checks SQL, not operator behaviour, so the reason above does not apply to it. It runs against a PostgreSQL of the production major version, which `just test-integration` starts for one run, inside the Nix sandbox of CI. So it runs on every PR, and needs no cluster. A test that needs Temporal, OpenFGA, or Kratos is a service integration test, and runs on `cluster-up`.
+
 ### Contract testing
 
 | Option | 1 What it verifies | Where the truth lives | Verdict |
@@ -115,6 +117,7 @@ So the runner never runs on Bun. It has its own workspace and dev shell, so its 
 | Layer | Tool | Runs on | Role |
 | --- | --- | --- | --- |
 | Unit and component | `go test`, Vitest | none, or `happy-dom` | logic and component shape in isolation |
+| Database | `go test -tags integration`, through `just test-integration` | a PostgreSQL that lives for one run, migrated from `services/<name>/migrations` | the SQL and the transactions of one service against its real schema |
 | Service integration | `go test` with generated SDK clients, per [ADR-0303](0303-api-contracts-and-lifecycle.md) | `cluster-up` plus the service's declared components | one service against real Postgres, Temporal, and OpenFGA |
 | Preflight readiness | Go or shell | `cluster-up full` | failure **localiser**: pods ready, ports open, Postgres and Oathkeeper reachable |
 | **Browser acceptance** | **Playwright** | `cluster-up full` | **the gauge**: product journeys and operator dashboards behind a real AAL2 session |
@@ -189,7 +192,7 @@ The default runner is k6 on the developer or CI machine, aimed at the edge. It a
 
 | Suite | Trigger | Contents |
 | --- | --- | --- |
-| Unit, component, and integration | each PR, scoped to affected services, per [ADR-0111](0111-monorepo.md) | `go test`, Vitest, integration with dependencies only |
+| Unit, component, and integration | each PR, scoped to affected services, per [ADR-0111](0111-monorepo.md) | `go test`, Vitest, and the database tests of `just test-integration` |
 | `e2e-smoke` | each PR, **behind a label** | one golden product path plus the render of a key dashboard |
 | `perf-smoke` | each PR, behind a label, together with `e2e-smoke` | a check that the scenarios still run, about 30s |
 | `e2e` | nightly when there was activity, and before a release, per [ADR-0112](0112-release-and-versioning.md) | every journey, every operator dashboard, all visual baselines |
@@ -244,6 +247,8 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests.
 - E2e runs against `cluster-up full` with real services. MSW and all mocking are forbidden in e2e, including the development API mock and the `edge` profile of [ADR-0600](0600-local-development-loop.md).
 - Service integration tests run against `cluster-up` plus the service's declared components, and drive services through their generated SDK clients. They do not import the code of another service.
+- A test that needs a database carries the `integration` build tag and runs through `just test-integration`. It fails when its database URL is unset, and never skips. `(CI: test-integration)`
+- No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it.
 - Visual regression gates on committed `toHaveScreenshot` baselines. An intended UI change updates the baseline in the same PR.
 - E2e provisions a committed deterministic test identity: an AAL1 user plus an AAL2 operator. No test relies on state created by hand.
 - In `test/`, Node is permitted only as the Playwright runner, in the `.#e2e` dev shell. `@playwright/test` matches the `playwright-driver` of nixpkgs. `(CI: lint-node-scope)`

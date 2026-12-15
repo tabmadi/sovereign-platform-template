@@ -1,6 +1,8 @@
 version: "2"
 run:
   tests: true
+  # The test files behind the build tags of ADR-0601, so the linters read them too.
+  build-tags: [integration, cluster]
   # The config lives in .config/, per ADR-0104. Paths in it are relative to go.mod.
   relative-path-mode: gomod
 linters:

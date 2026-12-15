@@ -482,9 +482,13 @@ test: test-go test-ts test-frontend test-alerts
 test-alerts: in-shell
     tabkit-ops test-alerts
 
-# Every Go test, per ADR-0601
+# Every Go test without a build tag, per ADR-0601
 test-go: in-shell
     go test ./...
+
+# The Go tests behind the integration tag, against a PostgreSQL that lives for one run, per ADR-0601
+test-integration: in-shell
+    tabkit-ops test-integration
 
 # The tests of the shared TypeScript libraries, the admin console, and desk, on Vitest, per ADR-0110
 test-ts: in-shell

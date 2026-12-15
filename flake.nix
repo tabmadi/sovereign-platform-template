@@ -170,6 +170,8 @@
             sqlc
             sqruff
             dbmate
+            # The database tests of ADR-0601 start a server of the production major version.
+            (lib.getBin postgresql_19)
             vacuum-go
             oasdiff
             dnscontrol
@@ -379,6 +381,7 @@
                 touch $out
               '';
             test-go = gate "test-go" "test-go";
+            test-integration = gate "test-integration" "test-integration";
             test-ts = gate "test-ts" "test-ts test-frontend";
             test-alerts = gate "test-alerts" "test-alerts";
             lint-go = gate "lint-go" "lint-go lint-gostyle lint-template-build lint-determinism";

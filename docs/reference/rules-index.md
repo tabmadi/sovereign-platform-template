@@ -965,6 +965,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests. | review |
 | E2e runs against `cluster-up full` with real services. MSW and all mocking are forbidden in e2e, including the development API mock and the `edge` profile of [ADR-0600](../adr/0600-local-development-loop.md). | review |
 | Service integration tests run against `cluster-up` plus the service's declared components, and drive services through their generated SDK clients. They do not import the code of another service. | review |
+| A test that needs a database carries the `integration` build tag and runs through `just test-integration`. It fails when its database URL is unset, and never skips. | `test-integration` in CI |
+| No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it. | review |
 | Visual regression gates on committed `toHaveScreenshot` baselines. An intended UI change updates the baseline in the same PR. | review |
 | E2e provisions a committed deterministic test identity: an AAL1 user plus an AAL2 operator. No test relies on state created by hand. | review |
 | In `test/`, Node is permitted only as the Playwright runner, in the `.#e2e` dev shell. `@playwright/test` matches the `playwright-driver` of nixpkgs. | `lint-node-scope` in CI |
