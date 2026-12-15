@@ -47,6 +47,7 @@ jobs:
 
   full:
     # Nightly, pre-release tags, and manual full runs. Never on a PR.
+    # The template repository runs its nightly suite in template.yml, on a generated project, so the cron skips it here.
     needs: gate
     if: >-
       needs.gate.outputs.run == 'true' && (
