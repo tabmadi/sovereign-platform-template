@@ -178,6 +178,13 @@ jobs:
         run: nix develop --command just e2e-install
       - name: Web vitals and bundle budgets
         run: nix develop --command just lighthouse
+      - name: Upload the Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: lighthouse-report
+          path: test/e2e/lighthouse-report/
+          retention-days: 7
       - name: Tear down
         if: always()
         run: nix develop --command just lighthouse-down

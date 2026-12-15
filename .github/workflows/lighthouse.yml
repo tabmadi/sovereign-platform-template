@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: [master]
   # On master the run gates nothing, so publish.yml measures it after the promotion, and a change reaches dev first.
+  # publish.yml does not run in the template repository, and the template gets no pull requests. So the template measures each night.
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -28,6 +32,7 @@ env:
 jobs:
   # A task, not a path filter, because it reads the affected manifest, per ADR-0116.
   gate:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
@@ -43,9 +48,21 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: nix develop .#gate --command just ci-lighthouse-gate >> "$GITHUB_OUTPUT"
 
+  # The night run skips a commit that already passed. A dispatch always runs.
+  nightly:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && github.event.repository.is_template)
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/_nightly-gate.yml
+    with:
+      workflow_file: lighthouse.yml
+
   lighthouse:
-    needs: gate
-    if: needs.gate.outputs.run == 'true'
+    needs: [gate, nightly]
+    if: ${{ !cancelled() && (needs.gate.outputs.run == 'true' || needs.nightly.outputs.run == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     env:
@@ -80,7 +97,8 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         with:
           name: lighthouse-report
-          path: test/e2e/.lighthouseci/
+          # The upload target of lighthouserc.cjs. The .lighthouseci state folder is not there after a run.
+          path: test/e2e/lighthouse-report/
           retention-days: 7
 
       - name: Tear down
