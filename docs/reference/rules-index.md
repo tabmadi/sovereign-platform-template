@@ -811,6 +811,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Server components do not call the identity provider. Browser flows reach it through the edge, per [ADR-0304](../adr/0304-identity-and-authorization.md). That is the only path the network policy allows. | review |
 | The `lighthouse` job runs on every PR that changes `apps/frontend`, a TypeScript lib, or a global path. A missed bundle budget or Lighthouse threshold fails it. | `ci-lighthouse-gate` in CI |
 | Lighthouse drives the Chromium of the `e2e` dev shell, through `CHROME_PATH`. A run that finds no browser fails. | review |
+| A looping animation animates only `transform` and `opacity`, which the compositor runs. Any other property repaints on the main thread in every frame, and Lighthouse counts those frames as blocking time. | review |
+| Content in the first viewport shows without JavaScript. An entrance effect there is a CSS animation, never a reveal that waits for hydration, because LCP waits for the reveal. | review |
 | Images go through `next/image`, and fonts go through `next/font`. | `ci-lint` in CI |
 | Every string that a reader sees comes from `src/messages/<locale>.json` through next-intl. A literal in JSX or in an attribute that carries copy blocks the merge. | `lint-ts` in CI |
 | Every catalogue has identical keys, and the locale set includes at least one right-to-left locale. | `lint-i18n` in CI |

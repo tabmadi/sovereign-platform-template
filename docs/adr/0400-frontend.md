@@ -385,6 +385,8 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - Server components do not call the identity provider. Browser flows reach it through the edge, per [ADR-0304](0304-identity-and-authorization.md). That is the only path the network policy allows.
 - The `lighthouse` job runs on every PR that changes `apps/frontend`, a TypeScript lib, or a global path. A missed bundle budget or Lighthouse threshold fails it. `(CI: ci-lighthouse-gate)`
 - Lighthouse drives the Chromium of the `e2e` dev shell, through `CHROME_PATH`. A run that finds no browser fails.
+- A looping animation animates only `transform` and `opacity`, which the compositor runs. Any other property repaints on the main thread in every frame, and Lighthouse counts those frames as blocking time.
+- Content in the first viewport shows without JavaScript. An entrance effect there is a CSS animation, never a reveal that waits for hydration, because LCP waits for the reveal.
 - Images go through `next/image`, and fonts go through `next/font`. `(CI: ci-lint)`
 - Every string that a reader sees comes from `src/messages/<locale>.json` through next-intl. A literal in JSX or in an attribute that carries copy blocks the merge. `(CI: lint-ts)`
 - Every catalogue has identical keys, and the locale set includes at least one right-to-left locale. `(CI: lint-i18n)`
