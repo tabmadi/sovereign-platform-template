@@ -57,3 +57,13 @@ input[type="number"] {
 input[type="search"]::-webkit-search-cancel-button {
     -webkit-appearance: none;
 }
+
+/* The segment of components/loading-bar.tsx, which crosses the top edge. */
+@keyframes loading-bar {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
+    }
+}
