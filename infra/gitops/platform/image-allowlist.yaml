@@ -43,6 +43,7 @@ policies:
     - quay.io/cilium/hubble-ui-backend
     - quay.io/cilium/operator-generic
     - quay.io/isindir/sops-secrets-operator
+    - quay.io/jetstack/cert-manager-acmesolver
     - quay.io/jetstack/cert-manager-cainjector
     - quay.io/jetstack/cert-manager-controller
     - quay.io/jetstack/cert-manager-startupapicheck

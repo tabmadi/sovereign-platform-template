@@ -726,7 +726,8 @@ e2e-visual *args:
 
 # Web vitals and the bundle budget of each route, per ADR-0400
 lighthouse *args:
-    nix develop .#e2e --command tabkit-ops e2e lighthouse "$@"
+    # A nested dev shell nests its temp folder, and Chrome cannot start when its socket path passes 108 characters.
+    TMPDIR="$(mktemp -d /tmp/lh.XXXXXX)" nix develop .#e2e --command tabkit-ops e2e lighthouse "$@"
 
 # The Lighthouse origin with no cluster, per ADR-0400
 lighthouse-up: in-shell

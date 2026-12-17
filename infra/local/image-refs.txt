@@ -21,6 +21,7 @@ base quay.io/cilium/hubble-relay:v1.20.5@sha256:d0b3f5b944adc4a79f82ac51bcdc2d72
 base quay.io/cilium/hubble-ui-backend:v0.13.6@sha256:83b3fc763f3d49948c306bf49b08277383e195904b9ca5c0c0022b2112628787
 base quay.io/cilium/hubble-ui:v0.13.6@sha256:049a80a03585c043d0c3121bdc518c72b0fd42bae07e4bcce0fdb8f1e88041d0
 base quay.io/cilium/operator-generic:v1.20.5@sha256:c6e7de6665aa9701db86c4fe46828a75a0d167afe084a9ffb5bce34b2c4fa8c4
+base quay.io/jetstack/cert-manager-acmesolver:v1.21.3
 base quay.io/jetstack/cert-manager-cainjector:v1.21.3
 base quay.io/jetstack/cert-manager-controller:v1.21.3
 base quay.io/jetstack/cert-manager-startupapicheck:v1.21.3
