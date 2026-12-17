@@ -117,6 +117,10 @@ The shared toolchain is 0100 to 0109, with the same number for the same topic in
 | [0700](0700-analytics.md) | Marketing and Product Analytics | One browser agent, the Collector split, the analytics store |
 | [0701](0701-product-design-and-discovery.md) | Product Design and Discovery | Design authored in the repository against one data seam, and research as dated evidence |
 
+### 1xxx: Local
+
+A repo lists its own ADRs here, per [ADR-0000](0000-foundations.md). Each number is 1000 plus the block of its layer, so a local data decision is `13xx`.
+
 ## Registries
 
 An ADR names each of these three documents as the only record of a fact. A decision links to them and does not repeat what they hold.
