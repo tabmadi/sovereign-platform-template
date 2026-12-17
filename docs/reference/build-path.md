@@ -122,6 +122,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-openapi` | Every spec against the platform ruleset, and the owner of each resource prefix, per ADR-0303 | flake.nix |
 | `lint-parity` | Every key of a deployed environment exists in the local overlay, per ADR-0205 | flake.nix |
 | `lint-ports` | The local ports are unique and registered, per ADR-0205 | flake.nix |
+| `lint-pr-title` | The pull request title, which becomes the squash commit, per ADR-0101 and ADR-0116 | check.yml |
 | `lint-readme-drift` | The README matches the decisions it summarizes | flake.nix |
 | `lint-resource-governance` | Render every chart and check its resources against the guardrails, per ADR-0204 | flake.nix |
 | `lint-rules-index` | The drift check of the generated rule documents | flake.nix |

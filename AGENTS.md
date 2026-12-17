@@ -92,5 +92,6 @@ The set is large, and each task needs a small part of it. Grep the Rules section
 - Argo CD reconciles the cluster from `master`. A change in the working tree is not visible in the cluster until someone pushes it, per [ADR-0201](docs/adr/0201-gitops.md).
   - To test uncommitted work on the full tier, pause Argo CD first with `just argo-pause`. Resume it with `just argo-resume` when you finish.
   - While Argo CD is paused, the cluster stops tracking `master` and gives no warning. Never leave it paused.
+- A commit title and a pull request title name no issue. The forge adds the pull request reference, and the pull request body links the issue, with `Closes #123` when it resolves it, per [ADR-0101](docs/adr/0101-source-control-and-ci.md).
 - Before you finish a change, run `just check`, which lints, tests, and builds. `just ci` runs every check in the Nix sandbox, as CI does. `just format` applies every formatter.
 - Commit messages are a Conventional Commits title only, with no body. Never push unless asked to.
