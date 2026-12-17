@@ -157,5 +157,6 @@ networkPolicy:
 imagePullSecrets: []
 
 # Extra /etc/hosts entries for the server pod, as `{ ip, hostnames }`, for a name that cluster DNS cannot resolve.
-# An environment where a pod cannot reach the public address of the edge maps that host to the Traefik Service.
+# An environment where a pod cannot reach the public address of the edge maps that host to `edge-internal`.
+# Its ClusterIP `10.96.0.20` is declared in `infra/gateway/edge-internal.yaml`, so it never moves.
 hostAliases: []
