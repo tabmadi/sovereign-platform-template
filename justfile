@@ -466,9 +466,9 @@ test: test-go test-ts test-frontend test-alerts
 test-alerts: in-shell
     tabkit-ops test-alerts
 
-# Every Go test without a build tag, per ADR-0601
+# Every Go test without a build tag, with the coverage floor of the hand-written code, per ADR-0601
 test-go: in-shell
-    go test ./...
+    bash scripts/test-go.sh
 
 # The Go tests behind the integration tag, against a PostgreSQL that lives for one run, per ADR-0601
 test-integration: in-shell

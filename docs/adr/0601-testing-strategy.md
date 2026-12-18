@@ -245,6 +245,7 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - The browser acceptance test is the platform's acceptance gauge. Operator dashboards are tested as rendered pages behind a real AAL2 session, not by HTTP status alone.
 - Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests.
 - E2e runs against `cluster-up full` with real services. MSW and all mocking are forbidden in e2e, including the development API mock and the `edge` profile of [ADR-0600](0600-local-development-loop.md).
+- The hand-written Go code keeps a statement coverage floor in `scripts/test-go.sh`. Generated code is not measured. The floor only rises. `(CI: test-go)`
 - Service integration tests run against `cluster-up` plus the service's declared components, and drive services through their generated SDK clients. They do not import the code of another service.
 - A test that needs a database carries the `integration` build tag and runs through `just test-integration`. It fails when its database URL is unset, and never skips. `(CI: test-integration)`
 - No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it.

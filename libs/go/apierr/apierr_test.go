@@ -119,7 +119,7 @@ func TestValidationErrorsSerialise(t *testing.T) {
 	t.Parallel()
 
 	e := apierr.BadRequest("validation failed").WithValidation(
-		apierr.ValidationError{Pointer: "/price_cents", Message: "must be >= 0"},
+		apierr.ValidationError{Pointer: "/quantity", Message: "must be > 0"},
 	)
 	body := marshal(t, e)
 
@@ -128,7 +128,7 @@ func TestValidationErrorsSerialise(t *testing.T) {
 		t.Fatalf("errors = %v, want one entry", body["errors"])
 	}
 	first, _ := errs[0].(map[string]any)
-	if first["pointer"] != "/price_cents" {
+	if first["pointer"] != "/quantity" {
 		t.Errorf("pointer = %v", first["pointer"])
 	}
 }

@@ -56,10 +56,14 @@ func dial() (*fga, error) {
 	if key == "" {
 		key = os.Getenv("preshared_key")
 	}
+	return connect(apiURL, key, os.Getenv("OPENFGA_STORE_ID"))
+}
+
+// connect builds the client. An empty storeID means that the store is discovered by name on first use.
+func connect(apiURL, key, storeID string) (*fga, error) {
 	if key == "" {
 		return nil, errors.New("neither OPENFGA_PRESHARED_KEY nor preshared_key is set")
 	}
-
 	c, err := client.NewSdkClient(
 		&client.ClientConfiguration{
 			ApiUrl: apiURL,
@@ -72,7 +76,7 @@ func dial() (*fga, error) {
 	if err != nil {
 		return nil, fmt.Errorf("dial openfga: %w", err)
 	}
-	return &fga{c: c, envID: os.Getenv("OPENFGA_STORE_ID")}, nil
+	return &fga{c: c, envID: storeID}, nil
 }
 
 // Allowed runs a Check against OpenFGA. Its user and object strings already have the form `type:id`, so the
