@@ -17,7 +17,7 @@ The goal of the repo is that every project meets one bar, which a machine holds.
 
 ## Decision drivers
 
-1. **In the repo.** The review lives in the repo, so a copy of the template keeps it.
+1. **In the repo.** The review lives in the repo, so every copy of the repo keeps it.
 2. **Neutral to tools.** A person or any coding agent can run it from plain text.
 3. **Subtractive.** The review removes parts before it improves the parts that stay.
 4. **Shrinking.** Each run moves what it can into a check, so the next run has less to do.
