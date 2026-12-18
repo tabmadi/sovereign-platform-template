@@ -19,7 +19,7 @@ server: env in-shell
 
 # Run the Temporal worker. It also needs catalog and payment, because the checkout saga calls them, per ADR-0302
 worker: env in-shell
-    just --justfile ../../justfile dep-postgres dep-openfga dep-temporal svc-catalog svc-payment
+    just --justfile ../../justfile dep-postgres dep-openfga dep-temporal svc catalog svc payment
     go run ./cmd/worker
 
 # Apply the pending migrations to $DATABASE_URL

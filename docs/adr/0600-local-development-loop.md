@@ -240,7 +240,7 @@ What runs is **the base plus the declared dependencies of every running service*
 
 `svc-*` exists because a microservices repo cannot leave out the second family. The orders checkout saga calls catalog and payment, per [ADR-0302](0302-temporal.md). Without them, a worker starts cleanly and fails on the first checkout. That failure comes later than a missing database, so its cause is harder to find.
 
-**The default is to deploy the callee. The override is to run it natively.** The usual case is work on the caller, and the callees then need no attention. `svc-catalog` checks that *the port answers*, not that a deployment exists. So a native catalog also satisfies the graph. The cross-service debugging case is the single-service case with more callees started by hand.
+**The default is to deploy the callee. The override is to run it natively.** The usual case is work on the caller, and the callees then need no attention. `svc catalog` checks that *the port answers*, not that a deployment exists. So a native catalog also satisfies the graph. The cross-service debugging case is the single-service case with more callees started by hand.
 
 On purpose, `cluster-add` does **not** address dependency components. `postgres` is both a platform chart and a `deps.yaml` slice. As names that users type, components would be ambiguous. They stay internal to the graph. So `cluster-add` resolves names over two disjoint namespaces: services and platform charts. A name in both is a repo bug, not a user error.
 
@@ -255,7 +255,7 @@ dep-temporal: cluster-up
 
 # services/orders/justfile
 worker: env in-shell
-    just --justfile ../../justfile dep-postgres dep-openfga dep-temporal svc-catalog svc-payment
+    just --justfile ../../justfile dep-postgres dep-openfga dep-temporal svc catalog svc payment
     go run ./cmd/worker
 ```
 

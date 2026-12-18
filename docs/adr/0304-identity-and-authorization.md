@@ -276,8 +276,6 @@ The edge validates tokens once. **Past the edge there are no tokens.** Identity 
 | Service read | `libs/go/authmw/` reads the headers into a typed principal. Services never fetch JWKS or parse a JWT |
 | Service to service | no token. The same headers are forwarded, gated by Cilium NetworkPolicy. This is network identity, not a machine token per call |
 
-A conformance suite at `libs/go/authmw/conformance/` ships with the repo. It holds identity-header fixtures with expected principals and authorization outcomes. Any non-Go service passes it.
-
 ### Authorizing operator tooling at the edge
 
 The rule `the edge validates, services decide` assumes that a first-party service exists to decide. Operator dashboards are third-party and cannot call `Checker`. So their authorization happens at the edge in two layers, per [ADR-0306](0306-trust-tiers-and-urls.md).
@@ -401,5 +399,4 @@ Hydra is deployed only when a project exposes a public API. There is no service-
 - The edge validates tokens once, with the algorithm pinned and `iss`, `aud`, and `exp` checked. Services do not validate tokens. `(CI: lint-auth-inline; ref: RFC 8725)`
 - Identity is carried as `X-User-Id`, `X-Org-Id`, and `X-Roles`. The edge injects these headers, and internal calls forward them unchanged. Services read identity only from these headers. `(CI: lint-authz)`
 - Service-to-service calls carry no token. Shared secrets, HMAC schemes, and per-call machine tokens are not used.
-- A non-Go service reads the identity headers through the same contract, and it passes `libs/go/authmw/conformance/` before it merges.
 - Auth configuration is canonical only at `infra/auth/*`. File injection delivers it to charts. It is never hand-copied inline into the values of a chart. `(CI: ci-gen)`

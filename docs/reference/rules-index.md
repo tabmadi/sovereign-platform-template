@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 228 |
-| Review-enforced | 480 |
-| **Total** | **708** |
+| Review-enforced | 479 |
+| **Total** | **707** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -712,7 +712,6 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The edge validates tokens once, with the algorithm pinned and `iss`, `aud`, and `exp` checked. Services do not validate tokens. | `lint-auth-inline` in CI, standard: RFC 8725 |
 | Identity is carried as `X-User-Id`, `X-Org-Id`, and `X-Roles`. The edge injects these headers, and internal calls forward them unchanged. Services read identity only from these headers. | `lint-authz` in CI |
 | Service-to-service calls carry no token. Shared secrets, HMAC schemes, and per-call machine tokens are not used. | review |
-| A non-Go service reads the identity headers through the same contract, and it passes `libs/go/authmw/conformance/` before it merges. | review |
 | Auth configuration is canonical only at `infra/auth/*`. File injection delivers it to charts. It is never hand-copied inline into the values of a chart. | `ci-gen` in CI |
 
 ## ADR-0305: Edge Authentication and Traffic Policy

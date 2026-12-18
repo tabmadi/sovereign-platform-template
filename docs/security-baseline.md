@@ -157,7 +157,6 @@ These are the security controls that every instance of this platform holds. Each
 | The edge validates tokens once, with the algorithm pinned and `iss`, `aud`, and `exp` checked. Services do not validate tokens. | `lint-auth-inline` in CI, standard: RFC 8725 |
 | Identity is carried as `X-User-Id`, `X-Org-Id`, and `X-Roles`. The edge injects these headers, and internal calls forward them unchanged. Services read identity only from these headers. | `lint-authz` in CI |
 | Service-to-service calls carry no token. Shared secrets, HMAC schemes, and per-call machine tokens are not used. | review |
-| A non-Go service reads the identity headers through the same contract, and it passes `libs/go/authmw/conformance/` before it merges. | review |
 | Auth configuration is canonical only at `infra/auth/*`. File injection delivers it to charts. It is never hand-copied inline into the values of a chart. | `ci-gen` in CI |
 
 ## Edge authentication and traffic policy

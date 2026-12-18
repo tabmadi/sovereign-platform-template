@@ -188,7 +188,7 @@ An eBPF node-agent profiler was an option with zero instrumentation. It was reje
 | Metric naming | OTel semantic conventions where they exist, and `<service>_<noun>_<unit>_<type>` where they do not |
 | HTTP RED | the stable semantic-convention histogram. No parallel custom duration metric is recorded, and dashboards query only the stable name |
 | Workload CPU and memory | the collector's `kubeletstats` receiver, so **every pod appears even when idle**. Pushed signals exist only under live traffic, and that difference is expected |
-| PII | never in logs, metrics, traces, or profiles. `libs/go/observability/redact/` provides safe formatters |
+| PII | never in logs, metrics, traces, or profiles |
 | Sampling | head sampling at 100% for errors and 5% for healthy traces, configured centrally. Local development sets healthy traces to 100%, so a developer sees the request they made. Service authors do not set rates |
 
 ### Cardinality discipline

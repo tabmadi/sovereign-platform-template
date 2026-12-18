@@ -27,7 +27,7 @@ Everything else is opt-in. **The service that needs a dependency declares it.** 
 ```sh
 just cluster-up                 # the floor
 (cd services/orders && just server)    # starts dep-postgres, dep-openfga, and dep-temporal first
-(cd services/orders && just worker)    # also starts svc-catalog and svc-payment, which the saga calls
+(cd services/orders && just worker)    # also starts the catalog and payment services, which the saga calls
 ```
 
 `lint-service-deps` checks those `depends` lists against the code. So a dependency that the code has and the list does not have fails in CI. It does not cause a confusing failure at run time.

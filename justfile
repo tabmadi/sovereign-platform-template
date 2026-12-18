@@ -48,25 +48,9 @@ dep-openfga: cluster-up
 dep-db-secrets: cluster-up
     bash scripts/dep-apply.sh db-secrets
 
-# Make the authz service answer on its registered local port
-svc-authz: cluster-up
-    tabkit-ops svc-apply authz
-
-# Make the catalog service answer on its registered local port
-svc-catalog: cluster-up
-    tabkit-ops svc-apply catalog
-
-# Make the orders service answer on its registered local port
-svc-orders: cluster-up
-    tabkit-ops svc-apply orders
-
-# Make the orgs service answer on its registered local port
-svc-orgs: cluster-up
-    tabkit-ops svc-apply orgs
-
-# Make the payment service answer on its registered local port
-svc-payment: cluster-up
-    tabkit-ops svc-apply payment
+# Make one service answer on its registered local port, such as `just svc catalog`
+svc service: cluster-up
+    tabkit-ops svc-apply {{ service }}
 
 # Apply the host-only edge glue again: the catch-all route to the host next dev, and the EndpointSlice behind it
 [private]

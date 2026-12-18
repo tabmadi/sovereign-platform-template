@@ -13,7 +13,6 @@ Other ADRs fix parts of testing, and none owns the whole:
 - [ADR-0111](0111-monorepo.md) fixes the task names and affected-detection.
 - [ADR-0400](0400-frontend.md) fixes the frontend unit and component tests.
 - [ADR-0205](0205-environment-parity.md) fixes the tier that e2e runs on.
-- [ADR-0304](0304-identity-and-authorization.md) fixes its own authz conformance suite.
 
 This ADR owns the question that crosses them. It defines the acceptance test for a working platform, where that test lives, what drives it, and when it runs.
 

@@ -8,7 +8,7 @@
 
 ## Context
 
-[ADR-0500](0500-observability.md) forbids PII in telemetry and provides redaction. That leaves the data the platform stores **on purpose**. It needs a decision on how long it is kept, how it is erased, and how a subject access request is served.
+[ADR-0500](0500-observability.md) forbids PII in telemetry. That leaves the data the platform stores **on purpose**. It needs a decision on how long it is kept, how it is erased, and how a subject access request is served.
 
 A multi-tenant application with a meaningful count of monthly active users has obligations: retention, the right to erasure, and portability. Once data has spread across services, adding these later is expensive.
 
