@@ -111,14 +111,14 @@ tools.go                      # keeps the ruleguard DSL in go.mod
 services/<name>/              # one backend service (package, not a module)
 ├── openapi.yaml
 ├── cmd/{server,worker}/
-├── internal/{handlers,workflows,activities,domain,store}/
+├── internal/{handlers,workflows,activities,store}/
 ├── migrations/
 ├── Dockerfile
 └── justfile                  # the recipes of the service
 
 apps/
 ├── frontend/                 # one frontend app, route groups inside (ADR-0400)
-│   └── src/app/(landing|panel|devportal)/
+│   └── src/app/(landing|panel|devportal|analytics)/
 ├── admin/                    # the admin console (ADR-0401)
 │   ├── _generated/           # the page manifest from OpenAPI, drift-checked
 │   └── src/app/              # the generic pages, and the hand-written ones
@@ -160,6 +160,7 @@ docs/                         # genre decides the directory (ADR-0001)
 | --- | --- |
 | `services/` and `apps/` are siblings | Services are headless, horizontally-scaled, internally-addressed backends. `apps/` holds first-party deployable applications. The slot stays open for partner portals, CLIs, or mobile apps with no layout migration. A new entry under `apps/` requires its own ADR |
 | `services/` stays spelled out | `svc` already means a Kubernetes Service here. It is also the per-service metavariable in docs. A directory name is short only when the short form is not ambiguous |
+| A service has no `domain/` folder by default | The service boundary is the seam that a monolith gets from a domain layer. A service with real business rules adds `internal/domain/` |
 | `infra/` holds both IaC and the configuration of what it deploys | One top-level directory removes the recurring question of `infra` or `ops` |
 | `tools.go` is one file at the root | It keeps the ruleguard DSL in `go.mod`, because golangci-lint type-checks the rules of tabkit through this module. The `tools` build tag keeps it out of every binary. Custom rules and generators come from tabkit, per [ADR-0104](0104-formatters-and-linters.md) |
 | `scripts/` holds shell, and shell only | The split is a language boundary, not a habit. When the work of a script is a program, it is not a script: the recipe calls the program directly. A wrapper that only changes directory and shells out puts one name in two trees |

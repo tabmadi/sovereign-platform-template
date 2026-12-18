@@ -48,7 +48,7 @@ Sources:
 
 | Option | 1 Checked trace | 4 No new tool | Covers | Verdict |
 | --- | --- | --- | --- | --- |
-| `tools/lint-requirements`, a Go program in this repo | Yes | Yes | The prefix, the row form, EARS, and the trace both ways | Rejected. It is a second copy of the rules that tablint holds, and this repo maintains it alone |
+| `tools/lint-requirements`, a Go program in this repo | Yes | Yes | The prefix, the row form, EARS, and the trace both ways | Rejected. It is a second copy of the rules that tabkit holds, and this repo maintains it alone |
 | **The `requirement` rules of tabkit** | **Yes, with the line of each citation** | **Yes. tabkit already checks the prose, per [ADR-0001](0001-documentation-conventions.md)** | **The same checks, with the `TPL` placeholder of `services/_template/` built in** | **Chosen** |
 
 Both ran on the same four faults: an opener that is not EARS, a malformed row, an untested requirement, and a citation of an unknown ID. Both gave the same four findings *(measured)*.

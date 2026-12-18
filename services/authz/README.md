@@ -6,7 +6,7 @@ Unlike the shop services, it is **internal**. It has no `/api` edge route and no
 
 - Oathkeeper, on `POST /authorize`.
 - The frontend server, on `POST /authorize/relation`, in `apps/frontend/src/lib/auth/panel-access.ts`.
-- The `authz` connection of the admin console in `apps/admin/admin.yaml`, on `/identities`. This is the console's Users page.
+- The admin console, on `/identities`. Its page comes from the `x-admin: crud` tag in `openapi.yaml`, per ADR-0401.
 
 ```sh
 cd services/authz

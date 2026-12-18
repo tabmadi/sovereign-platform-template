@@ -92,8 +92,6 @@ temporal:
         namespace:
           - name: default
             retention: 3d
-  # Chart v1.0.0-rc.2 removed the Cassandra, Prometheus, Grafana, and Elasticsearch sub-charts. They are no longer
-  # top-level keys.
   web:
     image:
       repository: temporalio/ui

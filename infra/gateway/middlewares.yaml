@@ -1,4 +1,4 @@
-# Traefik middlewares, per ADR-0305. They replace the deleted Tyk SecurityPolicies in `infra/gateway/policies/`.
+# Traefik middlewares, per ADR-0305.
 # The edge validates identity with Oathkeeper ForwardAuth, and throttles auth-sensitive routes. It also adds static
 # browser-security headers to every response.
 ---

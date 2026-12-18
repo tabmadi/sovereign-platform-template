@@ -23,7 +23,6 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | Tail sampling, through a collector gateway | a latency investigation fails twice because head sampling dropped the slow traces | **event** | [ADR-0500](../adr/0500-observability.md) |
 | PgBouncer in session mode | a service needs `LISTEN/NOTIFY` across statements, an advisory lock, or a session-scoped `SET` | **event** | [ADR-0300](../adr/0300-data.md) |
 | Postgres row-level security | a service's tables start to hold rows that belong to more than one organisation | **query**: a schema walk can see the tenant column arrive | [ADR-0300](../adr/0300-data.md) |
-| Temporal Worker Controller | a workflow's wall-clock must be longer than a deploy cycle, or a non-determinism failure reaches production twice | **alert** for the second half. **query** over `docs/reference/long-running-workflows.md` for the first | [ADR-0302](../adr/0302-temporal.md) |
 | A publish-subscribe bus | one event has three or more independent consumers that the producer should not know, or a consumer needs to replay a stream | **event**. Labelled a **bet**: adoption rewrites the producers | [ADR-0302](../adr/0302-temporal.md) |
 | A cluster segment in the slug grammar | a second cluster is provisioned inside one environment | **query**: the inventory of clusters is committed | [ADR-0003](../adr/0003-naming-and-identifiers.md) |
 | Per-consumer rate limiting | a project bills for API access, so a caller's quota depends on the contract and not on the route | **event** | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
@@ -42,7 +41,6 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | Session replay | three distinct incidents in one quarter where a reported bug could not be reproduced from traces plus RUM logs | **event**. It needs an incident record to count against, per [`incident-management`](../guide/incident-management.md) | [ADR-0700](../adr/0700-analytics.md) |
 | ClickHouse | funnel-query p95 above 2s against the declared rollup window, or the events table holding more than about 10M rows per month over time | **alert** for the volume half: `AnalyticsStorageGrowthTrigger`, on the row-count gauge that the analytics service emits for the current month's partition. The latency half is **query**. The panel reads a precomputed rollup, so a slow funnel is a question about the rollup pass and not a live p95 | [ADR-0700](../adr/0700-analytics.md) |
 | A second GitOps repository | promotion commits outnumber code commits on `master`, or someone opens a review against a diff that is more than half values bumps | **query** over merge history | [ADR-0201](../adr/0201-gitops.md) |
-| Registry mirroring | ~~an upstream registry rate-limits or removes a pinned digest that the cluster depends on~~ | **adopted**: zot mirrors the four upstreams as a pull-through cache, per [ADR-0114](../adr/0114-image-registry.md). It was adopted early because the egress surface forced it, not the rate limit. `ImagePullsFailing` still watches the pull path | [ADR-0114](../adr/0114-image-registry.md) |
 | A transactional mail provider | a lasting delivery-failure or complaint rate that DMARC alignment and warmup do not fix, or a blocklist listing that does not clear | **query** over DMARC aggregate reports, which are reviewed on a cadence in both cases | [ADR-0307](../adr/0307-outbound-email.md) |
 | Storybook | someone who does not run the app edits a component, or a visual regression reaches `master` twice | **event**. Labelled a **bet**: the stories to enable do not exist | [ADR-0400](../adr/0400-frontend.md) |
 | Longhorn | a Postgres restore rehearsal takes more than half the RTO | **query** over the rehearsal table in `docs/guide/disaster-recovery.md` | [ADR-0207](../adr/0207-cluster-storage.md) |
@@ -52,12 +50,12 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 
 **The alerted rows** are the ones that these alerts name:
 
-- `LoadGeneratorDroppingIterations`, `ImagePullsFailing`, and `AnalyticsStorageGrowthTrigger` in `infra/observability/alerts/deferral-triggers.yaml`
+- `LoadGeneratorDroppingIterations` and `AnalyticsStorageGrowthTrigger` in `infra/observability/alerts/deferral-triggers.yaml`
 - `ActiveSeriesNearCeiling` in `cardinality.yaml`
 
 A deferral whose trigger could have an alert and has none looks the same as a deferral with no trigger. So a row reaches this state only when a rule names the condition that the ADR wrote down.
 
-**No row is `uncollected`.** The last one was the ClickHouse row. It left the state in the same way as the registry row: first something collected its signal, then a rule named it. The analytics service emits the current month's row count as a gauge, and `AnalyticsStorageGrowthTrigger` reads it. A rule added before the series would never fire. That is the same blindness with a green tick on it.
+**No row is `uncollected`.** The last one was the ClickHouse row. First something collected its signal, then a rule named it. The analytics service emits the current month's row count as a gauge, and `AnalyticsStorageGrowthTrigger` reads it. A rule added before the series would never fire. That is the same blindness with a green tick on it.
 
 **Query rows**: the data exists, and something has to ask. They use the quarterly `Schedule` that [`upstream-status.md`](upstream-status.md) describes. It opens one tracking issue that covers these rows, the upstream facts in that document, and the concerns in [`asvs-verification.md`](asvs-verification.md). A row's owner is the owner of its owning ADR. A query row is not walked until its answer is recorded.
 

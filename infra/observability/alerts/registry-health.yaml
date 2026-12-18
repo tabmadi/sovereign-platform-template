@@ -1,4 +1,4 @@
-# Registry reachability and etcd latency, per ADR-0500. The etcd limits follow the upstream etcd alert rules.
+# Registry reachability, image pulls, and etcd latency, per ADR-0500. The etcd limits follow the upstream etcd alert rules.
 groups:
   - name: registry.probe
     rules:
@@ -54,3 +54,19 @@ groups:
           summary: "etcd member {{ $labels.instance }} has a p99 backend commit over 250ms"
           description: >-
             The disk of this member is slow. Check the disk and the load of the host.
+
+  - name: registry.pulls
+    rules:
+      # Per ADR-0114. zot mirrors the upstream registries, so a failing pull is a fault of the mirror or of its upstream.
+      - alert: ImagePullsFailing
+        expr: |
+          increase(kubelet_runtime_operations_errors_total{operation_type="pull_image"}[1h]) > 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The kubelet fails to pull images"
+          description: >-
+            Image pulls fail on at least one node. The cause can be the zot
+            mirror, or an upstream registry that rate-limits or that removed a
+            pinned digest. Check which image fails. A failing pull of a
+            first-party image is a different problem.

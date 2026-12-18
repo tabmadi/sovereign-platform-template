@@ -17,25 +17,6 @@ groups:
             the documented trigger to move load generation into the cluster with
             k6-operator, in docs/reference/deferral-register.md.
 
-  - name: deferral.registry
-    rules:
-      # ADR-0114's mirroring trigger: an upstream registry rate-limits or removes a pinned digest that the cluster
-      # depends on.
-      - alert: ImagePullsFailing
-        expr: |
-          increase(kubelet_runtime_operations_errors_total{operation_type="pull_image"}[1h]) > 0
-        for: 15m
-        labels: { severity: ticket }
-        annotations:
-          summary: "The kubelet fails to pull images: ADR-0114's mirroring trigger"
-          description: >-
-            Image pulls fail on at least one node. The cause can be an upstream
-            registry that rate-limits or that removed a pinned digest. Then this is
-            the documented trigger to turn on pull-through mirroring in the
-            registry's config, in docs/reference/deferral-register.md. Check which
-            image fails before you use the seam. A failing pull of a first-party
-            image is a different problem.
-
   - name: deferral.analytics
     rules:
       # ADR-0700's storage-growth trigger: more than about 10M rows per month in the events table. At that point, a

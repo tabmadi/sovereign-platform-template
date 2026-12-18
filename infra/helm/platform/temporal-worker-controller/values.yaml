@@ -7,8 +7,7 @@ temporal-worker-controller:
   # Cilium operator. Deployed environments override it in their own values.
   replicas: 1
 
-  # Per ADR-0204. This is the one CPU limit left on this platform. It is inherited,
-  # and not chosen.
+  # Per ADR-0204. `shared-values.yaml` deletes the CPU limit that the subchart sets.
   resources:
     requests: { cpu: "10m", memory: "96Mi" }
     limits: { memory: "256Mi" }

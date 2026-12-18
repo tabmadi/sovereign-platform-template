@@ -8,8 +8,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 229 |
-| Review-enforced | 479 |
+| Machine-enforced | 228 |
+| Review-enforced | 480 |
 | **Total** | **708** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
@@ -836,7 +836,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The locale is resolved from the `[locale]` root param, and the default locale is served with no prefix. | review |
 | Internal navigation uses the helpers in `src/i18n/navigation.ts`, so no href carries a locale prefix written by hand. | review |
 | Feature flags go through the OpenFeature API with a noop provider. | review |
-| The container runs the standalone build under Bun and installs no Node. | `lint-node-scope` in CI |
+| The container runs the standalone build under Node.js. | review |
 
 ## ADR-0401: Internal Admin Tool
 

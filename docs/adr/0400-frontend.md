@@ -308,7 +308,7 @@ This section wires the browser side of [ADR-0500](0500-observability.md).
 
 ### Build and local development
 
-The build produces standalone output, and the container runs it under Bun. It uses a multi-stage Dockerfile whose runtime stage installs no Node, per [ADR-0110](0110-language-and-runtime.md). The image deploys through the shared service chart, with route-group ingress paths in the environment's values.
+The build produces standalone output, and the container runs it under Node.js, per [ADR-0110](0110-language-and-runtime.md). The image deploys through the shared service chart, with route-group ingress paths in the environment's values.
 
 Locally, the dev server runs against `cluster-up`, and the edge is how a developer reaches it. Work on authenticated surfaces uses the real Traefik, Kratos, and Oathkeeper. The API mock serves the application data, per [ADR-0600](0600-local-development-loop.md). **The app's auth path is the same as in production.** The session path has no development-only session, no bypass, and no branch that depends on the environment.
 
@@ -389,4 +389,4 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - The locale is resolved from the `[locale]` root param, and the default locale is served with no prefix.
 - Internal navigation uses the helpers in `src/i18n/navigation.ts`, so no href carries a locale prefix written by hand.
 - Feature flags go through the OpenFeature API with a noop provider.
-- The container runs the standalone build under Bun and installs no Node. `(CI: lint-node-scope)`
+- The container runs the standalone build under Node.js.
