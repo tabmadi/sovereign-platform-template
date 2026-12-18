@@ -2,10 +2,10 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/tabmadi/sovereign-platform-template/libs/go/apierr"
 	orders "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/orders"
 	"github.com/tabmadi/sovereign-platform-template/services/orders/internal/store"
 )
@@ -29,7 +29,7 @@ func (h *Handlers) ListOrderSubjects(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list order subjects: %w", err)
 	}
 	page := &orders.SubjectPage{Subjects: ids}
 	if page.Subjects == nil {
@@ -47,7 +47,7 @@ func (h *Handlers) ExportOrdersSubject(
 ) (*orders.SubjectOrders, error) {
 	rows, err := h.q.ExportSubjectOrders(ctx, pgtype.Text{String: params.IdentityID, Valid: true})
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("export orders subject: %w", err)
 	}
 	out := &orders.SubjectOrders{Orders: make([]orders.Order, 0, len(rows))}
 	for _, r := range rows {
@@ -81,7 +81,7 @@ func (h *Handlers) EraseOrdersSubject(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("erase orders subject: %w", err)
 	}
 	return &orders.ErasureResult{Rows: int(n)}, nil
 }

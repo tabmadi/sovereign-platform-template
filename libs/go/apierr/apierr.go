@@ -107,20 +107,20 @@ func NotFound(resource string) *Error {
 
 func Conflict(detail string) *Error { return New(http.StatusConflict, detail) }
 
-// Internal is the one helper whose detail is not safe to pass through. A driver message often carries a query,
-// a hostname, or a credential. The cause goes to the log and never reaches the body.
-func Internal(cause string) *Error {
-	slog.Error("apierr: internal", "cause", cause)
+// internal answers an error that no handler raised as an *Error. A driver message often carries a query, a hostname,
+// or a credential. So the error goes to the log, with the trace of the request, and never reaches the body.
+func internal(ctx context.Context, err error) *Error {
+	slog.ErrorContext(ctx, "apierr: internal", "error", err)
 	return New(http.StatusInternalServerError, "an internal error occurred")
 }
 
-// Resolved returns err as an *Error with the active trace-id. It uses Internal for any error the handlers did not
+// Resolved returns err as an *Error with the active trace-id. It uses internal for any error the handlers did not
 // raise. The trace-id is added here and not in each handler. A handler that forgets it produces an error that
 // nobody can correlate, and nothing shows the omission.
 func Resolved(ctx context.Context, err error) *Error {
 	e, ok := As(err)
 	if !ok {
-		e = Internal(err.Error())
+		e = internal(ctx, err)
 	}
 	return e.WithTrace(ctx)
 }
@@ -130,7 +130,7 @@ func Resolved(ctx context.Context, err error) *Error {
 func ServeError(ctx context.Context, w http.ResponseWriter, _ *http.Request, err error) {
 	e, ok := As(err)
 	if !ok {
-		e = Internal(err.Error())
+		e = internal(ctx, err)
 	}
 	e.WriteContext(ctx, w)
 }

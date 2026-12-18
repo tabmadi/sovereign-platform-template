@@ -4,6 +4,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -63,7 +64,7 @@ func (h *Handlers) GetOrg(ctx context.Context, params orgs.GetOrgParams) (*orgs.
 		return nil, apierr.NotFound("org")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("get org: %w", err)
 	}
 	return &orgs.Org{ID: orgID(row.ID), Name: row.Name}, nil
 }
@@ -87,7 +88,7 @@ func (h *Handlers) OnIdentityCreated(ctx context.Context, req *orgs.OnIdentityCr
 		workflows.RegisterInput{IdentityID: identityID},
 	)
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("on identity created: %w", err)
 	}
 	return nil
 }
@@ -101,7 +102,7 @@ func (h *Handlers) ListOrgs(ctx context.Context) ([]orgs.Org, error) {
 	}
 	rows, err := h.q.ListOrgs(ctx)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list orgs: %w", err)
 	}
 	out := make([]orgs.Org, 0, len(rows))
 	for _, r := range rows {
@@ -133,7 +134,7 @@ func (h *Handlers) UpdateOrg(ctx context.Context, req *orgs.OrgInput, params org
 		return nil, apierr.NotFound("org")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("update org: %w", err)
 	}
 	return &orgs.Org{ID: orgID(row.ID), Name: row.Name}, nil
 }
@@ -149,7 +150,7 @@ func (h *Handlers) DeleteOrg(ctx context.Context, params orgs.DeleteOrgParams) e
 	}
 	err = h.q.DeleteOrg(ctx, key)
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("delete org: %w", err)
 	}
 	return nil
 }
@@ -180,7 +181,7 @@ func (h *Handlers) requireReader(ctx context.Context, object string) error {
 	}
 	allowed, err := h.checker.Allowed(ctx, principal.Subject(), "read", object)
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("require reader: %w", err)
 	}
 	if allowed {
 		return nil
@@ -197,7 +198,7 @@ func (h *Handlers) requireOperator(ctx context.Context, action string) error {
 	}
 	allowed, err := h.checker.Allowed(ctx, principal.Subject(), "member", "group:operator")
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("require operator: %w", err)
 	}
 	if !allowed {
 		return apierr.Forbidden(action + " requires operator")

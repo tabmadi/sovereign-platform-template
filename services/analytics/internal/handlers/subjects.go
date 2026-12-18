@@ -8,7 +8,6 @@ import (
 
 	"github.com/go-faster/jx"
 
-	"github.com/tabmadi/sovereign-platform-template/libs/go/apierr"
 	analytics "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/analytics"
 	"github.com/tabmadi/sovereign-platform-template/services/analytics/internal/retention"
 	"github.com/tabmadi/sovereign-platform-template/services/analytics/internal/store"
@@ -21,7 +20,7 @@ const defaultSubjectPage = 500
 func (h *Handlers) ApplyAnalyticsRetention(ctx context.Context) (*analytics.RetentionResult, error) {
 	res, err := retention.Apply(ctx, h.db, time.Now())
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("apply analytics retention: %w", err)
 	}
 	h.log.InfoContext(
 		ctx,
@@ -53,7 +52,7 @@ func (h *Handlers) ListAnalyticsSubjects(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list analytics subjects: %w", err)
 	}
 	page := &analytics.SubjectPage{Subjects: nonNil(ids)}
 	if len(ids) == limit {
@@ -68,11 +67,11 @@ func (h *Handlers) ExportAnalyticsSubject(
 ) (*analytics.SubjectAnalytics, error) {
 	events, err := h.q.ExportSubjectEvents(ctx, params.IdentityID)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("export analytics subject: %w", err)
 	}
 	consents, err := h.q.ExportSubjectConsent(ctx, params.IdentityID)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("export analytics subject: %w", err)
 	}
 	out := &analytics.SubjectAnalytics{
 		Events:   make([]analytics.SubjectEvent, 0, len(events)),
@@ -81,7 +80,7 @@ func (h *Handlers) ExportAnalyticsSubject(
 	for _, e := range events {
 		props, err := properties(e.Properties)
 		if err != nil {
-			return nil, apierr.Internal(err.Error())
+			return nil, fmt.Errorf("export analytics subject: %w", err)
 		}
 		out.Events = append(
 			out.Events,
@@ -122,7 +121,7 @@ func (h *Handlers) EraseAnalyticsSubject(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("erase analytics subject: %w", err)
 	}
 	return &analytics.AnalyticsErasure{Events: int(row.Events), Consents: int(row.Consents)}, nil
 }

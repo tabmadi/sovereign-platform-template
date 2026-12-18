@@ -3,6 +3,7 @@ package apierr_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -72,8 +73,8 @@ func TestTitleIsStableAcrossInstances(t *testing.T) {
 func TestInternalDoesNotLeakItsCause(t *testing.T) {
 	t.Parallel()
 
-	const cause = `pq: password authentication failed for user "orders" on host db.internal`
-	body := marshal(t, apierr.Internal(cause))
+	cause := errors.New(`pq: password authentication failed for user "orders" on host db.internal`)
+	body := marshal(t, apierr.Resolved(t.Context(), cause))
 
 	detail, _ := body["detail"].(string)
 	if strings.Contains(detail, "password") || strings.Contains(detail, "db.internal") {

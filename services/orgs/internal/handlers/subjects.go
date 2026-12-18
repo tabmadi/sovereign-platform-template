@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 
-	"github.com/tabmadi/sovereign-platform-template/libs/go/apierr"
 	orgs "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/orgs"
 	"github.com/tabmadi/sovereign-platform-template/services/orgs/internal/store"
 )
@@ -27,7 +27,7 @@ func (h *Handlers) ListMemberSubjects(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list member subjects: %w", err)
 	}
 	page := &orgs.SubjectPage{Subjects: ids}
 	if page.Subjects == nil {
@@ -45,7 +45,7 @@ func (h *Handlers) ExportOrgsSubject(
 ) (*orgs.SubjectMemberships, error) {
 	rows, err := h.q.ExportSubjectMemberships(ctx, params.IdentityID)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("export orgs subject: %w", err)
 	}
 	out := &orgs.SubjectMemberships{Memberships: make([]orgs.SubjectMembership, 0, len(rows))}
 	for _, r := range rows {
@@ -73,7 +73,7 @@ func (h *Handlers) EraseOrgsSubject(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("erase orgs subject: %w", err)
 	}
 	return &orgs.ErasureResult{Rows: int(n)}, nil
 }

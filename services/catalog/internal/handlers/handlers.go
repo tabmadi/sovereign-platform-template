@@ -4,6 +4,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -38,8 +39,8 @@ func New(db *pgxpool.Pool, checker authz.Checker) *Handlers {
 var _ catalog.Handler = (*Handlers)(nil)
 
 // productID and storedID are the transport boundary, per ADR-0003. The column holds a bare uuid, and the wire
-// carries `product_` and the base32 form. Both return an error and do not panic, because one spec edit can
-// make the generated validator and this call disagree.
+// carries `product_` and the base32 form. storedID returns an error, because the client sends the value. productID
+// panics only on a malformed literal prefix, per id.MustFrom.
 func productID(u pgtype.UUID) catalog.ProductId {
 	return catalog.ProductId(id.MustFrom("product", uuid.UUID(u.Bytes)).String())
 }
@@ -50,7 +51,7 @@ func productID(u pgtype.UUID) catalog.ProductId {
 func mintID() (pgtype.UUID, error) {
 	v, err := id.New("product")
 	if err != nil {
-		return pgtype.UUID{}, apierr.Internal(err.Error())
+		return pgtype.UUID{}, fmt.Errorf("mint id: %w", err)
 	}
 	return pgtype.UUID{Bytes: v.UUID(), Valid: true}, nil
 }
@@ -60,15 +61,15 @@ func mintID() (pgtype.UUID, error) {
 func wirePrice(price pgtype.Numeric, currency string) (catalog.Money, error) {
 	raw, err := price.Value()
 	if err != nil {
-		return catalog.Money{}, apierr.Internal(err.Error())
+		return catalog.Money{}, fmt.Errorf("wire price: %w", err)
 	}
 	text, ok := raw.(string)
 	if !ok {
-		return catalog.Money{}, apierr.Internal("price is not a numeric")
+		return catalog.Money{}, errors.New("price is not a numeric")
 	}
 	amount, err := money.Parse(text, currency)
 	if err != nil {
-		return catalog.Money{}, apierr.Internal(err.Error())
+		return catalog.Money{}, fmt.Errorf("wire price: %w", err)
 	}
 	return catalog.Money{Amount: amount.String(), Currency: amount.Currency()}, nil
 }
@@ -83,7 +84,7 @@ func storedPrice(m catalog.Money) (pgtype.Numeric, string, error) {
 	var price pgtype.Numeric
 	err = price.Scan(amount.String())
 	if err != nil {
-		return pgtype.Numeric{}, "", apierr.Internal(err.Error())
+		return pgtype.Numeric{}, "", fmt.Errorf("stored price: %w", err)
 	}
 	return price, amount.Currency(), nil
 }
@@ -99,7 +100,7 @@ func storedID(v catalog.ProductId) (pgtype.UUID, error) {
 func (h *Handlers) ListProducts(ctx context.Context) ([]catalog.Product, error) {
 	rows, err := h.q.ListProducts(ctx)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list products: %w", err)
 	}
 	out := make([]catalog.Product, 0, len(rows))
 	for _, r := range rows {
@@ -122,7 +123,7 @@ func (h *Handlers) GetProduct(ctx context.Context, params catalog.GetProductPara
 		return nil, apierr.NotFound("product")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("get product: %w", err)
 	}
 	price, err := wirePrice(row.Price, row.Currency)
 	if err != nil {
@@ -155,7 +156,7 @@ func (h *Handlers) CreateProduct(ctx context.Context, req *catalog.ProductInput)
 		store.CreateProductParams{ID: key, Name: req.Name, Price: price, Currency: currency},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("create product: %w", err)
 	}
 	h.productsCreated.Add(ctx, 1)
 	wire, err := wirePrice(row.Price, row.Currency)
@@ -201,7 +202,7 @@ func (h *Handlers) UpdateProduct(
 		return nil, apierr.NotFound("product")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("update product: %w", err)
 	}
 	wire, err := wirePrice(row.Price, row.Currency)
 	if err != nil {
@@ -224,7 +225,7 @@ func (h *Handlers) DeleteProduct(ctx context.Context, params catalog.DeleteProdu
 	}
 	err = h.q.DeleteProduct(ctx, key)
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("delete product: %w", err)
 	}
 	return nil
 }
@@ -256,7 +257,7 @@ func (h *Handlers) requireOperator(ctx context.Context, action string) error {
 	}
 	allowed, err := h.checker.Allowed(ctx, principal.Subject(), "member", "group:operator")
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("require operator: %w", err)
 	}
 	if !allowed {
 		return apierr.Forbidden(action + " requires operator")

@@ -4,6 +4,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -59,7 +60,7 @@ func orderID(u pgtype.UUID) payment.OrderId {
 func mintChargeID() (pgtype.UUID, error) {
 	v, err := id.New("charge")
 	if err != nil {
-		return pgtype.UUID{}, apierr.Internal(err.Error())
+		return pgtype.UUID{}, fmt.Errorf("mint charge id: %w", err)
 	}
 	return pgtype.UUID{Bytes: v.UUID(), Valid: true}, nil
 }
@@ -109,7 +110,7 @@ func (h *Handlers) CreateCharge(
 		return handle("charge-"+cid, cid), nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("create charge: %w", err)
 	}
 
 	created, err := h.insertCharge(ctx, req.OrderID, amount, params.IdempotencyKey)
@@ -132,7 +133,7 @@ func (h *Handlers) CreateCharge(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("create charge: %w", err)
 	}
 	h.chargesCreated.Add(ctx, 1)
 	return handle("charge-"+cid, cid), nil
@@ -159,7 +160,7 @@ func (h *Handlers) RefundCharge(
 		return nil, apierr.NotFound("charge")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("refund charge: %w", err)
 	}
 	if row.Status != "settled" {
 		return nil, apierr.Conflict("only settled charges can be refunded")
@@ -176,7 +177,7 @@ func (h *Handlers) RefundCharge(
 		workflows.RefundInput{ChargeID: cid, Reason: req.Reason},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("refund charge: %w", err)
 	}
 	return handle("refund-"+cid, cid), nil
 }
@@ -190,7 +191,7 @@ func (h *Handlers) ListCharges(ctx context.Context) ([]payment.Charge, error) {
 	}
 	rows, err := h.q.ListCharges(ctx)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list charges: %w", err)
 	}
 	out := make([]payment.Charge, 0, len(rows))
 	for _, r := range rows {
@@ -223,7 +224,7 @@ func (h *Handlers) GetCharge(ctx context.Context, params payment.GetChargeParams
 		return nil, apierr.NotFound("charge")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("get charge: %w", err)
 	}
 	wire, err := wireAmount(row.Amount, row.Currency)
 	if err != nil {
@@ -268,15 +269,15 @@ func (h *Handlers) NewError(ctx context.Context, err error) *payment.ErrorStatus
 func wireAmount(amount pgtype.Numeric, currency string) (payment.Money, error) {
 	raw, err := amount.Value()
 	if err != nil {
-		return payment.Money{}, apierr.Internal(err.Error())
+		return payment.Money{}, fmt.Errorf("wire amount: %w", err)
 	}
 	text, ok := raw.(string)
 	if !ok {
-		return payment.Money{}, apierr.Internal("amount is not a numeric")
+		return payment.Money{}, errors.New("amount is not a numeric")
 	}
 	parsed, err := money.Parse(text, currency)
 	if err != nil {
-		return payment.Money{}, apierr.Internal(err.Error())
+		return payment.Money{}, fmt.Errorf("wire amount: %w", err)
 	}
 	return payment.Money{Amount: parsed.String(), Currency: parsed.Currency()}, nil
 }
@@ -301,7 +302,7 @@ func (h *Handlers) insertCharge(
 	var stored pgtype.Numeric
 	err = stored.Scan(amount.String())
 	if err != nil {
-		return store.CreateChargeRow{}, apierr.Internal(err.Error())
+		return store.CreateChargeRow{}, fmt.Errorf("insert charge: %w", err)
 	}
 	created, err := h.q.CreateCharge(
 		ctx,
@@ -314,7 +315,7 @@ func (h *Handlers) insertCharge(
 		},
 	)
 	if err != nil {
-		return store.CreateChargeRow{}, apierr.Internal(err.Error())
+		return store.CreateChargeRow{}, fmt.Errorf("insert charge: %w", err)
 	}
 	return created, nil
 }
@@ -328,7 +329,7 @@ func (h *Handlers) requireReader(ctx context.Context, object string) error {
 	}
 	allowed, err := h.checker.Allowed(ctx, principal.Subject(), "read", object)
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("require reader: %w", err)
 	}
 	if allowed {
 		return nil
@@ -345,7 +346,7 @@ func (h *Handlers) requireOperator(ctx context.Context, action string) error {
 	}
 	allowed, err := h.checker.Allowed(ctx, principal.Subject(), "member", "group:operator")
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("require operator: %w", err)
 	}
 	if !allowed {
 		return apierr.Forbidden(action + " requires operator")

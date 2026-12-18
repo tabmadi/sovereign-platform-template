@@ -64,7 +64,7 @@ var _ authzsdk.Handler = (*Handlers)(nil)
 func (h *Handlers) Authorize(ctx context.Context, req *authzsdk.AuthorizeRequest) (authzsdk.AuthorizeRes, error) {
 	allowed, reason, err := h.decide(ctx, req)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("authorize: %w", err)
 	}
 	// Auth audit event, per ADR-0306: who reached which tool, and the outcome.
 	h.log.LogAttrs(
@@ -100,7 +100,7 @@ func (h *Handlers) CheckRelation(
 	allowed, err := h.checker.Allowed(ctx, req.Subject, req.Relation, req.Object)
 	if err != nil {
 		h.log.Error("check relation", "err", err, "object", req.Object)
-		return nil, apierr.Internal("failed to check relation")
+		return nil, fmt.Errorf("check relation: %w", err)
 	}
 	h.log.LogAttrs(
 		ctx,
@@ -122,7 +122,7 @@ func (h *Handlers) ListIdentities(
 	ids, err := h.identities.ListIdentities(ctx, params.PerPage.Or(0))
 	if err != nil {
 		h.log.Error("list kratos identities", "err", err)
-		return nil, apierr.Internal("failed to list identities")
+		return nil, fmt.Errorf("list identities: %w", err)
 	}
 	return ids, nil
 }
@@ -132,7 +132,7 @@ func (h *Handlers) GetIdentity(ctx context.Context, params authzsdk.GetIdentityP
 	full, err := h.identities.GetIdentity(ctx, params.ID)
 	if err != nil {
 		h.log.Error("get kratos identity", "err", err, "id", params.ID)
-		return nil, apierr.Internal("failed to get identity")
+		return nil, fmt.Errorf("get identity: %w", err)
 	}
 	id := full.Flatten()
 	return &id, nil
@@ -146,7 +146,7 @@ func (h *Handlers) UpdateIdentity(
 	full, err := h.identities.GetIdentity(ctx, params.ID)
 	if err != nil {
 		h.log.Error("get kratos identity", "err", err, "id", params.ID)
-		return nil, apierr.Internal("failed to load identity")
+		return nil, fmt.Errorf("load identity: %w", err)
 	}
 	name, ok := req.Name.Get()
 	if ok && name != full.Traits.Name {
@@ -154,7 +154,7 @@ func (h *Handlers) UpdateIdentity(
 		full, err = h.identities.PutIdentity(ctx, full)
 		if err != nil {
 			h.log.Error("update kratos identity", "err", err, "id", params.ID)
-			return nil, apierr.Internal("failed to update identity")
+			return nil, fmt.Errorf("update identity: %w", err)
 		}
 	}
 	operator, ok := req.Operator.Get()
@@ -166,7 +166,7 @@ func (h *Handlers) UpdateIdentity(
 		full, err = h.identities.GetIdentity(ctx, params.ID)
 		if err != nil {
 			h.log.Error("get kratos identity", "err", err, "id", params.ID)
-			return nil, apierr.Internal("failed to load identity")
+			return nil, fmt.Errorf("load identity: %w", err)
 		}
 	}
 	id := full.Flatten()
@@ -206,7 +206,7 @@ func (h *Handlers) setOperator(ctx context.Context, identityID string, op bool) 
 	}
 	if err != nil {
 		h.log.Error("set operator", "err", err, "id", identityID, "operator", op)
-		return apierr.Internal("failed to change the operator role")
+		return fmt.Errorf("change the operator role: %w", err)
 	}
 	return nil
 }

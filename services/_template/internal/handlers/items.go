@@ -5,6 +5,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -34,7 +35,7 @@ func itemID(u pgtype.UUID) tmpl.ItemId {
 func mintID() (pgtype.UUID, error) {
 	v, err := id.New("item")
 	if err != nil {
-		return pgtype.UUID{}, apierr.Internal(err.Error())
+		return pgtype.UUID{}, fmt.Errorf("mint id: %w", err)
 	}
 	return pgtype.UUID{Bytes: v.UUID(), Valid: true}, nil
 }
@@ -42,7 +43,7 @@ func mintID() (pgtype.UUID, error) {
 func (h *Handlers) ListItems(ctx context.Context) ([]tmpl.Item, error) {
 	rows, err := h.q.ListItems(ctx)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list items: %w", err)
 	}
 	out := make([]tmpl.Item, 0, len(rows))
 	for _, r := range rows {
@@ -61,7 +62,7 @@ func (h *Handlers) CreateItem(ctx context.Context, req *tmpl.ItemInput) (*tmpl.I
 	}
 	row, err := h.q.CreateItem(ctx, store.CreateItemParams{ID: key, Name: req.Name})
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("create item: %w", err)
 	}
 	return &tmpl.Item{ID: itemID(row.ID), Name: row.Name, CreatedAt: tmpl.Timestamp(row.CreatedAt.Time)}, nil
 }

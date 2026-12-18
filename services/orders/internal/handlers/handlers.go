@@ -4,6 +4,7 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 
 	"github.com/google/uuid"
@@ -61,7 +62,7 @@ func productID(u pgtype.UUID) orders.ProductId {
 func mintOrderID() (pgtype.UUID, error) {
 	v, err := id.New("order")
 	if err != nil {
-		return pgtype.UUID{}, apierr.Internal(err.Error())
+		return pgtype.UUID{}, fmt.Errorf("mint order id: %w", err)
 	}
 	return pgtype.UUID{Bytes: v.UUID(), Valid: true}, nil
 }
@@ -72,15 +73,15 @@ func mintOrderID() (pgtype.UUID, error) {
 func wireTotal(total pgtype.Numeric, currency string) (orders.Money, error) {
 	raw, err := total.Value()
 	if err != nil {
-		return orders.Money{}, apierr.Internal(err.Error())
+		return orders.Money{}, fmt.Errorf("wire total: %w", err)
 	}
 	text, ok := raw.(string)
 	if !ok {
-		return orders.Money{}, apierr.Internal("total is not a numeric")
+		return orders.Money{}, errors.New("total is not a numeric")
 	}
 	amount, err := money.Parse(text, currency)
 	if err != nil {
-		return orders.Money{}, apierr.Internal(err.Error())
+		return orders.Money{}, fmt.Errorf("wire total: %w", err)
 	}
 	return orders.Money{Amount: amount.String(), Currency: amount.Currency()}, nil
 }
@@ -159,7 +160,7 @@ func (h *Handlers) Checkout(
 		},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("checkout: %w", err)
 	}
 	h.checkoutsStarted.Add(ctx, 1)
 	return checkoutHandle(oid), nil
@@ -190,7 +191,7 @@ func (h *Handlers) GetOrder(ctx context.Context, params orders.GetOrderParams) (
 		return nil, apierr.NotFound("order")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("get order: %w", err)
 	}
 	total, err := wireTotal(row.Total, row.Currency)
 	if err != nil {
@@ -214,7 +215,7 @@ func (h *Handlers) ListOrders(ctx context.Context) ([]orders.Order, error) {
 	}
 	rows, err := h.q.ListOrders(ctx)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("list orders: %w", err)
 	}
 	out := make([]orders.Order, 0, len(rows))
 	for _, r := range rows {
@@ -253,7 +254,7 @@ func (h *Handlers) CancelOrder(ctx context.Context, params orders.CancelOrderPar
 		return nil, apierr.NotFound("order")
 	}
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("cancel order: %w", err)
 	}
 	if row.Status == "cancelled" || row.Status == "failed" {
 		return nil, apierr.Conflict("order is not cancellable")
@@ -270,7 +271,7 @@ func (h *Handlers) CancelOrder(ctx context.Context, params orders.CancelOrderPar
 		workflows.CancelInput{OrderID: oid},
 	)
 	if err != nil {
-		return nil, apierr.Internal(err.Error())
+		return nil, fmt.Errorf("cancel order: %w", err)
 	}
 	return &orders.WorkflowHandle{
 		ID:        "cancel-order-" + oid,
@@ -310,7 +311,7 @@ func (h *Handlers) replayedCheckout(
 	case errors.Is(err, pgx.ErrNoRows):
 		return nil, false, nil
 	default:
-		return nil, false, apierr.Internal(err.Error())
+		return nil, false, fmt.Errorf("replayed checkout: %w", err)
 	}
 }
 
@@ -323,7 +324,7 @@ func (h *Handlers) requireReader(ctx context.Context, object string) error {
 	}
 	allowed, err := h.checker.Allowed(ctx, principal.Subject(), "read", object)
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("require reader: %w", err)
 	}
 	if allowed {
 		return nil
@@ -340,7 +341,7 @@ func (h *Handlers) requireOperator(ctx context.Context, action string) error {
 	}
 	allowed, err := h.checker.Allowed(ctx, principal.Subject(), "member", "group:operator")
 	if err != nil {
-		return apierr.Internal(err.Error())
+		return fmt.Errorf("require operator: %w", err)
 	}
 	if !allowed {
 		return apierr.Forbidden(action + " requires operator")
