@@ -53,8 +53,7 @@ MACHINERY=(template scripts/project-rename.sh scripts/project-init.sh scripts/fo
 MODES="forge|forgejo|infra/runner
 forge|forgejo|infra/forge-host
 forge|forgejo|.forgejo
-provisioning|hypervisor|infra/hypervisor
-provisioning|opentofu|infra/opentofu"
+provisioning|hypervisor|infra/hypervisor"
 
 mode_problems() { # <out> <fixture>
   local out="$1" fixture="$2" key value path chosen
@@ -62,7 +61,7 @@ mode_problems() { # <out> <fixture>
     chosen="$(yq -r ".${key} // \"\"" "$fixture")"
     case "$key" in
     forge) chosen="${chosen:-github}" ;;
-    provisioning) chosen="${chosen:-opentofu}" ;;
+    provisioning) chosen="${chosen:-provided}" ;;
     esac
     if [ "$chosen" = "$value" ] && [ ! -e "$out/$path" ]; then echo "${path} is missing for ${key} ${value}"; fi
     if [ "$chosen" != "$value" ] && [ -e "$out/$path" ]; then echo "${path} is present for ${key} ${chosen}"; fi

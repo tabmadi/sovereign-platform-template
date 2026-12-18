@@ -10,16 +10,14 @@ This runbook recovers the platform after the loss of a full cluster. [ADR-0200](
 
 ## Recovery
 
-Run every command from the repository root. Step 1 applies only where the project provisions its own infrastructure. On hosts that are already provided, start at step 2.
+Run every command from the repository root.
 
 ```sh
-# 1. Provision a new node set: instances, network, LB, DNS, firewall, bucket.
-tofu -chdir=infra/opentofu/environments/<env> apply
+# 1. Bring the nodes back: the provided Talos nodes of the committed
+#    inventory, or the VMs of the hypervisor host, per ADR-0208.
 
-# 2. Apply the Talos machine configs, bootstrap the cluster, and add the
-#    in-cluster age key. The target is the nodes from OpenTofu, or the
-#    committed inventory of provided Talos nodes.
-tofu -chdir=infra/talos/<env> apply
+# 2. Apply the Talos machine configs and bootstrap the cluster, as
+#    infra/talos/README.md shows. Then add the in-cluster age key.
 
 # 3. Lay the bootstrap floor and the root Application. Argo CD reconciles
 #    everything else.

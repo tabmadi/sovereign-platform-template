@@ -91,7 +91,7 @@ test/e2e/.auth/
 # A committed summary is out of date the next day.
 test/perf/results/
 
-# Helm and OpenTofu
+# Helm
 # `just helm-vendor` adds the subcharts that Chart.lock pins, past this rule. Every other archive is scratch.
 **/charts/*.tgz
 # The exception: charts with no `dependencies:` that vendor their subcharts instead.
@@ -102,10 +102,6 @@ test/perf/results/
 # `helm dependency update` unpacks into `tmpcharts-<pid>/` next to the chart.
 # It leaves the directory when the download fails. It is scratch, never content.
 **/tmpcharts-*/
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfplan
 crash.log
 core.*
 

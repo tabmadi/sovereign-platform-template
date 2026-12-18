@@ -133,13 +133,17 @@ libs/
     └── sdks/<service>/       # generated TS client
 
 infra/
-├── opentofu/                 # cluster + DNS + LB provisioning
 ├── helm/                     # Helm charts (ours + values for upstream)
 ├── gitops/                   # ArgoCD ApplicationSets + per-env values
 ├── talos/                    # node machine configs (ADR-0200)
 ├── auth/                     # Kratos, Hydra, OpenFGA config
 ├── gateway/                  # Traefik routing + rate limits
-└── observability/            # dashboards and alerts as code
+├── observability/            # dashboards and alerts as code
+├── analytics/                # the funnel definitions (ADR-0700)
+├── dns/                      # the zone as code (ADR-0206)
+├── local/                    # the local stand-ins and kind config (ADR-0600)
+├── forge/, forge-host/, runner/  # the forgejo mode (ADR-0116)
+└── hypervisor/               # the hypervisor mode (ADR-0208)
 
 scripts/                      # the shell that belongs to this project
 

@@ -72,21 +72,6 @@
       "groupSlug": "charts"
     },
     {
-      "description": "OpenTofu providers and modules move on their own, slower schedule. Renovate reads them with its terraform manager.",
-      "matchManagers": [
-        "terraform"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "terraform",
-      "groupSlug": "terraform",
-      "schedule": [
-        "before 6am on the first day of the month"
-      ]
-    },
-    {
       "description": "The inner loop's local stand-ins in infra/local/*.yaml: Postgres, the Temporal dev server, OpenFGA, and the API mock. They get one PR, because together they are the floor an engineer runs against, per ADR-0600. None of them is deployed anywhere.",
       "matchManagers": [
         "kubernetes"

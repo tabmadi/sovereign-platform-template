@@ -20,7 +20,7 @@ The proxy must allow the hosts in the lockfiles, the image references, and any r
 | --- | --- |
 | Workstation and runner | Nix installer and caches, flake sources, Forgejo or GitHub, package registries, chart repositories, and browser downloads |
 | Docker daemon and BuildKit | Image registries, token endpoints, and registry blob hosts. Build steps also use Go, Bun, and npm sources. |
-| Server provisioning | Nix caches and flake sources, Talos Image Factory, and any OpenTofu providers |
+| Server provisioning | Nix caches and flake sources, Talos Image Factory |
 | Talos and Zot | Installer and Kubernetes images, the upstream image registries, and registry redirects |
 | Argo CD | Git repositories and Helm chart sources |
 | Enabled features | Model providers, external object storage, ACME and DNS provider APIs, and scanner databases |

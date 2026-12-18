@@ -106,34 +106,27 @@ Sources:
 
 | Option | 1 Sovereignty | 2 A node matches its description | 3 Novelty | Verdict |
 | --- | --- | --- | --- | --- |
-| Terraform | No. The BUSL lets one vendor change the terms | Yes. A plan shows the change before it applies | The most widely operated | Rejected on driver 1 |
-| **OpenTofu** | **Yes. MPL-2.0, under the Linux Foundation** | **Yes. The same plan and state model** | **A fork of Terraform with the same language and providers, the `siderolabs/talos` provider included** | **Chosen** |
-| Pulumi | Yes, with a self-managed backend | Yes | A general-purpose language and a backend to run | Rejected. It adds a backend to the floor |
-| Crossplane | Yes | Yes, reconciled | The cluster provisions its own base, a bootstrap cycle | Rejected. The creator runs inside the thing it creates |
-| Provider CLIs in a script | Yes | No. No plan step | Yes | Rejected on driver 2 |
+| A provisioning tool in the repo, such as OpenTofu | Yes | Yes, with a plan step | A tool, a state file, and provider modules that no default mode calls | Rejected. A module names a provider, so it picks a cloud for every adopter |
+| **None** | **Yes** | **Yes. The inventory or the host config states each node** | **Nothing to run** | **Chosen. A project that creates machines through a provider API adds a tool in its own ADR** |
 
 Sources:
 
-- The licence of Terraform: [HashiCorp, licensing FAQ](https://www.hashicorp.com/license-faq).
 - OpenTofu, its licence, and its home at the Linux Foundation: [OpenTofu](https://opentofu.org/), [OpenTofu FAQ](https://opentofu.org/faq/).
-- The Talos provider in the OpenTofu registry: [siderolabs/talos](https://search.opentofu.org/provider/siderolabs/talos/latest).
-- Crossplane provisions from inside a cluster: [Crossplane docs](https://docs.crossplane.io/).
 
 ## Decision
 
 ### Hosting
 
-Production runs on **plain compute instances**, never on a provider's managed Kubernetes. Each project decides how the instances come to exist. Three modes are supported, and all three use the same bootstrap after provisioning.
+Production runs on **plain compute instances**, never on a provider's managed Kubernetes. Each project decides how the instances come to exist. Two modes are supported, and both use the same bootstrap after provisioning.
 
 | Mode | Provisioning | Bucket |
 | --- | --- | --- |
-| The project provisions its own infrastructure | OpenTofu under `infra/opentofu/` creates instances, network, LB, DNS, firewall, and bucket. It isolates the provider behind a stable interface. A provider change is a module swap, not a topology change | created |
-| Infrastructure is pre-provided | OpenTofu is skipped. The machine configs are applied to existing Talos nodes named in a committed inventory | referenced by configuration |
-| The project operates the hypervisor | A NixOS host on hardware that the project runs declares the nodes as VMs, per [ADR-0208](0208-hypervisor-host.md). To rebuild a node, the host writes its disk again from the Talos image. OpenTofu is skipped: no provider API sits between the project and the metal, so the node lifecycle is a deploy of one host | created |
+| Infrastructure is pre-provided | The machine configs are applied to existing Talos nodes named in a committed inventory | referenced by configuration |
+| The project operates the hypervisor | A NixOS host on hardware that the project runs declares the nodes as VMs, per [ADR-0208](0208-hypervisor-host.md). To rebuild a node, the host writes its disk again from the Talos image. No provider API sits between the project and the metal, so the node lifecycle is a deploy of one host | created |
 
-**The modes differ only in provisioning.** Everything after it is identical: machine configuration, Kubernetes, Cilium, and Argo CD. OpenTofu belongs to the project that owns its infrastructure. The second mode never calls it.
+**The modes differ only in provisioning.** Everything after it is identical: machine configuration, Kubernetes, Cilium, and Argo CD.
 
-**In the third mode, the project owns provisioning, and no provider exists to address.** A hypervisor on the project's own hardware has no API that needs a plan in front of it. The lifecycle is create, re-image, and destroy against one machine. The NixOS configuration of the host states it as completely as a module does, per [ADR-0208](0208-hypervisor-host.md). The mode keeps the requirement that OpenTofu enforces elsewhere: the node definitions, the image reference, and the creation steps are committed. A lost host then costs the time to re-run them, and never the knowledge of what they were.
+**In the hypervisor mode, the project owns provisioning, and no provider exists to address.** A hypervisor on the project's own hardware has no API that needs a plan in front of it. The lifecycle is create, re-image, and destroy against one machine. The NixOS configuration of the host states it in full, per [ADR-0208](0208-hypervisor-host.md). The node definitions, the image reference, and the creation steps are committed. A lost host then costs the time to re-run them, and never the knowledge of what they were.
 
 **Pre-provided means pre-provided Talos.** Talos installs by booting its own image. It is not converged onto a running general-purpose distribution. So this mode requires nodes that already run Talos and are reachable on its API. A pre-provided fleet that runs anything else needs a reprovision, not a configuration step.
 
@@ -145,7 +138,7 @@ Self-hosting has an operational cost. The machine configuration under `infra/tal
 
 | Concern | Mechanism |
 | --- | --- |
-| Configuration | one committed machine config document per node role, applied by the [`siderolabs/talos`](https://search.opentofu.org/provider/siderolabs/talos/latest) OpenTofu provider |
+| Configuration | one committed machine config document per node role, applied with `talosctl apply-config` |
 | OS upgrade | `talosctl upgrade`. It swaps between two image slots with rollback, one node at a time |
 | Kubernetes upgrade | `talosctl upgrade-k8s`, versioned separately from the OS |
 | Anything outside the base image, such as drivers, iSCSI, or GPU support | a system extension built into a custom installer image through [Image Factory](https://docs.siderolabs.com/talos/latest/learn-more/image-factory). It is referenced by schematic and pinned like any other artefact, per [ADR-0113](0113-supply-chain-security.md) |
@@ -196,11 +189,10 @@ The version is pinned, not left at `latest`. A Kubernetes upgrade can add a crit
 ### Provisioning order
 
 ```text
-0. tofu apply   # instances, network, LB, DNS, firewall, bucket
-                     # only when the project provisions its own infra
-1. tofu apply   # applies the machine configs and bootstraps the cluster
-                     # through the siderolabs/talos provider. Cilium comes
-                     # with it as an inline manifest
+0. the deploy of the hypervisor host
+                     # only in the hypervisor mode
+1. talosctl apply-config, per node, then one talosctl bootstrap
+                     # Cilium comes with it as an inline manifest
 2. just argocd-bootstrap <env>
                      # Argo CD, Traefik, and the cluster's age Secret. An
                      # Argo CD Application cannot install these three: one IS
@@ -209,8 +201,6 @@ The version is pinned, not left at `latest`. A Kubernetes upgrade can add a crit
                      # credential of a private repository, and the root
                      # Application. Argo CD reconciles the rest
 ```
-
-In the other two modes, step 0 is the deploy of the hypervisor host, or nothing. Step 1 is `talosctl apply-config` per node, then one `talosctl bootstrap`.
 
 **Step 2 is the bootstrap floor, and it is not optional.** Each of the three is a prerequisite of the thing that would otherwise deploy it:
 
@@ -222,7 +212,7 @@ Cilium joins them wherever it is not an inline manifest, per [ADR-0206](0206-clu
 
 No configuration-management step sits between provisioning and Argo CD, because no mutable host state exists to converge.
 
-Git and the SOPS-encrypted machine secrets reproduce the cluster identity. Where a provider is addressed, one OpenTofu state file is also part of it. Where none is, the committed inventory, the node-creation scripts, and the referenced bucket are part of it.
+Git and the SOPS-encrypted machine secrets reproduce the cluster identity, with the committed inventory, the node-creation scripts, and the referenced bucket.
 
 ### Disaster recovery
 
@@ -230,7 +220,7 @@ Three-node HA survives the failure of one node with no downtime, because etcd ke
 
 A full-cluster loss recovers in this order:
 
-1. `tofu apply`, where it applies.
+1. The nodes come back, from the inventory or from the hypervisor host.
 2. Machine-config apply and bootstrap.
 3. Argo CD reconciles from git.
 4. CNPG restores from PITR.
@@ -259,7 +249,7 @@ The recovery is rehearsed quarterly with the backup restore drill in [ADR-0207](
 - An OS upgrade is an image swap with a rollback. It is not a package transaction that can fail halfway.
 - The same Kubernetes API runs end to end. Environments differ in detail, not in shape.
 - Measurable conditions drive the growth triggers.
-- Git reproduces provisioning, and OpenTofu is not a day-one dependency.
+- Git reproduces every node, and the repo runs no provisioning tool.
 
 ### Negative and Risks
 
@@ -275,7 +265,7 @@ The recovery is rehearsed quarterly with the backup restore drill in [ADR-0207](
 
 ## Rules
 
-- Production runs on plain compute instances, never on managed Kubernetes. OpenTofu is a per-project tool. A project skips it where infrastructure is pre-provided or where the project operates the hypervisor itself.
+- Production runs on plain compute instances, never on managed Kubernetes. The repo runs no provisioning tool. A project that creates machines through a provider API adds one in its own ADR.
 - Where the project creates its own nodes, the creation steps and the image reference are committed with the inventory.
 - Every node runs Talos Linux, configured only by its machine config. There is no SSH, no configuration-management agent, and no manual change to a node.
 - Every environment runs three control-plane nodes with etcd on each. Workers are added when the resource-pressure trigger fires.

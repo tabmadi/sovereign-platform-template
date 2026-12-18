@@ -216,7 +216,6 @@
             pkgs.kubectl
             pkgs.argocd
             pkgs.cilium-cli
-            pkgs.opentofu
             pkgs.kind
             pkgs.talosctl
             pkgs.age
