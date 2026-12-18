@@ -151,7 +151,7 @@ func TestUpdateOrgValidation(t *testing.T) {
 
 func assertStatus(t *testing.T, err error, want int) {
 	t.Helper()
-	e, ok := apierr.As(err)
+	e, ok := apierr.Resolved(t.Context(), err), err != nil
 	if !ok {
 		t.Fatalf("want *apierr.Error, got %v", err)
 	}

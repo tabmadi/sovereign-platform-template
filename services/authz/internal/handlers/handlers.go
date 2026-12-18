@@ -99,8 +99,7 @@ func (h *Handlers) CheckRelation(
 ) (*authzsdk.RelationDecision, error) {
 	allowed, err := h.checker.Allowed(ctx, req.Subject, req.Relation, req.Object)
 	if err != nil {
-		h.log.Error("check relation", "err", err, "object", req.Object)
-		return nil, fmt.Errorf("check relation: %w", err)
+		return nil, fmt.Errorf("check relation, object %v: %w", req.Object, err)
 	}
 	h.log.LogAttrs(
 		ctx,
@@ -121,7 +120,6 @@ func (h *Handlers) ListIdentities(
 ) ([]authzsdk.Identity, error) {
 	ids, err := h.identities.ListIdentities(ctx, params.PerPage.Or(0))
 	if err != nil {
-		h.log.Error("list kratos identities", "err", err)
 		return nil, fmt.Errorf("list identities: %w", err)
 	}
 	return ids, nil
@@ -131,8 +129,7 @@ func (h *Handlers) ListIdentities(
 func (h *Handlers) GetIdentity(ctx context.Context, params authzsdk.GetIdentityParams) (*authzsdk.Identity, error) {
 	full, err := h.identities.GetIdentity(ctx, params.ID)
 	if err != nil {
-		h.log.Error("get kratos identity", "err", err, "id", params.ID)
-		return nil, fmt.Errorf("get identity: %w", err)
+		return nil, fmt.Errorf("get identity, id %v: %w", params.ID, err)
 	}
 	id := full.Flatten()
 	return &id, nil
@@ -145,16 +142,14 @@ func (h *Handlers) UpdateIdentity(
 ) (*authzsdk.Identity, error) {
 	full, err := h.identities.GetIdentity(ctx, params.ID)
 	if err != nil {
-		h.log.Error("get kratos identity", "err", err, "id", params.ID)
-		return nil, fmt.Errorf("load identity: %w", err)
+		return nil, fmt.Errorf("load identity, id %v: %w", params.ID, err)
 	}
 	name, ok := req.Name.Get()
 	if ok && name != full.Traits.Name {
 		full.Traits.Name = name
 		full, err = h.identities.PutIdentity(ctx, full)
 		if err != nil {
-			h.log.Error("update kratos identity", "err", err, "id", params.ID)
-			return nil, fmt.Errorf("update identity: %w", err)
+			return nil, fmt.Errorf("update identity, id %v: %w", params.ID, err)
 		}
 	}
 	operator, ok := req.Operator.Get()
@@ -165,8 +160,7 @@ func (h *Handlers) UpdateIdentity(
 		}
 		full, err = h.identities.GetIdentity(ctx, params.ID)
 		if err != nil {
-			h.log.Error("get kratos identity", "err", err, "id", params.ID)
-			return nil, fmt.Errorf("load identity: %w", err)
+			return nil, fmt.Errorf("load identity, id %v: %w", params.ID, err)
 		}
 	}
 	id := full.Flatten()
@@ -205,8 +199,7 @@ func (h *Handlers) setOperator(ctx context.Context, identityID string, op bool) 
 		err = run.Get(ctx, nil)
 	}
 	if err != nil {
-		h.log.Error("set operator", "err", err, "id", identityID, "operator", op)
-		return fmt.Errorf("change the operator role: %w", err)
+		return fmt.Errorf("change the operator role, id %v, operator %v: %w", identityID, op, err)
 	}
 	return nil
 }

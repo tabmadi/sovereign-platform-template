@@ -49,7 +49,7 @@ func TestCreateProductAuthz(t *testing.T) {
 				}
 				h := &Handlers{checker: tc.checker}
 				_, err := h.CreateProduct(ctx, req)
-				e, ok := apierr.As(err)
+				e, ok := apierr.Resolved(t.Context(), err), err != nil
 				if !ok {
 					t.Fatalf("want *apierr.Error, got %v", err)
 				}
@@ -97,7 +97,7 @@ func TestWriteAuthz(t *testing.T) {
 						ctx = authmw.NewContext(ctx, &authmw.Principal{UserID: "alice"})
 					}
 					err := call(ctx, &Handlers{checker: tc.checker})
-					e, ok := apierr.As(err)
+					e, ok := apierr.Resolved(t.Context(), err), err != nil
 					if !ok {
 						t.Fatalf("want *apierr.Error, got %v", err)
 					}

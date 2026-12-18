@@ -55,8 +55,7 @@ func (h *Handlers) RecordEvents(ctx context.Context, req *analytics.EventBatch) 
 	granted, err := h.hasGrant(ctx, req.SessionID)
 	if err != nil {
 		observability.RecordError(ctx, err, observability.KindDependency)
-		h.log.Error("read consent", "err", err)
-		return nil, fmt.Errorf("read consent: %w", err)
+		return nil, err
 	}
 	if !granted {
 		return &analytics.RecordResult{Stored: 0, Dropped: len(req.Events)}, nil
@@ -67,7 +66,6 @@ func (h *Handlers) RecordEvents(ctx context.Context, req *analytics.EventBatch) 
 		err = h.insert(ctx, req, &req.Events[i])
 		if err != nil {
 			observability.RecordError(ctx, err, observability.KindDependency)
-			h.log.Error("insert event", "err", err)
 			return nil, fmt.Errorf("record events: %w", err)
 		}
 		stored++
@@ -84,7 +82,6 @@ func (h *Handlers) SummariseEvents(
 	rows, err := h.q.SummariseEvents(ctx, since)
 	if err != nil {
 		observability.RecordError(ctx, err, observability.KindDependency)
-		h.log.Error("summarise events", "err", err)
 		return nil, fmt.Errorf("summarise events: %w", err)
 	}
 	out := make([]analytics.EventSummary, 0, len(rows))
@@ -112,7 +109,6 @@ func (h *Handlers) RecordConsent(ctx context.Context, req *analytics.ConsentInpu
 	row, err := h.q.UpsertConsent(ctx, params)
 	if err != nil {
 		observability.RecordError(ctx, err, observability.KindDependency)
-		h.log.Error("upsert consent", "err", err)
 		return nil, fmt.Errorf("record consent: %w", err)
 	}
 	return &analytics.Consent{
@@ -230,8 +226,7 @@ func (h *Handlers) GetFunnelRollup(
 	)
 	if err != nil {
 		observability.RecordError(ctx, err, observability.KindDependency)
-		h.log.Error("read funnel rollup", "funnel", params.Funnel, "err", err)
-		return nil, fmt.Errorf("read the rollup: %w", err)
+		return nil, fmt.Errorf("read the rollup, funnel %v: %w", params.Funnel, err)
 	}
 	out := make([]analytics.FunnelRollupRow, 0, len(rows))
 	for _, r := range rows {
@@ -311,8 +306,7 @@ func (h *Handlers) rollupBucket(
 	)
 	if err != nil {
 		observability.RecordError(ctx, err, observability.KindDependency)
-		h.log.Error("funnel rollup: read steps", "funnel", fn.ID, "bucket", b[0], "err", err)
-		return 0, fmt.Errorf("compute the rollup: %w", err)
+		return 0, fmt.Errorf("compute the rollup, funnel %v, bucket %v: %w", fn.ID, b[0], err)
 	}
 
 	steps := make([]rollup.Step, 0, len(rows))
@@ -346,8 +340,7 @@ func (h *Handlers) rollupBucket(
 		)
 		if err != nil {
 			observability.RecordError(ctx, err, observability.KindDependency)
-			h.log.Error("funnel rollup: write bucket", "funnel", fn.ID, "step", name, "err", err)
-			return 0, fmt.Errorf("write the rollup: %w", err)
+			return 0, fmt.Errorf("write the rollup, funnel %v, step %v: %w", fn.ID, name, err)
 		}
 		written++
 	}

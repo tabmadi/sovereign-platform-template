@@ -93,7 +93,7 @@ func TestRecordEventsConsent(t *testing.T) {
 			q := &fakeConsent{err: errors.New("db down")}
 			h := &Handlers{q: q, log: slog.New(slog.DiscardHandler)}
 			_, err := h.RecordEvents(context.Background(), twoEvents())
-			e, ok := apierr.As(err)
+			e, ok := apierr.Resolved(t.Context(), err), err != nil
 			if !ok || e.Status != 500 {
 				t.Fatalf("err = %v, want a 500", err)
 			}
