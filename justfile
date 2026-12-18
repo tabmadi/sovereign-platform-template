@@ -504,6 +504,10 @@ cache-push: in-shell
 labels: in-shell
     tabkit-labels --prune --forge "$(yq -r '.forge' infra/project.yaml)"
 
+# Make the ruleset of master on GitHub match .github/ruleset.json, per ADR-0116. The forgejo mode applies its protection with forge-apply
+ruleset: in-shell
+    tabkit-ruleset
+
 # The services and apps that a change affects, as JSON, per ADR-0111
 ci-affected *args: in-shell
     tabkit affected "$@"
