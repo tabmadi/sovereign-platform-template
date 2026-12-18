@@ -498,8 +498,8 @@ test-ts: in-shell
 test-frontend: in-shell
     bash scripts/test-frontend.sh
 
-# Compile the Go module, per ADR-0111
-build: in-shell
+# Compile the Go module and build the three Next.js apps, per ADR-0111
+build: in-shell frontend-build admin-build desk-build
     go build ./...
 
 # Format, then run every linter
@@ -532,7 +532,11 @@ lint-pr-title: in-shell
     cog --config .config/cog.toml verify "$PR_TITLE"
 
 # The checks of a pull request that need the git history: commits, the secret history, and breaking contracts
-ci-lint: lint-commits lint-secrets-history lint-api-breaking
+ci-lint: lint-commits lint-secrets-history lint-api-breaking lint-go-mod
+
+# go.mod and go.sum hold exactly what the code needs. It needs the network, so it runs in ci-lint, per ADR-0110
+lint-go-mod: in-shell
+    go mod tidy -diff
 
 # The vulnerability gate, per ADR-0113
 ci-scan: in-shell

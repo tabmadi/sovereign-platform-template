@@ -59,8 +59,9 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 
 | Recipe | Owns | Reached from |
 | --- | --- | --- |
+| `admin-build` | Build the admin console for production, per ADR-0401 | flake.nix |
 | `admin-lint` | Type-check the admin console, per ADR-0401 | flake.nix |
-| `build` | Compile the Go module, per ADR-0111 | flake.nix |
+| `build` | Compile the Go module and build the three Next.js apps, per ADR-0111 | flake.nix |
 | `cache-push` | Push what CI built to the binary cache, per ADR-0101. Without NIX_CACHE_URL it does nothing | check.yml, e2e.yml, publish.yml |
 | `ci` | Run every check of flake.nix in the Nix sandbox. CI runs it on each push, beside its slower jobs | check.yml, git hooks |
 | `ci-affected-adversarial` | Break each service in a scratch worktree and check that affected detection names it | history.yml |
@@ -83,11 +84,14 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-scan` | The vulnerability gate, per ADR-0113 | history.yml |
 | `cluster-down` | Delete the cluster of the tier and its image cache | e2e.yml, perf.yml |
 | `cluster-up` | Create, resume, or repair a local tier. The argument `full` selects the full tier | e2e.yml, perf.yml |
+| `desk-build` | Build desk for production, per ADR-0402 | flake.nix |
+| `desk-lint` | Type-check desk, per ADR-0402 | flake.nix |
 | `dns-apply` | Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0206 | dns.yml |
 | `e2e` | The full browser suite against a running full tier, per ADR-0601 | e2e.yml |
 | `e2e-diagnose` | Print the errors of the workloads on the path of an ops route, after a failed e2e run | e2e.yml |
 | `e2e-install` | The dependencies of the e2e suite from the root Bun lockfile, per ADR-0601. The browsers come from nixpkgs | e2e.yml, lighthouse.yml, preview.yml, publish.yml |
 | `e2e-smoke` | The @smoke subset of the browser suite, per ADR-0601 | e2e.yml, preview.yml |
+| `frontend-build` | Build the frontend for production, per ADR-0400 | flake.nix |
 | `lighthouse` | Web vitals and the bundle budget of each route, per ADR-0400 | lighthouse.yml, publish.yml |
 | `lighthouse-down` | Remove the containers and the network of lighthouse-up | lighthouse.yml, publish.yml |
 | `lighthouse-up` | The Lighthouse origin with no cluster, per ADR-0400 | lighthouse.yml, publish.yml |
@@ -110,6 +114,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-floating-tags` | An image reference pins a digest or an exact version, per ADR-0111 and ADR-0113 | flake.nix |
 | `lint-gitops-env-scope` | An environment's bootstrap folder names only that environment, per ADR-0201 | flake.nix |
 | `lint-go` | Go correctness and style with golangci-lint, per ADR-0110 | flake.nix |
+| `lint-go-mod` | go.mod and go.sum hold exactly what the code needs. It needs the network, so it runs in ci-lint, per ADR-0110 | history.yml |
 | `lint-gostyle` | The custom Go style analyzers | flake.nix |
 | `lint-helm-deps` | Helm dependency calls resolve from Chart.yaml alone, per ADR-0111 | flake.nix |
 | `lint-i18n` | Every string is in the message catalogues, per ADR-0400 | flake.nix |

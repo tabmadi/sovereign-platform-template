@@ -378,7 +378,7 @@
             test-ts = gate "test-ts" "test-ts test-frontend";
             test-alerts = gate "test-alerts" "test-alerts";
             lint-go = gate "lint-go" "lint-go lint-gostyle lint-template-build lint-determinism";
-            lint-ts = gate "lint-ts" "lint-ts admin-lint";
+            lint-ts = gate "lint-ts" "lint-ts admin-lint desk-lint";
             lint-platform = gate "lint-platform" "lint-platform";
             gen = gate "gen" "ci-gen";
             # The e2e shell runs the browsers of nixpkgs, so the test runner must be the same release, per ADR-0601.
