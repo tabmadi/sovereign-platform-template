@@ -122,7 +122,7 @@
             dontFixup = true;
             outputHashMode = "recursive";
             outputHashAlgo = "sha256";
-            outputHash = "sha256-PTcuxB+Blm8DZHAi7jMlKiNTiZgsQxLSihrfSC5OmXU=";
+            outputHash = "sha256-AI0daE5mehELlId5CvVaaUwphTmSllmBsDk2azX8Fhk=";
           };
 
           # The subcharts that Chart.lock pins, fetched once, so a check renders a chart with no network.
