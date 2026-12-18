@@ -30,7 +30,7 @@ jobs:
   inventory:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # cosign, jq, and yq are pinned in flake.nix, per ADR-0100. So this verifies with the same binaries that signed.
       - uses: ./.github/actions/setup
       # The attestations are in the registry that holds the images. `packages: read` above gives the token that access.

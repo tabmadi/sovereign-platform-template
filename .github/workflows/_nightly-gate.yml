@@ -38,7 +38,7 @@ jobs:
       run: ${{ steps.check.outputs.run }}
     steps:
       # Full history: --since needs commits, and a shallow clone has only one.
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup

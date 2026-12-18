@@ -32,7 +32,7 @@ jobs:
       apps: ${{ steps.affected.outputs.apps }}
       images: ${{ steps.affected.outputs.images }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - uses: ./.github/actions/setup
       - id: affected
@@ -46,8 +46,8 @@ jobs:
     if: ${{ needs.affected.outputs.images != '[]' }}
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7.0.1
-      # The toolchain for the signing step. cosign, syft, sops, and yq are pinned in flake.nix, per ADR-0100.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The toolchain for the signing step. cosign, Trivy, sops, and yq are pinned in flake.nix, per ADR-0100.
       # So CI signs with the same binaries that a developer verifies with.
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/registry-login
@@ -85,7 +85,7 @@ jobs:
       # A push to the binary cache authenticates with the OIDC token of the job, so no secret is stored.
       id-token: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/registry-login
         with:
@@ -119,7 +119,7 @@ jobs:
       contents: write
     steps:
       # The machine user that branch protection lets push, in infra/forge/branch-protection.yaml.
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {
           ref: "${{ github.ref_name }}",
           fetch-depth: 0,
@@ -161,7 +161,7 @@ jobs:
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       # The stack pulls Traefik and Prism from Docker Hub. Unset on a fork, where the secrets do not resolve.
       - name: Log in to Docker Hub
@@ -180,7 +180,7 @@ jobs:
         run: nix develop --command just lighthouse
       - name: Upload the Lighthouse report
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-report
           path: test/e2e/lighthouse-report/

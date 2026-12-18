@@ -39,7 +39,7 @@ jobs:
       run: ${{ steps.check.outputs.run }}
     steps:
       # Full history: the affected manifest is a diff against the merge base.
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -68,7 +68,7 @@ jobs:
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
 
       # The stack pulls Traefik and Prism from Docker Hub. Anonymous pulls have a limit for each source IP, and the whole forge shares this IP.
@@ -94,7 +94,7 @@ jobs:
 
       - name: Upload the Lighthouse report
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-report
           # The upload target of lighthouserc.cjs. The .lighthouseci state folder is not there after a run.

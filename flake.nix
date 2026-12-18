@@ -13,7 +13,7 @@
     };
     # A new version is a new tag here.
     tabkit = {
-      url = "github:tabmadi/tabkit/v0.43.0";
+      url = "github:tabmadi/tabkit/v0.44.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixos-stable.follows = "nixos";
@@ -160,7 +160,6 @@
             bashInteractive
             go
             config.tabkit.go.golangci
-            ast-grep
             sqlc
             sqruff
             dbmate
@@ -223,7 +222,6 @@
             pkgs.trivy
             cosign
             pkgs.oras
-            pkgs.syft
             pkgs.act
             pkgs.k6
             pkgs.renovate
