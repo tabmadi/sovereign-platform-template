@@ -10,7 +10,7 @@ import { text } from "@/lib/text";
 
 const EMPTY: FormState = {};
 
-function ErrorText({ error }: { error?: string }) {
+function ErrorText({ error }: { error?: string | undefined }) {
   return error ? (
     <span className="form-error" role="alert">
       {error}

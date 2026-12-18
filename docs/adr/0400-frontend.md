@@ -76,7 +76,7 @@ Sources:
 
 **Vendoring as source makes the exit affordable.** The components are in the repository, and they are edited there. So leaving upstream costs the updates, not the code. That keeps this Tier 1 exit cost at the low end of Tier 1.
 
-**Upstream is kept verbatim.** `shadcn add` regenerates `src/components/ui/`, so a local edit to a primitive costs work on every bump. Deviations go in the token file, which no generator rewrites.
+**The primitives are owned code.** They pass the same lint and format as the rest of the code. After `shadcn add` or a bump, `just format` brings the new source into the house style, and the diff is reviewed. Colour deviations go in the token file, which no generator rewrites.
 
 ### Localisation
 
@@ -326,7 +326,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 ### Negative and Risks
 
 - **Biome lacks Next-specific lints.** `next build`, Lighthouse CI, and the typed asset APIs mitigate this. It is a different enforcement surface, not a gap in behaviour.
-- **shadcn/ui source is vendored and committed**, so a bump is a real PR. The mitigation is to keep `src/components/ui/` verbatim and put every deviation in the token file, which no generator rewrites.
+- **shadcn/ui source is committed and owned**, so a bump is a real PR, and its diff also carries the lint and format fixes. Colour deviations stay in the token file, which no generator rewrites.
 - **The OpenTelemetry web SDK is heavier than Faro alone.** This is accepted. Trace continuity from browser to service is worth the bytes, and the performance gates keep the cost in check.
 - **Every route renders per locale.** So the count of prerendered pages is the route count times the locale count. This is accepted. The pages are prerendered at build, not per request. A locale that nobody visits costs build time, not serving cost.
 - **A third locale is a third translation of every string.** That is the cost of the decision, not a defect in it. `lint-i18n` shows it at the gate, not on a reader's screen.
@@ -350,7 +350,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - Tailwind is the styling system, wired CSS-first with no config file. CSS Modules, CSS-in-JS, and inline `<style>` are not used in app code. `(CI: ci-lint)`
 - Design tokens come from `apps/frontend/src/styles/theme.css`. There is no JS token mirror. Whether a route group redefines tokens is the designer's choice, recorded in [docs/brand.md](../brand.md).
 - Class composition uses the `cn` package, because the generated components import it. A second helper is not added. `(CI: ci-lint)`
-- Primitives are the vendored `shadcn/ui` source under `src/components/ui/`. `shadcn add` writes them, and they are composed by explicit path and never duplicated. A designer may edit a primitive by hand. The edit then belongs to the design, and a later `shadcn add` of that primitive is reviewed as a diff.
+- Primitives are the `shadcn/ui` source under `src/components/ui/`. `shadcn add` writes them, they pass the first-party lint and format, and they are composed by explicit path and never duplicated. `(CI: lint-ts)` A designer may edit a primitive by hand. The edit then belongs to the design, and a later `shadcn add` of that primitive is reviewed as a diff.
 - A primitive added under `src/components/ui/` is added to the kitchen-sink page in the same PR. That PR includes a keyboard-only pass of the new section.
 - Every route group targets WCAG 2.2 AA. Vendored operator UIs are excluded, and the exclusion is stated, not assumed. `(ref: WCAG 2.2 AA)`
 - Every kitchen-sink section and every product journey is scanned with `@axe-core/playwright`. A `serious` or `critical` violation fails the merge. `(CI: e2e)`

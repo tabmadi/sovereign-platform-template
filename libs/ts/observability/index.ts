@@ -92,7 +92,11 @@ function frameName(line: string): string {
  * It uses FNV-1a, not SHA-256, because `crypto.subtle.digest` is async and makes error reporting a promise chain.
  */
 // biome-ignore-start lint/suspicious/noBitwiseOperators: FNV-1a is defined in terms of xor and a 32-bit multiply
-export function fingerprint(error: { name?: string; message?: string; stack?: string }): string {
+export function fingerprint(error: {
+  name?: string | undefined;
+  message?: string | undefined;
+  stack?: string | undefined;
+}): string {
   const parts = [error.name ?? "Error", normalise(error.message ?? ""), ...appFrames(error.stack)];
   let hash = 0x81_1c_9d_c5;
   for (const part of parts) {

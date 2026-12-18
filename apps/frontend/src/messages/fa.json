@@ -1,7 +1,8 @@
 {
   "common": {
     "language": "زبان",
-    "home": "خانه"
+    "home": "خانه",
+    "close": "بستن"
   },
   "landing": {
     "title": "پلتفرم",

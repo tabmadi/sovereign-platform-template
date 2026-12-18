@@ -74,6 +74,10 @@
         // A Solid.js-only rule. This is a React app, per ADR-0400.
         "noSolidDestructuredProps": "off",
       },
+      "complexity": {
+        // TypeScript's noPropertyAccessFromIndexSignature asks for brackets on an index signature, per ADR-0110.
+        "useLiteralKeys": "off",
+      },
       "performance": {
         // A Solid.js-only rule. This is a React app, per ADR-0400.
         "useSolidForComponent": "off",
@@ -129,6 +133,10 @@
               "revalidate",
               "fetchCache",
               "runtime",
+              // shadcn/ui exports the style variants of a primitive next to it.
+              "badgeVariants",
+              "buttonVariants",
+              "tabsListVariants",
             ],
           },
         },
@@ -310,19 +318,6 @@
       // Writes to stdout through console before slog and OTLP start.
       "includes": ["**/apps/frontend/src/lib/observability/server.ts"],
       "linter": { "rules": { "suspicious": { "noConsole": "off" } } },
-    },
-    {
-      // Vendored shadcn/ui source, per ADR-0400: third-party primitives and the token CSS, unchanged from upstream.
-      // `shadcn add` and a yearly bump then stay clean diffs. The first-party lint and format rules skip them, and tsc still type-checks them.
-      "includes": [
-        "**/apps/frontend/src/components/ui/**",
-        "**/apps/frontend/src/styles/theme.css",
-        "**/apps/frontend/src/styles/globals.css",
-      ],
-      "linter": { "enabled": false },
-      "formatter": { "enabled": false },
-      // Import order too. With upstream's order, the next `shadcn add` changes nothing that exists.
-      "assist": { "enabled": false },
     },
     {
       // k6 load scenarios, per ADR-0601. A k6 script cannot meet four rules, so only those rules are off.

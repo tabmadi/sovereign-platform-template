@@ -85,7 +85,7 @@ function ScriptNode({ attr }: { attr: UiNode["attributes"] }) {
 }
 
 // TOTP QR code. A plain <img> is correct: Kratos returns a data: URL, which img-src 'self' data: allows, and not a routable next/image asset.
-function ImgNode({ src, alt }: { src?: string; alt: string }) {
+function ImgNode({ src, alt }: { src?: string | undefined; alt: string }) {
   // biome-ignore lint/performance/noImgElement: data: URL QR, not a next/image asset.
   return <img src={src} alt={alt} width={200} height={200} className="my-2" />;
 }

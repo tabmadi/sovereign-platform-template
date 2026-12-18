@@ -29,15 +29,17 @@ export function parseDuration(text: string): number | null {
   }
   const clock = CLOCK.exec(value);
   if (clock) {
-    return Number(clock.groups?.h) * 3600 + Number(clock.groups?.m) * 60;
+    return Number(clock.groups?.["h"]) * 3600 + Number(clock.groups?.["m"]) * 60;
   }
   const hours = HOURS.exec(value);
   if (hours) {
-    return Math.round(Number(hours.groups?.h) * 3600);
+    return Math.round(Number(hours.groups?.["h"]) * 3600);
   }
   const parts = PARTS.exec(value);
-  if (parts && (parts.groups?.h !== undefined || parts.groups?.m !== undefined)) {
-    return Math.round(Number(parts.groups?.h ?? 0) * 3600) + Number(parts.groups?.m ?? 0) * 60;
+  if (parts && (parts.groups?.["h"] !== undefined || parts.groups?.["m"] !== undefined)) {
+    return (
+      Math.round(Number(parts.groups?.["h"] ?? 0) * 3600) + Number(parts.groups?.["m"] ?? 0) * 60
+    );
   }
   return null;
 }

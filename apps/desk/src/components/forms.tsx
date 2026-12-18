@@ -88,8 +88,8 @@ export function AddTimeForm({ repo, number }: { repo: string; number: number }) 
         <input
           name="duration"
           placeholder={text.addTimeHint}
-          defaultValue={state.ok ? "" : (state.values?.duration ?? "")}
-          key={state.ok ? "saved" : (state.values?.duration ?? "")}
+          defaultValue={state.ok ? "" : (state.values?.["duration"] ?? "")}
+          key={state.ok ? "saved" : (state.values?.["duration"] ?? "")}
           required
         />
       </label>
@@ -112,7 +112,7 @@ export function CommentForm({ repo, number }: { repo: string; number: number }) 
         <textarea
           name="body"
           rows={3}
-          defaultValue={state.ok ? "" : (state.values?.body ?? "")}
+          defaultValue={state.ok ? "" : (state.values?.["body"] ?? "")}
           key={state.ok ? `saved-${Date.now()}` : "draft"}
         />
       </label>
@@ -133,11 +133,11 @@ export function NewTaskForm({ groups }: { groups: { scope: string; labels: Label
     <form action={action} className="stack">
       <label className="field">
         <span>{text.title}</span>
-        <input name="title" defaultValue={v.title} />
+        <input name="title" defaultValue={v["title"]} />
       </label>
       <label className="field">
         <span>{text.description}</span>
-        <textarea name="body" rows={6} defaultValue={v.body} />
+        <textarea name="body" rows={6} defaultValue={v["body"]} />
       </label>
       <div className="grid">
         {groups.map((group) => (

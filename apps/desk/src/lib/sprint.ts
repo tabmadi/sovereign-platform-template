@@ -26,8 +26,8 @@ export function parseSprint(title: string): Sprint | null {
   if (!match) {
     return null;
   }
-  const year = Number(match.groups?.year);
-  const week = Number(match.groups?.week);
+  const year = Number(match.groups?.["year"]);
+  const week = Number(match.groups?.["week"]);
   if (week < 1 || week > weeksIn(year)) {
     return null;
   }

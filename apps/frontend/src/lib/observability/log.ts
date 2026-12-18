@@ -5,11 +5,11 @@ type Loggable = string | number | boolean | null | undefined | object;
 
 export const obsLog = {
   info: (msg: string, ctx?: Record<string, Loggable>) =>
-    window.faro?.api.pushLog([msg], { context: ctx }),
+    window.faro?.api.pushLog([msg], ctx ? { context: ctx } : {}),
   warn: (msg: string, ctx?: Record<string, Loggable>) =>
-    window.faro?.api.pushLog([msg], { context: ctx, level: "warn" }),
+    window.faro?.api.pushLog([msg], { ...(ctx ? { context: ctx } : {}), level: "warn" }),
   error: (err: Error, ctx?: Record<string, Loggable>) =>
-    window.faro?.api.pushError(err, { context: ctx }),
+    window.faro?.api.pushError(err, ctx ? { context: ctx } : {}),
 };
 
 declare global {

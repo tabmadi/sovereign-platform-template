@@ -8,7 +8,7 @@ const CONSOLE_SUBJECT = "admin-console";
 /** The base URL of one service. ADMIN_SERVICE_URL names `{service}` once, and the default is the in-cluster address. */
 export function serviceURL(service: string): string {
   const template =
-    process.env.ADMIN_SERVICE_URL ?? "http://{service}-server.platform.svc.cluster.local";
+    process.env["ADMIN_SERVICE_URL"] ?? "http://{service}-server.platform.svc.cluster.local";
   return template.replace("{service}", service);
 }
 
@@ -32,7 +32,7 @@ export async function call(
     res = await fetch(`${serviceURL(service)}${path}`, {
       method: method.toUpperCase(),
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       cache: "no-store",
     });
   } catch (err) {
@@ -49,7 +49,7 @@ export async function call(
     // A problem+json body names the reason in `detail` or `title`, per ADR-0303.
     const detail =
       typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
-    const reason = String(detail.detail ?? detail.title ?? text ?? "").trim();
+    const reason = String(detail["detail"] ?? detail["title"] ?? text ?? "").trim();
     return {
       ok: false,
       error: `${method.toUpperCase()} ${path} returned ${res.status}${reason ? `: ${reason}` : ""}`,

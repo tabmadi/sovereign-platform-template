@@ -2,7 +2,7 @@
 // person, so this list is the only limit on what a desk token reaches. Each entry has a test.
 
 /** `fields`, when set, are the only top-level keys that the JSON body may hold. */
-type Rule = { method: string; path: RegExp; fields?: readonly string[] };
+type Rule = { method: string; path: RegExp; fields?: readonly string[] | undefined };
 
 /** The fields of an issue that desk edits, per DSK-015. Labels have their own call. */
 export const ISSUE_FIELDS = ["state", "assignees", "milestone"] as const;

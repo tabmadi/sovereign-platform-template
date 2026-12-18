@@ -44,7 +44,7 @@ export function fillPath(path: string, values: Record<string, string>): string {
 export function recordPath(path: string, id: string): string {
   const values: Record<string, string> = {};
   for (const match of path.matchAll(PARAM)) {
-    values[match.groups?.name as string] = id;
+    values[match.groups?.["name"] as string] = id;
   }
   return fillPath(path, values);
 }

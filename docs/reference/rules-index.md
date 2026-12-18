@@ -8,8 +8,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 230 |
-| Review-enforced | 479 |
+| Machine-enforced | 231 |
+| Review-enforced | 478 |
 | **Total** | **709** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
@@ -386,7 +386,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A secret of the forge or the runner never enters the Nix store. A data step writes it on the machine. | review |
 | The repository lives at `forge.<apex>/platform/<project>`. An organisation owns it, never a person, and Argo CD reconciles from that URL. | review |
 | Workflow YAML checks out, sets up the toolchain, and calls a `just` recipe. Pipeline logic is not written in YAML. | `lint-thin-workflows` in CI |
-| Branch protection and required checks are configuration in the repository, never set through the forge UI, per principle 1 of [ADR-0000](../adr/0000-foundations.md). | review |
+| Branch protection and required checks are configuration in the repository, never set through the forge UI, per principle 1 of [ADR-0000](../adr/0000-foundations.md). On GitHub, `just ruleset` applies `.github/ruleset.json`, and the promotion commit pushes with the token of GitHub Actions, the one bypass actor. On Forgejo, `just forge-apply` applies `infra/forge/branch-protection.yaml`. | review |
 | The default branch takes a direct push from one identity only: the `ci` machine user. Its `PROMOTE_TOKEN` pushes the dev and staging promotion commit, per [ADR-0201](../adr/0201-gitops.md). Every other change reaches the branch through a reviewed pull request. | review |
 | **Every commit on the default branch is signed**, by the forge or by the `ci` machine user. Branch protection sets `require_signed_commits`, and Forgejo checks it on each push. | review |
 | Pull requests merge by squash only. Each commit on the default branch is one reviewed pull request. Its title is the pull request title and the pull request reference, and it has no body. `.forgejo/default_merge_message/SQUASH_TEMPLATE.md` sets this message. The repository settings in `infra/forge/branch-protection.yaml` turn the other merge styles off. | review |
@@ -797,7 +797,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Tailwind is the styling system, wired CSS-first with no config file. CSS Modules, CSS-in-JS, and inline `<style>` are not used in app code. | `ci-lint` in CI |
 | Design tokens come from `apps/frontend/src/styles/theme.css`. There is no JS token mirror. Whether a route group redefines tokens is the designer's choice, recorded in [docs/brand.md](../brand.md). | review |
 | Class composition uses the `cn` package, because the generated components import it. A second helper is not added. | `ci-lint` in CI |
-| Primitives are the vendored `shadcn/ui` source under `src/components/ui/`. `shadcn add` writes them, and they are composed by explicit path and never duplicated. A designer may edit a primitive by hand. The edit then belongs to the design, and a later `shadcn add` of that primitive is reviewed as a diff. | review |
+| Primitives are the `shadcn/ui` source under `src/components/ui/`. `shadcn add` writes them, they pass the first-party lint and format, and they are composed by explicit path and never duplicated.  A designer may edit a primitive by hand. The edit then belongs to the design, and a later `shadcn add` of that primitive is reviewed as a diff. | `lint-ts` in CI |
 | A primitive added under `src/components/ui/` is added to the kitchen-sink page in the same PR. That PR includes a keyboard-only pass of the new section. | review |
 | Every route group targets WCAG 2.2 AA. Vendored operator UIs are excluded, and the exclusion is stated, not assumed. | standard: WCAG 2.2 AA |
 | Every kitchen-sink section and every product journey is scanned with `@axe-core/playwright`. A `serious` or `critical` violation fails the merge. | `e2e` in CI |

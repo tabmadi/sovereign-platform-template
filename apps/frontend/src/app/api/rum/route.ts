@@ -1,7 +1,7 @@
 // Dev-only RUM ingest shim, per ADR-0500 and ADR-0400. In the cluster, Traefik routes the beacons.
 import { type NextRequest, NextResponse } from "next/server";
 
-const COLLECT_URL = process.env.FARO_COLLECT_URL;
+const COLLECT_URL = process.env["FARO_COLLECT_URL"];
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   if (process.env.NODE_ENV === "production") {

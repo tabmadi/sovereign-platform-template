@@ -39,7 +39,10 @@ export async function pollWorkflow<T extends TerminalResource>(
       throw new Error("aborted");
     }
     // biome-ignore lint/performance/noAwaitInLoops: workflow polling is intentionally sequential
-    const res = await fetch(handle.result_url, { cache: "no-store", signal });
+    const res = await fetch(handle.result_url, {
+      cache: "no-store",
+      ...(signal ? { signal } : {}),
+    });
     // A denial ends this poll. Otherwise every non-ok status means not settled yet, and an expired session waits until the timeout.
     // One exception: the workflow's first leg writes the resource and the tuples that say who can read it, per ADR-0304.
     // So a 403 inside the grace period is a checkout that is about to succeed. A 401 never waits.

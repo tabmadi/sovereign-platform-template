@@ -20,8 +20,8 @@ export function resolveFixtureMode(
 
 // Each variable is read by its literal name, because Next inlines only a literal `process.env.NEXT_PUBLIC_*` into the browser bundle.
 export const fixturesEnabled = resolveFixtureMode(
-  process.env.NEXT_PUBLIC_FIXTURES,
-  process.env.NEXT_PUBLIC_DESIGN_BUILD,
+  process.env["NEXT_PUBLIC_FIXTURES"],
+  process.env["NEXT_PUBLIC_DESIGN_BUILD"],
   process.env.NODE_ENV,
 );
 

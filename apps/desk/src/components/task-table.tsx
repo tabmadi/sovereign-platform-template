@@ -16,7 +16,7 @@ function Head({
 }: {
   title: string;
   column: SortKey;
-  sorting?: { view: View; path: string };
+  sorting?: { view: View; path: string } | undefined;
 }) {
   if (!sorting) {
     return <th scope="col">{title}</th>;

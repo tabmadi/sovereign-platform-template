@@ -124,7 +124,7 @@ function decodeSuffix(suffix: string): string {
     for (let shift = 4; shift >= 0; shift--) {
       const byteIndex = bit >> 3;
       const bitIndex = bit & 7;
-      bytes[byteIndex] |= ((value >> shift) & 1) << (7 - bitIndex);
+      bytes[byteIndex] = (bytes[byteIndex] ?? 0) | (((value >> shift) & 1) << (7 - bitIndex));
       bit++;
     }
   }

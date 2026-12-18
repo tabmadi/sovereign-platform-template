@@ -29,7 +29,7 @@ const AUTH_FLOWS: Record<string, string> = {
 const SIGNED_IN_HAS_NO_FLOW = new Set(["login", "register", "recovery"]);
 
 // Telemetry ingest origin for connect-src. By default it is same-origin, /api/rum through Traefik. Override it when RUM goes to a different host.
-const INGEST_ORIGIN = process.env.NEXT_PUBLIC_OTEL_INGEST_ORIGIN ?? "";
+const INGEST_ORIGIN = process.env["NEXT_PUBLIC_OTEL_INGEST_ORIGIN"] ?? "";
 
 // next-intl's middleware does the rewrite, and so does this file. Two cannot both rewrite, and the CSP nonce must be on the rewritten request's headers.
 // A second middleware's response drops those headers. The matching uses RFC 4647 lookup, from the same library that next-intl uses.

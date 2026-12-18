@@ -135,7 +135,7 @@ export class ForgeClient implements Forge {
           Accept: "application/json",
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         cache: "no-store",
       });
     } catch (error) {

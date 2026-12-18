@@ -25,21 +25,21 @@ const REQUIRED = [
 ] as const;
 
 export function readConfig(env: Record<string, string | undefined> = process.env): Config {
-  const fixtures = env.DESK_FIXTURES === "1" && env.NODE_ENV !== "production";
+  const fixtures = env["DESK_FIXTURES"] === "1" && env["NODE_ENV"] !== "production";
   const missing = fixtures ? [] : REQUIRED.filter((name) => !env[name]);
   if (missing.length > 0) {
     throw new Error(`desk is missing ${missing.join(", ")}`);
   }
-  const origin = (env.DESK_ORIGIN ?? "http://localhost:3002").replace(TRAILING_SLASHES, "");
+  const origin = (env["DESK_ORIGIN"] ?? "http://localhost:3002").replace(TRAILING_SLASHES, "");
   return {
-    forgeUrl: (env.FORGE_URL ?? "https://forge.example.com").replace(TRAILING_SLASHES, ""),
-    org: env.FORGE_ORG || "platform",
-    taskRepo: env.DESK_TASK_REPO || "app",
+    forgeUrl: (env["FORGE_URL"] ?? "https://forge.example.com").replace(TRAILING_SLASHES, ""),
+    org: env["FORGE_ORG"] || "platform",
+    taskRepo: env["DESK_TASK_REPO"] || "app",
     origin,
-    clientId: env.DESK_OAUTH_CLIENT_ID ?? "",
-    clientSecret: env.DESK_OAUTH_CLIENT_SECRET ?? "",
-    sessionKey: env.DESK_SESSION_KEY ?? "",
-    statusOrder: (env.DESK_STATUS_ORDER ?? "triage,todo,doing,review,blocked")
+    clientId: env["DESK_OAUTH_CLIENT_ID"] ?? "",
+    clientSecret: env["DESK_OAUTH_CLIENT_SECRET"] ?? "",
+    sessionKey: env["DESK_SESSION_KEY"] ?? "",
+    statusOrder: (env["DESK_STATUS_ORDER"] ?? "triage,todo,doing,review,blocked")
       .split(",")
       .map((value) => value.trim())
       .filter((value) => value !== ""),

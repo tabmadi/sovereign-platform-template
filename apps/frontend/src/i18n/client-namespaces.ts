@@ -6,4 +6,5 @@ export const CLIENT_NAMESPACES = {
   root: ["errors"],
   landing: ["errors", "auth", "common"],
   panel: ["errors", "panel"],
+  devportal: ["errors", "common"],
 } as const;

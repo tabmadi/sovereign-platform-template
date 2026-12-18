@@ -1,7 +1,8 @@
 {
   "common": {
     "language": "Sprache",
-    "home": "Startseite"
+    "home": "Startseite",
+    "close": "Schließen"
   },
   "landing": {
     "title": "Plattform",

@@ -44,8 +44,8 @@ export function initBrowserObservability(): void {
     url: INGEST,
     app: {
       name: "frontend",
-      version: process.env.NEXT_PUBLIC_SERVICE_VERSION ?? "dev",
-      environment: process.env.NEXT_PUBLIC_DEPLOY_ENV ?? "dev",
+      version: process.env["NEXT_PUBLIC_SERVICE_VERSION"] ?? "dev",
+      environment: process.env["NEXT_PUBLIC_DEPLOY_ENV"] ?? "dev",
     },
     beforeSend: withFingerprint,
     // Off, for a legal reason and not for tuning, per ADR-0400. Faro's `persistent: false` still writes `com.grafana.faro.session` into sessionStorage.

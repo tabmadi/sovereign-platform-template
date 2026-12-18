@@ -1,7 +1,8 @@
 {
   "common": {
     "language": "Language",
-    "home": "Home"
+    "home": "Home",
+    "close": "Close"
   },
   "landing": {
     "title": "Platform",

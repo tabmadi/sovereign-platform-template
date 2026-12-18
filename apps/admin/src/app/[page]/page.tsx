@@ -33,8 +33,8 @@ export default async function GeneratedPage(props: {
   }
   const notice = (
     <>
-      {one(query.ok) ? <p role="status">{one(query.ok)}</p> : null}
-      {one(query.err) ? <p role="alert">{one(query.err)}</p> : null}
+      {one(query["ok"]) ? <p role="status">{one(query["ok"])}</p> : null}
+      {one(query["err"]) ? <p role="alert">{one(query["err"])}</p> : null}
     </>
   );
   switch (page.kind) {
@@ -43,7 +43,7 @@ export default async function GeneratedPage(props: {
     case "create":
       return <Create page={page} notice={notice} />;
     case "edit":
-      return <Edit page={page} id={one(query.id)} notice={notice} />;
+      return <Edit page={page} id={one(query["id"])} notice={notice} />;
     case "action":
       return <Action page={page} notice={notice} />;
     default:
@@ -64,7 +64,7 @@ async function List({
   const rows = res.ok ? rowsOf(res.data) : [];
   const size = manifest.pageSize;
   const pages = Math.max(1, Math.ceil(rows.length / size));
-  const at = Math.min(Math.max(1, Number.parseInt(one(query.p), 10) || 1), pages);
+  const at = Math.min(Math.max(1, Number.parseInt(one(query["p"]), 10) || 1), pages);
   const shown = rows.slice((at - 1) * size, at * size);
   return (
     <>
@@ -87,11 +87,11 @@ async function List({
         </thead>
         <tbody>
           {shown.map((row, i) => (
-            <tr key={show(row.id) || i}>
+            <tr key={show(row["id"]) || i}>
               {page.columns.map((c) => (
                 <td key={c.field}>
                   {page.edit ? (
-                    <Link href={`/${page.edit}?id=${encodeURIComponent(show(row.id))}`}>
+                    <Link href={`/${page.edit}?id=${encodeURIComponent(show(row["id"]))}`}>
                       {show(read(row, c.field))}
                     </Link>
                   ) : (

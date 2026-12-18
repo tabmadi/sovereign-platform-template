@@ -35,9 +35,9 @@ export function taskRefs(keys: readonly string[]): TaskRef[] {
   const out = new Map<string, TaskRef>();
   for (const key of keys) {
     const match = TASK_KEY.exec(key.trim());
-    const repo = match?.groups?.repo ?? "";
+    const repo = match?.groups?.["repo"] ?? "";
     if (match && REPO_NAME.test(repo)) {
-      out.set(key.trim(), { repo, number: Number(match.groups?.number) });
+      out.set(key.trim(), { repo, number: Number(match.groups?.["number"]) });
     }
   }
   return [...out.values()];
