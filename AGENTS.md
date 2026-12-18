@@ -85,7 +85,7 @@ The set is large, and each task needs a small part of it. Grep the Rules section
 
 ## Working in the repo
 
-- Nix pins every tool, per [ADR-0100](docs/adr/0100-toolchain.md). Enter the dev shell with `nix develop`, or allow `.envrc` with direnv. Outside it, a bare `kubectl`, `helm`, `go`, or `bun` comes from `PATH`, and it is not pinned.
+- Nix pins every tool, per [ADR-0100](docs/adr/0100-toolchain.md). Enter the dev shell with `nix develop`, or allow `.envrc` with direnv.
 - `just` runs every task, per [ADR-0103](docs/adr/0103-tasks.md). `just --list` lists the recipes. A recipe that calls a tool stops outside the dev shell. `just cluster-up` and `just cluster-up full` start the local cluster, per [ADR-0600](docs/adr/0600-local-development-loop.md).
 - The recipes of one service are in `services/<name>/justfile`. Run them from that folder, such as `just server`.
 - The Playwright suite runs in `nix develop .#e2e`, which adds the browsers to the default shell. The `e2e*` recipes enter that shell for you.

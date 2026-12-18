@@ -12,7 +12,7 @@
 
 Two families of names run through the platform. Both fail in the same way when taste decides them.
 
-**Resource names** are read by an engineer who switches between projects in one day. They cover compute instances, provider accounts, object-storage buckets, DNS zones, Kubernetes contexts and namespaces, node hostnames, and SSH host aliases. They also cover `age` recipients in `.sops.yaml`, per [ADR-0202](0202-secrets.md).
+**Resource names** are read by an engineer who switches between projects in one day. They cover compute instances, provider accounts, object-storage buckets, DNS zones, Kubernetes contexts and namespaces, node hostnames, and SSH host aliases. They also cover `age` recipients in `.config/sops.yaml`, per [ADR-0202](0202-secrets.md).
 
 **Entity identifiers** are the values that a service assigns to its own rows and gives to callers. They cover primary keys, the ID in a URL path, the value in a support ticket, and the key that makes a retry safe.
 

@@ -8,7 +8,7 @@ This key pair signs images, per ADR-0113.
 just secrets-cosign
 ```
 
-The command refuses while `.sops.yaml` still has placeholder recipients. A signing key encrypted to a placeholder is a key that nobody can decrypt.
+The command refuses while `.config/sops.yaml` still has placeholder recipients. A signing key encrypted to a placeholder is a key that nobody can decrypt.
 
 ## Why the public key is a committed file and not a values field
 

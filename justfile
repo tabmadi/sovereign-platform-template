@@ -692,11 +692,11 @@ secrets-gpg: in-shell
 forge-signing: in-shell
     bash infra/forge-host/forge.sh signing
 
-# Create your age key and write .sops.yaml, per ADR-0202. It runs again safely
+# Create your age key and write `.config/sops.yaml`, per ADR-0202. It runs again safely
 secrets-age: in-shell
     tabkit-ops secrets-age
 
-# Encrypt every SOPS file again to the recipients in .sops.yaml, per ADR-0202
+# Encrypt every SOPS file again to the recipients in `.config/sops.yaml`, per ADR-0202
 secrets-updatekeys: in-shell
     tabkit-ops secrets-updatekeys
 

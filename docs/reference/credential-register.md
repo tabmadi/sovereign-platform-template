@@ -58,6 +58,6 @@ The local tier is the one exemption in [ADR-0202](../adr/0202-secrets.md). Its p
 ## Adding one
 
 1. Decide its class with the test above.
-2. Put a machine-consumed credential in the matching `*.enc.yaml`. Or create a new file with its own rule in `.sops.yaml`.
+2. Put a machine-consumed credential in the matching `*.enc.yaml`. Or create a new file with its own rule in `.config/sops.yaml`.
 3. Run `just secrets-updatekeys` and commit the diff.
 4. Add a row here in the same pull request. The row is the deliverable. The value never appears in a row.

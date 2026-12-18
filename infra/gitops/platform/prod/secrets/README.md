@@ -2,16 +2,16 @@
 
 The `prod-secrets` Application syncs this directory at sync-wave 1. The Application comes from the `secrets` ApplicationSet, per [ADR-0201](../../../../../docs/adr/0201-gitops.md). The base-tier sops-operator reconciles the `SopsSecret` CR here into native Kubernetes Secrets. The data and core platform tiers consume them, per [ADR-0202](../../../../../docs/adr/0202-secrets.md).
 
-**The template ships this README, not the secret.** A template repo cannot carry real cluster secrets, and the `prod` cluster key in `.sops.yaml` is a placeholder. Until you add `platform.enc.yaml`, the Application syncs to zero resources: it is Healthy and empty. The platform charts that reference these Secrets stay in `CreateContainerConfigError`.
+**The template ships this README, not the secret.** A template repo cannot carry real cluster secrets, and the `prod` cluster key in `.config/sops.yaml` is a placeholder. Until you add `platform.enc.yaml`, the Application syncs to zero resources: it is Healthy and empty. The platform charts that reference these Secrets stay in `CreateContainerConfigError`.
 
 ## Adopt
 
 1. Generate the `prod` cluster age key.
-2. Replace the `cluster_prod` placeholder in `.sops.yaml` with the public half of the key.
+2. Replace the `cluster_prod` placeholder in `.config/sops.yaml` with the public half of the key.
 3. Put the private half in the cluster. See `docs/guide/secrets-runbook.md` and `infra/talos/README.md`. On Talos, the key goes in the SOPS-encrypted machine config as an inline manifest. Talos has no host filesystem to put it on.
-4. **Replace the other two recipients of that path too.** `.sops.yaml` gives the path `eng_placeholder` and `ops_recovery` next to the cluster key. sops encrypts to every recipient of a rule, or to none. One remaining placeholder fails the encrypt with `malformed recipient`. The error names the placeholder, not the rule that added it.
+4. **Replace the other two recipients of that path too.** `.config/sops.yaml` gives the path `eng_placeholder` and `ops_recovery` next to the cluster key. sops encrypts to every recipient of a rule, or to none. One remaining placeholder fails the encrypt with `malformed recipient`. The error names the placeholder, not the rule that added it.
 5. Copy the skeleton below to `platform.enc.yaml`, and fill in real values.
-6. Encrypt it in place: `sops --encrypt --in-place infra/gitops/platform/prod/secrets/platform.enc.yaml`. The `.sops.yaml` rule for this path encrypts only the `data` and `stringData` values, so the CR structure stays readable. It encrypts them to `cluster_prod`, the engineers, and ops-recovery.
+6. Encrypt it in place: `sops --encrypt --in-place infra/gitops/platform/prod/secrets/platform.enc.yaml`. The `.config/sops.yaml` rule for this path encrypts only the `data` and `stringData` values, so the CR structure stays readable. It encrypts them to `cluster_prod`, the engineers, and ops-recovery.
 7. Commit. Argo CD delivers the file, and the operator creates the Secrets.
 
 ## `platform.enc.yaml` skeleton

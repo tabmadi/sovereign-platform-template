@@ -55,10 +55,10 @@ These are the security controls that every instance of this platform holds. Each
 | A private key is never stored in a shared service. | review |
 | When a person leaves, every secret that the person could read is rotated, whatever the reason for the departure. | review |
 | The local tier's age private key at `infra/gitops/platform/local/age.key` is not a secret. It decrypts throwaway local values only, per [ADR-0205](adr/0205-environment-parity.md). | review |
-| All committed secrets are SOPS-encrypted to age recipients listed in `.sops.yaml`. | review |
+| All committed secrets are SOPS-encrypted to age recipients listed in `.config/sops.yaml`. | review |
 | Every encrypted file outside the local tier has exactly three recipient classes: per-engineer keys, the cluster key of the matching environment, and the ops-recovery key. Local files are encrypted to the committed local key alone. | review |
 | Age private keys are not stored in shared services. Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key. | review |
-| A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard. | review |
+| A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.config/sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard. | review |
 | Service Helm values reference secrets by Kubernetes Secret name. Services do not call SOPS or age at runtime. | review |
 | Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read. | review |
 | The ops-recovery private key is never online and never on a single machine, and it is rotated every year. | review |

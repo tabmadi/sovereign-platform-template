@@ -65,7 +65,7 @@ Sources:
 
 ### Three recipient classes
 
-Every encrypted file has exactly three recipient classes, declared in `.sops.yaml` at the repo root.
+Every encrypted file has exactly three recipient classes, declared in `.config/sops.yaml`.
 
 | Class | Naming | Where the private key lives | Purpose |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ Every encrypted file has exactly three recipient classes, declared in `.sops.yam
 | **Per-cluster** | `{project}-{env}` | In that cluster, as the `sops-age-key` Secret in the `platform` namespace, created at bootstrap. Two exceptions: the local tier's key is committed, and on Talos the key is also in the SOPS-encrypted machine config | Decryption in the cluster |
 | **Ops-recovery** | one key | offline, on the hardware tokens of more than one senior engineer | Decryption of every secret when no engineer key is available. Disaster recovery only |
 
-`.sops.yaml` declares creation rules per path:
+`.config/sops.yaml` declares creation rules per path:
 
 - Files under `infra/gitops/platform/<env>/secrets/` are encrypted to the cluster key of that environment, the engineers, and ops-recovery.
 - Files outside an environment path are encrypted to the engineers and ops-recovery only.
@@ -116,7 +116,7 @@ The inner loop needs no decryption. Each service's `.env.example` carries local 
 
 | Event | Procedure |
 | --- | --- |
-| Onboarding | The engineer runs `just secrets-age`, opens a PR that adds the public key to `.sops.yaml`, and runs `just secrets-updatekeys`. The PR diff is the audit trail |
+| Onboarding | The engineer runs `just secrets-age`, opens a PR that adds the public key to `.config/sops.yaml`, and runs `just secrets-updatekeys`. The PR diff is the audit trail |
 | Offboarding | Remove the public key, run `just secrets-updatekeys`, and **rotate every secret that the engineer could read**. Removal of a recipient re-keys later versions only. Every published commit stays readable by the key it was encrypted to. Rotation is standing policy, whatever the reason for the departure |
 | Cluster-key rotation | Generate a new pair. Add the public key as an extra recipient on environment-scoped files. Update the Secret in the cluster. Remove the old key after one full sync cycle |
 | Ops-recovery rotation | A new key is generated each year as part of the security review. The old key is destroyed |
@@ -128,7 +128,7 @@ The encrypted files live in git, so they have git's distribution. The private ke
 | Key | Backup |
 | --- | --- |
 | Engineer | one offline copy that the engineer keeps. With the laptop and the copy both lost, the engineer runs the onboarding flow again with a new key |
-| Cluster | none. A lost key is replaced: a new key, its public half in `.sops.yaml`, and `just secrets-updatekeys`. On Talos, the SOPS-encrypted machine config carries the key, and an apply of that config plants it again |
+| Cluster | none. A lost key is replaced: a new key, its public half in `.config/sops.yaml`, and `just secrets-updatekeys`. On Talos, the SOPS-encrypted machine config carries the key, and an apply of that config plants it again |
 | Ops-recovery | offline copies on the hardware tokens of more than one senior engineer, so a single departure does not lose recovery |
 
 ## Consequences
@@ -157,10 +157,10 @@ The encrypted files live in git, so they have git's distribution. The private ke
 - A private key is never stored in a shared service.
 - When a person leaves, every secret that the person could read is rotated, whatever the reason for the departure.
 - The local tier's age private key at `infra/gitops/platform/local/age.key` is not a secret. It decrypts throwaway local values only, per [ADR-0205](0205-environment-parity.md).
-- All committed secrets are SOPS-encrypted to age recipients listed in `.sops.yaml`.
+- All committed secrets are SOPS-encrypted to age recipients listed in `.config/sops.yaml`.
 - Every encrypted file outside the local tier has exactly three recipient classes: per-engineer keys, the cluster key of the matching environment, and the ops-recovery key. Local files are encrypted to the committed local key alone.
 - Age private keys are not stored in shared services. Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key.
-- A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard.
+- A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.config/sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard.
 - Service Helm values reference secrets by Kubernetes Secret name. Services do not call SOPS or age at runtime.
 - Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read.
 - The ops-recovery private key is never online and never on a single machine, and it is rotated every year.

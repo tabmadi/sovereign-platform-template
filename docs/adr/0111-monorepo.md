@@ -56,7 +56,7 @@ The choice is reversible in one direction only. Adding a repository is easy. Ext
 | --- | --- | --- | --- |
 | **Single repo-wide `go.mod`** | **Yes** | **None** | **Chosen** |
 | Module per service | No. A shared bump lands in N modules one by one | Each module drifts | Rejected on driver 6 |
-| A `go.work` overlay of many modules | Yes | Partly | Rejected for the product. Taken for `tools/` alone, where the isolation keeps the pins of Go tools out of the product graph |
+| A `go.work` overlay of many modules | Yes | Partly | Rejected. One module also holds the pins of the Go tools |
 
 Sources:
 
@@ -104,9 +104,9 @@ Sources:
 ### Repository layout
 
 ```text
-go.work                       # the product module and the tool module
-go.mod                        # the product module: services, libs, apps
+go.mod                        # the one module: services, libs, apps, and the tool pins
 go.sum
+tools.go                      # keeps the ruleguard DSL in go.mod
 
 services/<name>/              # one backend service (package, not a module)
 ├── openapi.yaml
@@ -141,7 +141,6 @@ infra/
 ├── gateway/                  # Traefik routing + rate limits
 └── observability/            # dashboards and alerts as code
 
-tools/                        # the module that pins the Go tools
 scripts/                      # the shell that belongs to this project
 
 test/                         # external harnesses driving an assembled system
@@ -162,8 +161,8 @@ docs/                         # genre decides the directory (ADR-0001)
 | `services/` and `apps/` are siblings | Services are headless, horizontally-scaled, internally-addressed backends. `apps/` holds first-party deployable applications. The slot stays open for partner portals, CLIs, or mobile apps with no layout migration. A new entry under `apps/` requires its own ADR |
 | `services/` stays spelled out | `svc` already means a Kubernetes Service here. It is also the per-service metavariable in docs. A directory name is short only when the short form is not ambiguous |
 | `infra/` holds both IaC and the configuration of what it deploys | One top-level directory removes the recurring question of `infra` or `ops` |
-| `tools/` holds only the module that pins Go tools | It holds no program. The own module of `tools/` keeps `ogen`, `workflowcheck`, and the ruleguard DSL out of the graph that every service image builds from. Custom rules and generators come from tabkit, per [ADR-0104](0104-formatters-and-linters.md) |
-| `scripts/` holds shell, and shell only | This is the other side of the row above, so the split is a language boundary, not a habit. When the work of a script is a program, it is not a script: the recipe calls the program directly. A wrapper that only changes directory and shells out puts one name in two trees |
+| `tools.go` is one file at the root | It keeps the ruleguard DSL in `go.mod`, because golangci-lint type-checks the rules of tabkit through this module. The `tools` build tag keeps it out of every binary. Custom rules and generators come from tabkit, per [ADR-0104](0104-formatters-and-linters.md) |
+| `scripts/` holds shell, and shell only | The split is a language boundary, not a habit. When the work of a script is a program, it is not a script: the recipe calls the program directly. A wrapper that only changes directory and shells out puts one name in two trees |
 | `test/` holds external harnesses, and is singular for that reason | Each suite drives an assembled, running system from outside it, so no suite belongs to one service, per [ADR-0601](0601-testing-strategy.md). It is not where the tests live. A Go test of an `internal/` package **cannot** move here. Only the subtree under the parent of `internal/` can import it, so the compiler rejects the import. Unit tests sit beside their code. This also lets `ci-affected` map a changed package to the tests that cover it |
 | Every JS package is a member of the root Bun workspace | `apps/admin/`, `apps/desk/`, `apps/frontend/`, `libs/ts/`, and `test/e2e/` share one `bun.lock`, per [ADR-0110](0110-language-and-runtime.md). `test/` itself has no `package.json`. `(CI: lint-node-scope)` |
 
@@ -207,7 +206,7 @@ A recipe validates each operand against a closed set, and an unknown operand is 
 | Kind | Pinned in |
 | --- | --- |
 | Developer and CI tools: Go, Bun, `sqlc`, `sqruff`, `vacuum`, `helm`, `kubectl`, `age`, and `sops` | the dev shell of `flake.nix` and `flake.lock`, per [ADR-0100](0100-toolchain.md) |
-| Go tools that generate or check code: `ogen` and `workflowcheck` | a `tool` line in `tools/go.mod`, so the generator and its runtime library share one version |
+| Go tools that generate or check code: `ogen` and `workflowcheck` | a `tool` line in `go.mod`, so the generator and its runtime library share one version |
 | Runtime services: Postgres, Temporal, Kratos, Oathkeeper, OpenFGA, SeaweedFS, the observability stack, Argo CD, and the CNPG operator | the Helm chart `appVersion`, plus an explicit `image.tag` in `infra/helm/.../values.yaml` |
 
 The `appVersion` of a chart names the release that it deploys. Renovate moves an image tag or a subchart, and nothing moves `appVersion`, so it goes stale with each update. The `app-version-from` annotation of each chart names the source of its version. A check compares the two, so a stale `appVersion` fails CI.
@@ -221,11 +220,11 @@ The `appVersion` of a chart names the release that it deploys. Renovate moves an
 
 Floating tags are forbidden in Dockerfiles, Helm values, and workflows. A floating tag is `latest`, `stable`, `main`, or an unpinned major. A tool-version change is a normal PR. So anyone who clones at any SHA reproduces the exact toolchain that built it.
 
-### One Go module for the product, one for the gates
+### One Go module
 
 One `go.mod` at the repo root covers every service, library, and generated client. There is no per-service module and no `replace` directive. Services and libraries are plain packages, imported by the module path of the repo.
 
-`tools/` is the single exception: a second module, joined by a committed `go.work`. The pins of a generator or a gate, such as `ogen`, `workflowcheck`, and the ruleguard DSL, are not a dependency of anything that ships. In the product graph, they would put linter code in the module that every service resolves against. The tool tree needs exactly the isolation that the product does not need. A service image never sees the workspace. Its Dockerfile copies `go.mod`, `go.sum`, `libs/go`, and one service directory, so `go.work` is not in the build context.
+The pins of the Go tools live in the same module. A `tool` line pins `ogen` and `workflowcheck`, and `tools.go` keeps the ruleguard DSL. `go build` fetches only the modules that it compiles, so no service binary carries them.
 
 Here, dependency **consistency** is worth more than dependency **isolation**:
 
@@ -279,7 +278,7 @@ Every workflow but the shared gate takes its toolchain from the `./.github/actio
 | `libs/go/<L>/` | every Go consumer of `<L>`, through `go list -deps` |
 | `libs/go/sdks/<S>/` | every Go consumer of the client of service `<S>` |
 | `apps/frontend/` | the frontend |
-| `infra/`, `tools/`, `go.mod`, `go.sum`, `package.json` | **global**: everything runs |
+| `infra/`, `go.mod`, `go.sum`, `package.json` | **global**: everything runs |
 
 `just ci-affected` produces a JSON manifest that the workflows consume. As the fleet grows, this is the most load-bearing part of the tooling, and tabkit tests it.
 
@@ -358,8 +357,8 @@ Each step is its own ADR when its trigger fires.
 ## Rules
 
 - The fleet lives in one repository. Moving any part of it to a second repository requires its own ADR.
-- The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. `tools/` is the one exception: a second module joined by `go.work`. The dependencies of a gate are not a dependency of anything that ships. `(CI: ci-lint)`
-- A service image build copies only `go.mod`, `go.sum`, `libs/go`, and its own service directory, so `go.work` never enters the build context.
+- The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. The pins of the Go tools are `tool` lines in it. `(CI: ci-lint)`
+- A service image build copies only `go.mod`, `go.sum`, `libs/go`, and its own service directory.
 - Every backend service lives at `services/<name>/`. Every shared Go package lives under `libs/go/<name>/`. Every shared TypeScript library lives under `libs/ts/<name>/`. `(CI: lint-service-contract)`
 - Generated API clients live at `libs/{go,ts}/sdks/<service>/` and are committed. `(CI: ci-gen)`
 - The frontend is one application at `apps/frontend/`. A new frontend or a new entry under `apps/` requires an ADR.
@@ -367,14 +366,14 @@ Each step is its own ADR when its trigger fires.
 - A recipe name is `group-member`, grouped by the axis worth listing together, and it spells its script. `activity-target` is `tabkit-ops activity-target`, and `resource-operation` is `tabkit-ops resource operation`.
 - What a recipe acts on is an argument, never an environment variable: `just cluster-down full`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. `(ref: clig.dev, POSIX Utility Conventions)`
 - A recipe validates its operand against a closed set and fails on an unknown operand. It never falls back to a default.
-- Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `tools/go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. `(CI: lint-floating-tags)`
+- Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. `(CI: lint-floating-tags)`
 - The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. `(CI: lint-app-versions)`
 - A PR that changes a spec, a SQL query, or any codegen input includes the regenerated artifacts. `(CI: ci-gen)`
-- A change to `go.mod`, `go.sum`, root `package.json`, `infra/`, or `tools/` triggers a full-repo CI run. `(CI: ci-affected)`
+- A change to `go.mod`, `go.sum`, root `package.json`, or `infra/` triggers a full-repo CI run. `(CI: ci-affected)`
 - Container images are tagged `<service>:<git-sha>`, and the same SHA goes through every environment. `(CI: lint-floating-tags)`
 - `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. `(CI: lint-go, lint-service-contract)`
 - Route groups inside `apps/frontend/` do not import from each other. `(CI: lint-ts)`
-- `tools/` holds only the module that pins Go tools. `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written.
+- `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written.
 - `test/` holds the external harnesses that drive an assembled system: `test/e2e/` and `test/perf/`. A test of the code in one package lives beside that package.
 - Every JS package is a member of the root Bun workspace. `test/` itself has no package manifest or lockfile. `(CI: lint-node-scope)`
 - Build-graph tools are not used on day one. These are Nx, moon, Pants, and Bazel. Adoption requires its own ADR.

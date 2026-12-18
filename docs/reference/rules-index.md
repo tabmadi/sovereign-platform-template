@@ -261,8 +261,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | The fleet lives in one repository. Moving any part of it to a second repository requires its own ADR. | review |
-| The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. `tools/` is the one exception: a second module joined by `go.work`. The dependencies of a gate are not a dependency of anything that ships. | `ci-lint` in CI |
-| A service image build copies only `go.mod`, `go.sum`, `libs/go`, and its own service directory, so `go.work` never enters the build context. | review |
+| The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. The pins of the Go tools are `tool` lines in it. | `ci-lint` in CI |
+| A service image build copies only `go.mod`, `go.sum`, `libs/go`, and its own service directory. | review |
 | Every backend service lives at `services/<name>/`. Every shared Go package lives under `libs/go/<name>/`. Every shared TypeScript library lives under `libs/ts/<name>/`. | `lint-service-contract` in CI |
 | Generated API clients live at `libs/{go,ts}/sdks/<service>/` and are committed. | `ci-gen` in CI |
 | The frontend is one application at `apps/frontend/`. A new frontend or a new entry under `apps/` requires an ADR. | review |
@@ -270,14 +270,14 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A recipe name is `group-member`, grouped by the axis worth listing together, and it spells its script. `activity-target` is `tabkit-ops activity-target`, and `resource-operation` is `tabkit-ops resource operation`. | review |
 | What a recipe acts on is an argument, never an environment variable: `just cluster-down full`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. | standard: clig.dev, POSIX Utility Conventions |
 | A recipe validates its operand against a closed set and fails on an unknown operand. It never falls back to a default. | review |
-| Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `tools/go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. | `lint-floating-tags` in CI |
+| Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. | `lint-floating-tags` in CI |
 | The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. | `lint-app-versions` in CI |
 | A PR that changes a spec, a SQL query, or any codegen input includes the regenerated artifacts. | `ci-gen` in CI |
-| A change to `go.mod`, `go.sum`, root `package.json`, `infra/`, or `tools/` triggers a full-repo CI run. | `ci-affected` in CI |
+| A change to `go.mod`, `go.sum`, root `package.json`, or `infra/` triggers a full-repo CI run. | `ci-affected` in CI |
 | Container images are tagged `<service>:<git-sha>`, and the same SHA goes through every environment. | `lint-floating-tags` in CI |
 | `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. | `lint-go, lint-service-contract` in CI |
 | Route groups inside `apps/frontend/` do not import from each other. | `lint-ts` in CI |
-| `tools/` holds only the module that pins Go tools. `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written. | review |
+| `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written. | review |
 | `test/` holds the external harnesses that drive an assembled system: `test/e2e/` and `test/perf/`. A test of the code in one package lives beside that package. | review |
 | Every JS package is a member of the root Bun workspace. `test/` itself has no package manifest or lockfile. | `lint-node-scope` in CI |
 | Build-graph tools are not used on day one. These are Nx, moon, Pants, and Bazel. Adoption requires its own ADR. | review |
@@ -463,10 +463,10 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A private key is never stored in a shared service. | review |
 | When a person leaves, every secret that the person could read is rotated, whatever the reason for the departure. | review |
 | The local tier's age private key at `infra/gitops/platform/local/age.key` is not a secret. It decrypts throwaway local values only, per [ADR-0205](../adr/0205-environment-parity.md). | review |
-| All committed secrets are SOPS-encrypted to age recipients listed in `.sops.yaml`. | review |
+| All committed secrets are SOPS-encrypted to age recipients listed in `.config/sops.yaml`. | review |
 | Every encrypted file outside the local tier has exactly three recipient classes: per-engineer keys, the cluster key of the matching environment, and the ops-recovery key. Local files are encrypted to the committed local key alone. | review |
 | Age private keys are not stored in shared services. Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key. | review |
-| A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard. | review |
+| A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.config/sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard. | review |
 | Service Helm values reference secrets by Kubernetes Secret name. Services do not call SOPS or age at runtime. | review |
 | Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read. | review |
 | The ops-recovery private key is never online and never on a single machine, and it is rotated every year. | review |

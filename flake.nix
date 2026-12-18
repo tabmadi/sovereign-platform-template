@@ -13,7 +13,7 @@
     };
     # A new version is a new tag here.
     tabkit = {
-      url = "github:tabmadi/tabkit/v0.42.1";
+      url = "github:tabmadi/tabkit/v0.43.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixos-stable.follows = "nixos";
@@ -94,7 +94,7 @@
           go = pkgs.go;
           tabkitPlatform = inputs.tabkit.packages.${system}.tabkit-platform;
 
-          # Every Go module that the workspace and its tools need, as a module proxy. The hash pins the download.
+          # Every Go module that the repo and its tools need, as a module proxy. The hash pins the download.
           # A change to a go.mod or go.sum changes the hash: run `just nix-hashes`.
           goProxy = pkgs.stdenvNoCC.mkDerivation {
             name = "go-modules";
@@ -104,10 +104,6 @@
               fileset = lib.fileset.unions [
                 ./go.mod
                 ./go.sum
-                ./go.work
-                ./go.work.sum
-                ./tools/go.mod
-                ./tools/go.sum
               ];
             };
             nativeBuildInputs = [
@@ -117,8 +113,6 @@
             ];
             buildPhase = ''
               export HOME=$TMPDIR GOPATH=$TMPDIR/go GOMODCACHE=$TMPDIR/mod GOTOOLCHAIN=local GOSUMDB=off
-              GOWORK=off go mod download
-              (cd tools && GOWORK=off go mod download)
               go mod download
             '';
             installPhase = ''

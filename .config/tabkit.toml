@@ -11,7 +11,8 @@ ignore = ['\((?:reasoned|documented|measured|grade)\b[^()]*(?:\([^()]*\)[^()]*)*
 
 [comments]
 paths = [
-  "{apps,libs,services,tools,scripts,infra,test}/**/*.{go,ts,tsx,sh,toml,sql,yaml,yml}",
+  "{apps,libs,services,scripts,infra,test}/**/*.{go,ts,tsx,sh,toml,sql,yaml,yml}",
+  "tools.go",
   "{.github,.forgejo}/workflows/**",
 ]
 skip-dirs = ["node_modules", ".next", "dist", "build", "_generated", "sdks", "schemas", "secrets", "testdata"]
