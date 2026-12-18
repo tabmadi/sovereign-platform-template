@@ -4,7 +4,7 @@
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0114](0114-image-registry.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0701](0701-product-design-and-discovery.md)
-- **Decides:** Images are signed by a cosign key pair held in SOPS, carry syft SBOM and SLSA provenance attestations, and are verified at admission.
+- **Decides:** Images are signed by a cosign key pair held in SOPS, carry Trivy SBOM and SLSA provenance attestations, and are verified at admission.
 
 ## Context
 
@@ -66,13 +66,13 @@ Both are Tier 2, per [ADR-0002](0002-tool-adoption.md). Each reads an image and 
 | Concern | Chosen | Picked over | Why |
 | --- | --- | --- | --- |
 | Vulnerability scanning | **Trivy** | Grype, Clair, a registry-side scanner, Snyk | One binary covers OS packages, language dependencies, infrastructure-as-code, and secrets. So one gate covers surfaces that would otherwise need several. Grype is the closest, and it scans packages only. A registry-side scanner runs after the push, which is after the merge that this gates *(reasoned)* |
-| SBOM generation | **syft** | the own SBOM output of Trivy, cdxgen, the SBOM of the build system | It produces the SPDX document that the attestation carries, and the scanner also reads its output. If the scanner did both, the fidelity of the SBOM would depend on the release cadence of a scanner |
+| SBOM generation | **Trivy** | syft, cdxgen, the SBOM of the build system | Trivy already reads every image at the merge gate, and it writes the SPDX document that the attestation carries. syft would be a second tool for the same read |
 
 Sources:
 
 - What Trivy scans: [Trivy docs, scanners](https://trivy.dev/latest/docs/scanner/vulnerability/).
 - What Grype scans: [Grype](https://github.com/anchore/grype).
-- syft writes SPDX and CycloneDX: [syft](https://github.com/anchore/syft).
+- Trivy writes SPDX and CycloneDX: [Trivy SBOM](https://trivy.dev/docs/latest/supply-chain/sbom/).
 
 **Trivy works at push time, and that is a property, not a defect.** It sees what is being built. Nothing here notices that a CVE published today affects an image built months ago. That is the pull-time half. It is the Dependency-Track row of [`../operational-surface.md`](../operational-surface.md), deferred on the operational budget, with its triggers stated there.
 
@@ -81,7 +81,7 @@ Sources:
 | Concern | Decision |
 | --- | --- |
 | Image signing | **cosign with a key pair**, generated at bootstrap and held in SOPS, per [ADR-0202](0202-secrets.md). Every first-party image is signed |
-| SBOM | generated with **syft** in [SPDX](https://spdx.dev/) form, and attached as a cosign attestation. So the bill of materials travels with the image |
+| SBOM | generated with **Trivy** in [SPDX](https://spdx.dev/) form, and attached as a cosign attestation. So the bill of materials travels with the image |
 | Provenance | **[SLSA](https://slsa.dev/) build provenance**: what source and what builder. It is emitted as an [in-toto](https://github.com/in-toto/attestation) attestation, the envelope that SLSA and cosign both speak |
 | Admission | **Kyverno** verifies the signature and the required attestations on first-party images. It also requires digest-pinned references |
 | Third-party images | pinned by digest and allow-listed. Upstream signatures are verified where the publisher provides them. Where it does not, a pinned digest is accepted |

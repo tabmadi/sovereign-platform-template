@@ -215,7 +215,7 @@ Every tool here also has a row in [`docs/reference/tool-register.md`](docs/refer
 | Alerting | Prometheus rules and Alertmanager. Escalation goes to a hosted service | [0502](docs/adr/0502-alerting-and-on-call.md) |
 | Error tracking | OTel exceptions with a computed `error.fingerprint`. No separate product | [0503](docs/adr/0503-error-tracking.md) |
 | Source control and CI | Forgejo and Forgejo Actions, entered through `just ci:*`. A provider-hosted forge is the bootstrap path | [0116](docs/adr/0116-forge-and-pipelines.md) |
-| Supply chain | cosign with a key pair held in SOPS, syft SBOM, SLSA provenance, Trivy as a merge gate | [0113](docs/adr/0113-supply-chain-security.md) |
+| Supply chain | cosign with a key pair held in SOPS, a Trivy SBOM, SLSA provenance, Trivy as a merge gate | [0113](docs/adr/0113-supply-chain-security.md) |
 | Registry | zot, one instance for each environment, backed by object storage | [0114](docs/adr/0114-image-registry.md) |
 | Testing | Playwright, k6, `go test`, Vitest | [0601](docs/adr/0601-testing-strategy.md) |
 | Internal admin | a first-party console over the service APIs. pgweb, read-only | [0401](docs/adr/0401-internal-admin.md) |

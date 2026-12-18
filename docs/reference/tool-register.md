@@ -60,7 +60,6 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | zot | image registry | [0114](../adr/0114-image-registry.md) | Apache-2.0 | CNCF | CNCF Distribution, Harbor, Quay, a provider registry |
 | oras | pushing and pulling non-image OCI artefacts | [0503](../adr/0503-error-tracking.md) | Apache-2.0 | CNCF | `crane`, a plain object-store upload, a CI artefact store |
 | cosign | artefact signing | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | OpenSSF and Sigstore | notation or Notary v2, GPG, keyless with public Fulcio |
-| syft | SBOM generation | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | Anchore, single-vendor | Trivy's own SBOM output, cdxgen, the build system's |
 | Trivy | vulnerability scanning | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | Aqua Security | Grype, Clair, Snyk, registry-side scanning |
 | ogen | Go server and client codegen | [0303](../adr/0303-api-contracts-and-lifecycle.md) | Apache-2.0 | maintainer-led | oapi-codegen, go-swagger, hand-written handlers |
 | `openapi-typescript` and `openapi-fetch` | TypeScript client codegen | [0303](../adr/0303-api-contracts-and-lifecycle.md) | MIT | maintainer-led | Kubb, orval, Hey API, a hand-written fetch wrapper |
@@ -102,7 +101,6 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | Biome | TypeScript lint and format | [0111](../adr/0111-monorepo.md) | MIT OR Apache-2.0 | maintainer-led | ESLint and Prettier, oxlint and oxfmt |
 | rumdl | Markdown lint and format | [0104](../adr/0104-formatters-and-linters.md) | MIT | maintainer-led | markdownlint-cli2, mdformat |
 | tabkit | custom rules and generators from the ADRs | [0104](../adr/0104-formatters-and-linters.md) | Apache-2.0 | maintainer-led | a script for each rule, Semgrep, ast-grep, review only |
-| ast-grep | the single-file syntax rule of authorization writes | [0104](../adr/0104-formatters-and-linters.md) | MIT | maintainer-led | Semgrep, tabkit |
 | actionlint | workflow lint, through tabkit | [0104](../adr/0104-formatters-and-linters.md) | MIT | maintainer-led | zizmor |
 | gitleaks | plaintext-secret scanning | [0101](../adr/0101-source-control-and-ci.md), [0202](../adr/0202-secrets.md) | MIT | gitleaks organisation, maintainer-led | trufflehog, detect-secrets, review alone |
 | shellcheck and shfmt | shell lint and format | [0111](../adr/0111-monorepo.md) | GPL-3.0 and BSD-3-Clause | maintainer-led | no shell lint |

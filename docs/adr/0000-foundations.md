@@ -215,7 +215,7 @@ None of these is a soft exit from principle 3. Each one is a dependency at a lay
 **6. Two languages, and no ambient runtime.** The languages are Go and TypeScript. An escape hatch, such as Rust or Python, requires its own ADR with a measured need. No tool may assume a runtime that is not pinned in `flake.lock`, per [ADR-0100](0100-toolchain.md).
 
 - *Anchor:* [12-Factor II](https://12factor.net/dependencies) for the ambient-runtime half: *A twelve-factor app never relies on implicit existence of system-wide packages*. The two-language cap itself is **local**.
-- *Rejected:* Semgrep and sqlfluff, because both need ambient Python. So static analysis is `ast-grep` and SQL lint is `sqruff`.
+- *Rejected:* Semgrep and sqlfluff, because both need ambient Python. So static analysis is the rules of tabkit and SQL lint is `sqruff`.
 
 **7. No adoption without a recorded comparison.** A tool with no recorded comparison against its alternatives is an assumption, not a decision.
 

@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 229 |
+| Machine-enforced | 230 |
 | Review-enforced | 479 |
-| **Total** | **708** |
+| **Total** | **709** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -200,6 +200,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Renovate proposes every update, and it merges nothing. | review |
+| Every remote action in a workflow is pinned by its commit SHA, with its version in a comment. Renovate moves the pin. | `lint-prose` in CI |
 | `flake.lock` changes only through Renovate or a commit that passes the gate. | review |
 | The input `template` of `flake.nix` pins the source repo that this repo was copied from. A shared file that differs from the pinned commit fails the gate. | `ci` in CI |
 | A shared file changes only in the source repo, and reaches this repo through `just template-sync` after the pin moves. | review |

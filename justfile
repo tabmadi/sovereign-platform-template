@@ -340,7 +340,7 @@ lint-activity-register: in-shell
 
 # An authorization tuple is written from an activity, never from a handler, per ADR-0304
 lint-authz-dual-write: in-shell
-    ast-grep scan --rule .config/ast-grep/authz-dual-write.yml .
+    tabkit check --only go/authz-dual-write
 
 # The severity of every alert, per ADR-0502
 lint-alert-severity: in-shell

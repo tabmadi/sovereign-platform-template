@@ -143,6 +143,9 @@ cite = "ADR-0302"
 [rules."go/service-deps"]
 cite = "ADR-0600"
 
+[rules."go/authz-dual-write"]
+cite = "ADR-0304"
+
 [rules.money]
 cite = "ADR-0110"
 
