@@ -64,7 +64,7 @@ func (f fakeQ) GetOrder(context.Context, pgtype.UUID) (store.GetOrderRow, error)
 // An unset byKey means that no order carries this key, which is the first-attempt
 // path. Otherwise the zero value would count as a hit in every test.
 func (f fakeQ) GetOrderByIdempotencyKey(
-	context.Context, pgtype.Text,
+	context.Context, string,
 ) (store.GetOrderByIdempotencyKeyRow, error) {
 	if f.byKey.Status == "" {
 		return store.GetOrderByIdempotencyKeyRow{}, pgx.ErrNoRows
@@ -436,7 +436,7 @@ func TestListOrders(t *testing.T) {
 
 func assertStatus(t *testing.T, err error, want int) {
 	t.Helper()
-	e, ok := apierr.As(err)
+	e, ok := apierr.Resolved(t.Context(), err), err != nil
 	if !ok {
 		t.Fatalf("want *apierr.Error, got %v", err)
 	}

@@ -1,6 +1,13 @@
 -- migrate:up
--- The read-only inspector role, per ADR-0401, the same grant as every other service. pgweb and the source side of
--- restore verification log in as `readonly`, and without this grant neither sees a table here.
+-- The service mints each id as a UUIDv7 before the insert, so the column has no default, per ADR-0003.
+create table items (
+  id uuid primary key,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+
+-- The read-only inspector role reads every table, per ADR-0401. The role exists once per cluster, so the grant runs
+-- only where it exists. The default privileges cover the tables that later migrations add.
 do $$
 begin
   if exists (select from pg_roles where rolname = 'readonly') then
@@ -21,3 +28,5 @@ begin
   end if;
 end
 $$;
+
+drop table items;

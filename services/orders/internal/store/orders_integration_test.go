@@ -33,14 +33,14 @@ func TestRepeatedIdempotencyKey(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(pool.Close)
 	q := New(pool)
-	key := pgtype.Text{String: uuid.NewString(), Valid: true}
+	key := uuid.NewString()
 	order := func() CreateOrderParams {
 		return CreateOrderParams{
 			ID:             newID(),
 			ProductID:      newID(),
 			Quantity:       1,
 			Currency:       "EUR",
-			OwnerID:        pgtype.Text{String: "user-ord-004", Valid: true},
+			OwnerID:        "user-ord-004",
 			OrgID:          newID(),
 			IdempotencyKey: key,
 		}

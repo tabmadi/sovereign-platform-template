@@ -9,11 +9,11 @@ import (
 )
 
 type Product struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      string             `json:"name"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	ID   pgtype.UUID `json:"id"`
+	Name string      `json:"name"`
 	// pii:none
 	Price pgtype.Numeric `json:"price"`
 	// pii:none
-	Currency string `json:"currency"`
+	Currency  string             `json:"currency"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }

@@ -79,9 +79,9 @@ func (a *Activities) CreateOrderActivity(ctx context.Context, in workflows.Check
 			// The total starts at zero, and the saga sets it after catalog answers. So an order can only have the currency of
 			// its product.
 			Currency:       defaultCurrency,
-			OwnerID:        pgtype.Text{String: in.OwnerID, Valid: true},
+			OwnerID:        in.OwnerID,
 			OrgID:          pgtype.UUID{Bytes: orgID.UUID(), Valid: true},
-			IdempotencyKey: pgtype.Text{String: in.IdempotencyKey, Valid: in.IdempotencyKey != ""},
+			IdempotencyKey: in.IdempotencyKey,
 		},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

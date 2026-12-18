@@ -9,13 +9,13 @@ import (
 )
 
 type Charge struct {
-	ID             pgtype.UUID        `json:"id"`
-	OrderID        pgtype.UUID        `json:"order_id"`
-	Status         string             `json:"status"`
-	IdempotencyKey string             `json:"idempotency_key"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	ID      pgtype.UUID `json:"id"`
+	OrderID pgtype.UUID `json:"order_id"`
 	// pii:none
 	Amount pgtype.Numeric `json:"amount"`
 	// pii:none
-	Currency string `json:"currency"`
+	Currency       string             `json:"currency"`
+	Status         string             `json:"status"`
+	IdempotencyKey string             `json:"idempotency_key"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 }

@@ -23,9 +23,9 @@ type CreateOrderParams struct {
 	ProductID      pgtype.UUID `json:"product_id"`
 	Quantity       int32       `json:"quantity"`
 	Currency       string      `json:"currency"`
-	OwnerID        pgtype.Text `json:"owner_id"`
+	OwnerID        string      `json:"owner_id"`
 	OrgID          pgtype.UUID `json:"org_id"`
-	IdempotencyKey pgtype.Text `json:"idempotency_key"`
+	IdempotencyKey string      `json:"idempotency_key"`
 }
 
 type CreateOrderRow struct {
@@ -103,7 +103,7 @@ type ExportSubjectOrdersRow struct {
 	Status    string         `json:"status"`
 }
 
-func (q *Queries) ExportSubjectOrders(ctx context.Context, ownerID pgtype.Text) ([]ExportSubjectOrdersRow, error) {
+func (q *Queries) ExportSubjectOrders(ctx context.Context, ownerID string) ([]ExportSubjectOrdersRow, error) {
 	rows, err := q.db.Query(ctx, exportSubjectOrders, ownerID)
 	if err != nil {
 		return nil, err
@@ -186,7 +186,7 @@ type GetOrderByIdempotencyKeyRow struct {
 	Status    string         `json:"status"`
 }
 
-func (q *Queries) GetOrderByIdempotencyKey(ctx context.Context, idempotencyKey pgtype.Text) (GetOrderByIdempotencyKeyRow, error) {
+func (q *Queries) GetOrderByIdempotencyKey(ctx context.Context, idempotencyKey string) (GetOrderByIdempotencyKeyRow, error) {
 	row := q.db.QueryRow(ctx, getOrderByIdempotencyKey, idempotencyKey)
 	var i GetOrderByIdempotencyKeyRow
 	err := row.Scan(

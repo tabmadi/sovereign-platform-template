@@ -17,9 +17,9 @@ type Querier interface {
 	// bookkeeping obligation that outlives the account. One pseudonym per erasure keeps the subject's orders together
 	// without naming the person.
 	EraseSubjectOrders(ctx context.Context, arg EraseSubjectOrdersParams) (int64, error)
-	ExportSubjectOrders(ctx context.Context, ownerID pgtype.Text) ([]ExportSubjectOrdersRow, error)
+	ExportSubjectOrders(ctx context.Context, ownerID string) ([]ExportSubjectOrdersRow, error)
 	GetOrder(ctx context.Context, id pgtype.UUID) (GetOrderRow, error)
-	GetOrderByIdempotencyKey(ctx context.Context, idempotencyKey pgtype.Text) (GetOrderByIdempotencyKeyRow, error)
+	GetOrderByIdempotencyKey(ctx context.Context, idempotencyKey string) (GetOrderByIdempotencyKeyRow, error)
 	// One page of the owners that this store holds orders for, after a cursor. An erased owner is not a subject.
 	ListOrderSubjects(ctx context.Context, arg ListOrderSubjectsParams) ([]string, error)
 	ListOrders(ctx context.Context) ([]ListOrdersRow, error)

@@ -9,19 +9,19 @@ import (
 )
 
 type Order struct {
-	ID        pgtype.UUID        `json:"id"`
-	ProductID pgtype.UUID        `json:"product_id"`
-	Quantity  int32              `json:"quantity"`
-	Status    string             `json:"status"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
-	// pii:identifier
-	OwnerID pgtype.Text `json:"owner_id"`
-	// pii:none
-	OrgID pgtype.UUID `json:"org_id"`
-	// pii:none
-	IdempotencyKey pgtype.Text `json:"idempotency_key"`
+	ID        pgtype.UUID `json:"id"`
+	ProductID pgtype.UUID `json:"product_id"`
+	Quantity  int32       `json:"quantity"`
 	// pii:none
 	Total pgtype.Numeric `json:"total"`
 	// pii:none
 	Currency string `json:"currency"`
+	Status   string `json:"status"`
+	// pii:identifier
+	OwnerID string `json:"owner_id"`
+	// pii:none
+	OrgID pgtype.UUID `json:"org_id"`
+	// pii:none
+	IdempotencyKey string             `json:"idempotency_key"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 }

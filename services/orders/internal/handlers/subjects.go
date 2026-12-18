@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgtype"
-
 	orders "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/orders"
 	"github.com/tabmadi/sovereign-platform-template/services/orders/internal/store"
 )
@@ -45,7 +43,7 @@ func (h *Handlers) ListOrderSubjects(
 func (h *Handlers) ExportOrdersSubject(
 	ctx context.Context, params orders.ExportOrdersSubjectParams,
 ) (*orders.SubjectOrders, error) {
-	rows, err := h.q.ExportSubjectOrders(ctx, pgtype.Text{String: params.IdentityID, Valid: true})
+	rows, err := h.q.ExportSubjectOrders(ctx, params.IdentityID)
 	if err != nil {
 		return nil, fmt.Errorf("export orders subject: %w", err)
 	}

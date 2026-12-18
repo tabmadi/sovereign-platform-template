@@ -304,7 +304,7 @@ func (h *Handlers) NewError(ctx context.Context, err error) *orders.ErrorStatusC
 func (h *Handlers) replayedCheckout(
 	ctx context.Context, key string,
 ) (*orders.WorkflowHandle, bool, error) {
-	existing, err := h.q.GetOrderByIdempotencyKey(ctx, pgtype.Text{String: key, Valid: true})
+	existing, err := h.q.GetOrderByIdempotencyKey(ctx, key)
 	switch {
 	case err == nil:
 		return checkoutHandle(string(orderID(existing.ID))), true, nil
