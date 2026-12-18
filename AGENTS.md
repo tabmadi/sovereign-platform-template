@@ -49,6 +49,7 @@ The set is large, and each task needs a small part of it. Grep the Rules section
 | A screen's design, the brand, or product research | [0701](docs/adr/0701-product-design-and-discovery.md), [docs/brand.md](docs/brand.md) for the token roles, and [docs/guide/designing-a-screen.md](docs/guide/designing-a-screen.md) for the procedure | `just lint-contrast`, `lint-i18n`, `lint-ts` |
 | Any user-facing copy | [0400](docs/adr/0400-frontend.md) §Localisation and the Simple English profile in [0001](docs/adr/0001-documentation-conventions.md#simple-english). Every string is a key in `apps/frontend/src/messages/<locale>.json`, and all three catalogues change together | `just lint-i18n`, `lint-prose`, `lint-ts` |
 | A document, an ADR, or a comment | [0001](docs/adr/0001-documentation-conventions.md) with its Simple English profile, and `_template.md` for a new ADR | `just lint-prose`, `lint-adr-xref`, `lint-md` |
+| A review of the whole repo | [0004](docs/adr/0004-periodic-review.md), then [docs/guide/periodic-review.md](docs/guide/periodic-review.md) | the checks that each stage names |
 | A rule's wording | the owning ADR only. The rules index and the security baseline are generated | `just gen`, then `lint-rules-index` |
 
 ## How the docs are organised

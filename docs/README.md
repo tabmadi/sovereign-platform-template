@@ -41,6 +41,7 @@ The topic is in the filename, not in a directory. A directory with one file adds
 | Doc | Answers |
 | --- | --- |
 | [first-change](guide/first-change.md) | How to make the first change after you read the set, and the gates it passes through |
+| [periodic-review](guide/periodic-review.md) | How to review the whole repo, stage by stage |
 | [dev-loop](dev-loop.md) | How to run and debug a service on your machine |
 | [database-migrations](guide/database-migrations.md) | How to write and apply a schema migration |
 | [postgres-major-upgrade](guide/postgres-major-upgrade.md) | How to move Postgres to a new major version |

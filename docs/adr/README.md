@@ -35,6 +35,7 @@ Each layer has a hundred slots, not ten, so a layer can grow without renumbering
 | [0001](0001-documentation-conventions.md) | Documentation Conventions | How docs, ADRs, logs, CLI output, and code comments are written |
 | [0002](0002-tool-adoption.md) | Tool Adoption and Comparison Requirement | The three exit-cost tiers, the depth of comparison each owes, and the tool register |
 | [0003](0003-naming-and-identifiers.md) | Naming and Identifiers | The resource slug grammar, entity identifiers, and casing per surface |
+| [0004](0004-periodic-review.md) | Periodic Review | The repo reviews itself in seven fixed stages, and each stage removes before it adds |
 
 ### 01xx: Repository and delivery
 

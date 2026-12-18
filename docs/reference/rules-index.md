@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 229 |
-| Review-enforced | 473 |
-| **Total** | **702** |
+| Review-enforced | 479 |
+| **Total** | **708** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -144,6 +144,19 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | JSON request and response fields are `snake_case` nouns, plural where repeated. | review |
 | SQL tables are plural `snake_case`, columns are singular `snake_case`, and every identifier stays under 63 bytes. | `lint-sql` in CI |
 | Environment variables are `SCREAMING_SNAKE_CASE`. | review |
+
+## ADR-0004: Periodic Review
+
+[Full decision](../adr/0004-periodic-review.md)
+
+| Rule | Enforced by |
+| --- | --- |
+| A review runs the stages of `docs/guide/periodic-review.md` in their order. | review |
+| A stage records findings and fixes nothing. The fixes land after the last stage, in one pass. | review |
+| Findings are written in a `*.local.md` file and are never committed. | review |
+| A part stays only when it has a reason that still holds. Doubt resolves to removal. | review |
+| Each rule with no check gets one outcome: a check, a principle in the ADR body, or deletion. | review |
+| A finding that a machine can detect becomes a check before the review closes. | review |
 
 ## ADR-0100: Toolchain
 
