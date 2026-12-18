@@ -89,6 +89,18 @@
         // This parser finds wrapped JSX text and copy passed as an attribute, which a regex cannot find.
         // `lint-i18n` checks catalogue parity and mirroring.
         "noJsxLiterals": "error",
+        // Client state, per ADR-0400. The overrides of the route groups repeat this pattern, because their options replace these.
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["zustand", "jotai", "valtio", "redux", "@reduxjs/*", "mobx", "mobx-*"],
+                "message": "no client-state library is used, per ADR-0400. URL state uses nuqs",
+              },
+            ],
+          },
+        },
         "noProcessEnv": "off",
         // ADR-0303 snake_case fields and Next.js SCREAMING_SNAKE env keys.
         "useNamingConvention": "off",
@@ -160,6 +172,10 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["zustand", "jotai", "valtio", "redux", "@reduxjs/*", "mobx", "mobx-*"],
+                    "message": "no client-state library is used, per ADR-0400. URL state uses nuqs",
+                  },
+                  {
                     "group": ["@/lib/server-fetch/*", "@/fixtures/*", "@sdks/*"],
                     "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
                   },
@@ -182,6 +198,10 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": ["zustand", "jotai", "valtio", "redux", "@reduxjs/*", "mobx", "mobx-*"],
+                    "message": "no client-state library is used, per ADR-0400. URL state uses nuqs",
+                  },
                   {
                     "group": ["@/lib/server-fetch/*", "@/fixtures/*", "@sdks/*"],
                     "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
@@ -210,6 +230,10 @@
               "options": {
                 "patterns": [
                   {
+                    "group": ["zustand", "jotai", "valtio", "redux", "@reduxjs/*", "mobx", "mobx-*"],
+                    "message": "no client-state library is used, per ADR-0400. URL state uses nuqs",
+                  },
+                  {
                     "group": ["@/lib/server-fetch/*", "@/fixtures/*", "@sdks/*"],
                     "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
                   },
@@ -236,6 +260,10 @@
               "level": "error",
               "options": {
                 "patterns": [
+                  {
+                    "group": ["zustand", "jotai", "valtio", "redux", "@reduxjs/*", "mobx", "mobx-*"],
+                    "message": "no client-state library is used, per ADR-0400. URL state uses nuqs",
+                  },
                   {
                     "group": ["@/lib/server-fetch/*", "@/fixtures/*", "@sdks/*"],
                     "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
@@ -288,7 +316,6 @@
       // `shadcn add` and a yearly bump then stay clean diffs. The first-party lint and format rules skip them, and tsc still type-checks them.
       "includes": [
         "**/apps/frontend/src/components/ui/**",
-        "**/apps/frontend/src/utils/is-react-component.ts",
         "**/apps/frontend/src/styles/theme.css",
         "**/apps/frontend/src/styles/globals.css",
       ],

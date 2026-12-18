@@ -37,7 +37,7 @@ rules:
       functionOptions:
         type: snake
 
-  # The API mock serves response examples unchanged, and Scalar renders the same values, per ADR-0600.
+  # The API mock serves response examples unchanged, per ADR-0600.
   # Without one, the mock generates a response from the schema. The check runs on the resolved document, so a $ref to a component with an `example` passes.
   response-example-required:
     description: every 2xx response schema must have an `example`. The API mock serves it, and the developer portal renders it

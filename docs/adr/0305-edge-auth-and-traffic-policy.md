@@ -202,9 +202,9 @@ The one sanctioned exception is operator tooling, which is third-party and canno
 
 ### Developer portals
 
-Both portals render the specs as **filtered projections on the `x-audience` ladder**, never as separately maintained documents. Both render the edge `/api` surface. East-west operations appear in neither, and service READMEs document them.
+Both portals serve the specs as **filtered projections on the `x-audience` ladder**, never as separately maintained documents. Both render the edge `/api` surface. East-west operations appear in neither, and service READMEs document them.
 
-Scalar's request console is the reason that the dev portal is same-origin with `/api`, per [ADR-0306](0306-trust-tiers-and-urls.md). Its `try it` action hits the real edge with the caller's session and needs no CORS. [ADR-0400](0400-frontend.md) owns the renderer, the route group, and the rejected alternatives. [ADR-0303](0303-api-contracts-and-lifecycle.md) owns the projections.
+[ADR-0400](0400-frontend.md) owns the route group. [ADR-0303](0303-api-contracts-and-lifecycle.md) owns the projections.
 
 ## Consequences
 

@@ -19,7 +19,6 @@
     "@libs/money": "workspace:*",
     "@libs/observability": "workspace:*",
     "@openfeature/web-sdk": "1.10.0",
-    "@scalar/api-reference-react": "0.9.102",
     "@sdks/analytics": "workspace:*",
     "@sdks/catalog": "workspace:*",
     "@tanstack/react-query": "5.108.6",
@@ -37,8 +36,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "7.93.0",
     "server-only": "0.0.1",
-    "zod": "4.6.7",
-    "zustand": "5.1.0"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "21.0.4",

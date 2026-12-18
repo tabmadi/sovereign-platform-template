@@ -230,7 +230,7 @@ They conflict only for anonymous content, and one rule resolves the conflict: **
 | --- | --- | --- |
 | Product docs, blog, guides, changelog | apex subdirectory | anonymous and indexable |
 | Public API reference, `public` operations only | apex subdirectory | anonymous and indexable. First-party and read-only |
-| Dev portal, audience `>= internal` | apex subdirectory | behind the session and `Checker`. Same-origin with `/api`, so `try it` needs no CORS |
+| Dev portal, audience `>= internal` | apex subdirectory | behind the session and `Checker`. Same-origin with `/api` |
 | Partner credential dashboard | its own subdomain, separate auth realm | behind login, so `noindex`. A non-Kratos realm must not share the apex session cookie |
 
 **The external third tier is deferred.** An internal-only project has exactly the product and ops tiers. The rows above describe where the third tier goes when it exists.

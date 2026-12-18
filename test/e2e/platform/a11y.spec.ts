@@ -4,9 +4,6 @@ import { expectNoA11yViolations, kitchenSinkSections } from "../fixtures/a11y";
 import { BASE_URL, REGISTER_URL, RTL_LOCALE, rtlURL, USER_STATE } from "../fixtures/env";
 import { gotoFlow } from "../fixtures/kratos";
 
-// Scalar renders into its own container with its own theme. The route group AROUND it is in scope, and the console is not.
-const SCALAR = ".scalar-app, [data-scalar], #scalar-api-reference";
-
 test.describe("accessibility @a11y", () => {
   test.describe("kitchen sink: every primitive", () => {
     test.use({ storageState: USER_STATE });
@@ -67,7 +64,7 @@ test.describe("accessibility @a11y", () => {
 
       test("devportal", async ({ page }) => {
         await page.goto(`${BASE_URL}/devportal`);
-        await expectNoA11yViolations(page, "(devportal) /devportal", { exclude: [SCALAR] });
+        await expectNoA11yViolations(page, "(devportal) /devportal");
       });
     });
   });

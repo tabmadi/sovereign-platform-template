@@ -799,13 +799,13 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Class composition uses the `cn` package, because the generated components import it. A second helper is not added. | `ci-lint` in CI |
 | Primitives are the vendored `shadcn/ui` source under `src/components/ui/`. `shadcn add` writes them, and they are composed by explicit path and never duplicated. A designer may edit a primitive by hand. The edit then belongs to the design, and a later `shadcn add` of that primitive is reviewed as a diff. | review |
 | A primitive added under `src/components/ui/` is added to the kitchen-sink page in the same PR. That PR includes a keyboard-only pass of the new section. | review |
-| Every route group targets WCAG 2.2 AA. The Scalar console and vendored operator UIs are excluded, and the exclusion is stated, not assumed. | standard: WCAG 2.2 AA |
+| Every route group targets WCAG 2.2 AA. Vendored operator UIs are excluded, and the exclusion is stated, not assumed. | standard: WCAG 2.2 AA |
 | Every kitchen-sink section and every product journey is scanned with `@axe-core/playwright`. A `serious` or `critical` violation fails the merge. | `e2e` in CI |
 | Colour contrast is verified against the design-token file in every palette that it defines, not per component. One palette or two is the designer's choice. | `lint-contrast` in CI |
 | The design is free beyond these gates: WCAG 2.2 AA contrast, the axe suite, right-to-left mirroring for every shipped right-to-left locale, copy as message keys, and every colour value in `theme.css`. The brand, the layout, the themes, and the components are the designer's choice. | review |
 | Icons come from `lucide-react`, the icon set that `components.json` names. Another set requires an ADR amendment. | review |
 | Forms use react-hook-form and zod, and every field is composed with `Field` from `src/components/ui/field.tsx`. | review |
-| URL state uses `nuqs`, and client-only state uses Zustand. Redux and MobX are not used. | `ci-lint` in CI |
+| URL state uses `nuqs`. No client-state library is used. | `lint-ts` in CI |
 | The proxy enforces the Kratos session on the authenticated route groups. The frontend never mints, decodes, or validates JWTs. | `lint-auth-inline` in CI |
 | An access denial is answered by its kind. No session redirects to the login flow with the current path and query. A session without permission renders in place, at the denied URL. | standard: RFC 9110 §15.5 |
 | Denials are raised once, in the fetch clients, and rendered by the framework's `unauthorized.tsx` and `forbidden.tsx`. A route has no auth branch of its own. The frontend computes no permission, and the service decides, per [ADR-0304](../adr/0304-identity-and-authorization.md). | standard: OWASP ASVS V4.1.1 |

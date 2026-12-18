@@ -105,13 +105,13 @@ Sources:
 | Primitives | **shadcn/ui**, vendored as source by its CLI, built on Radix | Untitled UI is the displaced choice, with the same shape: copied source over headless primitives. It won driver 3 only while design came from a Figma kit. Radix and Tailwind by hand is the same thing without the components. Mantine and Park UI ship their own design language, and this driver keeps that contract for the brand |
 | Lint and format | **Biome only** | Biome with a minimal ESLint for the Next plugin is second-best. One tool wins. `next build`, Lighthouse CI, and the typed `next/image` and `next/font` APIs catch the Next-specific rules that matter |
 | Unit test runner | **Vitest on Node.js** | `bun test` runs on another runtime than the frontend server, and msw 3 does not intercept its fetch. Jest needs a transform setup that Vitest does not |
-| Spec renderer | **Scalar** | Redoc's request console is behind a paywall. That breaks the same-origin try-it console that the URL layout was built for. A docs platform, such as Fern or Mintlify, is a separate stateful service that duplicates the SDK codegen. **Stoplight Elements** is the alternative with equal capability. The two are interchangeable, because both render the same committed spec |
+| Spec renderer | **None. The route group serves the projection as one file** | Scalar embeds a Vue app and an AI SDK in the React app. Redoc's request console is behind a paywall. A docs platform, such as Fern or Mintlify, is a separate stateful service that duplicates the SDK codegen |
 | Access-denial UI | **the framework's `unauthorized.js` and `forbidden.js` interrupts** | An error boundary carries no status, misses the return path of a Server Action, and shows every denial as a crash. A per-page check is the same branch written once per route, and the forgotten one fails silently |
 | Feature flags | **OpenFeature SDK, noop provider** | Vercel `flags` is specific to a hosting platform and wrong for an in-cluster server |
 | Component catalogue | **an in-repo kitchen-sink route**, which also shows the brand | Storybook is useful, but it is not load-bearing with one app. Design is authored in the repository, so there is no second place to see a primitive. So the route is the catalogue, not a copy of one. The deferral below holds the condition |
 | i18n | **`next-intl`, from day one, enforced** | A retrofit of localisation means finding every string already shipped, and an extraction pass misses exactly the interpolated ones. Before the first screen, adoption costs a library and a message file. After it, adoption costs a sweep of the whole surface. The comparison is above |
 | Server-state fetching | **TanStack Query** for client-side reads | With RSC only, every interactive refetch becomes a route transition. SWR is lighter, but it lacks the mutation and invalidation model that the panel uses |
-| Client state | **Zustand** for the little state that outlives a component tree | Jotai and Valtio are equal at this size, so the question is which one, not whether. XState is right for flows with real state, and it is a modelling commitment the panel does not need. Redux and MobX are on nobody's shortlist here |
+| Client state | **None. URL state uses `nuqs`, and other state stays in the component tree** | Zustand, Jotai, and Valtio each add a store that the panel does not need. XState is a modelling commitment for flows with real state. Redux and MobX are larger still |
 | Forms | **`react-hook-form`** | TanStack Form is the closer competitor, and it is younger. Conform is server-action-first, which couples form code to one framework's action model |
 | Browser telemetry | **Grafana Faro** through the collector | The OTel web SDK alone has no session or web-vitals support. A Sentry browser SDK implies the error backend that [ADR-0503](0503-error-tracking.md) declines |
 
@@ -216,25 +216,18 @@ Radix supplies keyboard behaviour, focus management, and ARIA semantics for the 
 | --- | --- |
 | `(landing)`, `(panel)`, `(devportal)` | WCAG 2.2 AA |
 | The kitchen-sink page | AA per primitive. A primitive's conformance is proven once here, not again in every consumer |
-| Scalar's rendered console | not claimed. It is a vendored island with its own theme. The route group around it is AA |
 | The admin console, per [ADR-0401](0401-internal-admin.md) | not claimed. It is plain HTML with a label on each field, behind an operator session, outside the design contract |
 | Operator tooling: Grafana and pgweb, per [ADR-0501](0501-operator-uis-and-dashboards.md) | not claimed. These are third-party UIs behind an operator session, and the exclusion is stated, not assumed |
 
 **Enforcement is `@axe-core/playwright`** inside the existing e2e suite, per [ADR-0601](0601-testing-strategy.md). There is no second toolchain. Every kitchen-sink section and every product journey is scanned. A `serious` or `critical` violation fails the merge. Colour contrast is also checked against the design-token file, not per component, because a token change moves every surface at once.
 
-### Developer portal renderer
+### Developer portal
 
-The devportal route group renders the OpenAPI specs through **Scalar**. Scalar is embedded as a client island, never as a separate service.
+The devportal route group serves a **pre-filtered projection** of the OpenAPI specs as one JSON file, behind the session gate. `gen-openapi-public` merges the service specs and filters on the `x-audience` ladder. So a reader sees only what their audience may see. The strip is real, not a UI hide, per [ADR-0303](0303-api-contracts-and-lifecycle.md).
 
-| Property | Detail |
-| --- | --- |
-| Why Scalar | a free, built-in request console. It is same-origin with `/api`, per [ADR-0306](0306-trust-tiers-and-urls.md). So the try-it console calls the real edge with the caller's session and needs no CORS |
-| What it renders | a **pre-filtered projection**, not the raw specs. `gen-openapi-public` merges the service specs and filters on the `x-audience` ladder. So the renderer sees only what its audience may see. The strip is real, not a UI hide, per [ADR-0303](0303-api-contracts-and-lifecycle.md) |
-| Self-hosted | the build bundles the package, and no CDN serves it. Default web fonts are off, so nothing is fetched at runtime |
-| CSP fit | its inline styles are covered by `style-src`. It self-hosts its fonts, covered by `font-src 'self'`. Its console fetches same-origin, covered by `connect-src 'self'` |
-| Visual island | Scalar ships its own theme, and the portal does not reuse the design system's primitives. This is accepted for one route group. Matching a spec renderer to the design system is not worth the maintenance, and the console is worth more than exact visual match |
+No renderer is bundled. A reader opens the file in a viewer of their own. A project with outside API users adds a viewer then, in its own ADR.
 
-The **public docs portal** is anonymous, with no login, which is the norm for public API documentation. It renders only `public` operations. It ships only when a public API ships. Credential management is a separate authenticated surface, per [ADR-0306](0306-trust-tiers-and-urls.md). Reading docs never requires an account. Only key management does.
+The **public docs portal** is anonymous, with no login, which is the norm for public API documentation. It serves only `public` operations. It ships only when a public API ships. Credential management is a separate authenticated surface, per [ADR-0306](0306-trust-tiers-and-urls.md). Reading docs never requires an account. Only key management does.
 
 ### Forms, state, and auth wiring
 
@@ -242,7 +235,7 @@ The **public docs portal** is anonymous, with no login, which is the norm for pu
 | --- | --- |
 | Forms | `react-hook-form` for orchestration and `zod` for schemas. Schemas for spec operations are generated, committed, and drift-checked in CI. shadcn/ui's `Field` composes the label, the control, its description, and its error, so the ARIA wiring between them is written once. Field markup written by hand blocks review |
 | URL state | `nuqs` for filters, pagination, and tab selection |
-| Client-only state | Zustand, for state that outlives a component tree. Redux and MobX are not used |
+| Client-only state | none. State stays in the component tree |
 | React Context | only theming and per-route-group session bootstrapping, never cross-cutting state |
 | Session | the Next.js proxy checks the Kratos session on `(panel)` and `(devportal)`. `(landing)` is public except for its auth subtree. The proxy forwards a session-id header to server components, and they never call Kratos directly |
 | Tokens | the frontend never mints, decodes, or validates JWTs. Server-component calls attach the user's cookie, and Oathkeeper validates it at the edge |
@@ -359,13 +352,13 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - Class composition uses the `cn` package, because the generated components import it. A second helper is not added. `(CI: ci-lint)`
 - Primitives are the vendored `shadcn/ui` source under `src/components/ui/`. `shadcn add` writes them, and they are composed by explicit path and never duplicated. A designer may edit a primitive by hand. The edit then belongs to the design, and a later `shadcn add` of that primitive is reviewed as a diff.
 - A primitive added under `src/components/ui/` is added to the kitchen-sink page in the same PR. That PR includes a keyboard-only pass of the new section.
-- Every route group targets WCAG 2.2 AA. The Scalar console and vendored operator UIs are excluded, and the exclusion is stated, not assumed. `(ref: WCAG 2.2 AA)`
+- Every route group targets WCAG 2.2 AA. Vendored operator UIs are excluded, and the exclusion is stated, not assumed. `(ref: WCAG 2.2 AA)`
 - Every kitchen-sink section and every product journey is scanned with `@axe-core/playwright`. A `serious` or `critical` violation fails the merge. `(CI: e2e)`
 - Colour contrast is verified against the design-token file in every palette that it defines, not per component. One palette or two is the designer's choice. `(CI: lint-contrast)`
 - The design is free beyond these gates: WCAG 2.2 AA contrast, the axe suite, right-to-left mirroring for every shipped right-to-left locale, copy as message keys, and every colour value in `theme.css`. The brand, the layout, the themes, and the components are the designer's choice.
 - Icons come from `lucide-react`, the icon set that `components.json` names. Another set requires an ADR amendment.
 - Forms use react-hook-form and zod, and every field is composed with `Field` from `src/components/ui/field.tsx`.
-- URL state uses `nuqs`, and client-only state uses Zustand. Redux and MobX are not used. `(CI: ci-lint)`
+- URL state uses `nuqs`. No client-state library is used. `(CI: lint-ts)`
 - The proxy enforces the Kratos session on the authenticated route groups. The frontend never mints, decodes, or validates JWTs. `(CI: lint-auth-inline)`
 - An access denial is answered by its kind. No session redirects to the login flow with the current path and query. A session without permission renders in place, at the denied URL. `(ref: RFC 9110 §15.5)`
 - Denials are raised once, in the fetch clients, and rendered by the framework's `unauthorized.tsx` and `forbidden.tsx`. A route has no auth branch of its own. The frontend computes no permission, and the service decides, per [ADR-0304](0304-identity-and-authorization.md). `(ref: OWASP ASVS V4.1.1)`

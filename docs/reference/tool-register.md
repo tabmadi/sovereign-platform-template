@@ -67,7 +67,6 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | `openapi-typescript` and `openapi-fetch` | TypeScript client codegen | [0303](../adr/0303-api-contracts-and-lifecycle.md) | MIT | maintainer-led | Kubb, orval, Hey API, a hand-written fetch wrapper |
 | vacuum | OpenAPI linting | [0303](../adr/0303-api-contracts-and-lifecycle.md) | MIT | maintainer-led | Spectral, Redocly CLI, no spec lint |
 | oasdiff | breaking-change detection | [0303](../adr/0303-api-contracts-and-lifecycle.md) | Apache-2.0 | maintainer-led | openapi-diff, Optic, review alone |
-| Scalar | API reference rendering | [0303](../adr/0303-api-contracts-and-lifecycle.md) | MIT | Scalar, single-vendor | Redoc, Swagger UI, Stoplight Elements |
 | Prism | API mock | [0600](../adr/0600-local-development-loop.md) | Apache-2.0 | Stoplight and SmartBear | Microcks, WireMock, `muonsoft/openapi-mock`, MSW |
 | sqlc | typed queries from SQL | [0300](../adr/0300-data.md) | MIT | maintainer-led | GORM, ent, sqlx, pgx directly |
 | dbmate | schema migrations | [0300](../adr/0300-data.md) | MIT | maintainer-led | Atlas, golang-migrate, goose, Flyway |
@@ -149,7 +148,6 @@ Removal is a mechanical edit inside the packages that import the library. Each r
 | TanStack Query | server-state cache | SWR, Redux Toolkit Query, `use` with Suspense alone |
 | `react-hook-form` and `@hookform/resolvers` | form state | Formik, React Final Form, uncontrolled forms |
 | `zod` | runtime schema validation | Yup, Valibot, io-ts, ArkType |
-| `zustand` | client state | Redux Toolkit, Jotai, Context alone |
 | `nuqs` | URL-backed state | hand-written `searchParams` parsing |
 | `next-themes` | theme switching | a hand-rolled class toggle |
 | `cn` | class conflict resolution, as the generated components import it | `clsx` and `tailwind-merge` by hand |
@@ -163,7 +161,6 @@ Removal is a mechanical edit inside the packages that import the library. Each r
 | `server-only` | build-time server-boundary guard | review alone |
 | `pino` | structured logging | `winston`, `bunyan`, `console` |
 | `@openfeature/web-sdk` | feature flags | a bespoke flag hook, a vendor SDK |
-| `@scalar/api-reference-react` | in-app API reference | an iframe to a hosted renderer |
 | `@grafana/faro-*` | browser telemetry transport | the OTel browser SDK directly |
 
 ## What is not here

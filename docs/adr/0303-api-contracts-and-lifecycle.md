@@ -89,7 +89,7 @@ Four tools read the same OpenAPI files. Each is Tier 2, per [ADR-0002](0002-tool
 | TypeScript client | **`openapi-typescript` with `openapi-fetch`** | Kubb, orval, Hey API, a hand-written `fetch` wrapper | It emits types plus a thin typed `fetch`, and nothing else. The alternatives emit framework-specific hooks. These couple the published SDK to the frontend's data-fetching choice, so a new choice means a new client, per [ADR-0400](0400-frontend.md) *(reasoned)* |
 | Spec linting | **vacuum** | Spectral, Redocly CLI, no spec lint | Spectral's rule model as a Go binary, not a Node program, per [ADR-0110](0110-language-and-runtime.md). Rules are portable between the two, so the exit is one ruleset file |
 | Breaking-change detection | **oasdiff** | openapi-diff, Optic, review alone | The only option that classifies a diff as breaking or not against a rule set. The others render the diff for a human to judge. Optic covers the same ground inside a hosted workflow |
-| Reference rendering | **Scalar** | Redoc, Swagger UI, Stoplight Elements | Its request console is in the open distribution, and Redoc's console is paid. A console on a different origin from the API loses the session that the developer portal exists to test, per [ADR-0306](0306-trust-tiers-and-urls.md) *(documented)* |
+| Reference rendering | **None. The projection is a file that a reader opens in a viewer of their own** | Scalar, Redoc, Swagger UI, Stoplight Elements | A bundled renderer is a second frontend stack to keep current. Scalar brings Vue and an AI SDK into the React app *(documented)* |
 
 ## Decision
 

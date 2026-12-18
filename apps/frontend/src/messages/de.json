@@ -81,7 +81,8 @@
   },
   "devportal": {
     "title": "Entwicklerportal",
-    "description": "Interne API-Referenz über alle Dienste."
+    "description": "Interne API-Referenz über alle Dienste.",
+    "download": "Das interne OpenAPI-Dokument herunterladen"
   },
   "analytics": {
     "title": "Produktanalyse",

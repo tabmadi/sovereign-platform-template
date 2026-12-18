@@ -326,7 +326,7 @@ The mock gets `internal.json` and nothing else. By design, this file is the fron
 
 The mock runs **examples first**. It serves the committed `example` and `examples` values from the spec. Where none exist, it falls back to schema generation. Schema-generated responses are only a starting point. An array schema with no `minItems` can generate an empty list. An open object schema generates fields that the real API never returns.
 
-The fix belongs in the contract. Examples in `services/<service>/openapi.yaml` make mock responses deterministic and reviewed. The same examples render in the Scalar developer portal. So one investment serves two consumers.
+The fix belongs in the contract. Examples in `services/<service>/openapi.yaml` make mock responses deterministic and reviewed. The same examples appear in the developer portal file. So one investment serves two consumers.
 
 ### UI work is the floor plus the mock
 

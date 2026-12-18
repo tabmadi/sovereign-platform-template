@@ -14,11 +14,6 @@ const WCAG22AA = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 export interface ScanOptions {
     /** CSS selector that limits the scan, for example one kitchen-sink section. */
   include?: string;
-    /**
-     * Selectors to exclude. The scan does not cover vendored islands with their own theme, per ADR-0400.
-     * Scalar's rendered console is the standard example.
-     */
-  exclude?: string[];
 }
 
 /**
@@ -33,9 +28,6 @@ export async function expectNoA11yViolations(
   let builder = new AxeBuilder({ page }).withTags(WCAG22AA);
   if (options.include) {
     builder = builder.include(options.include);
-  }
-  for (const selector of options.exclude ?? []) {
-    builder = builder.exclude(selector);
   }
 
   const results = await builder.analyze();

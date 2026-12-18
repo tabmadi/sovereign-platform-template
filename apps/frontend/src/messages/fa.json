@@ -81,7 +81,8 @@
   },
   "devportal": {
     "title": "پرتال توسعه‌دهنده",
-    "description": "مرجع API داخلی برای همهٔ سرویس‌ها."
+    "description": "مرجع API داخلی برای همهٔ سرویس‌ها.",
+    "download": "دانلود سند داخلی OpenAPI"
   },
   "analytics": {
     "title": "تحلیل محصول",
