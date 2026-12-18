@@ -215,7 +215,6 @@
             pkgs.gopls
             pkgs.kubectl
             pkgs.argocd
-            pkgs.kustomize
             pkgs.cilium-cli
             pkgs.opentofu
             pkgs.kind

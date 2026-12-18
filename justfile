@@ -621,9 +621,6 @@ promote-prod: in-shell
 promote-verify: in-shell
     tabkit-ops promote-verify
 
-# Compile everything, as CI does
-ci-build: build
-
 # The preview environment of a pull request, per ADR-0205
 ci-preview *args: in-shell
     tabkit-ops ci-preview "$@"
