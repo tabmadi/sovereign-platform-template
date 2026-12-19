@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { readJson } from "@/lib/json";
+import { reportUnhandled } from "@/lib/observability/unhandled";
 
 const REFERRER_POLICIES: ReadonlySet<string> = new Set<HTMLAttributeReferrerPolicy>([
   "",
@@ -220,7 +221,7 @@ export function KratosFlow({
         setFailed(true);
       }
     };
-    load().catch(reportError);
+    load().catch(reportUnhandled);
   }, [kind]);
 
   if (failed) {

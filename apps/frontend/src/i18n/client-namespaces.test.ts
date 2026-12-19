@@ -92,6 +92,17 @@ describe("client namespaces", () => {
     expect(missing).toEqual([]);
   });
 
+  // A list that no layout sends is not a list. The group then gets the root list, and its copy shows the message key.
+  it.each(Object.keys(CLIENT_NAMESPACES).filter((key) => key !== "root"))(
+    "the %s layout sends its list",
+    (key) => {
+      const layout = join(APP, `(${key})`, "layout.tsx");
+      expect(
+        existsSync(layout) && readFileSync(layout, "utf8").includes(`CLIENT_NAMESPACES.${key}`),
+      ).toBe(true);
+    },
+  );
+
   it("the root layout sends what its client code reads", () => {
     const missing = [...clientNamespaces(rootFiles)].filter(
       (ns) => !(CLIENT_NAMESPACES.root as readonly string[]).includes(ns),

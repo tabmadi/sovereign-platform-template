@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { awaitOrder, startOrder } from "@/lib/data/orders";
+import { reportUnhandled } from "@/lib/observability/unhandled";
 
 // The rules come from the orders spec, through the generated schema, per ADR-0400. The product id is a wire identifier, per ADR-0003.
 type FormValues = CheckoutInput;
@@ -117,7 +118,7 @@ export default function Checkout() {
     placeOrder.mutate(values);
   });
   const onSubmit = (event: Parameters<typeof submit>[0]): void => {
-    submit(event).catch(reportError);
+    submit(event).catch(reportUnhandled);
   };
 
   return (

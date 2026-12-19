@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { readJson } from "@/lib/json";
+import { reportUnhandled } from "@/lib/observability/unhandled";
 
 type KratosError = {
   id?: string;
@@ -38,7 +39,7 @@ export function AuthError() {
         setLoading(false);
       }
     };
-    load().catch(reportError);
+    load().catch(reportUnhandled);
   }, []);
 
   return (

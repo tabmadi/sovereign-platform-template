@@ -280,6 +280,7 @@ lint-ts: in-shell
     biome ci --config-path .config --error-on-warnings .
     cd libs/ts && node ../../node_modules/typescript/bin/tsc --noEmit -p .
     cd test/e2e && node ../../node_modules/typescript/bin/tsc --noEmit -p .
+    cd apps/frontend && node ../../node_modules/next/dist/bin/next typegen >/dev/null
     oxlint --type-aware --threads=1 --config .config/oxlint.json --deny-warnings apps libs/ts test/e2e
 
 # Prose, comments, ADRs, and the requirement trace, per ADR-0001 and ADR-0602
