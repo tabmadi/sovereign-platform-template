@@ -56,8 +56,8 @@ const nextConfig = {
   },
   // Set the shipped build's identity on every response, per ADR-0112. So response headers and devtools show whether prod updated.
   // A stale browser bundle shows when this value differs from the backend's X-App-Version.
-  headers() {
-    return Promise.resolve([
+  async headers() {
+    return await Promise.resolve([
       {
         source: "/:path*",
         headers: [{ key: "X-App-Version", value: process.env.SERVICE_VERSION ?? "dev" }],

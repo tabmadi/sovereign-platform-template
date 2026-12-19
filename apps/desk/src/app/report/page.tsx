@@ -67,7 +67,7 @@ function Select({
 /** The time report, per DSK-080 to DSK-084: one view whose period, filters, and grouping live in the URL. */
 export default async function Report({ searchParams }: { searchParams: Promise<RawParams> }) {
   const params = toSearchParams(await searchParams);
-  const data = await load(async () => loadReport(await forge("/report"), params, new Date()));
+  const data = await load(async () => await loadReport(await forge("/report"), params, new Date()));
   if (!data.ok) {
     return (
       <main>

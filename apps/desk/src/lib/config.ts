@@ -33,8 +33,8 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   const origin = (env["DESK_ORIGIN"] ?? "http://localhost:3002").replace(TRAILING_SLASHES, "");
   return {
     forgeUrl: (env["FORGE_URL"] ?? "https://forge.example.com").replace(TRAILING_SLASHES, ""),
-    org: env["FORGE_ORG"] || "platform",
-    taskRepo: env["DESK_TASK_REPO"] || "app",
+    org: nonEmpty(env["FORGE_ORG"]) ?? "platform",
+    taskRepo: nonEmpty(env["DESK_TASK_REPO"]) ?? "app",
     origin,
     clientId: env["DESK_OAUTH_CLIENT_ID"] ?? "",
     clientSecret: env["DESK_OAUTH_CLIENT_SECRET"] ?? "",
@@ -54,4 +54,9 @@ export function oauthConfig(cfg: Config) {
     clientSecret: cfg.clientSecret,
     redirectUri: `${cfg.origin}/auth/callback`,
   };
+}
+
+/** An unset or empty variable takes its default. */
+function nonEmpty(value: string | undefined): string | undefined {
+  return value === "" ? undefined : value;
 }

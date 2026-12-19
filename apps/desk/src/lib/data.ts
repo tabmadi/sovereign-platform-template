@@ -18,7 +18,7 @@ export async function tasksAndLabels(
 
 /** The repositories that hold issues. */
 export async function issueRepos(f: Forge): Promise<Repo[]> {
-  return (await f.repos()).filter((repo) => repo.has_issues !== false && !repo.archived);
+  return (await f.repos()).filter((repo) => repo.has_issues !== false && repo.archived !== true);
 }
 
 export async function milestonesByRepo(
@@ -32,10 +32,10 @@ export async function milestonesByRepo(
 }
 
 /** The labels of the organization, grouped by scope, for a form. */
-export function labelGroups(
+export function labelGroups<S extends string>(
   labels: readonly Label[],
-  scopes: readonly string[],
-): { scope: string; labels: Label[] }[] {
+  scopes: readonly S[],
+): { scope: S; labels: Label[] }[] {
   return scopes.map((scope) => ({
     scope,
     labels: labels

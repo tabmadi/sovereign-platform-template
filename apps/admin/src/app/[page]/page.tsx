@@ -47,7 +47,7 @@ export default async function GeneratedPage(props: {
     case "action":
       return <Action page={page} notice={notice} />;
     default:
-      notFound();
+      return notFound();
   }
 }
 
@@ -136,7 +136,7 @@ async function Edit({ page, id, notice }: { page: EditPage; id: string; notice: 
     page.get && id
       ? await call(page.service, page.get.method, recordPath(page.get.path, id))
       : undefined;
-  const record = res?.ok ? res.data : undefined;
+  const record = res?.ok === true ? res.data : undefined;
   return (
     <>
       <h1>{page.title}</h1>

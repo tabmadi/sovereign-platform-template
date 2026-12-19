@@ -44,7 +44,7 @@ for (const { tool, title } of TOOLS) {
           try {
             await expect(page).toHaveTitle(title, { timeout: 30_000 });
           } catch (error) {
-            throw new Error(`${(error as Error).message}\n${problems.join("\n")}`);
+            throw new Error(`${error instanceof Error ? error.message : String(error)}\n${problems.join("\n")}`);
           }
         });
       });

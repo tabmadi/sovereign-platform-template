@@ -15,8 +15,9 @@ export default async function MyWeek({ searchParams }: { searchParams: Promise<R
   const raw = first(await searchParams, "week");
   const at = raw && ISO_DAY.test(raw) ? new Date(`${raw}T00:00:00Z`) : new Date();
   const week = weekOf(Number.isNaN(at.getTime()) ? new Date() : at);
-  const data = await load(async () =>
-    (await forge("/me/time")).myTimes(week.start.toISOString(), week.end.toISOString()),
+  const data = await load(
+    async () =>
+      await (await forge("/me/time")).myTimes(week.start.toISOString(), week.end.toISOString()),
   );
   const day = (offset: number) =>
     new Date(week.start.getTime() + offset * DAY).toISOString().slice(0, 10);

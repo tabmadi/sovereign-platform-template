@@ -56,7 +56,7 @@ function bodyFits(rule: Rule, body: unknown): boolean {
     return false;
   }
   const keys = Object.keys(body);
-  return keys.length > 0 && keys.every((key) => rule.fields?.includes(key));
+  return keys.length > 0 && keys.every((key) => rule.fields?.includes(key) === true);
 }
 
 /** Whether desk may send this call. The query is not part of the check. A rule with fields also checks the body. */

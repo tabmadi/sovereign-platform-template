@@ -51,8 +51,13 @@ function list(params: URLSearchParams, key: string): string[] {
     .filter((value) => value !== "");
 }
 
+/** Whether a value is one of the options. */
+export function isOneOf<T extends string>(options: readonly T[], value: string | null): value is T {
+  return value !== null && (options as readonly string[]).includes(value);
+}
+
 function oneOf<T extends string>(value: string | null, options: readonly T[], fallback: T): T {
-  return options.includes(value as T) ? (value as T) : fallback;
+  return isOneOf(options, value) ? value : fallback;
 }
 
 export function parseView(params: URLSearchParams): View {

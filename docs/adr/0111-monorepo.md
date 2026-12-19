@@ -86,7 +86,7 @@ There is one tool per language. Each is a single binary from the dev shell of [A
 | Go | `go vet`, staticcheck, or revive alone | Yes | One analyser each, and several to reconcile | Rejected on coverage |
 | TypeScript and CSS | **Biome** | **Yes** | **Lint and format in one config** | **Chosen** |
 | TypeScript and CSS | ESLint with Prettier | No. Node.js and a plugin tree | The widest rule set, and two configs | Rejected on driver 7 |
-| TypeScript and CSS | oxlint with oxfmt | Yes | Lint mature, format younger | Rejected. It is the runner-up |
+| TypeScript and CSS | oxlint with oxfmt | Yes | Lint mature, format younger | Rejected as the formatter. Oxlint runs only the type-aware rules, which Biome does not have |
 | Shell | **shellcheck and shfmt** | **Yes, two binaries** | **No single binary both lints and formats shell** | **Chosen** |
 | SQL | **sqruff** | **Yes** | **The sqlfluff rules, in Rust** | **Chosen** |
 | SQL | sqlfluff | No. Python | The reference rule set | Rejected on driver 7 |
@@ -378,6 +378,9 @@ Each step is its own ADR when its trigger fires.
 - Container images are tagged `<service>:<git-sha>`, and the same SHA goes through every environment. `(CI: lint-floating-tags)`
 - `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. `(CI: lint-go, lint-service-contract)`
 - Route groups inside `apps/frontend/` do not import from each other. `(CI: lint-ts)`
+- Every TypeScript project has a `tsconfig.json` that sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, and `verbatimModuleSyntax`, and the tests are inside it. `(CI: lint-ts)`
+- Biome runs the preset `all`. A rule that is off names its reason in `.config/biome.jsonc`. `(CI: lint-ts)`
+- Oxlint runs every type-aware rule that the pinned tsgolint knows, with warnings as errors. A rule that is off, or a line that disables one, names its reason. `prefer-readonly-parameter-types` is off, because it flags each parameter of a mutable library type. `return-await` is `always`, so it agrees with the `useAwait` rule of Biome. `(CI: lint-ts)`
 - `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written.
 - `test/` holds the external harnesses that drive an assembled system: `test/e2e/` and `test/perf/`. A test of the code in one package lives beside that package.
 - Every JS package is a member of the root Bun workspace. `test/` itself has no package manifest or lockfile. `(CI: lint-node-scope)`

@@ -1,6 +1,7 @@
 // The calls from the console server to the service APIs, east-west on each server port, per ADR-0401.
 // They never pass the `/api` edge. The browser never calls a service.
 import "server-only";
+import { isRecord, messageOf } from "./form";
 
 // The services trust this fixed subject for writes. The OpenFGA seed grants it group:operator, per ADR-0305.
 const CONSOLE_SUBJECT = "admin-console";
@@ -36,7 +37,7 @@ export async function call(
       cache: "no-store",
     });
   } catch (err) {
-    return { ok: false, error: `${service} is not reachable: ${(err as Error).message}` };
+    return { ok: false, error: `${service} is not reachable: ${messageOf(err)}` };
   }
   const text = await res.text();
   let data: unknown = text;
@@ -47,9 +48,8 @@ export async function call(
   }
   if (!res.ok) {
     // A problem+json body names the reason in `detail` or `title`, per ADR-0303.
-    const detail =
-      typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
-    const reason = String(detail["detail"] ?? detail["title"] ?? text ?? "").trim();
+    const detail = isRecord(data) ? (data["detail"] ?? data["title"]) : undefined;
+    const reason = (typeof detail === "string" ? detail : text).trim();
     return {
       ok: false,
       error: `${method.toUpperCase()} ${path} returned ${res.status}${reason ? `: ${reason}` : ""}`,

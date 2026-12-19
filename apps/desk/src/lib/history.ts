@@ -26,7 +26,7 @@ function afterScope(name: string): string {
 
 function isStatus(event: TimelineEvent): boolean {
   const parsed = scopeOf(labelName(event));
-  return event.type === "label" && parsed !== null && parsed.scope === "status";
+  return event.type === "label" && parsed?.scope === "status";
 }
 
 function added(event: TimelineEvent): boolean {
@@ -46,7 +46,7 @@ function lineText(event: TimelineEvent): string | null {
     }
     case "assignees": {
       const login = event.assignee ? event.assignee.login : "";
-      return event.removed_assignee ? `unassigned ${login}` : `assigned ${login}`;
+      return event.removed_assignee === true ? `unassigned ${login}` : `assigned ${login}`;
     }
     case "milestone": {
       const to = event.milestone?.title;
@@ -73,7 +73,7 @@ function lineText(event: TimelineEvent): string | null {
       if (!(REF_TYPES.has(event.type) && event.ref_issue)) {
         return null;
       }
-      const repo = event.ref_issue.repository?.name ?? "";
+      const repo = event.ref_issue.repository.name;
       return `referenced it in ${repo}#${event.ref_issue.number}`;
     }
   }

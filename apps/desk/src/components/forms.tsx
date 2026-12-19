@@ -88,8 +88,8 @@ export function AddTimeForm({ repo, number }: { repo: string; number: number }) 
         <input
           name="duration"
           placeholder={text.addTimeHint}
-          defaultValue={state.ok ? "" : (state.values?.["duration"] ?? "")}
-          key={state.ok ? "saved" : (state.values?.["duration"] ?? "")}
+          defaultValue={state.ok === true ? "" : (state.values?.["duration"] ?? "")}
+          key={state.ok === true ? "saved" : (state.values?.["duration"] ?? "")}
           required
         />
       </label>
@@ -112,8 +112,8 @@ export function CommentForm({ repo, number }: { repo: string; number: number }) 
         <textarea
           name="body"
           rows={3}
-          defaultValue={state.ok ? "" : (state.values?.["body"] ?? "")}
-          key={state.ok ? `saved-${Date.now()}` : "draft"}
+          defaultValue={state.ok === true ? "" : (state.values?.["body"] ?? "")}
+          key={state.ok === true ? `saved-${Date.now()}` : "draft"}
         />
       </label>
       <div>

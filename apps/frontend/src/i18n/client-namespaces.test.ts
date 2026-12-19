@@ -33,7 +33,7 @@ function target(spec: string, from: string): string | undefined {
   } else if (spec.startsWith(".")) {
     base = resolve(dirname(from), spec);
   } else {
-    return;
+    return undefined;
   }
   return [`${base}.tsx`, `${base}.ts`, join(base, "index.tsx"), join(base, "index.ts")].find((p) =>
     existsSync(p),
@@ -84,9 +84,8 @@ describe("client namespaces", () => {
   it.each(groups)("%s sends what its client code reads", (group) => {
     const name = group.replace(PARENS, "");
     const sent: readonly string[] =
-      name in CLIENT_NAMESPACES
-        ? CLIENT_NAMESPACES[name as keyof typeof CLIENT_NAMESPACES]
-        : CLIENT_NAMESPACES.root;
+      Object.entries(CLIENT_NAMESPACES).find(([key]) => key === name)?.[1] ??
+      CLIENT_NAMESPACES.root;
     const missing = [...clientNamespaces(files(join(APP, group)))].filter(
       (ns) => !sent.includes(ns),
     );

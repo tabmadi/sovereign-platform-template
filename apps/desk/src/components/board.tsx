@@ -62,11 +62,15 @@ function Card({
   onMove: MoveFn;
 }) {
   const onDragStart = useCallback(
-    (e: DragEvent<HTMLElement>) => e.dataTransfer.setData("text/plain", task.key),
+    (e: DragEvent<HTMLElement>) => {
+      e.dataTransfer.setData("text/plain", task.key);
+    },
     [task.key],
   );
   const onChange = useCallback(
-    (e: ChangeEvent<HTMLSelectElement>) => onMove(task, e.target.value),
+    (e: ChangeEvent<HTMLSelectElement>) => {
+      onMove(task, e.target.value);
+    },
     [onMove, task],
   );
   const late = task.due !== "" && task.state === "open" && task.due < now;
@@ -128,7 +132,9 @@ function Column({
   onMove: MoveFn;
   find: (key: string) => Task | undefined;
 }) {
-  const onDragOver = useCallback((e: DragEvent<HTMLElement>) => e.preventDefault(), []);
+  const onDragOver = useCallback((e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+  }, []);
   const onDrop = useCallback(
     (e: DragEvent<HTMLElement>) => {
       e.preventDefault();
@@ -192,7 +198,7 @@ export function Board({
       startTransition(async () => {
         optimisticMove({ key: task.key, to });
         const result = await moveTask(task.repo, task.number, target.labelId);
-        if (!result.ok) {
+        if (result.ok !== true) {
           setError(`${task.key}: ${result.error ?? ""}`);
         }
       });

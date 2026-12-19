@@ -34,9 +34,11 @@ function typed<Paths>() {
       body: Success<Paths[Path][M]>,
       status = 200,
     ) {
+      // The generated SDK types the body from the spec, and msw cannot see that the type is JSON.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
       return http[method](pattern(path), () => HttpResponse.json(body as object, { status }));
     },
-    problem<Path extends keyof Paths & string>(method: Method, path: Path, problem: Problem) {
+    problem(method: Method, path: keyof Paths & string, problem: Problem) {
       return http[method](pattern(path), () =>
         HttpResponse.json(problem, {
           status: problem.status,

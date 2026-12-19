@@ -8,8 +8,8 @@ import { sortMyWork } from "@/lib/task";
 import { text } from "@/lib/text";
 
 export default async function MyWork() {
-  const data = await load(async () =>
-    tasksAndLabels(await forge("/"), { state: "open", assigned: true }),
+  const data = await load(
+    async () => await tasksAndLabels(await forge("/"), { state: "open", assigned: true }),
   );
   return (
     <main>

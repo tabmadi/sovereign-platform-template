@@ -21,8 +21,8 @@ export default async function TaskPage({
   const p = await params;
   const repo = decodeURIComponent(p.repo);
   const number = Number(p.number);
-  const data = await load(async () =>
-    loadTaskDetail(await forge(`/tasks/${p.repo}/${p.number}`), repo, number),
+  const data = await load(
+    async () => await loadTaskDetail(await forge(`/tasks/${p.repo}/${p.number}`), repo, number),
   );
   if (!data.ok) {
     return (

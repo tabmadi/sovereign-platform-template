@@ -11,8 +11,8 @@ import { BOARD_SCOPES, boardView, filterTasks, sortTasks } from "@/lib/view";
 
 export default async function BoardPage({ searchParams }: { searchParams: Promise<RawParams> }) {
   const params = toSearchParams(await searchParams);
-  const data = await load(async () =>
-    planningData(await forge(`/board?${params.toString()}`), { state: "open" }),
+  const data = await load(
+    async () => await planningData(await forge(`/board?${params.toString()}`), { state: "open" }),
   );
   if (!data.ok) {
     return (

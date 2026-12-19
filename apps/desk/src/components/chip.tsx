@@ -9,7 +9,7 @@ export function Chip({ label }: { label: Label }) {
     <span
       className="chip"
       style={{ background: bg, color: textOn(label.color) }}
-      title={label.description || label.name}
+      title={label.description === "" ? label.name : label.description}
     >
       {label.name}
     </span>

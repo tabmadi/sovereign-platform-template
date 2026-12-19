@@ -18,12 +18,12 @@ export function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
 }
 
 /** The sealing key from 32 random bytes in base64 or base64url. */
-export function importKey(secret: string): Promise<CryptoKey> {
+export async function importKey(secret: string): Promise<CryptoKey> {
   const raw = fromBase64Url(secret.trim());
   if (raw.length !== 32) {
     throw new Error("DESK_SESSION_KEY must be 32 bytes in base64");
   }
-  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
 export async function seal(key: CryptoKey, value: unknown): Promise<string> {
@@ -48,6 +48,8 @@ export async function unseal<T>(key: CryptoKey, text: string | undefined): Promi
       key,
       bytes.slice(IV_BYTES),
     );
+    // AES-GCM authenticates the payload, so only a value that this server sealed decrypts here.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     return JSON.parse(new TextDecoder().decode(plain)) as T;
   } catch {
     return null;

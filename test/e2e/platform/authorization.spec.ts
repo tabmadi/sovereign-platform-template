@@ -1,8 +1,9 @@
 // Who can read an order, per ADR-0003 and ADR-0304. An identifier that nobody can guess is not an access control.
 import { expect, test, type BrowserContext, type Browser } from "@playwright/test";
-import { BASE_URL, OPERATOR_STATE } from "../fixtures/env";
+import { BASE_URL, NO_SESSION, OPERATOR_STATE } from "../fixtures/env";
 import { passwordLogin, register } from "../fixtures/kratos";
 import { portForward } from "../fixtures/kube";
+import { readJson } from "../fixtures/json";
 
 const KRATOS_ADMIN = "http://127.0.0.1:4434";
 
@@ -11,10 +12,10 @@ const stamp = Date.now();
 const BUYER = { email: `buyer-a-${stamp}@e2e.localtest.me`, password: "Harbour-Sable-Quince-71!" };
 const OTHER = { email: `buyer-b-${stamp}@e2e.localtest.me`, password: "Lantern-Pumice-Drift-83!" };
 
-// A signed-in browser context. `storageState: undefined` is required. Without it, a new context inherits the project's stored operator or user state,
+// A signed-in browser context. `storageState: NO_SESSION` is required. Without it, a new context inherits the project's stored operator or user state,
 // and Kratos sends an authenticated visitor away from the registration flow.
 async function signedIn(browser: Browser, who: { email: string; password: string }) {
-  const ctx = await browser.newContext({ ignoreHTTPSErrors: true, storageState: undefined });
+  const ctx = await browser.newContext({ ignoreHTTPSErrors: true, storageState: NO_SESSION });
   const page = await ctx.newPage();
   await register(page, who.email, who.password);
   await passwordLogin(page, who.email, who.password);
@@ -30,7 +31,7 @@ async function createProduct(browser: Browser): Promise<string> {
       data: { name: `authz-e2e-${stamp}`, price: { amount: "42.00", currency: "EUR" } },
     });
     expect(res.status(), "the operator can create a product to buy").toBe(201);
-    return ((await res.json()) as { id: string }).id;
+    return (await readJson<{ id: string }>(res)).id;
   } finally {
     await ops.close();
   }
@@ -48,7 +49,7 @@ async function checkout(ctx: BrowserContext, productId: string): Promise<string>
       headers: { "Idempotency-Key": `authz-e2e-${Date.now()}-${Math.random()}` },
     });
     expect(res.status(), "checkout accepted once the buyer's org exists").toBe(202);
-    orderId = ((await res.json()) as { run_id: string }).run_id;
+    orderId = (await readJson<{ run_id: string }>(res)).run_id;
   }).toPass({ timeout: 60_000 });
   return orderId;
 }
@@ -64,7 +65,7 @@ test.describe("order read authorization", () => {
   let productId = "";
 
   test.beforeAll(async ({ browser }) => {
-    anonymous = await browser.newContext({ ignoreHTTPSErrors: true, storageState: undefined });
+    anonymous = await browser.newContext({ ignoreHTTPSErrors: true, storageState: NO_SESSION });
 
     // This spec buys its own product. A new cluster has an empty catalog. A dependency on another fixture fails the first run after a bring-up, then passes on every later run.
     productId = await createProduct(browser);
@@ -77,6 +78,8 @@ test.describe("order read authorization", () => {
   });
 
   test.afterAll(async ({ browser }) => {
+    // beforeAll may fail before it sets each context.
+    // oxlint-disable-next-line typescript/no-unnecessary-condition
     await Promise.all([buyer?.close(), other?.close(), anonymous?.close()]);
 
     // The product is deleted too, for the same reason as the identities: another spec can later count a fixture that stays behind.
@@ -99,7 +102,7 @@ test.describe("order read authorization", () => {
         if (!res.ok) {
           continue;
         }
-        const list = (await res.json()) as Array<{ id: string; traits?: { email?: string } }>;
+        const list = await readJson<Array<{ id: string; traits?: { email?: string } }>>(res);
         const hit = list.find((i) => i.traits?.email === who.email);
         if (hit) {
           await fetch(`${KRATOS_ADMIN}/admin/identities/${hit.id}`, { method: "DELETE" });
@@ -115,7 +118,7 @@ test.describe("order read authorization", () => {
     await expect(async () => {
       const res = await buyer.request.get(`${BASE_URL}/api/orders/${orderId}`);
       expect(res.status()).toBe(200);
-      expect(((await res.json()) as { id: string }).id).toBe(orderId);
+      expect((await readJson<{ id: string }>(res)).id).toBe(orderId);
     }).toPass({ timeout: 60_000 });
   });
 

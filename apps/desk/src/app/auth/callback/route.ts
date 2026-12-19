@@ -29,8 +29,11 @@ export async function GET(request: Request): Promise<NextResponse> {
   const cfg = config();
   const key = await sessionKey();
   const flow = await unseal<Flow>(key, cookieValue(request, FLOW_COOKIE));
-  const result = await completeSignIn(flow, new URL(request.url).searchParams, (code, verifier) =>
-    exchangeCode(fetch, oauthConfig(cfg), { code, verifier }, Date.now()),
+  const result = await completeSignIn(
+    flow,
+    new URL(request.url).searchParams,
+    async (code, verifier) =>
+      await exchangeCode(fetch, oauthConfig(cfg), { code, verifier }, Date.now()),
   );
   if (!result.ok) {
     logEvent("warn", "sign-in refused", { step: result.reason, detail: result.detail });

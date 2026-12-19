@@ -76,9 +76,10 @@ export function toTask(issue: Issue): Task {
   const assignees = (issue.assignees ?? [])
     .map((user) => user.login)
     .sort((a, b) => a.localeCompare(b));
-  const fields = Object.fromEntries(
-    SCOPES.map((scope) => [scope, fieldOf(labels, scope)]),
-  ) as Record<Scope, Field>;
+  const fields: Record<Scope, Field> = {
+    status: fieldOf(labels, "status"),
+    kind: fieldOf(labels, "kind"),
+  };
   return {
     key: `${issue.repository.name}#${issue.number}`,
     repo: issue.repository.name,

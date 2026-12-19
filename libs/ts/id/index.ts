@@ -14,7 +14,9 @@ const PREFIX_PATTERN = /^[a-z_]+$/u;
 const HEX_UUID_PATTERN = /^[0-9a-f]{32}$/u;
 const HYPHEN_PATTERN = /-/gu;
 
-const DECODE = new Map<string, number>([...ALPHABET].map((character, value) => [character, value]));
+const DECODE = new Map<string, number>(
+  ALPHABET.split("").map((character, value) => [character, value]),
+);
 
 export type ParsedId = {
   readonly prefix: string;

@@ -41,8 +41,9 @@ export function ObservabilityInit() {
     return () => {
       cancelled = true;
       window.removeEventListener("load", schedule);
-      if (idleHandle !== undefined) {
-        window.cancelIdleCallback?.(idleHandle);
+      // Safari has no cancelIdleCallback, though the DOM types always declare it.
+      if (idleHandle !== undefined && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleHandle);
       }
       if (timer !== undefined) {
         window.clearTimeout(timer);

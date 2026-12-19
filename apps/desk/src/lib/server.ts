@@ -19,12 +19,12 @@ export function config(): Config {
   return cached.config;
 }
 
-export function sessionKey(): Promise<CryptoKey> {
+export async function sessionKey(): Promise<CryptoKey> {
   config();
   if (!cached?.key) {
     throw new Error("desk runs on design data and has no session key");
   }
-  return cached.key;
+  return await cached.key;
 }
 
 export async function currentSession(): Promise<Session | null> {
@@ -33,7 +33,7 @@ export async function currentSession(): Promise<Session | null> {
     return { login: "dev", accessToken: "", refreshToken: "", expiresAt: Number.MAX_SAFE_INTEGER };
   }
   const jar = await cookies();
-  return unseal<Session>(await sessionKey(), jar.get(SESSION_COOKIE)?.value);
+  return await unseal<Session>(await sessionKey(), jar.get(SESSION_COOKIE)?.value);
 }
 
 /** The forge as the signed-in person. With no session, the person goes to sign in. */

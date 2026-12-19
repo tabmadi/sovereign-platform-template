@@ -23,20 +23,21 @@ export default async function Sprints({ searchParams }: { searchParams: Promise<
     if (!sprint) {
       return { list, sprint: null };
     }
-    const reposWith = repos.filter((r) =>
-      byRepo.get(r.name)?.some((m) => m.title === sprint.title),
+    const reposWith = repos.filter(
+      (r) => byRepo.get(r.name)?.some((m) => m.title === sprint.title) === true,
     );
     const [open, closed, labels, times] = await Promise.all([
       f.searchIssues({ state: "open" }),
       f.searchIssues({ state: "closed", since: sprint.start.toISOString() }),
       f.orgLabels(),
       Promise.all(
-        reposWith.map((r) =>
-          f.repoTimes(
-            r.name,
-            sprint.start.toISOString(),
-            new Date(sprint.end.getTime() + 86_400_000).toISOString(),
-          ),
+        reposWith.map(
+          async (r) =>
+            await f.repoTimes(
+              r.name,
+              sprint.start.toISOString(),
+              new Date(sprint.end.getTime() + 86_400_000).toISOString(),
+            ),
         ),
       ),
     ]);

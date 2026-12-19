@@ -70,15 +70,19 @@ describe("tasks", () => {
   });
 
   it("DSK-064 a failed write keeps the input and gives the reason", async () => {
-    const result = await attempt(form({ duration: "1h", repo: "app" }), () =>
-      Promise.reject(new ForgeError(403, "403: forbidden")),
-    );
+    const result = await attempt(form({ duration: "1h", repo: "app" }), async () => {
+      await Promise.reject(new ForgeError(403, "403: forbidden"));
+    });
     expect(result).toEqual({
       ok: false,
       error: "The forge refused this. You may not have the rights for it.",
       values: { duration: "1h", repo: "app" },
     });
-    expect(await attempt(form({}), () => Promise.resolve())).toEqual({ ok: true });
+    expect(
+      await attempt(form({}), async () => {
+        await Promise.resolve();
+      }),
+    ).toEqual({ ok: true });
   });
 
   it("DSK-070 the health route answers 200 with no session", () => {

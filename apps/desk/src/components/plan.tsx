@@ -107,7 +107,7 @@ export function QuickPlan({
       setError("");
       start(async () => {
         const result = await quickPlan(repo, number, change);
-        if (!result.ok) {
+        if (result.ok !== true) {
           undo();
           setError(result.error ?? "");
         }
@@ -119,7 +119,9 @@ export function QuickPlan({
     (e: ChangeEvent<HTMLSelectElement>) => {
       const before = who;
       setWho(e.target.value);
-      run({ assignee: e.target.value }, () => setWho(before));
+      run({ assignee: e.target.value }, () => {
+        setWho(before);
+      });
     },
     [who, run],
   );
@@ -127,7 +129,9 @@ export function QuickPlan({
     (e: ChangeEvent<HTMLSelectElement>) => {
       const before = where;
       setWhere(e.target.value);
-      run({ milestone: Number(e.target.value) }, () => setWhere(before));
+      run({ milestone: Number(e.target.value) }, () => {
+        setWhere(before);
+      });
     },
     [where, run],
   );
@@ -188,7 +192,7 @@ export function BulkMilestone({ titles, style }: { titles: string[]; style: Mile
       <button type="submit" className="button" disabled={pending}>
         {text.moveChecked}
       </button>
-      {state.ok ? <span className="muted">{text.saved}</span> : null}
+      {state.ok === true ? <span className="muted">{text.saved}</span> : null}
       <ErrorText error={state.error} />
     </form>
   );

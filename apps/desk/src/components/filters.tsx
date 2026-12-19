@@ -41,7 +41,7 @@ export function Filters({
       {labelGroups(labels, scopes).map((group) => (
         <label className="field" key={group.scope}>
           <span>{scopeTitle[group.scope]}</span>
-          <select name={group.scope} defaultValue={view.fields[group.scope as Scope]?.[0] ?? ""}>
+          <select name={group.scope} defaultValue={view.fields[group.scope]?.[0] ?? ""}>
             <option value="">{text.all}</option>
             <option value={NONE}>{text.none}</option>
             {group.labels.map((l) => (

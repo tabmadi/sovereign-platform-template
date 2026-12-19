@@ -1,20 +1,21 @@
 // Idempotent bootstrap of the committed test identities, per ADR-0601.
 import { IDENTITIES, type TestIdentity } from "./identities";
 import { portForward } from "./kube";
+import { readJson } from "./json";
 
 const KRATOS_ADMIN = "http://127.0.0.1:4434";
 // Local forward port for the orgs service. Its /identity-created webhook is the post-registration process.
 // It is cluster-audience with no edge route, so the test reaches it the same way as the admin API.
-const ORGS_LOCAL_PORT = Number(process.env.ORGS_LOCAL_PORT ?? 18094);
+const ORGS_LOCAL_PORT = Number(process.env["ORGS_LOCAL_PORT"] ?? 18094);
 const SCHEMA_ID = "user_v1";
 const OPENFGA_PORT = 8080;
 // Local forward port for the OpenFGA HTTP API. It is not 8080: the local cluster maps host 8080 to the edge loadbalancer, Traefik.
 // A bind on 8080 here collides with the edge, and requests get a 404 from Traefik instead of OpenFGA.
-const OPENFGA_LOCAL_PORT = Number(process.env.OPENFGA_LOCAL_PORT ?? 18080);
+const OPENFGA_LOCAL_PORT = Number(process.env["OPENFGA_LOCAL_PORT"] ?? 18080);
 // The preshared key of the local and CI `cluster-up full`, from the infra secret openfga-creds. Override it for a deployed target.
-const OPENFGA_TOKEN = process.env.OPENFGA_TOKEN ?? "localdevkey";
+const OPENFGA_TOKEN = process.env["OPENFGA_TOKEN"] ?? "localdevkey";
 
-type KratosIdentity = { id: string; traits: { email: string } };
+type KratosIdentity = { id: string; traits?: { email?: string } };
 
 async function findIdentity(email: string): Promise<string | null> {
   const res = await fetch(
@@ -23,7 +24,7 @@ async function findIdentity(email: string): Promise<string | null> {
   if (!res.ok) {
     throw new Error(`kratos admin list failed: ${res.status} ${await res.text()}`);
   }
-  const list = (await res.json()) as KratosIdentity[];
+  const list = await readJson<KratosIdentity[]>(res);
   const hit = list.find((i) => i.traits?.email === email);
   return hit?.id ?? null;
 }
@@ -56,7 +57,7 @@ async function createIdentity(id: TestIdentity): Promise<string> {
   if (!res.ok) {
     throw new Error(`kratos admin create failed for ${id.email}: ${res.status} ${await res.text()}`);
   }
-  return ((await res.json()) as KratosIdentity).id;
+  return (await readJson<KratosIdentity>(res)).id;
 }
 
 // Kratos cannot import a TOTP credential, so the operator's second factor is enrolled at runtime and needs a known start state. Deleting any earlier identity makes every run deterministic.
@@ -65,7 +66,7 @@ async function resetIdentity(id: TestIdentity): Promise<string> {
   if (existing) {
     await deleteIdentity(existing);
   }
-  return createIdentity(id);
+  return await createIdentity(id);
 }
 
 const OPENFGA_API = `http://127.0.0.1:${OPENFGA_LOCAL_PORT}`;
@@ -77,7 +78,7 @@ async function storeId(): Promise<string> {
   if (!res.ok) {
     throw new Error(`openfga list stores failed: ${res.status} ${await res.text()}`);
   }
-  const body = (await res.json()) as { stores?: { id: string; name: string }[] };
+  const body = await readJson<{ stores?: { id: string; name: string }[] }>(res);
   const hit = body.stores?.find((s) => s.name === "platform");
   if (!hit) {
     throw new Error("openfga store platform not found. Check that the seed Job ran");
@@ -134,7 +135,11 @@ export async function provision(): Promise<Record<string, string>> {
   const orgsPf = await portForward("orgs-server", ORGS_LOCAL_PORT, 80);
   try {
     for (const id of IDENTITIES) {
-      await registerUser(ids[id.label], id.email);
+      const identityId = ids[id.label];
+      if (identityId === undefined) {
+        throw new Error(`no Kratos identity for ${id.label}`);
+      }
+      await registerUser(identityId, id.email);
     }
   } finally {
     orgsPf.stop();

@@ -4,6 +4,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
+import { readJson } from "@/lib/json";
 
 type KratosError = {
   id?: string;
@@ -24,14 +25,20 @@ export function AuthError() {
       setLoading(false);
       return;
     }
-    fetch(`/auth/self-service/errors?id=${encodeURIComponent(id)}`, {
-      headers: { accept: "application/json" },
-      credentials: "include",
-    })
-      .then((res) => (res.ok ? (res.json() as Promise<{ error?: KratosError }>) : null))
-      .then((data) => setDetail(data?.error ?? null))
-      .catch(() => setDetail(null))
-      .finally(() => setLoading(false));
+    const load = async (): Promise<void> => {
+      try {
+        const res = await fetch(`/auth/self-service/errors?id=${encodeURIComponent(id)}`, {
+          headers: { accept: "application/json" },
+          credentials: "include",
+        });
+        setDetail(res.ok ? ((await readJson<{ error?: KratosError }>(res)).error ?? null) : null);
+      } catch {
+        setDetail(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load().catch(reportError);
   }, []);
 
   return (

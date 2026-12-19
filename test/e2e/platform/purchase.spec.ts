@@ -1,9 +1,10 @@
 // The full purchase scenario, end to end through the real UIs, per ADR-0601.
 import { expect, test } from "@playwright/test";
-import { BASE_URL, OPERATOR_STATE, opsURL } from "../fixtures/env";
+import { BASE_URL, NO_SESSION, OPERATOR_STATE, opsURL } from "../fixtures/env";
 import { portForward } from "../fixtures/kube";
 import { register, passwordLogin } from "../fixtures/kratos";
 import { tempoSearchByOrderId, TEMPO_PORT, tempoTraceServices } from "../fixtures/observability";
+import { readJson } from "../fixtures/json";
 
 const KRATOS_ADMIN = "http://127.0.0.1:4434";
 // Self-service registration enforces the password policy: at least 12 characters, not breached, and not similar to the address.
@@ -15,9 +16,9 @@ const PRODUCT_NAME = `e2e-purchase-${Date.now()}`;
 test.describe("full purchase scenario", () => {
   const CATALOG_PORT = 18091;
   const ORDERS_PORT = 18092;
-  let stopCatalog: () => void;
-  let stopOrders: () => void;
-  let stopTempo: () => void;
+  let stopCatalog: (() => void) | undefined;
+  let stopOrders: (() => void) | undefined;
+  let stopTempo: (() => void) | undefined;
   let productId = "";
 
   test.beforeAll(async () => {
@@ -49,7 +50,7 @@ test.describe("full purchase scenario", () => {
         `${KRATOS_ADMIN}/admin/identities?credentials_identifier=${encodeURIComponent(SHOPPER_EMAIL)}`,
       );
       if (res.ok) {
-        const list = (await res.json()) as Array<{ id: string; traits?: { email?: string } }>;
+        const list = await readJson<Array<{ id: string; traits?: { email?: string } }>>(res);
         const hit = list.find((i) => i.traits?.email === SHOPPER_EMAIL);
         if (hit) {
           await fetch(`${KRATOS_ADMIN}/admin/identities/${hit.id}`, { method: "DELETE" });
@@ -77,7 +78,7 @@ test.describe("full purchase scenario", () => {
 
       // Find the new product's id from catalog, because the checkout form takes a UUID.
       const res = await fetch(`http://127.0.0.1:${CATALOG_PORT}/products`);
-      const products = (await res.json()) as Array<{ id: string; name: string }>;
+      const products = await readJson<Array<{ id: string; name: string }>>(res);
       productId = products.find((p) => p.name === PRODUCT_NAME)?.id ?? "";
       expect(productId, "created product resolvable in catalog").toBeTruthy();
     });
@@ -91,7 +92,7 @@ test.describe("full purchase scenario", () => {
     // The config's 60s default is a budget per step, and the waits in this test are longer: the saga has 60s to settle, and Tempo has 90s to make the trace searchable.
     test.setTimeout(240_000);
     expect(productId, "product from step 1").toBeTruthy();
-    const ctx = await browser.newContext({ ignoreHTTPSErrors: true, storageState: undefined });
+    const ctx = await browser.newContext({ ignoreHTTPSErrors: true, storageState: NO_SESSION });
     try {
       const page = await ctx.newPage();
 
@@ -115,10 +116,12 @@ test.describe("full purchase scenario", () => {
     const ordersRes = await fetch(`http://127.0.0.1:${ORDERS_PORT}/orders`, {
       headers: { "x-user-id": "admin-console" },
     });
-    const orders = (await ordersRes.json()) as Array<{ id: string; product_id: string; status: string }>;
-    const mine = orders.filter((o) => o.product_id === productId);
-    expect(mine.length, "checkout created an order for this product").toBeGreaterThan(0);
-    const orderId = mine[mine.length - 1].id;
+    const orders = await readJson<Array<{ id: string; product_id: string; status: string }>>(ordersRes);
+    const last = orders.filter((o) => o.product_id === productId).at(-1);
+    if (last === undefined) {
+      throw new Error("checkout created no order for this product");
+    }
+    const orderId = last.id;
 
     let services: string[] = [];
     await expect

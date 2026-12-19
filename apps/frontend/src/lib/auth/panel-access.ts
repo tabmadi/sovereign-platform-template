@@ -32,12 +32,12 @@ export async function requireRelation(relation: string, object: string): Promise
   }
 
   const authz = createInternalClient<AuthzPaths>("AUTHZ_URL");
-  const { data, error } = await authz.POST("/authorize/relation", {
+  const { data, response } = await authz.POST("/authorize/relation", {
     body: { subject: `user:${session.identityId}`, relation, object },
   });
   // An error here means that authz is unreachable, which is not a denial. The throw sends it to `error.tsx`, so a failed check never shows as a refusal.
   // The reader must respond to the two in opposite ways.
-  if (error) {
+  if (!response.ok || data === undefined) {
     throw new Error(`authz relation check failed for ${object}`);
   }
   if (!data.allowed) {

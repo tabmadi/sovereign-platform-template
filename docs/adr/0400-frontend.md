@@ -103,7 +103,7 @@ Sources:
 | Router | **App Router** | Pages Router does not fit the goal of heavy server work and small bundles |
 | Styling | **Tailwind, wired CSS-first** | CSS Modules and CSS-in-JS work, but the design contract is in Tailwind tokens. Mixing systems doubles the design-system surface |
 | Primitives | **shadcn/ui**, vendored as source by its CLI, built on Radix | Untitled UI is the displaced choice, with the same shape: copied source over headless primitives. It won driver 3 only while design came from a Figma kit. Radix and Tailwind by hand is the same thing without the components. Mantine and Park UI ship their own design language, and this driver keeps that contract for the brand |
-| Lint and format | **Biome only** | Biome with a minimal ESLint for the Next plugin is second-best. One tool wins. `next build`, Lighthouse CI, and the typed `next/image` and `next/font` APIs catch the Next-specific rules that matter |
+| Lint and format | **Biome, and Oxlint for the type-aware rules** | Biome with a minimal ESLint for the Next plugin is second-best. One formatter wins, and Oxlint adds only the rules that need types, per [ADR-0111](0111-monorepo.md). `next build`, Lighthouse CI, and the typed `next/image` and `next/font` APIs catch the Next-specific rules that matter |
 | Unit test runner | **Vitest on Node.js** | `bun test` runs on another runtime than the frontend server, and msw 3 does not intercept its fetch. Jest needs a transform setup that Vitest does not |
 | Spec renderer | **None. The route group serves the projection as one file** | Scalar embeds a Vue app and an AI SDK in the React app. Redoc's request console is behind a paywall. A docs platform, such as Fern or Mintlify, is a separate stateful service that duplicates the SDK codegen |
 | Access-denial UI | **the framework's `unauthorized.js` and `forbidden.js` interrupts** | An error boundary carries no status, misses the return path of a Server Action, and shows every denial as a crash. A per-page check is the same branch written once per route, and the forgotten one fails silently |
@@ -281,7 +281,7 @@ CSRF protection applies to state changes authenticated by a cookie. The browser 
 
 | Concern | Decision |
 | --- | --- |
-| Lint and format | **Biome only**, configured at the repo root. `recommended` and `correctness` are at error level. Strict additions include `noExplicitAny`, `noNonNullAssertion`, `useExhaustiveDependencies`, `noFloatingPromises`, and `noConsole`. ESLint is not installed |
+| Lint and format | **Biome** with the preset `all`, from `.config/biome.jsonc`, and **Oxlint** with every type-aware rule, from `.config/oxlint.json`, per [ADR-0111](0111-monorepo.md). Both treat warnings as errors. ESLint is not installed |
 | Unit and component tests | Vitest on Node.js with Testing Library and `happy-dom`, two workers, and coverage thresholds per route group |
 | Mocking in tests | MSW, an in-process double scoped to the test runner |
 | End-to-end and visual | owned by [ADR-0601](0601-testing-strategy.md), and driven by Playwright from the repo-root workspace. MSW and the development API mock are both forbidden there |
@@ -319,7 +319,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - The whole frontend design is one ADR and its citations.
 - Server-first rendering keeps bundles small and keeps the design system.
 - A single design-token source moves every surface at once, and one gate scores it.
-- Biome only is the smallest possible TypeScript toolchain: install, format, and lint in one binary.
+- Biome and Oxlint are a small TypeScript toolchain: two static binaries, and no Node.js plugin tree.
 - Form, fetch, and state primitives are app-wide, so route groups do not fork them.
 - Browser traces continue the same trace id as upstream services.
 
@@ -365,7 +365,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - Browser calls to the API go through TanStack Query. A React boundary does not catch what an event handler throws, so a denial raised outside a render reaches no one.
 - CSP is set in the proxy with a per-request nonce. Inline scripts are not used, and `connect-src` allowlists the telemetry ingest origin. `(ref: CSP Level 3)`
 - CSRF protection rests on the SameSite cookie, Kratos's built-in protection, and the Origin check of Server Actions. Hand-written CSRF tokens are not added.
-- Biome is the only lint and format tool. ESLint is not installed. `(CI: ci-lint)`
+- Biome formats and lints, and Oxlint adds the type-aware rules. ESLint is not installed. `(CI: ci-lint)`
 - Vitest on Node.js covers unit and component tests, with at most two workers. Jest and `bun test` are not used.
 - The frontend contains no development-only authentication code. `(CI: lint-auth-inline)`
 - Browser observability is OpenTelemetry web and Faro, exporting through the edge to the collector. Faro's session id is in memory and per page. The ops path writes nothing to client-side storage, per [ADR-0700](0700-analytics.md).

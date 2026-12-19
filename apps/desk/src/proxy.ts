@@ -35,8 +35,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   let fresh: { session: Session | null; renewed: boolean };
   try {
     const oauth = oauthConfig(cfg);
-    fresh = await ensureFresh(session, Date.now(), (token) =>
-      refreshTokens(fetch, oauth, token, Date.now()),
+    fresh = await ensureFresh(
+      session,
+      Date.now(),
+      async (token) => await refreshTokens(fetch, oauth, token, Date.now()),
     );
   } catch {
     // The forge did not answer the renewal. The page then reads the forge and shows that it is unavailable.

@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 
 export default function globalSetup(): void {
-  if (process.env.E2E_SKIP_PREFLIGHT === "1") {
+  if (process.env["E2E_SKIP_PREFLIGHT"] === "1") {
     console.log("preflight: skipped, E2E_SKIP_PREFLIGHT=1");
     return;
   }

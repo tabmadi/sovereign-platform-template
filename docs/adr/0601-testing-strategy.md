@@ -149,7 +149,7 @@ All e2e and visual tests share one Playwright config in the `test/e2e/` workspac
 
 ### Runtime containment
 
-`test/e2e/` is a member of the root Bun workspace, per [ADR-0110](0110-language-and-runtime.md). The `.#e2e` dev shell of `flake.nix` adds Node and the browsers of Playwright. Its browsers come from nixpkgs, so `@playwright/test` in `test/e2e/package.json` matches the version of `playwright-driver` in nixpkgs. The `e2e*` recipes enter that shell, so the default dev shell carries no browser. The default dev shell holds k6, and the `perf*` recipes run `test/perf/run.sh`.
+`test/e2e/` is a member of the root Bun workspace, per [ADR-0110](0110-language-and-runtime.md). The `.#e2e` dev shell of `flake.nix` adds Node and the browsers of Playwright. Its browsers come from nixpkgs, so `@playwright/test` and `playwright-core` in `test/e2e/package.json` match the version of `playwright-driver` in nixpkgs. The `e2e*` recipes enter that shell, so the default dev shell carries no browser. The default dev shell holds k6, and the `perf*` recipes run `test/perf/run.sh`.
 
 k6 scenarios are JavaScript on k6's own embedded engine, not on Node. `test/perf/` has no `package.json`, no lockfile, no `node_modules`, and no Node binary.
 
@@ -251,7 +251,8 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it.
 - Visual regression gates on committed `toHaveScreenshot` baselines. An intended UI change updates the baseline in the same PR.
 - E2e provisions a committed deterministic test identity: an AAL1 user plus an AAL2 operator. No test relies on state created by hand.
-- In `test/`, Node is permitted only as the Playwright runner, in the `.#e2e` dev shell. `@playwright/test` matches the `playwright-driver` of nixpkgs. `(CI: lint-node-scope)`
+- In `test/`, Node is permitted only as the Playwright runner, in the `.#e2e` dev shell. `(CI: lint-node-scope)`
+- `@playwright/test` and `playwright-core` match the `playwright-driver` of nixpkgs. `(CI: ci)`
 - k6 is the only load-generation tool. Locust, Gatling, JMeter, Vegeta, and self-written generators are not used.
 - Performance tests live in `test/perf/` as committed JavaScript, never as a plan written in a GUI or recorded.
 - `test/perf/` contains no `package.json`, no lockfile, and no `node_modules`.

@@ -41,12 +41,12 @@ export async function loadTaskDetail(f: Forge, repo: string, number: number): Pr
   ]);
   const [bodyHtml, ...commentHtml] = await Promise.all([
     issue.body ? f.markdown(issue.body, repo) : Promise.resolve(""),
-    ...comments.map((c) => f.markdown(c.body, repo)),
+    ...comments.map(async (c) => await f.markdown(c.body, repo)),
   ]);
   const current = issue.milestone;
   return {
     task: toTask(issue),
-    bodyHtml: bodyHtml ?? "",
+    bodyHtml,
     forgeUrl: issue.html_url,
     comments: comments.map((c, i) => ({ ...c, html: commentHtml[i] ?? "" })),
     history: history(events),

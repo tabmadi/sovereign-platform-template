@@ -44,6 +44,8 @@ export type Manifest = {
   pages: Page[];
 };
 
+// tabkit gen admin writes the JSON in this shape. A JSON import types each kind as a plain string, so only a cast names the union.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
 export const manifest = data as Manifest;
 
 export function findPage(id: string): Page | undefined {

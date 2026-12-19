@@ -3,14 +3,30 @@ import type { Field } from "./manifest";
 
 const PARAM = /\{(?<name>[^}]+)\}/gu;
 
+/** Whether a value is an object whose fields a key can read. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/** The text of one form field, or an empty string when the field is missing or is a file. */
+export function formText(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+/** The message of a thrown value. */
+export function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 /** Reads a dotted name, such as `price.amount`, from a nested value. */
 export function read(value: unknown, name: string): unknown {
   let current = value;
   for (const key of name.split(".")) {
-    if (current === null || typeof current !== "object") {
+    if (!isRecord(current)) {
       return undefined;
     }
-    current = (current as Record<string, unknown>)[key];
+    current = current[key];
   }
   return current;
 }
@@ -20,13 +36,15 @@ export function write(target: Record<string, unknown>, name: string, value: unkn
   const keys = name.split(".");
   let current = target;
   for (const key of keys.slice(0, -1)) {
-    const next = current[key];
-    if (next === null || typeof next !== "object") {
-      current[key] = {};
-    }
-    current = current[key] as Record<string, unknown>;
+    const existing = current[key];
+    const next: Record<string, unknown> = isRecord(existing) ? existing : {};
+    current[key] = next;
+    current = next;
   }
-  current[keys.at(-1) as string] = value;
+  const last = keys.at(-1);
+  if (last !== undefined) {
+    current[last] = value;
+  }
 }
 
 /** Puts each path parameter, such as `{id}`, into the path. It escapes every value. */
@@ -44,7 +62,10 @@ export function fillPath(path: string, values: Record<string, string>): string {
 export function recordPath(path: string, id: string): string {
   const values: Record<string, string> = {};
   for (const match of path.matchAll(PARAM)) {
-    values[match.groups?.["name"] as string] = id;
+    const name = match.groups?.["name"];
+    if (name !== undefined) {
+      values[name] = id;
+    }
   }
   return fillPath(path, values);
 }
@@ -83,11 +104,8 @@ export function bodyFrom(fields: Field[], form: FormData): Record<string, unknow
 
 /** The rows of a list response. A service returns a bare array or an object with an `items` array. */
 export function rowsOf(data: unknown): Record<string, unknown>[] {
-  if (Array.isArray(data)) {
-    return data as Record<string, unknown>[];
-  }
-  const items = read(data, "items");
-  return Array.isArray(items) ? (items as Record<string, unknown>[]) : [];
+  const items: unknown = Array.isArray(data) ? data : read(data, "items");
+  return Array.isArray(items) ? items.filter(isRecord) : [];
 }
 
 /** The text of one table cell or one input value. */
@@ -95,7 +113,13 @@ export function show(value: unknown): string {
   if (value === undefined || value === null) {
     return "";
   }
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+    return value.toString();
+  }
+  return JSON.stringify(value);
 }
 
 /** The type of the input of one field. */

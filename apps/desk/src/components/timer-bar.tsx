@@ -18,8 +18,12 @@ export function TimerBar({ watches }: { watches: Stopwatch[] }) {
   const [since] = useState(() => Date.now());
   const [now, setNow] = useState(since);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
+    const id = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(id);
+    };
   }, []);
   if (watches.length === 0) {
     return null;

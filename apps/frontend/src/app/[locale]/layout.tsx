@@ -8,7 +8,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { clientMessages } from "@/i18n/client-messages";
 import { CLIENT_NAMESPACES } from "@/i18n/client-namespaces";
-import { type Locale, localeDirection, routing } from "@/i18n/routing";
+import { localeDirection, routing } from "@/i18n/routing";
 import { ObservabilityInit } from "./observability-init";
 import { Providers } from "./providers";
 
@@ -59,7 +59,7 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
-      dir={localeDirection[locale as Locale]}
+      dir={localeDirection[locale]}
       className={font.variable}
       suppressHydrationWarning
     >

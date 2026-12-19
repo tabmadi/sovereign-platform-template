@@ -169,6 +169,7 @@
             oasdiff
             dnscontrol
             biome
+            oxlint
             kubernetes-helm
             jq
             yq-go
@@ -381,8 +382,10 @@
             # The e2e shell runs the browsers of nixpkgs, so the test runner must be the same release, per ADR-0601.
             e2e-playwright = pkgs.runCommand "e2e-playwright" { nativeBuildInputs = [ pkgs.jq ]; } ''
               want=${pkgs.playwright-driver.version}
-              have=$(jq -r '.devDependencies["@playwright/test"]' ${./test/e2e/package.json})
-              [ "$have" = "$want" ] || { echo "@playwright/test is $have, and playwright-driver in nixpkgs is $want" >&2; exit 1; }
+              for name in @playwright/test playwright-core; do
+                have=$(jq -r --arg n "$name" '.devDependencies[$n]' ${./test/e2e/package.json})
+                [ "$have" = "$want" ] || { echo "$name is $have, and playwright-driver in nixpkgs is $want. Run just playwright-sync" >&2; exit 1; }
+              done
               touch $out
             '';
           };

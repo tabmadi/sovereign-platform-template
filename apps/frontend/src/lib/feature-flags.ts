@@ -4,8 +4,6 @@ import { type Client, OpenFeature } from "@openfeature/web-sdk";
 let client: Client | undefined;
 
 export function flagsClient(): Client {
-  if (!client) {
-    client = OpenFeature.getClient();
-  }
+  client ??= OpenFeature.getClient();
   return client;
 }

@@ -4,6 +4,7 @@ import { LOGIN_URL, opsURL } from "../fixtures/env";
 import { OPERATOR, USER } from "../fixtures/identities";
 import { gotoFlow, passwordLogin } from "../fixtures/kratos";
 import { portForward } from "../fixtures/kube";
+import { readJson } from "../fixtures/json";
 
 const KRATOS_ADMIN = "http://127.0.0.1:4434";
 const GRAFANA = `${opsURL("grafana")}/`;
@@ -30,7 +31,7 @@ test.describe("ops step-up", () => {
       });
       expect(res.status).toBe(201);
     } finally {
-      await pf.stop();
+      pf.stop();
     }
   });
 
@@ -40,12 +41,12 @@ test.describe("ops step-up", () => {
       const res = await fetch(
         `${KRATOS_ADMIN}/admin/identities?credentials_identifier=${encodeURIComponent(FRESH.email)}`,
       );
-      const list = (await res.json()) as Array<{ id: string }>;
+      const list = await readJson<Array<{ id: string }>>(res);
       for (const hit of list) {
         await fetch(`${KRATOS_ADMIN}/admin/identities/${hit.id}`, { method: "DELETE" });
       }
     } finally {
-      await pf.stop();
+      pf.stop();
     }
   });
 

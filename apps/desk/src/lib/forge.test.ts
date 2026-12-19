@@ -7,16 +7,16 @@ type Call = { method: string; url: URL; auth: string | null; body: unknown };
 
 function fakeFetch(respond: (call: Call) => Response): { fetchFn: typeof fetch; calls: Call[] } {
   const calls: Call[] = [];
-  const fetchFn = ((input: URL | RequestInfo, init?: RequestInit) => {
+  const fetchFn = (async (input: URL | RequestInfo, init?: RequestInit) => {
     const headers = new Headers(init?.headers);
     const call: Call = {
       method: init?.method ?? "GET",
-      url: new URL(String(input)),
+      url: new URL(input instanceof Request ? input.url : input),
       auth: headers.get("Authorization"),
-      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
     };
     calls.push(call);
-    return Promise.resolve(respond(call));
+    return await Promise.resolve(respond(call));
   }) as typeof fetch;
   return { fetchFn, calls };
 }
@@ -162,15 +162,15 @@ describe("client", () => {
   });
 
   it("DSK-014 a forge that does not answer gives a failure with no data", async () => {
-    const down = (() => Promise.reject(new TypeError("fetch failed"))) as typeof fetch;
+    const down = (async () => await Promise.reject(new TypeError("fetch failed"))) as typeof fetch;
     await expect(client(down).me()).rejects.toBeInstanceOf(ForgeUnavailableError);
-    const result = await load(() => client(down).me());
+    const result = await load(async () => await client(down).me());
     expect(result).toEqual({
       ok: false,
       reason: "The forge is unavailable. Try again in a moment.",
     });
     const error = fakeFetch(() => new Response("{}", { status: 503 }));
-    expect((await load(() => client(error.fetchFn).me())).ok).toBe(false);
+    expect((await load(async () => await client(error.fetchFn).me())).ok).toBe(false);
     const refused = fakeFetch(
       () => new Response(JSON.stringify({ message: "nope" }), { status: 422 }),
     );

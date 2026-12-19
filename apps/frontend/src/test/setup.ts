@@ -45,10 +45,14 @@ const { cleanup } = await import("@testing-library/react");
 const { server } = await import("./msw");
 
 // A request with no handler fails the test, so no test reaches a real network.
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+});
 afterEach(() => {
   cleanup();
   server.resetHandlers();
   server.events.removeAllListeners();
 });
-afterAll(() => server.close());
+afterAll(() => {
+  server.close();
+});

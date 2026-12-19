@@ -1,6 +1,7 @@
 // The OAuth2 client of desk against the forge, per DSK-001, DSK-002, and DSK-006. Forgejo has no scopes, so desk asks
 // for none, and the allow-list limits what the token reaches.
 
+import { readJson } from "./json";
 import { RefreshRefusedError, type Session, type Tokens } from "./session";
 
 export type OAuthConfig = {
@@ -25,8 +26,12 @@ export function authorizeUrl(cfg: OAuthConfig, state: string, challenge: string)
 
 type TokenResponse = { access_token?: string; refresh_token?: string; expires_in?: number };
 
-function token(fetchFn: Fetch, cfg: OAuthConfig, body: Record<string, string>): Promise<Response> {
-  return fetchFn(new URL("/login/oauth/access_token", cfg.forgeUrl), {
+async function token(
+  fetchFn: Fetch,
+  cfg: OAuthConfig,
+  body: Record<string, string>,
+): Promise<Response> {
+  return await fetchFn(new URL("/login/oauth/access_token", cfg.forgeUrl), {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({ client_id: cfg.clientId, client_secret: cfg.clientSecret, ...body }),
@@ -63,7 +68,7 @@ export async function exchangeCode(
   if (!res.ok) {
     throw new Error(`the forge refused the code: ${res.status}`);
   }
-  const tokens = toTokens((await res.json()) as TokenResponse, now);
+  const tokens = toTokens(await readJson<TokenResponse>(res), now);
   const me = await fetchFn(new URL("/api/v1/user", cfg.forgeUrl), {
     headers: { Authorization: `Bearer ${tokens.accessToken}`, Accept: "application/json" },
     cache: "no-store",
@@ -71,7 +76,7 @@ export async function exchangeCode(
   if (!me.ok) {
     throw new Error(`the forge did not return the person: ${me.status}`);
   }
-  const user = (await me.json()) as { login: string };
+  const user = await readJson<{ login: string }>(me);
   return { login: user.login, ...tokens };
 }
 
@@ -91,5 +96,5 @@ export async function refreshTokens(
   if (!res.ok) {
     throw new Error(`the forge did not renew the token: ${res.status}`);
   }
-  return toTokens((await res.json()) as TokenResponse, now);
+  return toTokens(await readJson<TokenResponse>(res), now);
 }

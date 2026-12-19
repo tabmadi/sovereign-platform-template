@@ -18,6 +18,7 @@ export function SignInAgain() {
 
   return (
     // typedRoutes cannot check a template string. The code above asserts the shape.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
     <Link href={href as Route} className="text-sm text-primary hover:underline">
       {t("signInAgain")}
     </Link>

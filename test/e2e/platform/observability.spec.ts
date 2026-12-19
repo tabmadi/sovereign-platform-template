@@ -10,6 +10,7 @@ import {
   promSeriesCount,
   waitForTraceServices,
 } from "../fixtures/observability";
+import { readJson } from "../fixtures/json";
 
 const GRAFANA_API = `${opsURL("grafana")}/api/datasources`;
 
@@ -44,13 +45,15 @@ test.describe("network policy denials", () => {
     ctx = await request.newContext({ ignoreHTTPSErrors: true, storageState: OPERATOR_STATE });
   });
   test.afterAll(async () => {
+    // beforeAll may fail before it sets ctx.
+    // oxlint-disable-next-line typescript/no-unnecessary-condition
     await ctx?.dispose();
   });
 
   test("the drops dashboard is provisioned, not just mounted", async () => {
     const res = await ctx.get(`${opsURL("grafana")}/api/search?type=dash-db`);
     expect(res.ok(), "Grafana search API answers").toBeTruthy();
-    const uids = ((await res.json()) as { uid: string }[]).map((d) => d.uid);
+    const uids = (await readJson<{ uid: string }[]>(res)).map((d) => d.uid);
     expect(uids, "committed dashboards are registered with Grafana").toEqual(
       expect.arrayContaining(["hubble-drops"]),
     );
@@ -101,6 +104,8 @@ test.describe("service observability POC, ADR-0501", () => {
     promUid = (await ds.json()).uid;
   });
   test.afterAll(async () => {
+    // beforeAll may fail before it sets ctx.
+    // oxlint-disable-next-line typescript/no-unnecessary-condition
     await ctx?.dispose();
   });
 
@@ -117,14 +122,15 @@ test.describe("service observability POC, ADR-0501", () => {
     if (!res.ok()) {
       return false;
     }
-    return (((await res.json()).results?.A?.frames ?? []) as unknown[]).length > 0;
+    const body = await readJson<{ results?: { A?: { frames?: unknown[] } } }>(res);
+    return (body.results?.A?.frames ?? []).length > 0;
   }
 
   // @smoke, unlike the tests near it, per ADR-0601 and ADR-0501. A day of exposure is acceptable for a platform-contract regression, but not for the dashboards that someone opens during an incident.
   test("every POC dashboard is registered with Grafana @smoke", async () => {
     const res = await ctx.get(`${opsURL("grafana")}/api/search?type=dash-db`);
     expect(res.ok(), "Grafana search API answers").toBeTruthy();
-    const uids = ((await res.json()) as { uid: string }[]).map((d) => d.uid);
+    const uids = (await readJson<{ uid: string }[]>(res)).map((d) => d.uid);
     expect(uids, "the overview, detail, applications, and components dashboards are provisioned").toEqual(
       expect.arrayContaining(["overview", "service-detail", "applications", "platform-components"]),
     );
@@ -194,7 +200,7 @@ test.describe("service observability POC, ADR-0501", () => {
             `${opsURL("grafana")}/api/datasources/proxy/uid/${uid}/loki/api/v1/label/service_name/values?start=${start}`,
           );
           await expectProxyOk(res, "Loki label API answers via the Grafana proxy");
-          const services = ((await res.json()).data ?? []) as string[];
+          const services = (await readJson<{ data?: string[] }>(res)).data ?? [];
           // Not otel-cluster: a healthy collector logs only at startup, and that can happen before the agent tails its file.
           return ["postgres", "temporal", "admin", "observability"].filter((s) => !services.includes(s));
         },
@@ -231,8 +237,8 @@ test.describe("service observability POC, ADR-0501", () => {
 test.describe("end-to-end signal correlation", () => {
   const CATALOG_PORT = 18081;
   const ORDERS_PORT = 18082;
-  let stopCatalog: () => void;
-  let stopOrders: () => void;
+  let stopCatalog: (() => void) | undefined;
+  let stopOrders: (() => void) | undefined;
   let obs: ObsForwards;
 
   test.beforeAll(async () => {
@@ -244,6 +250,8 @@ test.describe("end-to-end signal correlation", () => {
   test.afterAll(() => {
     stopCatalog?.();
     stopOrders?.();
+    // beforeAll may fail before it sets obs.
+    // oxlint-disable-next-line typescript/no-unnecessary-condition
     obs?.stop();
   });
 
@@ -266,7 +274,7 @@ test.describe("end-to-end signal correlation", () => {
       }),
     });
     expect(productRes.ok, "operator can create a product").toBeTruthy();
-    const productId = ((await productRes.json()) as { id: string }).id;
+    const productId = (await readJson<{ id: string }>(productRes)).id;
 
     // An order belongs to a buyer and to the org that the buyer acts through, per ADR-0304. So the two identity headers are required to place it.
     const { header, traceId } = newTraceparent();
@@ -282,7 +290,7 @@ test.describe("end-to-end signal correlation", () => {
       body: JSON.stringify({ product_id: productId, quantity: 2 }),
     });
     expect(orderRes.status, "checkout accepted with 202").toBe(202);
-    const orderId = ((await orderRes.json()) as { run_id: string }).run_id;
+    const orderId = (await readJson<{ run_id: string }>(orderRes)).run_id;
 
     // The saga is async. Poll the order until it confirms, which means that the catalog lookup and the payment charge both succeeded.
     // This also proves that the services can reach each other through the netpols.
@@ -293,7 +301,7 @@ test.describe("end-to-end signal correlation", () => {
           const r = await fetch(`${orders}/orders/${orderId}`, {
             headers: { "x-user-id": BUYER_ID },
           });
-          return ((await r.json()) as { status: string }).status;
+          return (await readJson<{ status: string }>(r)).status;
         },
         { timeout: 90_000, intervals: [1000, 2000, 3000] },
       )

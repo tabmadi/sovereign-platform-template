@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 231 |
+| Machine-enforced | 235 |
 | Review-enforced | 478 |
-| **Total** | **709** |
+| **Total** | **713** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -278,6 +278,9 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Container images are tagged `<service>:<git-sha>`, and the same SHA goes through every environment. | `lint-floating-tags` in CI |
 | `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. | `lint-go, lint-service-contract` in CI |
 | Route groups inside `apps/frontend/` do not import from each other. | `lint-ts` in CI |
+| Every TypeScript project has a `tsconfig.json` that sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, and `verbatimModuleSyntax`, and the tests are inside it. | `lint-ts` in CI |
+| Biome runs the preset `all`. A rule that is off names its reason in `.config/biome.jsonc`. | `lint-ts` in CI |
+| Oxlint runs every type-aware rule that the pinned tsgolint knows, with warnings as errors. A rule that is off, or a line that disables one, names its reason. `prefer-readonly-parameter-types` is off, because it flags each parameter of a mutable library type. `return-await` is `always`, so it agrees with the `useAwait` rule of Biome. | `lint-ts` in CI |
 | `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written. | review |
 | `test/` holds the external harnesses that drive an assembled system: `test/e2e/` and `test/perf/`. A test of the code in one package lives beside that package. | review |
 | Every JS package is a member of the root Bun workspace. `test/` itself has no package manifest or lockfile. | `lint-node-scope` in CI |
@@ -812,7 +815,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Browser calls to the API go through TanStack Query. A React boundary does not catch what an event handler throws, so a denial raised outside a render reaches no one. | review |
 | CSP is set in the proxy with a per-request nonce. Inline scripts are not used, and `connect-src` allowlists the telemetry ingest origin. | standard: CSP Level 3 |
 | CSRF protection rests on the SameSite cookie, Kratos's built-in protection, and the Origin check of Server Actions. Hand-written CSRF tokens are not added. | review |
-| Biome is the only lint and format tool. ESLint is not installed. | `ci-lint` in CI |
+| Biome formats and lints, and Oxlint adds the type-aware rules. ESLint is not installed. | `ci-lint` in CI |
 | Vitest on Node.js covers unit and component tests, with at most two workers. Jest and `bun test` are not used. | review |
 | The frontend contains no development-only authentication code. | `lint-auth-inline` in CI |
 | Browser observability is OpenTelemetry web and Faro, exporting through the edge to the collector. Faro's session id is in memory and per page. The ops path writes nothing to client-side storage, per [ADR-0700](../adr/0700-analytics.md). | review |
@@ -985,7 +988,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it. | review |
 | Visual regression gates on committed `toHaveScreenshot` baselines. An intended UI change updates the baseline in the same PR. | review |
 | E2e provisions a committed deterministic test identity: an AAL1 user plus an AAL2 operator. No test relies on state created by hand. | review |
-| In `test/`, Node is permitted only as the Playwright runner, in the `.#e2e` dev shell. `@playwright/test` matches the `playwright-driver` of nixpkgs. | `lint-node-scope` in CI |
+| In `test/`, Node is permitted only as the Playwright runner, in the `.#e2e` dev shell. | `lint-node-scope` in CI |
+| `@playwright/test` and `playwright-core` match the `playwright-driver` of nixpkgs. | `ci` in CI |
 | k6 is the only load-generation tool. Locust, Gatling, JMeter, Vegeta, and self-written generators are not used. | review |
 | Performance tests live in `test/perf/` as committed JavaScript, never as a plan written in a GUI or recorded. | review |
 | `test/perf/` contains no `package.json`, no lockfile, and no `node_modules`. | review |

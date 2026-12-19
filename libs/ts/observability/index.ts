@@ -14,7 +14,7 @@ export function normalise(message: string): string {
   let out = "";
   let i = 0;
   while (i < message.length) {
-    const char = message[i] as string;
+    const char = message.charAt(i);
     if (ALNUM.test(char)) {
       const [next, piece] = consumeRun(message, i);
       out += piece;
@@ -34,8 +34,8 @@ function consumeRun(message: string, start: number): [number, string] {
   let j = start;
   let digits = 0;
   let letters = 0;
-  while (j < message.length && ALNUM.test(message[j] as string)) {
-    const c = message[j] as string;
+  while (j < message.length && ALNUM.test(message.charAt(j))) {
+    const c = message.charAt(j);
     if (c >= "0" && c <= "9") {
       digits += 1;
     } else {

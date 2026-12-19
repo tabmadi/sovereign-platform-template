@@ -271,9 +271,12 @@ lint-template-build: in-shell
 lint-determinism: in-shell
     go tool workflowcheck ./services/...
 
-# TypeScript, JavaScript, and CSS with Biome, with warnings as errors, per ADR-0110
+# Biome with warnings as errors, the compiler on the libraries and the e2e suite, and every type-aware rule of Oxlint, per ADR-0110
 lint-ts: in-shell
     biome ci --config-path .config --error-on-warnings .
+    cd libs/ts && node ../../node_modules/typescript/bin/tsc --noEmit -p .
+    cd test/e2e && node ../../node_modules/typescript/bin/tsc --noEmit -p .
+    oxlint --type-aware --threads=1 --config .config/oxlint.json --deny-warnings apps libs/ts test/e2e
 
 # Prose, comments, ADRs, and the requirement trace, per ADR-0001 and ADR-0602
 lint-prose: in-shell
@@ -837,7 +840,7 @@ playwright-sync: in-shell
     set -euo pipefail
     version="$(nix eval --raw --inputs-from . nixpkgs#playwright-driver.version)"
     cd test/e2e
-    bun add --dev --exact "@playwright/test@$version"
+    bun add --dev --exact "@playwright/test@$version" "playwright-core@$version"
 
 # Write bun.nix again from bun.lock. Run it after each change of a dependency
 bun-nix: in-shell

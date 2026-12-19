@@ -20,7 +20,7 @@ const cfg = {
   clientSecret: "secret",
   redirectUri: "https://desk.test/auth/callback",
 };
-const key = () => importKey(toBase64Url(crypto.getRandomValues(new Uint8Array(32))));
+const key = async () => await importKey(toBase64Url(crypto.getRandomValues(new Uint8Array(32))));
 const session: Session = {
   login: "ana",
   accessToken: "access-token-plaintext",
@@ -52,21 +52,21 @@ describe("sign-in", () => {
     const flow: Flow = { state: "s", verifier: "v", returnTo: "/board?team=sales" };
     const calls: string[] = [];
     let tokenBody: Record<string, string> = {};
-    const fetchFn = ((input: URL | RequestInfo, init?: RequestInit) => {
-      const url = String(input);
+    const fetchFn = (async (input: URL | RequestInfo, init?: RequestInit) => {
+      const url = input instanceof Request ? input.url : input.toString();
       calls.push(url);
       if (url.endsWith("/login/oauth/access_token")) {
-        tokenBody = JSON.parse(String(init?.body)) as Record<string, string>;
-        return Promise.resolve(
+        tokenBody = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+        return await Promise.resolve(
           jsonResponse({ access_token: "at", refresh_token: "rt", expires_in: 3600 }),
         );
       }
-      return Promise.resolve(jsonResponse({ login: "ana" }));
+      return await Promise.resolve(jsonResponse({ login: "ana" }));
     }) as typeof fetch;
     const result = await completeSignIn(
       flow,
       new URLSearchParams({ code: "c0de", state: "s" }),
-      (code, verifier) => exchangeCode(fetchFn, cfg, { code, verifier }, 1000),
+      async (code, verifier) => await exchangeCode(fetchFn, cfg, { code, verifier }, 1000),
     );
     expect(result).toEqual({
       ok: true,
@@ -85,7 +85,8 @@ describe("sign-in", () => {
   });
 
   it("DSK-003 a callback with another state or no flow starts no session", async () => {
-    const exchange = (): Promise<Session> => Promise.reject(new Error("must not be called"));
+    const exchange = async (): Promise<Session> =>
+      await Promise.reject(new Error("must not be called"));
     const params = new URLSearchParams({ code: "c", state: "other" });
     expect(
       await completeSignIn({ state: "s", verifier: "v", returnTo: "/" }, params, exchange),
@@ -101,7 +102,7 @@ describe("sign-in", () => {
     const denied = await completeSignIn(
       flow,
       new URLSearchParams({ state: "s", error: "access_denied" }),
-      () => Promise.reject(new Error("must not be called")),
+      async () => await Promise.reject(new Error("must not be called")),
     );
     expect(denied).toEqual({ ok: false, reason: "consent", detail: "access_denied" });
     const network = new Error("fetch failed", {
@@ -110,7 +111,7 @@ describe("sign-in", () => {
     const failed = await completeSignIn(
       flow,
       new URLSearchParams({ code: "secret-c0de", state: "s" }),
-      () => Promise.reject(network),
+      async () => await Promise.reject(network),
     );
     expect(failed).toEqual({
       ok: false,
@@ -145,9 +146,9 @@ describe("session", () => {
 
   it("DSK-006 a token that ends within a minute is renewed first, and a later one is kept", async () => {
     const seen: string[] = [];
-    const refresh = (token: string) => {
+    const refresh = async (token: string) => {
       seen.push(token);
-      return Promise.resolve({ accessToken: "a2", refreshToken: "r2", expiresAt: 99 });
+      return await Promise.resolve({ accessToken: "a2", refreshToken: "r2", expiresAt: 99 });
     };
     expect(await ensureFresh(session, session.expiresAt - 120_000, refresh)).toEqual({
       session,
@@ -171,13 +172,15 @@ describe("session", () => {
   it("DSK-007 a refused refresh ends the session, and a forge outage is not a refusal", async () => {
     const refused = (async () => jsonResponse({ error: "invalid_grant" }, 400)) as typeof fetch;
     await expect(refreshTokens(refused, cfg, "r1", 0)).rejects.toBeInstanceOf(RefreshRefusedError);
-    const result = await ensureFresh(session, session.expiresAt, () =>
-      refreshTokens(refused, cfg, "r1", 0),
+    const result = await ensureFresh(
+      session,
+      session.expiresAt,
+      async () => await refreshTokens(refused, cfg, "r1", 0),
     );
     expect(result).toEqual({ session: null, renewed: true });
     const down = (async () => jsonResponse({}, 502)) as typeof fetch;
     await expect(
-      ensureFresh(session, session.expiresAt, () => refreshTokens(down, cfg, "r1", 0)),
+      ensureFresh(session, session.expiresAt, async () => await refreshTokens(down, cfg, "r1", 0)),
     ).rejects.not.toBeInstanceOf(RefreshRefusedError);
   });
 });

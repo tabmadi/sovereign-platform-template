@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { type Locale, localeLabel, routing } from "@/i18n/routing";
+import { localeLabel, routing } from "@/i18n/routing";
 
 export function LocaleSwitcher() {
   const t = useTranslations("common");
@@ -31,7 +31,7 @@ export function LocaleSwitcher() {
           // @ts-expect-error: typedRoutes cannot prove that a runtime pathname is a known route.
           // It is the pathname that this component rendered on.
           { pathname, params },
-          { locale: next as Locale },
+          { locale: next },
         );
       });
     },

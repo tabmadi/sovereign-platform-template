@@ -2,6 +2,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { readJson } from "@/lib/json";
 import { KRATOS_PUBLIC } from "./kratos-public";
 
 export type Session = {
@@ -36,7 +37,7 @@ export async function getSession(): Promise<Session | null> {
   if (!res.ok) {
     throw new Error(`kratos whoami: ${res.status}`);
   }
-  const body = (await res.json()) as WhoamiResponse;
+  const body = await readJson<WhoamiResponse>(res);
   const identityId = body.identity?.id;
   if (!identityId) {
     return null;

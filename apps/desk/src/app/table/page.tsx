@@ -15,8 +15,8 @@ import { applyView, groupTasks, parseView, stateOf, viewToParams } from "@/lib/v
 export default async function Table({ searchParams }: { searchParams: Promise<RawParams> }) {
   const view = parseView(toSearchParams(await searchParams));
   const query = viewToParams(view).toString();
-  const data = await load(async () =>
-    planningData(await forge(`/table?${query}`), { state: stateOf(view) }),
+  const data = await load(
+    async () => await planningData(await forge(`/table?${query}`), { state: stateOf(view) }),
   );
   if (!data.ok) {
     return (

@@ -18,7 +18,7 @@ async function Account() {
   if (!session) {
     return null;
   }
-  const watches = await load(async () => (await forge()).stopwatches());
+  const watches = await load(async () => await (await forge()).stopwatches());
   return (
     <div className="account">
       {watches.ok ? (

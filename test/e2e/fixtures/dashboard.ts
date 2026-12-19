@@ -9,7 +9,7 @@ async function statusFor(
 ): Promise<{ status: number; location: string }> {
   const ctx: APIRequestContext = await request.newContext({
     ignoreHTTPSErrors: true,
-    storageState,
+    ...(storageState === undefined ? {} : { storageState }),
   });
   try {
     let lastErr: unknown;
@@ -19,7 +19,7 @@ async function statusFor(
           maxRedirects: 0,
           headers: { accept: "*/*" },
         });
-        return { status: res.status(), location: res.headers().location ?? "" };
+        return { status: res.status(), location: res.headers()["location"] ?? "" };
       } catch (err) {
         // Retry only transient name-resolution or connection errors, never a real HTTP response.
         // get() resolves for any status, so a response never throws.
@@ -27,7 +27,9 @@ async function statusFor(
           throw err;
         }
         lastErr = err;
-        await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 500 * (attempt + 1));
+        });
       }
     }
     throw lastErr;

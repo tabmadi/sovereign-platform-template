@@ -7,6 +7,32 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { readJson } from "@/lib/json";
+
+const REFERRER_POLICIES: ReadonlySet<string> = new Set<HTMLAttributeReferrerPolicy>([
+  "",
+  "no-referrer",
+  "no-referrer-when-downgrade",
+  "origin",
+  "origin-when-cross-origin",
+  "same-origin",
+  "strict-origin",
+  "strict-origin-when-cross-origin",
+  "unsafe-url",
+]);
+
+function isReferrerPolicy(value: string): value is HTMLAttributeReferrerPolicy {
+  return REFERRER_POLICIES.has(value);
+}
+
+// Kratos sends both script attributes as plain strings. Only a value that the browser knows reaches the element.
+function crossOrigin(value: string | undefined): "anonymous" | "use-credentials" | undefined {
+  return value === "anonymous" || value === "use-credentials" ? value : undefined;
+}
+
+function referrerPolicy(value: string | undefined): HTMLAttributeReferrerPolicy | undefined {
+  return value !== undefined && isReferrerPolicy(value) ? value : undefined;
+}
 
 export type FlowKind = "login" | "registration" | "recovery" | "verification" | "settings";
 
@@ -77,9 +103,9 @@ function ScriptNode({ attr }: { attr: UiNode["attributes"] }) {
       src={attr.src}
       async={attr.async}
       nonce={attr.nonce}
-      crossOrigin={attr.crossorigin as "anonymous" | "use-credentials" | undefined}
+      crossOrigin={crossOrigin(attr.crossorigin)}
       integrity={attr.integrity}
-      referrerPolicy={attr.referrerpolicy as HTMLAttributeReferrerPolicy | undefined}
+      referrerPolicy={referrerPolicy(attr.referrerpolicy)}
     />
   );
 }
@@ -122,7 +148,7 @@ function InputNode({ node, submitLabel }: { node: UiNode; submitLabel: string })
         id={fieldId}
         name={attr.name}
         // Kratos sets the input type: email, password, text, and others.
-        type={attr.type as "text" | "email" | "password" | "search" | "tel" | "url"}
+        type={attr.type}
         required={attr.required}
         disabled={attr.disabled}
         aria-invalid={messages.length > 0}
@@ -176,23 +202,25 @@ export function KratosFlow({
       restartFlow(kind);
       return;
     }
-    fetch(`/auth/self-service/${kind}/flows?id=${encodeURIComponent(id)}`, {
-      headers: { accept: "application/json" },
-      credentials: "include",
-    })
-      .then((res) => {
+    const load = async (): Promise<void> => {
+      try {
+        const res = await fetch(`/auth/self-service/${kind}/flows?id=${encodeURIComponent(id)}`, {
+          headers: { accept: "application/json" },
+          credentials: "include",
+        });
         if (res.status === 404 || res.status === 410) {
           // The flow is expired or unknown, so start a new one.
           restartFlow(kind);
-          return null;
+        } else if (res.ok) {
+          setFlow(await readJson<Flow>(res));
+        } else {
+          setFailed(true);
         }
-        if (!res.ok) {
-          throw new Error(String(res.status));
-        }
-        return res.json() as Promise<Flow>;
-      })
-      .then((data) => data && setFlow(data))
-      .catch(() => setFailed(true));
+      } catch {
+        setFailed(true);
+      }
+    };
+    load().catch(reportError);
   }, [kind]);
 
   if (failed) {

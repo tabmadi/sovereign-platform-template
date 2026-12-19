@@ -57,5 +57,5 @@ export async function expectNoA11yViolations(
  * So the scan runs per section, and a failure names the primitive.
  */
 export async function kitchenSinkSections(page: Page): Promise<string[]> {
-  return page.locator("main section h2").allInnerTexts();
+  return await page.locator("main section h2").allInnerTexts();
 }

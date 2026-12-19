@@ -33,9 +33,9 @@
       "allowedVersions": "<4"
     },
     {
-      "description": "@playwright/test follows playwright-driver of nixpkgs, per ADR-0601. `just playwright-sync` sets it after each flake.lock update.",
+      "description": "@playwright/test and playwright-core follow playwright-driver of nixpkgs, per ADR-0601. `just playwright-sync` sets both after each flake.lock update.",
       "matchDatasources": ["npm"],
-      "matchPackageNames": ["@playwright/test"],
+      "matchPackageNames": ["@playwright/test", "playwright-core"],
       "enabled": false
     },
     {

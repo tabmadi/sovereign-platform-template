@@ -280,14 +280,13 @@ describe("time report", () => {
   });
 
   it("DSK-084 the export is the shown entries or the shown grid, and a formula is not run", () => {
+    const third = entries[2];
+    if (third === undefined) {
+      throw new Error("the fixture has fewer than three entries");
+    }
     const csv = entriesCsv([
       ...entries.slice(0, 2),
-      {
-        ...entries[2],
-        id: 9,
-        task: '=HYPERLINK("x"), "quoted"',
-        seconds: 60,
-      } as (typeof entries)[number],
+      { ...third, id: 9, task: '=HYPERLINK("x"), "quoted"', seconds: 60 },
     ]);
     const lines = csv.trimEnd().split("\r\n");
     expect(lines[0]).toBe("date,person,kind,sprint,repo,task_number,task,hours,seconds");

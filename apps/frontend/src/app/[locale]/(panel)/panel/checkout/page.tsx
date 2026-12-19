@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { isId } from "@libs/id";
+import { type CheckoutInput, checkoutInputSchema } from "@libs/schemas/orders";
 // Cross-service mutation, per ADR-0302 and ADR-0400. The orders service returns 202 and a workflow handle.
 // The seam in lib/data/orders.ts owns both the POST and the poll. This screen only decides what the user sees at each step.
 import { useMutation } from "@tanstack/react-query";
@@ -21,24 +21,14 @@ import {
   type ControllerRenderProps,
   useForm,
 } from "react-hook-form";
-import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { awaitOrder, startOrder } from "@/lib/data/orders";
 
-// The schema is built inside the component, not at module scope, because its message is copy.
-// An English validation error on a German page is the part of localisation that people forget.
-function makeSchema(invalidId: string) {
-  return z.object({
-    // A wire identifier, not a bare UUID, per ADR-0003. `isId` is the shared codec that both languages check, so the accepted shape always matches the one the services mint.
-    product_id: z.string().refine((v) => isId(v, "product"), invalidId),
-    quantity: z.number().int().positive(),
-  });
-}
-
-type FormValues = z.output<ReturnType<typeof makeSchema>>;
+// The rules come from the orders spec, through the generated schema, per ADR-0400. The product id is a wire identifier, per ADR-0003.
+type FormValues = CheckoutInput;
 
 type Status = { text: string; tone: ComponentProps<typeof Badge>["variant"] };
 
@@ -108,15 +98,27 @@ function usePlaceOrder(setStatus: Dispatch<SetStateAction<Status>>) {
 export default function Checkout() {
   const t = useTranslations("panel.checkout");
   const [status, setStatus] = useState<Status>({ text: t("idle"), tone: "secondary" });
-  const schema = useMemo(() => makeSchema(t("productIdInvalid")), [t]);
+  // The message is copy, so it comes from the locale. An English validation error on a German page is the part of localisation that people forget.
+  const resolver = useMemo(
+    () =>
+      zodResolver(checkoutInputSchema, {
+        error: (issue) => (issue.path?.[0] === "product_id" ? t("productIdInvalid") : undefined),
+      }),
+    [t],
+  );
 
   const { control, handleSubmit } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver,
     defaultValues: { product_id: "", quantity: 1 },
   });
 
   const placeOrder = usePlaceOrder(setStatus);
-  const onSubmit = handleSubmit((values) => placeOrder.mutate(values));
+  const submit = handleSubmit((values) => {
+    placeOrder.mutate(values);
+  });
+  const onSubmit = (event: Parameters<typeof submit>[0]): void => {
+    submit(event).catch(reportError);
+  };
 
   return (
     <main className="mx-auto max-w-md p-6">

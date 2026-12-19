@@ -37,9 +37,7 @@ export function parseDuration(text: string): number | null {
   }
   const parts = PARTS.exec(value);
   if (parts && (parts.groups?.["h"] !== undefined || parts.groups?.["m"] !== undefined)) {
-    return (
-      Math.round(Number(parts.groups?.["h"] ?? 0) * 3600) + Number(parts.groups?.["m"] ?? 0) * 60
-    );
+    return Math.round(Number(parts.groups["h"] ?? 0) * 3600) + Number(parts.groups["m"] ?? 0) * 60;
   }
   return null;
 }

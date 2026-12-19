@@ -18,6 +18,7 @@
     "@libs/id": "workspace:*",
     "@libs/money": "workspace:*",
     "@libs/observability": "workspace:*",
+    "@libs/schemas": "workspace:*",
     "@openfeature/web-sdk": "1.10.0",
     "@sdks/analytics": "workspace:*",
     "@sdks/catalog": "workspace:*",

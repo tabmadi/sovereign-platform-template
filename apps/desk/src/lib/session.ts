@@ -28,7 +28,13 @@ export function isOpenPath(pathname: string): boolean {
 
 /** A return address inside desk, or the home page, per DSK-004. */
 export function safeReturnTo(value: string | null | undefined): string {
-  if (!value?.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+  if (
+    value === undefined ||
+    value === null ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
     return "/";
   }
   return value;
@@ -79,7 +85,7 @@ export function errorDetail(error: unknown): string {
   const parts: string[] = [];
   let current: unknown = error;
   while (current instanceof Error && parts.length < 4) {
-    const code = (current as { code?: unknown }).code;
+    const code = "code" in current ? current.code : undefined;
     parts.push(typeof code === "string" ? `${current.message} (${code})` : current.message);
     current = current.cause;
   }

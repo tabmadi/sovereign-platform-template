@@ -1,4 +1,5 @@
 import { raiseForAuthDenial } from "@/lib/auth/denial";
+import { readJson } from "@/lib/json";
 
 // Cross-service mutation polling, per ADR-0302 and ADR-0400: a service that starts a workflow answers 202 with a handle.
 export type WorkflowHandle = {
@@ -33,9 +34,9 @@ export async function pollWorkflow<T extends TerminalResource>(
   }
   const deadline = Date.now() + timeoutMs;
   const graceEnds = Date.now() + forbiddenGraceMs;
-  // biome-ignore lint/suspicious/noUnnecessaryConditions: poll loop exits via return/throw below
-  while (true) {
-    if (signal?.aborted) {
+  let expired = false;
+  while (!expired) {
+    if (signal?.aborted === true) {
       throw new Error("aborted");
     }
     // biome-ignore lint/performance/noAwaitInLoops: workflow polling is intentionally sequential
@@ -50,14 +51,17 @@ export async function pollWorkflow<T extends TerminalResource>(
       raiseForAuthDenial(res.status);
     }
     if (res.ok) {
-      const body = (await res.json()) as T;
+      const body = await readJson<T>(res);
       if (TERMINAL.has(body.status)) {
         return body;
       }
     }
-    if (Date.now() > deadline) {
-      throw new Error("workflow poll timed out before reaching a terminal status");
+    expired = Date.now() > deadline;
+    if (!expired) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, intervalMs);
+      });
     }
-    await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
+  throw new Error("workflow poll timed out before reaching a terminal status");
 }

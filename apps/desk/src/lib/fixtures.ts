@@ -146,13 +146,9 @@ const SEEDS: Seed[] = [
   { repo: "site", title: "Landing page copy", labels: ["kind/chore"], assignees: [] },
 ];
 
-/** The value of a call as a promise, and a thrown error as a rejection, the way the forge client answers. */
-function settle<T>(read: () => T): Promise<T> {
-  try {
-    return Promise.resolve(read());
-  } catch (error) {
-    return Promise.reject(error);
-  }
+/** The value of a call as a promise, and a thrown error as a rejection, the way the forge client answers. An async function rejects with what it throws. */
+async function settle<T>(read: () => T): Promise<T> {
+  return await Promise.resolve(read());
 }
 
 class FixtureForge implements Forge {
@@ -279,12 +275,12 @@ class FixtureForge implements Forge {
     ]);
   }
 
-  me(): Promise<User> {
-    return settle(() => this.user);
+  async me(): Promise<User> {
+    return await settle(() => this.user);
   }
 
-  timeline(repo: string, number: number): Promise<TimelineEvent[]> {
-    return settle(() => {
+  async timeline(repo: string, number: number): Promise<TimelineEvent[]> {
+    return await settle(() => {
       this.find(repo, number);
       const comments = (this.comment.get(`${repo}#${number}`) ?? []).map(
         (c): TimelineEvent => ({
@@ -303,12 +299,12 @@ class FixtureForge implements Forge {
     });
   }
 
-  assignees(_repo: string): Promise<User[]> {
-    return settle(() => structuredClone(this.people));
+  async assignees(_repo: string): Promise<User[]> {
+    return await settle(() => structuredClone(this.people));
   }
 
-  markdown(text: string, _repo: string): Promise<string> {
-    return settle(() =>
+  async markdown(text: string, _repo: string): Promise<string> {
+    return await settle(() =>
       text
         .split(PARAGRAPHS)
         .map((part) => `<p>${escapeHtml(part).replaceAll(BOLD, "<strong>$1</strong>")}</p>`)
@@ -316,8 +312,8 @@ class FixtureForge implements Forge {
     );
   }
 
-  setPlan(repo: string, number: number, plan: Plan): Promise<void> {
-    return settle(() => {
+  async setPlan(repo: string, number: number, plan: Plan): Promise<void> {
+    await settle(() => {
       const issue = this.find(repo, number);
       if (plan.assignees !== undefined) {
         const before = (issue.assignees ?? []).map((u) => u.login);
@@ -331,7 +327,7 @@ class FixtureForge implements Forge {
         for (const user of after.filter((u) => !before.includes(u.login))) {
           this.record(repo, number, { type: "assignees", assignee: user, removed_assignee: false });
         }
-        for (const login of before.filter((l) => !plan.assignees?.includes(l))) {
+        for (const login of before.filter((l) => plan.assignees?.includes(l) !== true)) {
           this.record(repo, number, {
             type: "assignees",
             assignee: { id: 0, login },
@@ -357,12 +353,13 @@ class FixtureForge implements Forge {
     });
   }
 
-  searchIssues(query: IssueQuery): Promise<Page<Issue>> {
-    return settle(() => {
+  async searchIssues(query: IssueQuery): Promise<Page<Issue>> {
+    return await settle(() => {
       const items = this.issues.filter(
         (i) =>
           (query.state === "all" || i.state === query.state) &&
-          (!query.assigned || (i.assignees ?? []).some((a) => a.login === this.user.login)) &&
+          (query.assigned !== true ||
+            (i.assignees ?? []).some((a) => a.login === this.user.login)) &&
           (query.labels ?? []).every((name) => i.labels.some((l) => l.name === name)) &&
           (!query.since || i.updated_at >= query.since),
       );
@@ -370,12 +367,12 @@ class FixtureForge implements Forge {
     });
   }
 
-  orgLabels(): Promise<Label[]> {
-    return settle(() => structuredClone(this.labels));
+  async orgLabels(): Promise<Label[]> {
+    return await settle(() => structuredClone(this.labels));
   }
 
-  repos(): Promise<Repo[]> {
-    return settle(() =>
+  async repos(): Promise<Repo[]> {
+    return await settle(() =>
       ["app", "site"].map((name, i) => ({
         id: i + 1,
         name,
@@ -385,12 +382,12 @@ class FixtureForge implements Forge {
     );
   }
 
-  milestones(repo: string): Promise<Milestone[]> {
-    return settle(() => structuredClone(this.milestoneList.get(repo) ?? []));
+  async milestones(repo: string): Promise<Milestone[]> {
+    return await settle(() => structuredClone(this.milestoneList.get(repo) ?? []));
   }
 
-  repoTimes(repo: string, since: string, before: string): Promise<TrackedTime[]> {
-    return settle(() =>
+  async repoTimes(repo: string, since: string, before: string): Promise<TrackedTime[]> {
+    return await settle(() =>
       structuredClone(
         this.times.filter(
           (t) => t.issue?.repository.name === repo && t.created >= since && t.created < before,
@@ -399,8 +396,8 @@ class FixtureForge implements Forge {
     );
   }
 
-  myTimes(since: string, before: string): Promise<TrackedTime[]> {
-    return settle(() =>
+  async myTimes(since: string, before: string): Promise<TrackedTime[]> {
+    return await settle(() =>
       structuredClone(
         this.times.filter(
           (t) => t.user_name === this.user.login && t.created >= since && t.created < before,
@@ -409,23 +406,23 @@ class FixtureForge implements Forge {
     );
   }
 
-  issue(repo: string, number: number): Promise<Issue> {
-    return settle(() => structuredClone(this.find(repo, number)));
+  async issue(repo: string, number: number): Promise<Issue> {
+    return await settle(() => structuredClone(this.find(repo, number)));
   }
 
-  comments(repo: string, number: number): Promise<Comment[]> {
-    return settle(() => structuredClone(this.comment.get(`${repo}#${number}`) ?? []));
+  async comments(repo: string, number: number): Promise<Comment[]> {
+    return await settle(() => structuredClone(this.comment.get(`${repo}#${number}`) ?? []));
   }
 
-  issueTimes(repo: string, number: number): Promise<TrackedTime[]> {
-    return settle(() => {
+  async issueTimes(repo: string, number: number): Promise<TrackedTime[]> {
+    return await settle(() => {
       const issue = this.find(repo, number);
       return structuredClone(this.times.filter((t) => t.issue_id === issue.id));
     });
   }
 
-  createIssue(input: { title: string; body: string; labels: number[] }): Promise<Issue> {
-    return settle(() => {
+  async createIssue(input: { title: string; body: string; labels: number[] }): Promise<Issue> {
+    return await settle(() => {
       const number =
         Math.max(
           0,
@@ -453,8 +450,8 @@ class FixtureForge implements Forge {
     });
   }
 
-  setLabels(repo: string, number: number, labels: number[]): Promise<void> {
-    return settle(() => {
+  async setLabels(repo: string, number: number, labels: number[]): Promise<void> {
+    await settle(() => {
       const issue = this.find(repo, number);
       const next = this.labels.filter((l) => labels.includes(l.id));
       for (const label of issue.labels.filter((l) => !labels.includes(l.id))) {
@@ -468,8 +465,8 @@ class FixtureForge implements Forge {
     });
   }
 
-  setState(repo: string, number: number, state: "open" | "closed"): Promise<void> {
-    return settle(() => {
+  async setState(repo: string, number: number, state: "open" | "closed"): Promise<void> {
+    await settle(() => {
       const issue = this.find(repo, number);
       if (issue.state !== state) {
         this.record(repo, number, { type: state === "closed" ? "close" : "reopen" });
@@ -480,8 +477,8 @@ class FixtureForge implements Forge {
     });
   }
 
-  addComment(repo: string, number: number, body: string): Promise<Comment> {
-    return settle(() => {
+  async addComment(repo: string, number: number, body: string): Promise<Comment> {
+    return await settle(() => {
       this.find(repo, number);
       const key = `${repo}#${number}`;
       const comment: Comment = {
@@ -496,8 +493,8 @@ class FixtureForge implements Forge {
     });
   }
 
-  addTime(repo: string, number: number, seconds: number): Promise<void> {
-    return settle(() => {
+  async addTime(repo: string, number: number, seconds: number): Promise<void> {
+    await settle(() => {
       const issue = this.find(repo, number);
       this.times.push({
         id: this.id(),
@@ -510,8 +507,8 @@ class FixtureForge implements Forge {
     });
   }
 
-  startStopwatch(repo: string, number: number): Promise<void> {
-    return settle(() => {
+  async startStopwatch(repo: string, number: number): Promise<void> {
+    await settle(() => {
       const issue = this.find(repo, number);
       if (this.watches.some((w) => w.repo_name === repo && w.issue_index === number)) {
         throw new ForgeError(409, "Cannot start a stopwatch again if it already exists");
@@ -540,8 +537,8 @@ class FixtureForge implements Forge {
     await this.addTime(repo, number, seconds);
   }
 
-  stopwatches(): Promise<Stopwatch[]> {
-    return settle(() =>
+  async stopwatches(): Promise<Stopwatch[]> {
+    return await settle(() =>
       this.watches.map((w) => ({
         ...w,
         seconds: Math.round((Date.now() - new Date(w.created).getTime()) / 1000),

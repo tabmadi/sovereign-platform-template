@@ -40,7 +40,8 @@ export function parseMoney(value: unknown): Money {
   if (typeof value !== "object" || value === null) {
     throw new InvalidMoneyError(`money: expected an object, got ${typeof value}`);
   }
-  const { amount, currency } = value as Record<string, unknown>;
+  const amount = "amount" in value ? value.amount : undefined;
+  const currency = "currency" in value ? value.currency : undefined;
 
   // The string form exists to prevent this failure, so a number gets its own
   // message and not `expected a string`.

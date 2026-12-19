@@ -7,7 +7,7 @@ import { SCOPES } from "@/lib/task";
 import { text } from "@/lib/text";
 
 export default async function NewTask() {
-  const labels = await load(async () => (await forge("/new")).orgLabels());
+  const labels = await load(async () => await (await forge("/new")).orgLabels());
   return (
     <main className="narrow">
       <h1>{text.newTask}</h1>

@@ -4,13 +4,13 @@ import net from "node:net";
 
 export type PortForward = { stop: () => void };
 
-function probe(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
+ async function probe(port: number): Promise<boolean> {
+  return await new Promise((resolve) => {
     const sock = net.connect({ host: "127.0.0.1", port }, () => {
       sock.destroy();
       resolve(true);
     });
-    sock.on("error", () => resolve(false));
+    sock.on("error", () =>{  resolve(false); });
     sock.setTimeout(1000, () => {
       sock.destroy();
       resolve(false);
@@ -24,7 +24,9 @@ async function waitForPort(port: number, timeoutMs = 20_000): Promise<void> {
     if (await probe(port)) {
       return;
     }
-    await new Promise((r) => setTimeout(r, 300));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 300);
+    });
   }
   throw new Error(`port-forward to 127.0.0.1:${port} did not come up within ${timeoutMs}ms`);
 }
@@ -46,5 +48,9 @@ export async function portForward(
     throw new Error(`failed to spawn kubectl port-forward for ${svc}: ${err.message}`);
   });
   await waitForPort(local);
-  return { stop: () => proc.kill() };
+  return {
+    stop: () => {
+      proc.kill();
+    },
+  };
 }

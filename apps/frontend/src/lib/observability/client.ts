@@ -19,11 +19,18 @@ type ExceptionPayload = {
 
 // Adds the fault identifier to every outgoing exception, per ADR-0503. It is a `beforeSend` hook, because an error reaches Faro from three paths, and a fingerprint at two misses the third.
 // It goes in `context`, never in a label, because the value is high-cardinality by design, per ADR-0500.
+function isException(item: {
+  type: string;
+  payload: unknown;
+}): item is { type: "exception"; payload: ExceptionPayload } {
+  return item.type === "exception";
+}
+
 function withFingerprint<T extends { type: string; payload: unknown }>(item: T): T {
-  if (item.type !== "exception") {
+  if (!isException(item)) {
     return item;
   }
-  const payload = item.payload as ExceptionPayload;
+  const payload = item.payload;
   const stack = (payload.stacktrace?.frames ?? [])
     .map((frame) => `    at ${frame.function ?? "?"} (${frame.filename ?? "?"})`)
     .join("\n");

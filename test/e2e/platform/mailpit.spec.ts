@@ -3,6 +3,7 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import { OPERATOR_STATE, opsURL } from "../fixtures/env";
 import { ADMIN } from "../fixtures/identities";
 import { startRecovery } from "../fixtures/kratos";
+import { readJson } from "../fixtures/json";
 
 const MAILPIT = `${opsURL("mailpit")}/`;
 
@@ -50,16 +51,19 @@ test.describe("mailpit ops dashboard", () => {
         found = message ?? undefined;
       }).toPass({ timeout: 60_000, intervals: [1_000, 2_000, 5_000] });
 
-      const message = found as SinkMessage;
+      if (found === undefined) {
+        throw new Error(`no message for ${recipient} reached the sink`);
+      }
+      const message = found;
       expect(message.To.map((t) => t.Address)).toContain(recipient);
 
       // Kratos puts the code in the subject and the body. A check that only a message arrived passes on an empty template, and production keeps no store to show it, per ADR-0307.
-      const subjectCode = message.Subject.match(/\b(\d{6})\b/)?.[1];
+      const subjectCode = (/\b(\d{6})\b/.exec(message.Subject))?.[1];
       expect(subjectCode, `no six-digit code in subject: ${message.Subject}`).toBeDefined();
 
       const detail = await page.request.get(`${opsURL("mailpit")}/api/v1/message/${message.ID}`);
       expect(detail.status()).toBe(200);
-      const { Text } = (await detail.json()) as { Text: string };
+      const { Text } = await readJson<{ Text: string }>(detail);
       expect(Text).toContain(subjectCode);
 
       // The sender is NOT asserted, on purpose. `from_address` is unset, so Kratos sends as its own upstream default and not as the platform.
@@ -85,7 +89,7 @@ async function newestTo(
   const query = encodeURIComponent(`to:${address}`);
   const res = await request.get(`${opsURL("mailpit")}/api/v1/search?query=${query}`);
   expect(res.status(), (await res.text()).slice(0, 300)).toBe(200);
-  const { messages } = (await res.json()) as { messages: SinkMessage[] };
+  const { messages } = await readJson<{ messages: SinkMessage[] }>(res);
   return (
     messages
       .filter((m) => Date.parse(m.Created) >= since)

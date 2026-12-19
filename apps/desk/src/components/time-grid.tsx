@@ -22,7 +22,9 @@ function Cells({ row }: { row: GridRow }) {
 /** One group of the timesheet grid. It opens to show its tasks or entries, per DSK-083. */
 export function GridGroup({ row }: { row: GridRow }) {
   const [open, setOpen] = useState(false);
-  const toggle = useCallback(() => setOpen((o) => !o), []);
+  const toggle = useCallback(() => {
+    setOpen((o) => !o);
+  }, []);
   return (
     <tbody>
       <tr className="group-row">

@@ -2,6 +2,7 @@
 // The pages depend on the `Forge` interface, so the design data of `fixtures.ts` can stand in during `next dev`.
 
 import { DisallowedCallError, isAllowed } from "./allowlist";
+import { readJson } from "./json";
 import { fixIssueLinks } from "./markdown";
 import type {
   Comment,
@@ -144,8 +145,11 @@ export class ForgeClient implements Forge {
     if (!res.ok) {
       let message = `${res.status}`;
       try {
-        const data = (await res.json()) as { message?: string };
-        message = data.message ? `${res.status}: ${data.message}` : message;
+        const data = await readJson<{ message?: string }>(res);
+        message =
+          data.message === undefined || data.message === ""
+            ? message
+            : `${res.status}: ${data.message}`;
       } catch {
         // The forge sent no JSON body, so the status is the message.
       }
@@ -159,7 +163,7 @@ export class ForgeClient implements Forge {
 
   private async json<T>(method: string, path: string, query?: Query, body?: unknown): Promise<T> {
     const res = await this.call(method, path, query, body);
-    return (await res.json()) as T;
+    return await readJson<T>(res);
   }
 
   /** Every page of a list, up to the limit, per DSK-013. */
@@ -167,7 +171,7 @@ export class ForgeClient implements Forge {
     const items: T[] = [];
     for (let page = 1; page <= maxPages; page++) {
       const res = await this.call("GET", path, { ...query, page, limit: PAGE_SIZE });
-      const batch = (await res.json()) as T[];
+      const batch = await readJson<T[]>(res);
       items.push(...batch);
       const total = Number(res.headers.get("x-total-count") ?? Number.NaN);
       const done = Number.isFinite(total) ? items.length >= total : batch.length < PAGE_SIZE;
@@ -182,16 +186,16 @@ export class ForgeClient implements Forge {
     return `/api/v1/repos/${encodeURIComponent(this.org)}/${encodeURIComponent(repo)}`;
   }
 
-  me(): Promise<User> {
-    return this.json("GET", "/api/v1/user");
+  async me(): Promise<User> {
+    return await this.json("GET", "/api/v1/user");
   }
 
-  searchIssues(query: IssueQuery): Promise<Page<Issue>> {
-    return this.list<Issue>("/api/v1/repos/issues/search", {
+  async searchIssues(query: IssueQuery): Promise<Page<Issue>> {
+    return await this.list<Issue>("/api/v1/repos/issues/search", {
       owner: this.org,
       type: "issues",
       state: query.state,
-      assigned: query.assigned || undefined,
+      assigned: query.assigned === true ? true : undefined,
       labels: query.labels?.join(","),
       since: query.since,
     });
@@ -217,8 +221,8 @@ export class ForgeClient implements Forge {
     return (await this.list<TrackedTime>("/api/v1/user/times", { since, before })).items;
   }
 
-  issue(repo: string, number: number): Promise<Issue> {
-    return this.json("GET", `${this.repo(repo)}/issues/${number}`);
+  async issue(repo: string, number: number): Promise<Issue> {
+    return await this.json("GET", `${this.repo(repo)}/issues/${number}`);
   }
 
   async comments(repo: string, number: number): Promise<Comment[]> {
@@ -257,8 +261,8 @@ export class ForgeClient implements Forge {
     return (await this.list<TrackedTime>(`${this.repo(repo)}/issues/${number}/times`)).items;
   }
 
-  createIssue(input: { title: string; body: string; labels: number[] }): Promise<Issue> {
-    return this.json("POST", `${this.repo(this.taskRepo)}/issues`, undefined, input);
+  async createIssue(input: { title: string; body: string; labels: number[] }): Promise<Issue> {
+    return await this.json("POST", `${this.repo(this.taskRepo)}/issues`, undefined, input);
   }
 
   async setLabels(repo: string, number: number, labels: number[]): Promise<void> {
@@ -269,8 +273,10 @@ export class ForgeClient implements Forge {
     await this.call("PATCH", `${this.repo(repo)}/issues/${number}`, undefined, { state });
   }
 
-  addComment(repo: string, number: number, body: string): Promise<Comment> {
-    return this.json("POST", `${this.repo(repo)}/issues/${number}/comments`, undefined, { body });
+  async addComment(repo: string, number: number, body: string): Promise<Comment> {
+    return await this.json("POST", `${this.repo(repo)}/issues/${number}/comments`, undefined, {
+      body,
+    });
   }
 
   async addTime(repo: string, number: number, seconds: number): Promise<void> {

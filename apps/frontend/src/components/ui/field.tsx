@@ -153,14 +153,14 @@ function FieldSeparator({
       {...props}
     >
       <Separator className="absolute inset-0 top-1/2" />
-      {children ? (
+      {children === undefined || children === null ? null : (
         <span
           className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground"
           data-slot="field-separator-content"
         >
           {children}
         </span>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -173,12 +173,14 @@ function FieldError({
 }: React.ComponentProps<"div"> & {
   errors?: Array<{ message?: string } | undefined>;
 }) {
+  // ReactNode includes the Promise of a server component. This client callback returns none.
+  // oxlint-disable-next-line typescript/promise-function-async
   const content = useMemo(() => {
-    if (children) {
+    if (children !== undefined && children !== null) {
       return children;
     }
 
-    if (!errors?.length) {
+    if (errors === undefined || errors.length === 0) {
       return null;
     }
 
@@ -191,13 +193,13 @@ function FieldError({
     return (
       <ul className="ms-4 flex list-disc flex-col gap-1">
         {uniqueErrors.map((error) =>
-          error?.message ? <li key={error.message}>{error.message}</li> : null,
+          error?.message === undefined ? null : <li key={error.message}>{error.message}</li>,
         )}
       </ul>
     );
   }, [children, errors]);
 
-  if (!content) {
+  if (content === undefined || content === null) {
     return null;
   }
 

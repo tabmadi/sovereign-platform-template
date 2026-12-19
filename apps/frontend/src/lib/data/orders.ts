@@ -15,11 +15,11 @@ export async function startOrder(draft: OrderDraft): Promise<WorkflowHandle> {
   }
   const orders = createBrowserClient<paths>();
   // One key per submit. So if the browser retries a request that already reached the service, it gets the order it created, not a second one, per ADR-0003.
-  const { data, error } = await orders.POST("/orders", {
+  const { data, response } = await orders.POST("/orders", {
     body: draft,
     params: { header: { "Idempotency-Key": crypto.randomUUID() } },
   });
-  if (error || !data) {
+  if (!response.ok || data === undefined) {
     throw new Error("could not place the order");
   }
   return data;

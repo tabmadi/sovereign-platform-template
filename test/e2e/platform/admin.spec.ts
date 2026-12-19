@@ -1,9 +1,10 @@
 // The admin console ops dashboard, on the same staged gauge as the others, per ADR-0401 and ADR-0306.
 import { expect, test } from "@playwright/test";
-import { OPERATOR_STATE, opsURL } from "../fixtures/env";
+import { NO_SESSION, OPERATOR_STATE, opsURL } from "../fixtures/env";
 import { OPERATOR, USER } from "../fixtures/identities";
 import { register } from "../fixtures/kratos";
 import { portForward } from "../fixtures/kube";
+import { readJson } from "../fixtures/json";
 
 const CONSOLE = `${opsURL("admin")}/`;
 const PROMOTED_EMAIL = `promoted-${Date.now()}@e2e.localtest.me`;
@@ -124,7 +125,7 @@ test.describe("admin ops dashboard", () => {
         const res = await fetch(
           `http://127.0.0.1:4434/admin/identities?credentials_identifier=${encodeURIComponent(PROMOTED_EMAIL)}`,
         );
-        const list = (await res.json()) as Array<{ metadata_public?: { operator?: unknown } }>;
+        const list = await readJson<Array<{ metadata_public?: { operator?: unknown } }>>(res);
         return list[0]?.metadata_public?.operator ?? false;
       } finally {
         pf.stop();
@@ -137,7 +138,7 @@ test.describe("admin ops dashboard", () => {
         const res = await fetch(
           `http://127.0.0.1:4434/admin/identities?credentials_identifier=${encodeURIComponent(PROMOTED_EMAIL)}`,
         );
-        const list = res.ok ? ((await res.json()) as Array<{ id: string }>) : [];
+        const list = res.ok ? (await readJson<Array<{ id: string }>>(res)) : [];
         for (const hit of list) {
           await fetch(`http://127.0.0.1:4434/admin/identities/${hit.id}`, { method: "DELETE" });
         }
@@ -147,7 +148,7 @@ test.describe("admin ops dashboard", () => {
     });
 
     test("the identity toggle promotes and demotes @smoke", { tag: ["@AUZ-009"] }, async ({ browser, page }) => {
-      const anon = await browser.newContext({ ignoreHTTPSErrors: true, storageState: undefined });
+      const anon = await browser.newContext({ ignoreHTTPSErrors: true, storageState: NO_SESSION });
       try {
         await register(await anon.newPage(), PROMOTED_EMAIL, PROMOTED_PASSWORD);
       } finally {

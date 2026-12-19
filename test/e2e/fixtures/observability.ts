@@ -1,6 +1,7 @@
 // Query helpers for the end-to-end signal-correlation gauge, per ADR-0500.
 import { expect } from "@playwright/test";
 import { type PortForward, portForward } from "./kube";
+import { readJson } from "./json";
 
 export const TEMPO_PORT = 13200;
 export const LOKI_PORT = 13100;
@@ -15,7 +16,7 @@ export async function forwardObservability(): Promise<ObsForwards> {
     await portForward("loki", LOKI_PORT, 3100),
     await portForward("prometheus", PROM_PORT, 9090),
   ];
-  return { stop: () => pfs.forEach((p) => p.stop()) };
+  return { stop: () =>{  pfs.forEach((p) =>{  p.stop(); }); } };
 }
 
 // The cross-service stitch assertion: a checkout trace must carry spans from orders, catalog, and payment under one id. It is empty if the trace is not queryable yet.
@@ -24,9 +25,9 @@ export async function tempoTraceServices(traceId: string): Promise<string[]> {
   if (!res.ok) {
     return [];
   }
-  const body = (await res.json()) as {
+  const body = await readJson<{
     batches?: { resource?: { attributes?: { key: string; value?: { stringValue?: string } }[] } }[];
-  };
+  }>(res);
   const svcs = new Set<string>();
   for (const b of body.batches ?? []) {
     for (const a of b.resource?.attributes ?? []) {
@@ -49,7 +50,7 @@ export async function tempoSearchByOrderId(orderId: string): Promise<string> {
   if (!res.ok) {
     return "";
   }
-  const body = (await res.json()) as { traces?: { traceID: string }[] };
+  const body = await readJson<{ traces?: { traceID: string }[] }>(res);
   return body.traces?.[0]?.traceID ?? "";
 }
 
@@ -65,12 +66,12 @@ export async function lokiServicesForTrace(traceId: string, windowSec = 900): Pr
   if (!res.ok) {
     return [];
   }
-  const body = (await res.json()) as {
+  const body = await readJson<{
     data?: { result?: { stream?: Record<string, string> }[] };
-  };
+  }>(res);
   const svcs = new Set<string>();
   for (const s of body.data?.result ?? []) {
-    const name = s.stream?.service_name;
+    const name = s.stream?.["service_name"];
     if (name) {
       svcs.add(name);
     }
@@ -85,7 +86,7 @@ export async function promSeriesCount(metric: string): Promise<number> {
   if (!res.ok) {
     return 0;
   }
-  const body = (await res.json()) as { data?: { result?: unknown[] } };
+  const body = await readJson<{ data?: { result?: unknown[] } }>(res);
   return body.data?.result?.length ?? 0;
 }
 

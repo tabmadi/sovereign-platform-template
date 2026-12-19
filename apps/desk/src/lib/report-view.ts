@@ -3,6 +3,7 @@
 
 import { holds, isoDate, type Sprint } from "./sprint";
 import { csvRows, period, type ReportEntry, toHours, weekOf } from "./time";
+import { isOneOf } from "./view";
 
 const DAY = 86_400_000;
 /** A period of up to this many days shows one column for each day, and a longer one shows weeks. */
@@ -87,9 +88,7 @@ export function parseReport(
     }
   }
   const groupParam = params.get("group");
-  const group = REPORT_GROUPS.includes(groupParam as ReportGroup)
-    ? (groupParam as ReportGroup)
-    : "person";
+  const group = isOneOf(REPORT_GROUPS, groupParam) ? groupParam : "person";
   const from = params.get("from");
   const to = params.get("to");
   if (from && to) {
@@ -99,7 +98,7 @@ export function parseReport(
     }
   }
   const presetParam = params.get("period");
-  const preset = PRESETS.includes(presetParam as Preset) ? (presetParam as Preset) : "this-week";
+  const preset = isOneOf(PRESETS, presetParam) ? presetParam : "this-week";
   const span = presetSpan(preset, now, list);
   return { preset, ...days(span.since, span.before), filters, group };
 }

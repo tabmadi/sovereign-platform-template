@@ -26,10 +26,14 @@ describe("the production guard of fixture mode", () => {
 
 describe("a design-only page", () => {
   it("renders in fixture mode", () => {
-    expect(() => designOnly(true)).not.toThrow();
+    expect(() => {
+      designOnly(true);
+    }).not.toThrow();
   });
 
   it("is not found outside fixture mode", () => {
-    expect(() => designOnly(false)).toThrow();
+    expect(() => {
+      designOnly(false);
+    }).toThrow();
   });
 });

@@ -3,6 +3,7 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { BASE_URL } from "../fixtures/env";
 import { portForward } from "../fixtures/kube";
+import { readJson } from "../fixtures/json";
 
 const KRATOS_ADMIN = "http://127.0.0.1:4434";
 const PASSWORD = "Tr0ubadour-Fjord-Lantern-9!";
@@ -20,11 +21,11 @@ const flow = async (request: APIRequestContext, kind: string, token?: string): P
     headers: token ? { "X-Session-Token": token } : {},
   });
   expect(res.ok(), `${kind} flow init`).toBeTruthy();
-  return ((await res.json()) as { id: string }).id;
+  return (await readJson<{ id: string }>(res)).id;
 };
 
-const submit = (request: APIRequestContext, kind: string, id: string, data: object, token?: string) =>
-  request.post(`${BASE_URL}/auth/self-service/${kind}?flow=${id}`, {
+const submit =  async (request: APIRequestContext, kind: string, id: string, data: object, token?: string) =>
+  await request.post(`${BASE_URL}/auth/self-service/${kind}?flow=${id}`, {
     data,
     headers: token ? { "X-Session-Token": token } : {},
   });
@@ -33,7 +34,7 @@ const identities = async (email: string): Promise<Identity[]> => {
   const pf = await portForward("ory-kratos-admin", 4434, 80);
   try {
     const res = await fetch(`${KRATOS_ADMIN}/admin/identities?credentials_identifier=${encodeURIComponent(email)}`);
-    return res.ok ? ((await res.json()) as Identity[]) : [];
+    return res.ok ? (await readJson<Identity[]>(res)) : [];
   } finally {
     pf.stop();
   }
@@ -47,7 +48,7 @@ test.describe("self-service privilege escalation", () => {
     try {
       for (const email of [ATTACKER, USER]) {
         const res = await fetch(`${KRATOS_ADMIN}/admin/identities?credentials_identifier=${encodeURIComponent(email)}`);
-        for (const hit of res.ok ? ((await res.json()) as Identity[]) : []) {
+        for (const hit of res.ok ? (await readJson<Identity[]>(res)) : []) {
           await fetch(`${KRATOS_ADMIN}/admin/identities/${hit.id}`, { method: "DELETE" });
         }
       }
@@ -78,7 +79,7 @@ test.describe("self-service privilege escalation", () => {
 
     const login = await flow(request, "login");
     const session = await submit(request, "login", login, { method: "password", identifier: USER, password: PASSWORD });
-    const token = ((await session.json()) as { session_token?: string }).session_token;
+    const token = (await readJson<{ session_token?: string }>(session)).session_token;
     expect(token, "login yields a session token").toBeTruthy();
 
     const settings = await flow(request, "settings", token);
@@ -92,7 +93,9 @@ test.describe("self-service privilege escalation", () => {
     expect(res.ok(), "a settings update carrying operator must be rejected").toBeFalsy();
 
     const [identity] = await identities(USER);
-    expect(identity, "the user exists").toBeTruthy();
+    if (identity === undefined) {
+      throw new Error("the user does not exist");
+    }
     expect(identity.traits ?? {}).not.toHaveProperty("operator");
     expect(identity.metadata_public ?? {}).not.toHaveProperty("operator");
   });

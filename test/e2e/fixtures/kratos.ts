@@ -2,6 +2,7 @@
 import { type Page, expect } from "@playwright/test";
 import { generateSync } from "otplib";
 import { BASE_URL } from "./env";
+import { readJson } from "./json";
 
 const init = (flow: string, query = "") => `${BASE_URL}/auth/self-service/${flow}/browser${query}`;
 
@@ -51,8 +52,8 @@ export async function gotoFlow(page: Page, url: string, expectVisible?: string):
 async function throughRateLimit<T>(page: Page, flow: () => Promise<T>): Promise<T> {
   const deadline = Date.now() + 120_000;
   // One 429 has two forms: Traefik's bare body for a refused form POST, and the app's own error text for a refused flow fetch.
-  const rateLimited = () =>
-    page
+  const rateLimited =  async () =>
+    await page
       .locator("body")
       .innerText()
       .then(
@@ -147,7 +148,7 @@ export async function registerExpectingRejection(
   email: string,
   password: string,
 ): Promise<string> {
-  return throughRateLimit(page, async () => {
+  return await throughRateLimit(page, async () => {
     await gotoFlow(page, init("registration"), 'input[name="traits.email"]');
     await page.fill('input[name="traits.email"]', email);
     await page.click(submitFor("profile"));
@@ -155,7 +156,7 @@ export async function registerExpectingRejection(
     await page.locator('input[name="password"]').waitFor({ state: "visible", timeout: 20_000 });
     await page.fill('input[name="password"]', password);
     await page.click(submitFor("password"));
-    return readRejection(page);
+    return await readRejection(page);
   });
 }
 
@@ -168,7 +169,7 @@ async function readRejection(page: Page): Promise<string> {
     "password was ACCEPTED: the policy that must refuse it did not fire",
   ).toHaveURL(/\/auth\/register/, { timeout: 30_000 });
   await page.locator('input[name="password"]').waitFor({ state: "visible", timeout: 20_000 });
-  return page.locator("body").innerText();
+  return await page.locator("body").innerText();
 }
 
 // An operator has TOTP enrolled. This answers the second factor on the same /auth/login flow and ends with an AAL2 session. passwordLogin expects a password-only identity.
@@ -219,7 +220,7 @@ async function sessionAal(page: Page): Promise<string | null> {
   if (!res.ok()) {
     return null;
   }
-  const body = (await res.json()) as { authenticator_assurance_level?: string };
+  const body = await readJson<{ authenticator_assurance_level?: string }>(res);
   return body.authenticator_assurance_level ?? null;
 }
 

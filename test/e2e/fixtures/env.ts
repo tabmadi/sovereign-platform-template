@@ -1,7 +1,7 @@
 // Shared e2e environment constants, per ADR-0306. They do not depend on a host, and an environment variable can override them.
 import path from "node:path";
 
-export const HOST = process.env.E2E_HOST ?? "dev.localtest.me:8443";
+export const HOST = process.env["E2E_HOST"] ?? "dev.localtest.me:8443";
 export const BASE_URL = `https://${HOST}`;
 
 // The right-to-left locale, per ADR-0400. Without a spec that visits it, `fa` breaks with no signal: the copy stays translated, and nothing checks the layout.
@@ -18,6 +18,9 @@ export const REGISTER_URL = `${BASE_URL}/auth/register`;
 export const SETTINGS_URL = `${BASE_URL}/auth/settings`;
 
 export const AUTH_DIR = path.join(process.cwd(), ".auth");
+
+// An empty browser state. A context made with it is signed out, whatever stored state the project sets.
+export const NO_SESSION: { cookies: []; origins: [] } = { cookies: [], origins: [] };
 export const OPERATOR_STATE = path.join(AUTH_DIR, "operator.json");
 export const USER_STATE = path.join(AUTH_DIR, "user.json");
 // The operator's enrolled TOTP secret. With it, the interactive login smoke can step up to AAL2 from a new context without a new enrolment.

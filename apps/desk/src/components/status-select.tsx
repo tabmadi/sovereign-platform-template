@@ -32,7 +32,7 @@ export function StatusSelect({
       setError("");
       start(async () => {
         const result = await moveTask(repo, number, to.labelId);
-        if (!result.ok) {
+        if (result.ok !== true) {
           setCurrent(before);
           setError(result.error ?? "");
         }

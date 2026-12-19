@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { isLocale, LOCALE_COOKIE, type Locale, routing } from "@/i18n/routing";
 import { KRATOS_PUBLIC } from "@/lib/auth/kratos-public";
 import { fixturesEnabled } from "@/lib/data/mode";
+import { readJson } from "@/lib/json";
 
 const SESSION_COOKIE = "ory_kratos_session";
 
@@ -61,7 +62,8 @@ function negotiateLocale(req: NextRequest): Locale {
     .map((part) => part.split(";")[0]?.trim())
     .filter((tag): tag is string => Boolean(tag));
   try {
-    return matchLocale(requested, routing.locales, routing.defaultLocale) as Locale;
+    const match = matchLocale(requested, routing.locales, routing.defaultLocale);
+    return isLocale(match) ? match : routing.defaultLocale;
   } catch {
     // A tag that does not parse is a bad header, not an outage.
     return routing.defaultLocale;
@@ -154,11 +156,12 @@ async function stepForOps(req: NextRequest): Promise<Step | null> {
   } catch {
     return null;
   }
-  const body = (await res.json().catch(() => ({}))) as {
+  type Whoami = {
     error?: { id?: string };
     authenticator_assurance_level?: string;
     identity?: { metadata_public?: { operator?: boolean } | null };
   };
+  const body = await readJson<Whoami>(res).catch((): Whoami => ({}));
   if (res.status === 403 && body.error?.id === "session_aal2_required") {
     return { flowKind: "login", params: { aal: "aal2" } };
   }

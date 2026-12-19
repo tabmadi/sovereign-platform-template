@@ -4,10 +4,9 @@ import { type ChangeEvent, useCallback, useState } from "react";
 
 export function Switch({ id, name, initial }: { id: string; name: string; initial: boolean }) {
   const [on, setOn] = useState(initial);
-  const toggle = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => setOn(event.target.checked),
-    [],
-  );
+  const toggle = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setOn(event.target.checked);
+  }, []);
   return (
     <input
       id={id}

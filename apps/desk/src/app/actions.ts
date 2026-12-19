@@ -5,6 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { movedLabels } from "@/lib/board";
+import { formText } from "@/lib/form";
 import { milestoneIdFor, NO_MILESTONE, planFromForm, taskRefs } from "@/lib/plan";
 import { attempt, type FormState, load, reasonOf, valuesOf } from "@/lib/result";
 import { forge } from "@/lib/server";
@@ -14,7 +15,7 @@ import { validEntry } from "@/lib/time";
 const REPO_NAME = /^[A-Za-z0-9_.-]+$/u;
 
 function target(form: FormData): { repo: string; number: number } {
-  const repo = String(form.get("repo") ?? "");
+  const repo = formText(form, "repo");
   const number = Number(form.get("number"));
   if (!(REPO_NAME.test(repo) && Number.isInteger(number)) || number <= 0) {
     throw new Error("desk received no valid task");
@@ -53,13 +54,13 @@ export async function moveTask(
 export async function setPlan(_: FormState, form: FormData): Promise<FormState> {
   const t = target(form);
   const people = form.getAll("assignee").map(String);
-  const parsed = planFromForm(people, String(form.get("milestone") ?? "0"));
+  const parsed = planFromForm(people, formText(form, "milestone", "0"));
   if (!parsed.ok) {
     return { ok: false, error: parsed.reason, values: valuesOf(form) };
   }
-  const state = await attempt(form, async () =>
-    (await forge()).setPlan(t.repo, t.number, parsed.plan),
-  );
+  const state = await attempt(form, async () => {
+    await (await forge()).setPlan(t.repo, t.number, parsed.plan);
+  });
   refresh();
   return state;
 }
@@ -87,7 +88,9 @@ export async function quickPlan(
     ...(change.assignee === undefined ? {} : { assignees: parsed.plan.assignees }),
     ...(change.milestone === undefined ? {} : { milestone: parsed.plan.milestone }),
   };
-  const state = await attempt(form, async () => (await forge()).setPlan(t.repo, t.number, plan));
+  const state = await attempt(form, async () => {
+    await (await forge()).setPlan(t.repo, t.number, plan);
+  });
   refresh();
   return state;
 }
@@ -95,7 +98,7 @@ export async function quickPlan(
 /** The checked tasks of the table move to one sprint or milestone by its title, per DSK-066. */
 export async function bulkMilestone(_: FormState, form: FormData): Promise<FormState> {
   const tasks = taskRefs(form.getAll("task").map(String));
-  const title = String(form.get("milestone") ?? "");
+  const title = formText(form, "milestone");
   if (tasks.length === 0 || title === "") {
     return { ok: false, error: "Check tasks and choose a sprint.", values: valuesOf(form) };
   }
@@ -127,41 +130,47 @@ export async function bulkMilestone(_: FormState, form: FormData): Promise<FormS
 export async function setTaskState(_: FormState, form: FormData): Promise<FormState> {
   const t = target(form);
   const next = form.get("state") === "closed" ? "closed" : "open";
-  const state = await attempt(form, async () => (await forge()).setState(t.repo, t.number, next));
+  const state = await attempt(form, async () => {
+    await (await forge()).setState(t.repo, t.number, next);
+  });
   refresh();
   return state;
 }
 
 export async function startTimer(_: FormState, form: FormData): Promise<FormState> {
   const t = target(form);
-  const state = await attempt(form, async () => (await forge()).startStopwatch(t.repo, t.number));
+  const state = await attempt(form, async () => {
+    await (await forge()).startStopwatch(t.repo, t.number);
+  });
   refresh();
   return state;
 }
 
 export async function stopTimer(_: FormState, form: FormData): Promise<FormState> {
   const t = target(form);
-  const state = await attempt(form, async () => (await forge()).stopStopwatch(t.repo, t.number));
+  const state = await attempt(form, async () => {
+    await (await forge()).stopStopwatch(t.repo, t.number);
+  });
   refresh();
   return state;
 }
 
 export async function addTime(_: FormState, form: FormData): Promise<FormState> {
   const t = target(form);
-  const entry = validEntry(String(form.get("duration") ?? ""));
+  const entry = validEntry(formText(form, "duration"));
   if (!entry.ok) {
     return { ok: false, error: entry.reason, values: valuesOf(form) };
   }
-  const state = await attempt(form, async () =>
-    (await forge()).addTime(t.repo, t.number, entry.seconds),
-  );
+  const state = await attempt(form, async () => {
+    await (await forge()).addTime(t.repo, t.number, entry.seconds);
+  });
   refresh();
   return state;
 }
 
 export async function addComment(_: FormState, form: FormData): Promise<FormState> {
   const t = target(form);
-  const body = String(form.get("body") ?? "").trim();
+  const body = formText(form, "body").trim();
   if (body === "") {
     return { ok: false, error: "Write a comment.", values: valuesOf(form) };
   }
@@ -174,7 +183,7 @@ export async function addComment(_: FormState, form: FormData): Promise<FormStat
 
 export async function createTask(_: FormState, form: FormData): Promise<FormState> {
   const f = await forge();
-  const labels = await load(() => f.orgLabels());
+  const labels = await load(async () => await f.orgLabels());
   if (!labels.ok) {
     return { ok: false, error: labels.reason, values: valuesOf(form) };
   }
@@ -187,9 +196,9 @@ export async function createTask(_: FormState, form: FormData): Promise<FormStat
     const created = await f.createIssue(input.value);
     ({ number } = created);
   });
-  if (!state.ok) {
+  if (state.ok !== true) {
     return state;
   }
   refresh();
-  redirect(`/tasks/${encodeURIComponent(f.taskRepo)}/${number}`);
+  return redirect(`/tasks/${encodeURIComponent(f.taskRepo)}/${number}`);
 }
