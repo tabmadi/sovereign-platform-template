@@ -36,7 +36,7 @@ The second way is worth its price only where an outside party must believe the r
 | Access control | [ADR-0304](../adr/0304-identity-and-authorization.md): OpenFGA through `Checker`, never inline | unverified | never |
 | Input validation and encoding | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md): validators compiled into the decoder from the spec | unverified | never |
 | Error handling and logging | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md)'s error envelope, [ADR-0500](../adr/0500-observability.md)'s structured logs and PII rule | unverified | never |
-| Data protection and privacy | [ADR-0301](../adr/0301-data-lifecycle-privacy.md) | unverified | never |
+| Data protection and privacy | [ADR-0300](../adr/0300-data.md#data-lifecycle-and-privacy) | unverified | never |
 | Communications security | [ADR-0206](../adr/0206-cluster-networking.md) east-west encryption, [ADR-0205](../adr/0205-environment-parity.md) verified TLS in every environment | unverified | never |
 | Configuration and secrets | [ADR-0202](../adr/0202-secrets.md) | unverified | never |
 | Malicious code and supply chain | [ADR-0113](../adr/0113-supply-chain-security.md) | unverified | never |

@@ -1,4 +1,4 @@
-# Local full-tier values for the platform worker, per ADR-0302 and ADR-0301. It runs locally, so the e2e suite and a
+# Local full-tier values for the platform worker, per ADR-0302 and ADR-0300. It runs locally, so the e2e suite and a
 # developer reach the erasure, export, and retention workflows before a deployed environment does.
 name: platform
 image:
@@ -13,7 +13,7 @@ worker:
     repository: registry.localhost:5000/platform-worker
     tag: local
 env:
-  # The stores of an erasure, an export, and the retention sweep, east-west, per ADR-0301 and ADR-0303.
+  # The stores of an erasure, an export, and the retention sweep, east-west, per ADR-0300 and ADR-0303.
   ANALYTICS_API_URL: "http://analytics-server.platform.svc.cluster.local"
   ORDERS_API_URL: "http://orders-server.platform.svc.cluster.local"
   ORGS_API_URL: "http://orgs-server.platform.svc.cluster.local"

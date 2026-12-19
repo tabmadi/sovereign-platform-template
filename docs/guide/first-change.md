@@ -4,7 +4,7 @@
 
 It walks one change, **adding a field to a service**, through every gate that the change passes. The change is small on purpose, because the field is not the point. A two-line edit to an OpenAPI file touches eight mechanisms. The platform is fast to work in when you know which mechanism reports to you.
 
-**What you need first:** a local floor. Run `just cluster-up`. If the floor does not start, read [`../dev-loop.md`](../dev-loop.md).
+**What you need first:** a local floor. Run `just cluster-up`. If the floor does not start, read [dev-loop](dev-loop.md).
 
 ## The change
 
@@ -87,7 +87,7 @@ just server                     # terminal 1
 just service-dev catalog     # terminal 2, once
 ```
 
-Then call it through `https://dev.localtest.me:8443/api/products`, not through the port directly. **A curl to the port sends your service forged identity headers.** A request that works on the port and fails through the edge is the most common local surprise, per [`../dev-loop.md`](../dev-loop.md).
+Then call it through `https://dev.localtest.me:8443/api/products`, not through the port directly. **A curl to the port sends your service forged identity headers.** A request that works on the port and fails through the edge is the most common local surprise, per [`../dev-loop.md`](dev-loop.md).
 
 ## 6. What the pull request runs
 

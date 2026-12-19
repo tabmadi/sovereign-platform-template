@@ -35,7 +35,7 @@ test.describe("grafana datasources", () => {
   }
 });
 
-// Network-policy denials, per ADR-0500 and ADR-0501. A missing `hubble-drops` dashboard means that Grafana's provider config is wrong.
+// Network-policy denials, per ADR-0500 and ADR-0500. A missing `hubble-drops` dashboard means that Grafana's provider config is wrong.
 // Mounting JSON is not enough without a matching dashboardProviders entry.
 // No hubble_drop_total series means that the ingest path broke: Hubble metrics are off, or the scrape does not reach :9965.
 test.describe("network policy denials", () => {
@@ -92,9 +92,9 @@ async function expectProxyOk(res: APIResponse, what: string): Promise<void> {
   expect(res.ok(), `${what}: ${res.status()} ${(await res.text()).slice(0, 200)}`).toBeTruthy();
 }
 
-// Guards the prerequisites that helm-template cannot check, per ADR-0501: dashboards registered, the Pyroscope datasource answering, alert rules loaded, and each metric family that a panel reads.
+// Guards the prerequisites that helm-template cannot check, per ADR-0500: dashboards registered, the Pyroscope datasource answering, alert rules loaded, and each metric family that a panel reads.
 // The RED check uses the stable otelhttp histogram, where `le="0.5"` is a real 500ms bucket, per ADR-0500.
-test.describe("service observability POC, ADR-0501", () => {
+test.describe("service observability POC, ADR-0500", () => {
   let ctx: APIRequestContext;
   let promUid: string;
 
@@ -126,7 +126,7 @@ test.describe("service observability POC, ADR-0501", () => {
     return (body.results?.A?.frames ?? []).length > 0;
   }
 
-  // @smoke, unlike the tests near it, per ADR-0601 and ADR-0501. A day of exposure is acceptable for a platform-contract regression, but not for the dashboards that someone opens during an incident.
+  // @smoke, unlike the tests near it, per ADR-0601 and ADR-0500. A day of exposure is acceptable for a platform-contract regression, but not for the dashboards that someone opens during an incident.
   test("every POC dashboard is registered with Grafana @smoke", async () => {
     const res = await ctx.get(`${opsURL("grafana")}/api/search?type=dash-db`);
     expect(res.ok(), "Grafana search API answers").toBeTruthy();

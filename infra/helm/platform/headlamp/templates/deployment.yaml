@@ -1,5 +1,5 @@
 {{- if .Values.headlamp.enabled }}
-# Read-only ClusterRole binding, per ADR-0501. The Headlamp pod's ServiceAccount is
+# Read-only ClusterRole binding, per ADR-0500. The Headlamp pod's ServiceAccount is
 # bound to the built-in `view` role. So the UI can list, get, watch, and tail logs,
 # but never change reconciled state. Changes to desired state go through Git and Argo CD.
 apiVersion: v1

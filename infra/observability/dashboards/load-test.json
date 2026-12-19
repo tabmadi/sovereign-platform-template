@@ -3,7 +3,7 @@
   "uid": "load-test",
   "schemaVersion": 39,
   "tags": ["perf", "k6", "capacity"],
-  "description": "Compares a k6 load run, per ADR-0601, with what it cost the cluster. It is OUTSIDE the L1-L3 triage funnel of ADR-0501, on purpose. That funnel diagnoses an unplanned incident. This dashboard reads a planned experiment. In every row, the left column is what the generator saw, and the right column is what the platform paid. It is empty unless a run is in progress or the time range covers one.",
+  "description": "Compares a k6 load run, per ADR-0601, with what it cost the cluster. It is OUTSIDE the L1-L3 triage funnel of ADR-0500, on purpose. That funnel diagnoses an unplanned incident. This dashboard reads a planned experiment. In every row, the left column is what the generator saw, and the right column is what the platform paid. It is empty unless a run is in progress or the time range covers one.",
   "links": [
     {
       "title": "◀ Applications",

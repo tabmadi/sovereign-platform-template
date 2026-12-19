@@ -1,5 +1,5 @@
-# Retention for each data class, per ADR-0301. `period` is how long the class is kept, and `disposal` is `delete` or `anonymise`.
-# ADR-0301 decides disposal for each category, never for each request.
+# Retention for each data class, per ADR-0300. `period` is how long the class is kept, and `disposal` is `delete` or `anonymise`.
+# ADR-0300 decides disposal for each category, never for each request.
 classes:
   none:
     period: not applicable

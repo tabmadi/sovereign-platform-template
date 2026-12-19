@@ -20,7 +20,7 @@ create table orders (
 
 create unique index orders_idempotency_key_idx on orders (idempotency_key);
 
--- Erasure, export, and the retention sweep find the orders of a subject by owner, per ADR-0301.
+-- Erasure, export, and the retention sweep find the orders of a subject by owner, per ADR-0300.
 create index orders_owner on orders (owner_id);
 
 comment on column orders.owner_id is 'pii:identifier';

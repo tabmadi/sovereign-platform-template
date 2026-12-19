@@ -1,4 +1,4 @@
-// Next.js config of desk, per ADR-0402. The image runs the standalone server on Node.js, like the admin console.
+// Next.js config of desk, per ADR-0115. The image runs the standalone server on Node.js, like the admin console.
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

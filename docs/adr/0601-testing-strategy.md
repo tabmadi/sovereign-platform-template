@@ -26,7 +26,7 @@ Testing answers two separate questions. A suite that mixes them answers neither:
 Three accepted decisions depend on the second answer:
 
 - [ADR-0204](0204-resource-management.md) requires CPU and memory requests for each container. It makes HPA opt-in, based on `a documented sustained-load signal`. Both rules exist because nothing produces the number.
-- [ADR-0500](0500-observability.md) and [ADR-0501](0501-operator-uis-and-dashboards.md) define the tools that observe saturation: the capacity row, and the `ClusterCPURequestsCommitted` and `NodeMemoryPressure` alerts. Nobody knows the shape of an alert that nobody has seen fire.
+- [ADR-0500](0500-observability.md) and [ADR-0500](0500-observability.md#operator-uis-and-dashboards) define the tools that observe saturation: the capacity row, and the `ClusterCPURequestsCommitted` and `NodeMemoryPressure` alerts. Nobody knows the shape of an alert that nobody has seen fire.
 - [ADR-0000](0000-foundations.md) claims that **fixed platform cost dominates variable application cost**. The claim is quantitative, and load testing measures it.
 
 A measurement on `cluster-up full` with one node, during the e2e suite, gave this result: **no business service is among the top consumers of memory or CPU.** The observability stack alone uses more than all services together. At about one user, all of the cost is platform cost. The `load-test` dashboard can reproduce this measurement.
@@ -179,7 +179,7 @@ k6 runs with `--out opentelemetry` and exports to the existing OTel collector. T
 - k6's `url`, `name`, and `error` system tags are **not** exported. They are unbounded by design: a URL label creates one series for each product id. A hand-written `endpoint` route-template tag replaces them.
 - `--no-usage-report` turns off anonymous usage reporting. This matches the no-phone-home position for Temporal and the object store.
 
-The **`load-test` dashboard** compares k6 throughput, latency percentiles, and error rate with pod CPU, memory, and limit use. It sits **outside the L1 to L3 triage funnel** of [ADR-0501](0501-operator-uis-and-dashboards.md). That funnel diagnoses an unplanned incident. A load test is a planned experiment, and the operator knows what they are looking at. The `perf` task output links to the dashboard. Overview does not.
+The **`load-test` dashboard** compares k6 throughput, latency percentiles, and error rate with pod CPU, memory, and limit use. It sits **outside the L1 to L3 triage funnel** of [ADR-0500](0500-observability.md#operator-uis-and-dashboards). That funnel diagnoses an unplanned incident. A load test is a planned experiment, and the operator knows what they are looking at. The `perf` task output links to the dashboard. Overview does not.
 
 ### Where load comes from
 

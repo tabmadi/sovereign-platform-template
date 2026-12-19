@@ -52,9 +52,8 @@ The shared toolchain is 0100 to 0109, with the same number for the same topic in
 | [0110](0110-language-and-runtime.md) | Language and Runtime | Go and TypeScript, and what may not be added |
 | [0111](0111-monorepo.md) | Monorepo Structure and Build | Layout, recipe names, affected detection, caching |
 | [0112](0112-release-and-versioning.md) | Release, Tagging and Versioning | Conventional Commits, CalVer, image tags |
-| [0113](0113-supply-chain-security.md) | Supply-Chain Security | Signing, scanning, admission verification |
-| [0114](0114-image-registry.md) | Image Registry | Where images and their attestations live |
-| [0115](0115-work-tracking.md) | Work Tracking | The forge's own issues as the task manager in each forge mode, for every team |
+| [0113](0113-supply-chain-security.md) | Supply-Chain Security | Signing, scanning, admission verification, and the image registry |
+| [0115](0115-work-tracking.md) | Work Tracking | The forge's own issues as the task manager in each forge mode, for every team, and the opt-in desk app |
 | [0116](0116-forge-and-pipelines.md) | Forge and Pipelines | The forge, where pipelines run, the workflows beyond the gate, and the build identity |
 | [0117](0117-updates-and-setup-modes.md) | Update Classes and Setup Modes | How Renovate groups the pins of this platform, and the setup modes of a project |
 
@@ -77,8 +76,7 @@ The shared toolchain is 0100 to 0109, with the same number for the same topic in
 
 | ADR | Title | Decides |
 | --- | --- | --- |
-| [0300](0300-data.md) | Data and Migrations | Postgres, CNPG, sqlc, migrations, multi-tenancy |
-| [0301](0301-data-lifecycle-privacy.md) | Data Lifecycle and Privacy | Retention, erasure, subject access |
+| [0300](0300-data.md) | Data and Migrations | Postgres, CNPG, sqlc, migrations, multi-tenancy, retention, and the rights of a data subject |
 | [0302](0302-temporal.md) | Durable Execution with Temporal | What earns a workflow, and how workers deploy |
 | [0303](0303-api-contracts-and-lifecycle.md) | API Contracts, Codegen and Lifecycle | OpenAPI 3.1, ogen, audience, versioning |
 | [0304](0304-identity-and-authorization.md) | Identity and Authorization | Kratos, Hydra, OpenFGA, organisations |
@@ -92,16 +90,13 @@ The shared toolchain is 0100 to 0109, with the same number for the same topic in
 | --- | --- | --- |
 | [0400](0400-frontend.md) | Frontend Stack and Conventions | Next.js, rendering, styling, forms, CSP, portals |
 | [0401](0401-internal-admin.md) | Internal Admin Tool | a first-party console over the API, and the write-path invariant |
-| [0402](0402-desk.md) | Desk | an opt-in app for planning and time over the forge's issues, with no store of its own |
 
 ### 05xx: Observability
 
 | ADR | Title | Decides |
 | --- | --- | --- |
-| [0500](0500-observability.md) | Observability | OpenTelemetry, the Grafana backend, cardinality discipline |
-| [0501](0501-operator-uis-and-dashboards.md) | Operator UIs and Dashboard Hierarchy | Which UI answers which question, and the L1 to L3 funnel |
+| [0500](0500-observability.md) | Observability | OpenTelemetry, the Grafana backend, cardinality discipline, operator UIs, and error tracking |
 | [0502](0502-alerting-and-on-call.md) | Alerting and On-Call | Where alerts route, and where escalation is conceded |
-| [0503](0503-error-tracking.md) | Error Tracking | Errors as OTel data, fingerprint grouping, and why no tracker joins the floor |
 
 ### 06xx: Development loop
 

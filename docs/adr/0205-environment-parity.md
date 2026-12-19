@@ -100,7 +100,7 @@ The full-platform preview is destroyed with its run, so nobody can click through
 | Concern | Decision |
 | --- | --- |
 | Where | the namespace `design-pr-<n>` in the dev cluster. The dev environment is the only one that runs a design preview |
-| What runs | the frontend chart alone, at the design image `design/frontend:pr-<n>-<sha>`. No service or data store of the dev environment is in the namespace. The only secret there is the registry pull credential, per [ADR-0114](0114-image-registry.md) |
+| What runs | the frontend chart alone, at the design image `design/frontend:pr-<n>-<sha>`. No service or data store of the dev environment is in the namespace. The only secret there is the registry pull credential, per [ADR-0113](0113-supply-chain-security.md#image-registry) |
 | Image reference | the commit tag `pr-<n>-<sha>`, because the pull request generator knows the commit and not the digest. Admission verifies the signature and pins the pod to the digest it verified, per [ADR-0113](0113-supply-chain-security.md) |
 | Lifetime | Argo CD's pull request generator creates the namespace when the label is on an open pull request. It deletes the namespace when the pull request closes or the label goes |
 | Credentials | the generator reads the forge with the read-only credential that Argo CD already clones with, per [ADR-0201](0201-gitops.md). The design preview adds no secret |

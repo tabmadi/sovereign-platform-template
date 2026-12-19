@@ -1,4 +1,4 @@
-# Error-rate alerts. ADR-0503 owns the signal, and ADR-0502 routes it.
+# Error-rate alerts. ADR-0500 owns the signal, and ADR-0502 routes it.
 groups:
   - name: errors
     rules:

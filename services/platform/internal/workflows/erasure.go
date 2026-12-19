@@ -52,7 +52,7 @@ func EraseSubject(ctx workflow.Context, in EraseSubjectInput) error {
 	return nil
 }
 
-// ExportSubject reads the same stores that erasure writes, in the same order, per GDPR Art. 15 and 20 and ADR-0301.
+// ExportSubject reads the same stores that erasure writes, in the same order, per GDPR Art. 15 and 20 and ADR-0300.
 // The tuples describe what the subject could reach. Reading them first would describe a state that the export does
 // not match. The result is the export itself, as JSON. The operator who started the workflow reads it there.
 func ExportSubject(ctx workflow.Context, in EraseSubjectInput) (string, error) {
@@ -66,7 +66,7 @@ func ExportSubject(ctx workflow.Context, in EraseSubjectInput) (string, error) {
 	return export, nil
 }
 
-// RetentionPass prunes each class past its period, per ADR-0301 and docs/reference/data-classes.md. Each service
+// RetentionPass prunes each class past its period, per ADR-0300 and docs/reference/data-classes.md. Each service
 // applies the periods of its own columns, and the sweep erases the data of every identity that no longer exists.
 func RetentionPass(ctx workflow.Context) error {
 	ctx = activityOptions(ctx)

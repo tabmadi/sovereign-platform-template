@@ -53,11 +53,11 @@ forgejo:
 oauth2Proxy:
   enabled: false
 
-# Desk, per ADR-0402. It is off until an environment runs desk.
+# Desk, per ADR-0115. It is off until an environment runs desk.
 desk:
   enabled: false
 
-# Whether zot mirrors the upstream registries, per ADR-0114. This decides whether it can reach them.
+# Whether zot mirrors the upstream registries, per ADR-0113. This decides whether it can reach them.
 registryMirror: true
 
 # Whether this environment issues PUBLIC certificates, per ADR-0205. This decides whether cert-manager can reach the

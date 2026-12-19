@@ -132,7 +132,7 @@ Each principle is **anchored** to an external standard, or is marked **local** w
 **1. Configuration lives in the repository, not in the component.** This covers dashboards, alert rules, identity schemas, OAuth2 clients, and authz models. Sometimes the database of the running system is the source of truth and the UI is the editor. Then the configuration is invisible to review and to Argo, and git cannot reproduce it.
 
 - *Anchor:* [OpenGitOps](https://opengitops.dev/) principles 1, *Declarative*, and 2, *Versioned and Immutable*, v1.0.0, from the CNCF GitOps Working Group, **extended one level out**. OpenGitOps governs the system state that a GitOps agent reconciles. We apply the same requirement to the own configuration of each platform component. The extension is ours, and the principle is not.
-- *Rejected:* SigNoz, OpenObserve, and Coroot, per [ADR-0501](0501-operator-uis-and-dashboards.md), and Zitadel, per [ADR-0304](0304-identity-and-authorization.md).
+- *Rejected:* SigNoz, OpenObserve, and Coroot, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards), and Zitadel, per [ADR-0304](0304-identity-and-authorization.md).
 - *What it costs:* an observability stack of several components instead of one product, per [ADR-0500](0500-observability.md). This principle is expensive, and the platform applies it anyway. That is what makes it a principle.
 
 **2. The always-on floor is the budget.** A simpler tool that covers 90% of the need beats a richer tool that needs a dedicated operator. [`docs/operational-surface.md`](../operational-surface.md) sorts components into the Core, Scale, and Opt-in tiers. A component joins Core only when no existing Core component covers its concern.
@@ -164,7 +164,7 @@ Sometimes sovereignty binds for real: through data residency, regulatory control
 - transactional email delivery, per [ADR-0307](0307-outbound-email.md)
 - alert routing, per [ADR-0502](0502-alerting-and-on-call.md)
 - source control and CI, per [ADR-0116](0116-forge-and-pipelines.md)
-- image registry, per [ADR-0114](0114-image-registry.md)
+- image registry, per [ADR-0113](0113-supply-chain-security.md#image-registry)
 - object storage, per [ADR-0200](0200-cluster-topology.md)
 - single sign-on across platform consoles, per [ADR-0304](0304-identity-and-authorization.md)
 
@@ -198,7 +198,7 @@ None of these is a soft exit from principle 3. Each one is a dependency at a lay
 | Cilium | Calico in its eBPF dataplane | a committed traffic-splitting delivery requirement. Traffic splitting is the one capability that Cilium lacks | [ADR-0206](0206-cluster-networking.md) |
 | OpenFGA | SpiceDB, equal on capability | a governance change at the vendor. The `Checker` seam makes the swap a library, model, and chart change | [ADR-0304](0304-identity-and-authorization.md) |
 | Prism | `muonsoft/openapi-mock` | the vendored container proves unacceptable. The swap is gated on proof of OpenAPI 3.1 support | [ADR-0600](0600-local-development-loop.md) |
-| zot | CNCF Distribution | the registry conformance of zot regresses, or its object-storage backend stops tracking the OCI referrers API | [ADR-0114](0114-image-registry.md) |
+| zot | CNCF Distribution | the registry conformance of zot regresses, or its object-storage backend stops tracking the OCI referrers API | [ADR-0113](0113-supply-chain-security.md#image-registry) |
 | Talos | Debian stable converged by provisioning, with Kubernetes installed separately | the immutable-node model blocks a workload that the platform commits to run | [ADR-0200](0200-cluster-topology.md) |
 | Kyverno | the CI lint layer, which already covers the same rule classes at a weaker layer | a cluster-wide admission outage traced to the webhook, twice | [ADR-0203](0203-policy-enforcement.md) |
 | SeaweedFS | any S3-compatible store, reached through the same client | the S3 layer fails a checksum round-trip that the documented escapes do not close | [ADR-0207](0207-cluster-storage.md) |
@@ -336,10 +336,10 @@ Principle 7 applies to standards as it applies to tools: a standard with no reco
 
 | Standard | Why not |
 | --- | --- |
-| **ISO 27001**, **SOC 2** | Certification frameworks that describe an audited management system. They are not design guidance. The controls they examine are already decided: supply chain in [ADR-0113](0113-supply-chain-security.md), secrets in [ADR-0202](0202-secrets.md), retention in [ADR-0301](0301-data-lifecycle-privacy.md), and access in [ADR-0304](0304-identity-and-authorization.md). The adoption of one adds an evidence programme and an auditor. That is a commercial decision about who buys the product, not an architectural one |
+| **ISO 27001**, **SOC 2** | Certification frameworks that describe an audited management system. They are not design guidance. The controls they examine are already decided: supply chain in [ADR-0113](0113-supply-chain-security.md), secrets in [ADR-0202](0202-secrets.md), retention in [ADR-0300](0300-data.md#data-lifecycle-and-privacy), and access in [ADR-0304](0304-identity-and-authorization.md). The adoption of one adds an evidence programme and an auditor. That is a commercial decision about who buys the product, not an architectural one |
 | **NIST SSDF**, SP 800-218 | A crosswalk over practices that [ADR-0113](0113-supply-chain-security.md) already decides through SLSA provenance, cosign signing, and admission verification. Its adoption produces a mapping table to maintain and changes no control |
-| **PCI DSS** | **Scope-triggered, not refused.** The platform stores no cardholder data, and a payment integration hands off to a provider. A project that takes card data directly brings PCI scope with it. That changes [ADR-0300](0300-data.md) and [ADR-0301](0301-data-lifecycle-privacy.md), not this document |
-| **TUF** | It solves repository compromise, rollback, and key distribution for a public update system with untrusted mirrors and many unknown consumers. This registry serves one estate, pinned by digest and verified at admission, per [ADR-0113](0113-supply-chain-security.md) and [ADR-0114](0114-image-registry.md). Its threat model is not ours |
+| **PCI DSS** | **Scope-triggered, not refused.** The platform stores no cardholder data, and a payment integration hands off to a provider. A project that takes card data directly brings PCI scope with it. That changes [ADR-0300](0300-data.md) and [ADR-0300](0300-data.md#data-lifecycle-and-privacy), not this document |
+| **TUF** | It solves repository compromise, rollback, and key distribution for a public update system with untrusted mirrors and many unknown consumers. This registry serves one estate, pinned by digest and verified at admission, per [ADR-0113](0113-supply-chain-security.md) and [ADR-0113](0113-supply-chain-security.md#image-registry). Its threat model is not ours |
 | **AsyncAPI** | There is no async wire contract to describe. Durable async is Temporal workflows typed in Go, per [ADR-0302](0302-temporal.md), and the outbox is in-process. AsyncAPI would document a message bus that this platform does not run |
 | **OAM**, **Score**, **Backstage** | Abstraction layers over Kubernetes for teams who must not read manifests. Principle 2 bounds the floor, and the shared chart of [ADR-0201](0201-gitops.md) already *is* the abstraction. A second layer over it has no reader |
 | **CIS Kubernetes Benchmark** | Written against a general Kubernetes with a mutable node. Talos removes most of what it audits: no SSH, no kubelet config file, and no host package manager, per [ADR-0200](0200-cluster-topology.md). So a large share of its findings are not applicable, not passing. Pod Security Standards assert workload hardening directly instead |

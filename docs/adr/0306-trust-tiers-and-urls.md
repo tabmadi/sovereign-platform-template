@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Product is served from the apex and operator tooling from one origin per tool under `*.ops.<host>`.
 
 ## Context
@@ -14,7 +14,7 @@ Every environment exposes several kinds of HTTP surface behind one Traefik edge:
 | --- | --- | --- |
 | **Product** | the Next.js app, the service APIs, browser telemetry ingest | first-party |
 | **Operations console** | the admin console of [ADR-0401](0401-internal-admin.md) | first-party, on its own ops origin |
-| **Team tool** | desk, per [ADR-0402](0402-desk.md) | first-party, on its own origin, with the forge sign-in |
+| **Team tool** | desk, per [ADR-0115](0115-work-tracking.md#desk) | first-party, on its own origin, with the forge sign-in |
 | **Operations tooling** | Hubble UI, Grafana, Argo CD, the Temporal UI, Headlamp, pgweb, the Mailpit viewer, the SeaweedFS admin UI | **third-party: deployed, not authored** |
 
 This ADR fixes three things:
@@ -88,7 +88,7 @@ Sources:
 | --- | --- | --- |
 | **Product** | `<host>`, the apex | the Next.js app with landing, auth, `panel`, and `devportal`. `/api/<resource>/*`. The browser telemetry ingest path |
 | **Ops** | `*.ops.<host>` | one origin per operator tool |
-| **Team** | `{tool}.<host>`, a sibling of the apex | a first-party team tool that signs people in through the forge, outside the ops gate: desk, per [ADR-0402](0402-desk.md) |
+| **Team** | `{tool}.<host>`, a sibling of the apex | a first-party team tool that signs people in through the forge, outside the ops gate: desk, per [ADR-0115](0115-work-tracking.md#desk) |
 
 The service APIs stay **same-origin** under the flat path. The browser app is their only first-party client. So same-origin avoids CORS and keeps the session cookie scoped naturally.
 
@@ -103,11 +103,11 @@ The grammar is `{tool}.{tier}.{env-host}`. The product tier carries no tier labe
 | Argo CD | `argocd.ops.<host>` | replaces port-forward access |
 | Temporal UI | `temporal.ops.<host>` | replaces port-forward access |
 | Admin console | `admin.ops.<host>` | the only admin surface, per [ADR-0401](0401-internal-admin.md) |
-| Headlamp | `headlamp.ops.<host>` | read-only by default, per [ADR-0501](0501-operator-uis-and-dashboards.md) |
+| Headlamp | `headlamp.ops.<host>` | read-only by default, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards) |
 | pgweb | `pgweb.ops.<host>` | read-only break-glass |
 | Mailpit | `mailpit.ops.<host>` | **non-prod only**. The viewer of the mail sink, per [ADR-0307](0307-outbound-email.md) |
 | SeaweedFS admin | `seaweedfs.ops.<host>` | **non-prod only**, and the only exposed surface of that component |
-| zot console | `zot.ops.<host>` | the catalogue of the registry. It carries its own credential after the edge gate, per [ADR-0114](0114-image-registry.md) |
+| zot console | `zot.ops.<host>` | the catalogue of the registry. It carries its own credential after the edge gate, per [ADR-0113](0113-supply-chain-security.md#image-registry) |
 | Design preview | `design-pr-<n>.ops.<host>` | **dev only**. One pull request's design, per [ADR-0701](0701-product-design-and-discovery.md). Behind the forge sign-in gate, not the operator gate |
 
 The design preview is the one ops origin that serves the product frontend and is not named after an upstream project. A design under review is an operator tool, not a product surface. No customer reaches it, and it shows fixtures, not data. So it sits under the existing `*.ops` wildcard certificate, but behind its own gate.
@@ -129,7 +129,7 @@ Its code comes from a pull request, which can come from a fork. A maintainer rea
 
 | Origin | Gate |
 | --- | --- |
-| `registry.<host>` | the registry's own credentials, per [ADR-0114](0114-image-registry.md), never the operator session |
+| `registry.<host>` | the registry's own credentials, per [ADR-0113](0113-supply-chain-security.md#image-registry), never the operator session |
 
 A registry client is not a browser. `docker login`, containerd, and BuildKit speak the authentication challenge of the OCI distribution spec. They follow no redirect to a login page. So forward-auth in front of this origin fails every push and every pull with a document that the client cannot read. The origin sits outside the `ops.` label for the reason that the label exists. It never sees the operator cookie, so it must not be inside the scope of that cookie.
 
@@ -151,7 +151,7 @@ The field splits into two families, and each buys the same property at a differe
 
 **The trigger to move is that class of loss, and the destination is `.test`**, which keeps the grammar. `.localhost` is not a destination. It has the same migration cost and keeps a resolution problem.
 
-**The registry is the exception, and it is not on this surface at all.** `registry.localhost:5000` is a docker container name that the embedded DNS of the container runtime resolves. It is not a host name that a browser resolves. The client makes the difference. Inside a node, `127.0.0.1` is the node. So any name that resolves to loopback sends an image pull to the wrong place. The registry also cannot sit behind the edge, because the edge's own image has to be pulled before the edge exists, per [ADR-0114](0114-image-registry.md). A `.localhost` name is right here for the same reason that it is wrong above. Nothing browses it, and only the resolver of the container runtime has to agree.
+**The registry is the exception, and it is not on this surface at all.** `registry.localhost:5000` is a docker container name that the embedded DNS of the container runtime resolves. It is not a host name that a browser resolves. The client makes the difference. Inside a node, `127.0.0.1` is the node. So any name that resolves to loopback sends an image pull to the wrong place. The registry also cannot sit behind the edge, because the edge's own image has to be pulled before the edge exists, per [ADR-0113](0113-supply-chain-security.md#image-registry). A `.localhost` name is right here for the same reason that it is wrong above. Nothing browses it, and only the resolver of the container runtime has to agree.
 
 **The console is the same backend on the other side of that line.** `zot.ops.<host>` serves the catalogue to a browser and takes the full ops chain. `registry.<host>` serves the distribution API to a client that cannot pass that chain. It is one process with two origins. The kind of client that arrives chooses the gate, not the port that answers.
 
@@ -165,7 +165,7 @@ The SeaweedFS admin UI is served in the same way. `weed` starts without `-admin.
 
 This places one real requirement on such a tool: it must be unreachable except through the edge. The network policy does this. A tool whose port admits traffic from anywhere else still needs its own login.
 
-**Where the login of a tool cannot be switched off, a proxy presents its credential for the browser.** The zot console is the case. The login is not that surface's to waive, because the console and the distribution API are one process under one access policy. The only switch that silences the prompt is an anonymous read policy, and it opens every pull on `registry.<host>`, per [ADR-0114](0114-image-registry.md).
+**Where the login of a tool cannot be switched off, a proxy presents its credential for the browser.** The zot console is the case. The login is not that surface's to waive, because the console and the distribution API are one process under one access policy. The only switch that silences the prompt is an anonymous read policy, and it opens every pull on `registry.<host>`, per [ADR-0113](0113-supply-chain-security.md#image-registry).
 
 So a small reverse proxy runs in the zot pod. It adds the `Authorization` header of the pull identity and serves the `zot.ops.<host>` origin. The operator meets the ops gate and nothing more. The credential stays in the Secret that the proxy reads, not in the memory of a person. The proxy admits traffic from the gateway on its own port. So the requirement `unreachable except through the edge` holds for it as for any other origin.
 

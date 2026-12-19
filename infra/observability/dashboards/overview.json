@@ -3,7 +3,7 @@
   "uid": "overview",
   "schemaVersion": 39,
   "tags": ["overview", "landing", "slo"],
-  "description": "L1 landing page, per ADR-0501. It shows whether anything is wrong now, and where, and nothing else. Every panel turns red or links down a level: firing alerts, cluster-wide golden signals, per-service SLO status with links to Service detail, and one-line health for the platform dependencies, with links to Platform components and Network: policy denials. Detailed time series are one click down. A panel that cannot demand action does not belong here. The Applications dashboard stays the full workload directory, with every pod, also idle ones.",
+  "description": "L1 landing page, per ADR-0500. It shows whether anything is wrong now, and where, and nothing else. Every panel turns red or links down a level: firing alerts, cluster-wide golden signals, per-service SLO status with links to Service detail, and one-line health for the platform dependencies, with links to Platform components and Network: policy denials. Detailed time series are one click down. A panel that cannot demand action does not belong here. The Applications dashboard stays the full workload directory, with every pod, also idle ones.",
   "time": {
     "from": "now-1h",
     "to": "now"

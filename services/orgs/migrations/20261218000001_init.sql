@@ -13,12 +13,12 @@ create table org_members (
   primary key (org_id, user_id)
 );
 
--- Erasure, export, and the retention sweep find the memberships of a subject by user, per ADR-0301. The primary key
+-- Erasure, export, and the retention sweep find the memberships of a subject by user, per ADR-0300. The primary key
 -- starts with `org_id`, so it does not serve that lookup.
 create index org_members_user on org_members (user_id);
 
 -- user_id is the Kratos identity of a person, per ADR-0304. It is pseudonymous, and it still resolves to a person, so
--- erasure and DSAR must reach it, per ADR-0301.
+-- erasure and DSAR must reach it, per ADR-0300.
 comment on column org_members.user_id is 'pii:identifier';
 comment on column orgs.name is 'pii:none';
 

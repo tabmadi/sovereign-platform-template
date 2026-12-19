@@ -9,7 +9,7 @@ const KRATOS_ADMIN = "http://127.0.0.1:4434";
 
 const EMAIL = `signup-${Date.now()}@e2e.localtest.me`;
 
-// The personal org has a generic name, not the email. The email would leak PII to every member invited later, per ADR-0301.
+// The personal org has a generic name, not the email. The email would leak PII to every member invited later, per ADR-0300.
 // The registrant's link that a test can assert is the OpenFGA admin tuple, which is dual-write leg 2.
 // Local forward port 18080, because the local edge maps host 8080 to the edge.
 const OPENFGA_LOCAL_PORT = Number(process.env["OPENFGA_LOCAL_PORT"] ?? 18080);

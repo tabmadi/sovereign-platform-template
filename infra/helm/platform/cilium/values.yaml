@@ -49,7 +49,7 @@ cilium:
       # matches HostRegexp `^hubble\.ops\.`.
       baseUrl: /
     # Flow metrics on the agent at :9965. The node-local OTel collector scrapes them, and Grafana shows them, per
-    # ADR-0500 and ADR-0501.
+    # ADR-0500 and ADR-0500.
     metrics:
       enabled:
         - "drop:sourceContext=workload|reserved-identity;destinationContext=workload|reserved-identity"

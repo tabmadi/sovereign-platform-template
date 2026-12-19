@@ -1,4 +1,4 @@
-# Cluster-state metrics collector, an ADR-0501 follow-up. It is a 1-replica Deployment that runs ONLY the k8s_cluster
+# Cluster-state metrics collector, an ADR-0500 follow-up. It is a 1-replica Deployment that runs ONLY the k8s_cluster
 # receiver. The receiver watches the Kubernetes API and emits desired and observed state as OTLP metrics.
 {{- $oc := .Values.otelCluster }}
 apiVersion: v1
@@ -62,7 +62,7 @@ subjects:
         collection_interval: 30s
         # Node allocatable: the denominator for how close the cluster is to full.
         allocatable_types_to_report: [cpu, memory, ephemeral-storage, storage, pods]
-      # Platform-component exporters, an ADR-0501 follow-up. Postgres, through the built-in exporter of the CNPG instance
+      # Platform-component exporters, an ADR-0500 follow-up. Postgres, through the built-in exporter of the CNPG instance
       # manager on :9187, and the Temporal server roles on :9090 already publish Prometheus metrics. This scrapes what
       # exists, and does not add instrumentation.
       prometheus/exporters:

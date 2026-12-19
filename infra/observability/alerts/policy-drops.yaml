@@ -1,4 +1,4 @@
-# Policy-drop alert, per ADR-0500 and ADR-0501. Native Prometheus rule-file format, mounted into Prometheus through
+# Policy-drop alert, per ADR-0500 and ADR-0500. Native Prometheus rule-file format, mounted into Prometheus through
 # the `prometheus-alerts` ConfigMap. See the header of `service-availability.yaml` for the delivery path.
 groups:
   - name: network.policy-drops

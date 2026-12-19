@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0204](0204-resource-management.md), [ADR-0301](0301-data-lifecycle-privacy.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0204](0204-resource-management.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
 - **Decides:** One browser agent emits marketing events under a reserved namespace, and the collector splits them from operational telemetry.
 
 ## Context
@@ -22,7 +22,7 @@ The platform already collects browser signals. Faro POSTs to the edge, and the d
 
 That path answers whether something is broken or slow. It was never built to answer whether a campaign converted. Loki does counts well enough, but it does funnels badly. It has no step joins, and its distinct-over-window support is weak. Marketing also wants months of retention, and ops logs want days.
 
-**The correlation requirement removes most of the market before any feature comparison.** Every standalone analytics product creates its own session identity, in its own store, with its own retention. Faro creates another. Without a join key, the question `show me the journey of this user who hit an error` becomes a match on timestamp and IP. [ADR-0301](0301-data-lifecycle-privacy.md) makes that match worse, not better.
+**The correlation requirement removes most of the market before any feature comparison.** Every standalone analytics product creates its own session identity, in its own store, with its own retention. Faro creates another. Without a join key, the question `show me the journey of this user who hit an error` becomes a match on timestamp and IP. [ADR-0300](0300-data.md#data-lifecycle-and-privacy) makes that match worse, not better.
 
 So the decision is not which analytics tool to use. It is **which store holds Faro's events**.
 
@@ -30,7 +30,7 @@ So the decision is not which analytics tool to use. It is **which store holds Fa
 
 1. **An error is connectable to the journey that produced it**, without a match on timestamp and IP.
 2. **A platform component costs more than a service here.** A component pays the full cost of resources, supply chain, network policy, and backups. A service inherits all of it from `services/_template/`.
-3. **PII discipline is already decided.** An analytics store meets [ADR-0301](0301-data-lifecycle-privacy.md) on day one, not through a later retrofit.
+3. **PII discipline is already decided.** An analytics store meets [ADR-0300](0300-data.md#data-lifecycle-and-privacy) on day one, not through a later retrofit.
 4. **Marketing serves itself without ops-tier access.** Marketing staff are not operators, and Grafana is not their tool, per [ADR-0306](0306-trust-tiers-and-urls.md).
 5. **Collection stays vendor-neutral.** The backend is the replaceable part.
 
@@ -96,7 +96,7 @@ The authorization model gains one type. It mirrors the existing ops-tier `dashbo
 
 ### Identity, PII, and retention are declared at the start
 
-Events carry the session id. When the visitor is authenticated, they also carry the identity id. That makes this table a **PII store by definition**, and it is treated as one from the first migration, per [ADR-0301](0301-data-lifecycle-privacy.md). It has:
+Events carry the session id. When the visitor is authenticated, they also carry the identity id. That makes this table a **PII store by definition**, and it is treated as one from the first migration, per [ADR-0300](0300-data.md#data-lifecycle-and-privacy). It has:
 
 - a declared data class with a retention period
 - schema-level PII tags
@@ -124,7 +124,7 @@ The load-bearing part is the ops path without storage. Because of it, a visitor 
 | Withdrawal | through the same control that grants it, per `Art. 7(3)`. Withdrawal stops emission on the next event, not on a support request |
 | Prior signals | [Global Privacy Control](https://globalprivacycontrol.org/) counts as a refusal. A visitor who sends it never gets a prompt. A prompt to someone who already answered is the dark pattern that the rule exists to stop |
 | Enforcement | **two points.** The browser wrapper emits no `marketing.*` event without a recorded grant. The analytics service drops any event that arrives without one. The second point exists because the first runs on a client the platform does not control |
-| The consent record itself | PII. It has a declared class and a declared retention, and the erasure and DSAR workflows reach it like every other row, per [ADR-0301](0301-data-lifecycle-privacy.md) |
+| The consent record itself | PII. It has a declared class and a declared retention, and the erasure and DSAR workflows reach it like every other row, per [ADR-0300](0300-data.md#data-lifecycle-and-privacy) |
 | Purpose mapping | the one thing that varies by project and by counsel: which events fall under which purpose. It is configuration, reviewed at instantiation. **The mechanism above does not change with the answer** |
 
 So consent is not deferred. The platform ships the mechanism. A project's legal review sets the purpose mapping that the mechanism enforces. A regime with no consent requirement sets the mapping to match, and the code path is the same.
@@ -192,5 +192,5 @@ Sources:
 - The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. `(CI: e2e)`
 - A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. Both gates exist. Neither is enough alone.
 - Global Privacy Control counts as a refusal, and a visitor who sends it gets no prompt. `(ref: Global Privacy Control)`
-- The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0301](0301-data-lifecycle-privacy.md).
+- The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0300](0300-data.md).
 - The purpose mapping is configuration, reviewed at project instantiation. A change to it never changes the enforcement path.

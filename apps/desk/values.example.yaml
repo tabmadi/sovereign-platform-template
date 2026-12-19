@@ -1,4 +1,4 @@
-# The values of desk in one environment, per ADR-0402. Copy this file to infra/gitops/services/<env>/values/desk.yaml
+# The values of desk in one environment, per ADR-0115. Copy this file to infra/gitops/services/<env>/values/desk.yaml
 # to turn desk on there. Argo CD deploys it from that file, and promotion pins its image like any service.
 name: desk
 image:

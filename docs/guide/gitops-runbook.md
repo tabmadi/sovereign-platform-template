@@ -20,7 +20,7 @@ Both are files that their own Application reconciles, per [ADR-0500](../adr/0500
 | Artefact | Location | What to check before merging |
 | --- | --- | --- |
 | Prometheus alert rule | `infra/observability/alerts/*.yaml` | the rule has a `severity` of `page` or `ticket`, per [ADR-0502](../adr/0502-alerting-and-on-call.md) |
-| Grafana dashboard | `infra/observability/dashboards/*.json` | the `uid` is stable. Links and the funnel depend on it, per [ADR-0501](../adr/0501-operator-uis-and-dashboards.md) |
+| Grafana dashboard | `infra/observability/dashboards/*.json` | the `uid` is stable. Links and the funnel depend on it, per [ADR-0500](../adr/0500-observability.md#operator-uis-and-dashboards) |
 
 Each directory is a chart, and its own Application reconciles it. The chart's template globs the directory into the ConfigMap that the consumer mounts. So **adding the file is the whole step**. You update no index.
 
@@ -100,7 +100,7 @@ It deletes everything it creates.
 - Run `kubectl describe application <name> -n argocd`. Read its events and conditions.
 - Sync waves handle the order: CRD, then operator, then instance. The first platform sync is slow by design.
 - Every Application has a `retry` policy, so a transient error heals itself. When the retries run out, a manual `argocd app sync` is the break-glass. A cluster rebuild is never the fix.
-- If a node's containerd hangs on a large image pull, run `just cluster-heal`, per [dev-loop](../dev-loop.md). Do not restart the node.
+- If a node's containerd hangs on a large image pull, run `just cluster-heal`, per [dev-loop](dev-loop.md). Do not restart the node.
 - If the kyverno app reports that the admission webhook denied a `ClusterPolicy`, the cluster still holds a policy type that Kyverno 1.20 refuses, per [ADR-0203](../adr/0203-policy-enforcement.md). Run `kubectl delete clusterpolicies.kyverno.io --all` once. Kyverno always allows a delete, and Argo CD then syncs the `policies.kyverno.io` policies.
 
 ## When the symptom names the wrong layer
@@ -121,7 +121,7 @@ Cluster faults in this platform often look like something unrelated. The compone
 | Applications look Synced but are hours **stale**, and nothing consumes a refresh annotation | The **application controller is restarting**, usually from OOM. The sign is a `status.reconciledAt` that falls behind. Every Application keeps its last status while nothing reconciles |
 | An admission webhook times out **intermittently**, and works after a restart | The API server reaches a pod from its own node's address. Cilium classifies that address as `host` or `remote-node`, **never** as `kube-apiserver`. A policy that admits only that entity works only when the webhook shares a node with the caller |
 | Every ops panel answers **404**, but the routes exist | Traefik **drops a router when it cannot build the router's middleware**. Only Traefik's log shows the reason: `kubernetes service not found: platform/edge-errors`. The panel looks unrouted, not unbacked |
-| A registry push retries layers forever with `unexpected EOF` | A **timeout on one of the hops**. An image push is the longest request that the edge carries. The first of Traefik or the registry to cut the connection decides. So both timeouts are set together, per [ADR-0114](../adr/0114-image-registry.md) |
+| A registry push retries layers forever with `unexpected EOF` | A **timeout on one of the hops**. An image push is the longest request that the edge carries. The first of Traefik or the registry to cut the connection decides. So both timeouts are set together, per [ADR-0113](../adr/0113-supply-chain-security.md#image-registry) |
 
 **The habit that saves the most time: verify the dataplane with a pod.**
 

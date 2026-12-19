@@ -122,7 +122,7 @@ apps/
 ├── admin/                    # the admin console (ADR-0401)
 │   ├── _generated/           # the page manifest from OpenAPI, drift-checked
 │   └── src/app/              # the generic pages, and the hand-written ones
-└── desk/                     # planning and time over the forge (ADR-0402)
+└── desk/                     # planning and time over the forge (ADR-0115)
 
 libs/
 ├── go/                       # all shared Go (single go.mod, no per-library module)

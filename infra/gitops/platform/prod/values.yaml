@@ -81,7 +81,7 @@ podDisruptionBudgets:
 # release, promote-on-release pins it to the release commit by digest. Every prod service gets the same
 # immutable identity.
 admin:
-  # The registry that this environment pulls from authenticates every pull, per ADR-0114.
+  # The registry that this environment pulls from authenticates every pull, per ADR-0113.
   imagePullSecrets:
     - name: registry-pull
   image:

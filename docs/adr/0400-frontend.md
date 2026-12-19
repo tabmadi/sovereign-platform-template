@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** Platform team
-- **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** One Next.js app with route groups, server components by default, and `shadcn/ui` on Tailwind wired CSS-first, with every screen reading its data through one seam.
 
 ## Context
@@ -113,7 +113,7 @@ Sources:
 | Server-state fetching | **TanStack Query** for client-side reads | With RSC only, every interactive refetch becomes a route transition. SWR is lighter, but it lacks the mutation and invalidation model that the panel uses |
 | Client state | **None. URL state uses `nuqs`, and other state stays in the component tree** | Zustand, Jotai, and Valtio each add a store that the panel does not need. XState is a modelling commitment for flows with real state. Redux and MobX are larger still |
 | Forms | **`react-hook-form`** | TanStack Form is the closer competitor, and it is younger. Conform is server-action-first, which couples form code to one framework's action model |
-| Browser telemetry | **Grafana Faro** through the collector | The OTel web SDK alone has no session or web-vitals support. A Sentry browser SDK implies the error backend that [ADR-0503](0503-error-tracking.md) declines |
+| Browser telemetry | **Grafana Faro** through the collector | The OTel web SDK alone has no session or web-vitals support. A Sentry browser SDK implies the error backend that [ADR-0500](0500-observability.md#error-tracking) declines |
 
 Sources:
 
@@ -217,7 +217,7 @@ Radix supplies keyboard behaviour, focus management, and ARIA semantics for the 
 | `(landing)`, `(panel)`, `(devportal)` | WCAG 2.2 AA |
 | The kitchen-sink page | AA per primitive. A primitive's conformance is proven once here, not again in every consumer |
 | The admin console, per [ADR-0401](0401-internal-admin.md) | not claimed. It is plain HTML with a label on each field, behind an operator session, outside the design contract |
-| Operator tooling: Grafana and pgweb, per [ADR-0501](0501-operator-uis-and-dashboards.md) | not claimed. These are third-party UIs behind an operator session, and the exclusion is stated, not assumed |
+| Operator tooling: Grafana and pgweb, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards) | not claimed. These are third-party UIs behind an operator session, and the exclusion is stated, not assumed |
 
 **Enforcement is `@axe-core/playwright`** inside the existing e2e suite, per [ADR-0601](0601-testing-strategy.md). There is no second toolchain. Every kitchen-sink section and every product journey is scanned. A `serious` or `critical` violation fails the merge. Colour contrast is also checked against the design-token file, not per component, because a token change moves every surface at once.
 

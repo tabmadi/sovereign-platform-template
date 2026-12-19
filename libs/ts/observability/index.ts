@@ -1,4 +1,4 @@
-// Error fingerprinting on the browser side, per ADR-0503.
+// Error fingerprinting on the browser side, per ADR-0500.
 
 const ALNUM = /^[0-9a-zA-Z]$/u;
 const NAMED_FRAME = /^at\s+(?<name>[^\s(]+)\s*\(/u;

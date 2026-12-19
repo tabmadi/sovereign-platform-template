@@ -70,7 +70,7 @@ type EraseSubjectOrdersParams struct {
 	IdentityID string `json:"identity_id"`
 }
 
-// Erasure, per ADR-0301. `owner_id` is an identifier, so it is anonymised and not deleted. The order itself has a
+// Erasure, per ADR-0300. `owner_id` is an identifier, so it is anonymised and not deleted. The order itself has a
 // bookkeeping obligation that outlives the account. One pseudonym per erasure keeps the subject's orders together
 // without naming the person.
 func (q *Queries) EraseSubjectOrders(ctx context.Context, arg EraseSubjectOrdersParams) (int64, error) {

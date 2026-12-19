@@ -1,6 +1,6 @@
 # platform
 
-The worker that owns work that belongs to the platform and not to any one service, per [ADR-0302](../../docs/adr/0302-temporal.md) and [ADR-0301](../../docs/adr/0301-data-lifecycle-privacy.md).
+The worker that owns work that belongs to the platform and not to any one service, per [ADR-0302](../../docs/adr/0302-temporal.md) and [ADR-0300](../../docs/adr/0300-data.md#data-lifecycle-and-privacy).
 
 ```sh
 cd services/platform
@@ -12,7 +12,7 @@ just worker
 Each of these tasks comes from an ADR that names no owner:
 
 - a quarterly DR drill, per [ADR-0207](../../docs/adr/0207-cluster-storage.md)
-- a retention pass, per [ADR-0301](../../docs/adr/0301-data-lifecycle-privacy.md)
+- a retention pass, per [ADR-0300](../../docs/adr/0300-data.md#data-lifecycle-and-privacy)
 - a cardinality audit, per [ADR-0500](../../docs/adr/0500-observability.md)
 - a quarterly trigger review, per [ADR-0000](../../docs/adr/0000-foundations.md)
 
@@ -24,7 +24,7 @@ It is **worker-only**, with no HTTP surface, because it answers no requests. The
 
 ## What it does not do
 
-[ADR-0301](../../docs/adr/0301-data-lifecycle-privacy.md) rejects a dedicated erasure service that calls each owning service's API. This worker is not that. ADR-0301 objects to a service that builds its own retries, timers, and state, when Temporal is already Core. Everything here gets all three from Temporal. This process holds the workflow, not a second orchestrator.
+[ADR-0300](../../docs/adr/0300-data.md#data-lifecycle-and-privacy) rejects a dedicated erasure service that calls each owning service's API. This worker is not that. ADR-0300 objects to a service that builds its own retries, timers, and state, when Temporal is already Core. Everything here gets all three from Temporal. This process holds the workflow, not a second orchestrator.
 
 ## Starting an erasure or an export
 

@@ -3,7 +3,7 @@
   "uid": "platform-components",
   "schemaVersion": 39,
   "tags": ["platform", "components"],
-  "description": "Component-native metrics for the platform tier, per ADR-0501. Postgres reports through the built-in exporter of the CNPG instance manager on :9187, which includes the pgbouncer poolers. The Temporal server roles report on :9090. The otel-cluster collector scrapes them and exports them again over OTLP, so Prometheus itself still scrapes nothing, per ADR-0500. These are the REAL golden signals of the components, such as transactions and task latencies. They are not HTTP servers, so the service-detail SLO and RED panels would show false data for them. General health for the same workloads, such as pods, restarts, logs, and resources, is on service-detail.",
+  "description": "Component-native metrics for the platform tier, per ADR-0500. Postgres reports through the built-in exporter of the CNPG instance manager on :9187, which includes the pgbouncer poolers. The Temporal server roles report on :9090. The otel-cluster collector scrapes them and exports them again over OTLP, so Prometheus itself still scrapes nothing, per ADR-0500. These are the REAL golden signals of the components, such as transactions and task latencies. They are not HTTP servers, so the service-detail SLO and RED panels would show false data for them. General health for the same workloads, such as pods, restarts, logs, and resources, is on service-detail.",
   "links": [
     {
       "title": "\u25c0 Back to Applications",

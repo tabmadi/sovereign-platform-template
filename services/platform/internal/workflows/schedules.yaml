@@ -31,7 +31,7 @@ schedules:
     # Daily. Retention periods are in days, so with a slower cadence, data would
     # outlive its declared period by up to the gap.
     cron: "0 3 * * *"
-    note: ADR-0301. Prunes or anonymises data past the retention of its class, as docs/reference/data-classes.md defines.
+    note: ADR-0300. Prunes or anonymises data past the retention of its class, as docs/reference/data-classes.md defines.
 
   - id: funnel-rollup
     workflow: FunnelRollup

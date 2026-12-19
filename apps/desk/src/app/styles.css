@@ -1,4 +1,4 @@
-/* Desk is a team tool outside the design contract of the product, per ADR-0400 and ADR-0402. These rules keep it calm and readable. */
+/* Desk is a team tool outside the design contract of the product, per ADR-0400 and ADR-0115. These rules keep it calm and readable. */
 :root {
   color-scheme: light dark;
   --bg: #f7f7f8;

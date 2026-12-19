@@ -4,7 +4,7 @@
 -- So it is treated as a PII store.
 --
 -- Partitioned by month on `occurred_at`. Retention here drops a partition and does
--- not delete rows, per ADR-0301. A delete of a month's events from a single table
+-- not delete rows, per ADR-0300. A delete of a month's events from a single table
 -- rewrites the table. An expensive retention job gets postponed.
 create table events (
   id uuid not null,
@@ -57,7 +57,7 @@ create table consent (
   updated_at timestamptz not null default now()
 );
 
--- Every column has a class, per ADR-0301 and ADR-0700. In the analytics store, a
+-- Every column has a class, per ADR-0300 and ADR-0700. In the analytics store, a
 -- claim of no personal data would be false for the whole table. So each column
 -- states its class, and the columns with no personal data say so explicitly.
 comment on column events.session_id is 'pii:identifier';
@@ -118,7 +118,7 @@ create table funnel_rollup (
 -- The panel's read: one funnel over a range of buckets, in step order.
 create index funnel_rollup_lookup on funnel_rollup (funnel, bucket_start desc, step_index);
 
--- Every column has a class, per ADR-0301. A rollup is an AGGREGATE. Its smallest
+-- Every column has a class, per ADR-0300. A rollup is an AGGREGATE. Its smallest
 -- unit is a session count, never a session. So every column here is `pii:none`.
 -- The explicit tag shows that someone classified the column and found no personal data.
 --
@@ -135,7 +135,7 @@ comment on column funnel_rollup.sessions is 'pii:none';
 comment on column funnel_rollup.computed_at is 'pii:none';
 
 -- `events` is partitioned by month, and a partitioned table with no partition refuses every insert. The retention
--- endpoint creates each month ahead of time and drops the expired ones, per ADR-0301. The init creates the
+-- endpoint creates each month ahead of time and drops the expired ones, per ADR-0300. The init creates the
 -- current and the next month, so the store accepts events from its first deploy.
 --
 -- The default partition takes an event outside every monthly range, such as one from a client with a wrong clock.

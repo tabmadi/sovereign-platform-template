@@ -32,7 +32,7 @@ spec:
         # Service port 80 in front of it. The edge connects to targetPort http=3000.
         - ports: [{ port: "3000", protocol: TCP }]
 ---
-## Headlamp, the k8s debug UI, per ADR-0501. Reached only through the edge, on 4466.
+## Headlamp, the k8s debug UI, per ADR-0500. Reached only through the edge, on 4466.
 ## A no-op selector when the chart is off, because no headlamp pods exist.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

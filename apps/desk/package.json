@@ -2,7 +2,7 @@
   "name": "desk",
   "version": "2026.11.0",
   "private": true,
-  "description": "Desk, per ADR-0402. It plans work and reports time over the forge's issues, and it stores nothing of its own.",
+  "description": "Desk, per ADR-0115. It plans work and reports time over the forge's issues, and it stores nothing of its own.",
   "scripts": {
     "dev": "next dev --port 3002",
     "build": "next build",

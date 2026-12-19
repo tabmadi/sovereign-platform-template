@@ -35,7 +35,7 @@ func New(db *pgxpool.Pool, granter authz.Granter) *Activities {
 }
 
 // Generic on purpose, not the user's email. An org can later hold a team, every member sees its `name`, per
-// ADR-0301, and an email can change.
+// ADR-0300, and an email can change.
 const personalOrgName = "Personal workspace"
 
 // CreatePersonalOrgActivity is dual-write leg 1, per ADR-0304: the org and its admin membership in one transaction.

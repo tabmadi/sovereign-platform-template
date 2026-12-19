@@ -151,7 +151,7 @@ networkPolicy:
   # that must name a namespace, and cannot rely on the platform namespace.
   otelAgentNamespace: otel-agent
 
-# Pull credentials for the registry that holds this service's image, per ADR-0114.
+# Pull credentials for the registry that holds this service's image, per ADR-0113.
 # Empty for a registry that allows anonymous pulls, such as the local tier's registry. A deployed
 # environment names the Secret that its SopsSecret carries.
 imagePullSecrets: []

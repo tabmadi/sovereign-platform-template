@@ -1,4 +1,4 @@
-# Pyroscope, the ADR-0501 POC for continuous profiling. A single-binary monolith with the v2 store on the filesystem
+# Pyroscope, the ADR-0500 POC for continuous profiling. A single-binary monolith with the v2 store on the filesystem
 # of an emptyDir for the POC. A real deployment uses the off-cluster bucket, like Loki and Tempo.
 {{- $py := .Values.pyroscope }}
 {{/* Config in a define, so the Deployment stamps checksum/config and rolls on config edits. Without it, the

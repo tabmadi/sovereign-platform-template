@@ -147,7 +147,7 @@ paths:
     get:
       operationId: listMemberSubjects
       x-short-example: east-west, and no screen reads it
-      # East-west, from the platform worker's retention sweep, per ADR-0301. Like `/identity-created`, it skips the
+      # East-west, from the platform worker's retention sweep, per ADR-0300. Like `/identity-created`, it skips the
       # edge, and a NetworkPolicy gates it.
       x-audience: cluster
       tags: [cluster]
@@ -180,7 +180,7 @@ paths:
     get:
       operationId: exportOrgsSubject
       x-short-example: east-west, and no screen reads it
-      # East-west, from the platform worker's ExportSubject, per ADR-0301 and GDPR Art. 15 and 20.
+      # East-west, from the platform worker's ExportSubject, per ADR-0300 and GDPR Art. 15 and 20.
       x-audience: cluster
       tags: [cluster]
       description: Every org that the subject is a member of, with the role.
@@ -204,7 +204,7 @@ paths:
   /subject-data/orgs/{identity_id}/erase:
     post:
       operationId: eraseOrgsSubject
-      # East-west, from the platform worker's EraseSubject, per ADR-0301 and GDPR Art. 17.
+      # East-west, from the platform worker's EraseSubject, per ADR-0300 and GDPR Art. 17.
       x-audience: cluster
       tags: [cluster]
       description: Anonymise the subject's memberships. The orgs stay. Safe to run again.

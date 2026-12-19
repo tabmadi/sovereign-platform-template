@@ -1,5 +1,5 @@
 {{- if .Values.desk.enabled }}
-## Desk, per ADR-0402. It signs people in through the forge and calls the forge API for every page.
+## Desk, per ADR-0115. It signs people in through the forge and calls the forge API for every page.
 ## The forge can sit at a private address that the service chart's public HTTPS rule excepts, so this rule names it.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

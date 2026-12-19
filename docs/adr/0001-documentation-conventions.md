@@ -155,7 +155,7 @@ Diátaxis organises the tree, not only the prose. A reader learns a document's g
 
 A generated document names its generator in a comment on its second line, and nobody edits it by hand. Examples are [`security-baseline.md`](../security-baseline.md) and [`reference/rules-index.md`](../reference/rules-index.md).
 
-**Second person follows the genre, not the repository.** Google's *you* addresses a person who performs a task. That is the voice of tutorials and how-to guides, such as `docs/dev-loop.md` and `docs/guide/break-glass.md`. An ADR addresses nobody. Its subject is the platform, and its rules read as law: *deployments reference images by digest*, never *you reference images by digest*.
+**Second person follows the genre, not the repository.** Google's *you* addresses a person who performs a task. That is the voice of tutorials and how-to guides, such as `docs/guide/dev-loop.md` and `docs/guide/break-glass.md`. An ADR addresses nobody. Its subject is the platform, and its rules read as law: *deployments reference images by digest*, never *you reference images by digest*.
 
 ### ADR structure
 

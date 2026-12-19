@@ -1,4 +1,4 @@
-// Package retention keeps the monthly partitions of `events`, per ADR-0301 and ADR-0700. It creates each month before
+// Package retention keeps the monthly partitions of `events`, per ADR-0300 and ADR-0700. It creates each month before
 // its events arrive, and it drops each month whose rows are past retention.
 package retention
 

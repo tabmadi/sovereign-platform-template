@@ -23,7 +23,7 @@ type Config struct {
 	// no forge exists. ADR-0207 says that the drill opens a tracking issue, and with no forge there is no place for it.
 	ForgeAPI   string
 	ForgeToken string
-	// Each service that holds personal data, east-west, per ADR-0303 and ADR-0301.
+	// Each service that holds personal data, east-west, per ADR-0303 and ADR-0300.
 	AnalyticsAPI string
 	OrdersAPI    string
 	OrgsAPI      string

@@ -11,7 +11,7 @@ import (
 // defaultSubjectPage is the page size when the caller names none.
 const defaultSubjectPage = 500
 
-// The three handlers below answer the platform worker, east-west, per ADR-0301. They have no edge route, and a
+// The three handlers below answer the platform worker, east-west, per ADR-0300. They have no edge route, and a
 // NetworkPolicy admits only the worker. So they carry no Checker call, like the Kratos webhook of orgs.
 
 // ListOrderSubjects returns at most `limit` owners after `after`, in order. A full page sets `next`.
@@ -39,7 +39,7 @@ func (h *Handlers) ListOrderSubjects(
 	return page, nil
 }
 
-// ExportOrdersSubject reads every order that the subject placed, per ADR-0301.
+// ExportOrdersSubject reads every order that the subject placed, per ADR-0300.
 func (h *Handlers) ExportOrdersSubject(
 	ctx context.Context, params orders.ExportOrdersSubjectParams,
 ) (*orders.SubjectOrders, error) {
@@ -67,7 +67,7 @@ func (h *Handlers) ExportOrdersSubject(
 	return out, nil
 }
 
-// EraseOrdersSubject anonymises the owner of the subject's orders, per ADR-0301. A second call changes no row.
+// EraseOrdersSubject anonymises the owner of the subject's orders, per ADR-0300. A second call changes no row.
 func (h *Handlers) EraseOrdersSubject(
 	ctx context.Context, req *orders.ErasureRequest, params orders.EraseOrdersSubjectParams,
 ) (*orders.ErasureResult, error) {

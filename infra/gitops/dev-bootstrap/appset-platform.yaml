@@ -258,7 +258,7 @@ spec:
               repoURL: https://github.com/tabmadi/sovereign-platform-template.git
               revision: master
               directories:
-                # The registry, per ADR-0114. It is in wave 3, and not next to the store. It
+                # The registry, per ADR-0113. It is in wave 3, and not next to the store. It
                 # reads the bucket, so it starts after the data tier is Healthy.
                 - { path: "infra/helm/platform/zot" }
                 # The forge, per ADR-0116.

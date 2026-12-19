@@ -2,7 +2,7 @@
 
 # Data classes and retention
 
-Every classified column on the platform, and what happens to it, per [ADR-0301](../adr/0301-data-lifecycle-privacy.md).
+Every classified column on the platform, and what happens to it, per [ADR-0300](../adr/0300-data.md#data-lifecycle-and-privacy).
 
 A new service is reviewed against this checklist. Without it, a service can omit its obligations and nobody sees it. The gap then shows on the first erasure request that needs it, at best a month before the deadline.
 

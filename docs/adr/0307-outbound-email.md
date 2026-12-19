@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0301](0301-data-lifecycle-privacy.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
 - **Decides:** maddy submits outbound mail and signs DKIM from a dedicated static IP, with no inbound listener and no mailboxes.
 
 ## Context
@@ -148,7 +148,7 @@ This is out of scope as a platform component. But the choice interacts enough wi
 - **Two senders means two reputations to keep.** Where mailboxes are self-hosted, the separation that this ADR mandates costs a second static IP, a second warmup, and a second set of blocklist checks. A coupling is worse, because it puts account recovery behind the complaint rate of staff mail. But the cost is real, and it lands on the same small team.
 - **A reputation incident is slow to reverse.** The trigger above exists so that the swap happens on a measurement, not after a month of silent failures.
 - **A broken MTA-STS or DANE policy at a receiver delays our mail and does not deliver it.** This is accepted deliberately. An identity mail that arrives late is recoverable. One that crosses the internet in cleartext is not. The delay is visible as a retrying activity, so it shows up as a metric, not as a silent hold.
-- **Mail is a side channel that third parties can observe.** Its content is minimal by construction: links and codes, never personal data, per [ADR-0301](0301-data-lifecycle-privacy.md).
+- **Mail is a side channel that third parties can observe.** Its content is minimal by construction: links and codes, never personal data, per [ADR-0300](0300-data.md#data-lifecycle-and-privacy).
 
 ## Rules
 
@@ -160,5 +160,5 @@ This is out of scope as a platform component. But the choice interacts enough wi
 - Delivery honours DANE and MTA-STS where the receiver publishes them. A failed policy validation defers the message. It never downgrades to cleartext. `(ref: RFC 7672, RFC 8461)`
 - Non-production environments deliver to a sink, never to a real recipient. The sink has no outbound delivery path, so the production agent does not serve as one.
 - Mail that a recipient did not trigger individually carries one-click `List-Unsubscribe`. Verification, recovery, and other transactional mail does not. `(ref: RFC 8058)`
-- Mail bodies carry links and codes, never personal data, per [ADR-0301](0301-data-lifecycle-privacy.md).
+- Mail bodies carry links and codes, never personal data, per [ADR-0300](0300-data.md).
 - Delivery failure is observable as a metric. A failed submission is a failed activity, and a dropped verification mail moves the completion rate of the identity flow.

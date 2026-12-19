@@ -145,7 +145,7 @@ Each environment has five ApplicationSets, ordered by sync wave on the root app-
 - `zot` sits in core, but no DNS name resolves it. Deployed nodes pull images from it, so it comes before anything that starts later. It also needs the wave-2 bucket.
 - The mounted-config Applications sit one wave *before* the tier that mounts them. These are Prometheus rules, Grafana dashboards, and Alertmanager silences. A pod whose ConfigMap volume is missing cannot start.
 
-**A wave holds only what a later wave resolves.** An operator console is a read surface over the platform, per [ADR-0501](0501-operator-uis-and-dashboards.md). No workload looks one up. The gateway's ops routes are `IngressRoute`s, and they answer as soon as their backend appears. A wave that holds a console makes every later wave wait for a dashboard. It also puts the console's pods on the node while the store's consumers still elect a leader.
+**A wave holds only what a later wave resolves.** An operator console is a read surface over the platform, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards). No workload looks one up. The gateway's ops routes are `IngressRoute`s, and they answer as soon as their backend appears. A wave that holds a console makes every later wave wait for a dashboard. It also puts the console's pods on the node while the store's consumers still elect a leader.
 
 The rule also works in the other direction, and this half is easier to get wrong. A component that nothing resolves may still come late. A component that something resolves may never come late. Telemetry is the example: the collector names its backends, so the backends come before it. No reordering for speed may cross that edge.
 
@@ -182,7 +182,7 @@ The name only helps the display. **Grouping uses Argo's real primitives:**
 
 ### Image promotion
 
-CI builds one image per service per commit, tagged by SHA, per [ADR-0111](0111-monorepo.md). A promotion is a commit that pins an environment's values file to the image's digest, per [ADR-0114](0114-image-registry.md).
+CI builds one image per service per commit, tagged by SHA, per [ADR-0111](0111-monorepo.md). A promotion is a commit that pins an environment's values file to the image's digest, per [ADR-0113](0113-supply-chain-security.md#image-registry).
 
 | Environment | Trigger | Cadence |
 | --- | --- | --- |

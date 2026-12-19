@@ -16,7 +16,7 @@ import (
 // defaultSubjectPage is the page size when the caller names none.
 const defaultSubjectPage = 500
 
-// ApplyAnalyticsRetention runs from the platform worker's daily RetentionPass, per ADR-0301.
+// ApplyAnalyticsRetention runs from the platform worker's daily RetentionPass, per ADR-0300.
 func (h *Handlers) ApplyAnalyticsRetention(ctx context.Context) (*analytics.RetentionResult, error) {
 	res, err := retention.Apply(ctx, h.db, time.Now())
 	if err != nil {
@@ -61,7 +61,7 @@ func (h *Handlers) ListAnalyticsSubjects(
 	return page, nil
 }
 
-// ExportAnalyticsSubject reads every event and consent record of the subject's sessions, per ADR-0301.
+// ExportAnalyticsSubject reads every event and consent record of the subject's sessions, per ADR-0300.
 func (h *Handlers) ExportAnalyticsSubject(
 	ctx context.Context, params analytics.ExportAnalyticsSubjectParams,
 ) (*analytics.SubjectAnalytics, error) {
@@ -109,7 +109,7 @@ func (h *Handlers) ExportAnalyticsSubject(
 	return out, nil
 }
 
-// EraseAnalyticsSubject anonymises the subject's identifiers, per ADR-0301. A second call finds nothing to change.
+// EraseAnalyticsSubject anonymises the subject's identifiers, per ADR-0300. A second call finds nothing to change.
 func (h *Handlers) EraseAnalyticsSubject(
 	ctx context.Context, req *analytics.ErasureRequest, params analytics.EraseAnalyticsSubjectParams,
 ) (*analytics.AnalyticsErasure, error) {

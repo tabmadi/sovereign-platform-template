@@ -17,7 +17,7 @@ type ExceptionPayload = {
   context?: Record<string, string>;
 };
 
-// Adds the fault identifier to every outgoing exception, per ADR-0503. It is a `beforeSend` hook, because an error reaches Faro from three paths, and a fingerprint at two misses the third.
+// Adds the fault identifier to every outgoing exception, per ADR-0500. It is a `beforeSend` hook, because an error reaches Faro from three paths, and a fingerprint at two misses the third.
 // It goes in `context`, never in a label, because the value is high-cardinality by design, per ADR-0500.
 function isException(item: {
   type: string;

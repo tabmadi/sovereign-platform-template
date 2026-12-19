@@ -57,8 +57,8 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | age | encryption backend for SOPS | [0202](../adr/0202-secrets.md) | BSD-3-Clause | maintainer-led | GPG, cloud KMS, Vault transit |
 | sops-secrets-operator | in-cluster decryption | [0202](../adr/0202-secrets.md) | MPL-2.0 | maintainer-led | an init container, a CI-side decrypt, External Secrets Operator |
 | dnscontrol | DNS as code | [0206](../adr/0206-cluster-networking.md) | MIT | DNSControl org, community-led | OctoDNS, the OpenTofu provider of the DNS host, external-dns, a provider console |
-| zot | image registry | [0114](../adr/0114-image-registry.md) | Apache-2.0 | CNCF | CNCF Distribution, Harbor, Quay, a provider registry |
-| oras | pushing and pulling non-image OCI artefacts | [0503](../adr/0503-error-tracking.md) | Apache-2.0 | CNCF | `crane`, a plain object-store upload, a CI artefact store |
+| zot | image registry | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | CNCF | CNCF Distribution, Harbor, Quay, a provider registry |
+| oras | pushing and pulling non-image OCI artefacts | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF | `crane`, a plain object-store upload, a CI artefact store |
 | cosign | artefact signing | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | OpenSSF and Sigstore | notation or Notary v2, GPG, keyless with public Fulcio |
 | Trivy | vulnerability scanning | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | Aqua Security | Grype, Clair, Snyk, registry-side scanning |
 | ogen | Go server and client codegen | [0303](../adr/0303-api-contracts-and-lifecycle.md) | Apache-2.0 | maintainer-led | oapi-codegen, go-swagger, hand-written handlers |
@@ -70,7 +70,7 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | dbmate | schema migrations | [0300](../adr/0300-data.md) | MIT | maintainer-led | Atlas, golang-migrate, goose, Flyway |
 | sqruff | SQL linting | [0300](../adr/0300-data.md) | Apache-2.0 | Quary, single-vendor | sqlfluff, SQLFluff-lite, no SQL lint |
 | PgBouncer | connection pooling | [0300](../adr/0300-data.md) | ISC | PostgreSQL community | pgcat, Odyssey, application-side pooling only |
-| Grafana | signal UI | [0500](../adr/0500-observability.md), [0501](../adr/0501-operator-uis-and-dashboards.md) | AGPL-3.0 | Grafana Labs, single-vendor | Perses, SigNoz, OpenObserve, Coroot, Kibana |
+| Grafana | signal UI | [0500](../adr/0500-observability.md), [0500](../adr/0500-observability.md) | AGPL-3.0 | Grafana Labs, single-vendor | Perses, SigNoz, OpenObserve, Coroot, Kibana |
 | Prometheus | metrics store | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF, graduated | VictoriaMetrics, Mimir on day one, InfluxDB |
 | Prometheus blackbox exporter | external registry probe | [0500](../adr/0500-observability.md) | Apache-2.0 | Prometheus and CNCF | curl in a scheduled job, a hosted uptime service |
 | Prometheus node exporter | hypervisor host metrics | [0208](../adr/0208-hypervisor-host.md) | Apache-2.0 | Prometheus and CNCF | Alloy host metrics, the OTel hostmetrics receiver |
@@ -81,8 +81,8 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | OpenTelemetry Collector | telemetry pipeline | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF | Fluent Bit, Vector, direct export from each service |
 | Grafana Faro | browser telemetry | [0400](../adr/0400-frontend.md), [0700](../adr/0700-analytics.md) | Apache-2.0 | Grafana Labs | OTel browser SDK directly, Sentry's browser SDK, a hand-rolled beacon |
 | Alertmanager | alert routing | [0502](../adr/0502-alerting-and-on-call.md) | Apache-2.0 | Prometheus and CNCF | Grafana's built-in alerting, Karma, a webhook-only receiver |
-| Headlamp | Kubernetes debug UI | [0501](../adr/0501-operator-uis-and-dashboards.md) | Apache-2.0 | CNCF | Kubernetes Dashboard, Lens, k9s, `kubectl` alone |
-| Hubble UI | flow visibility | [0501](../adr/0501-operator-uis-and-dashboards.md) | Apache-2.0 | CNCF, ships with Cilium | the Hubble CLI alone, a service mesh's own map |
+| Headlamp | Kubernetes debug UI | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF | Kubernetes Dashboard, Lens, k9s, `kubectl` alone |
+| Hubble UI | flow visibility | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF, ships with Cilium | the Hubble CLI alone, a service mesh's own map |
 | pgweb | read-only database inspector | [0401](../adr/0401-internal-admin.md) | MIT | maintainer-led | pgAdmin, CloudBeaver, `psql` over a port-forward |
 | oauth2-proxy | design-preview sign-in gate | [0306](../adr/0306-trust-tiers-and-urls.md) | MIT | CNCF sandbox, maintainer-led | a forge login method in Kratos, the operator gate |
 | maddy | outbound mail | [0307](../adr/0307-outbound-email.md) | GPL-3.0 | maintainer-led | Postfix, Exim, Haraka, a transactional provider |
@@ -111,7 +111,7 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | BuildKit | container image builds | [0116](../adr/0116-forge-and-pipelines.md) | Apache-2.0 | Moby | Buildah, Kaniko |
 | Mimir | metrics at scale, Scale tier | [0500](../adr/0500-observability.md) | AGPL-3.0 | Grafana Labs | Thanos, Cortex, VictoriaMetrics cluster |
 | ClickHouse | analytics store, Scale tier | [0700](../adr/0700-analytics.md) | Apache-2.0 | ClickHouse Inc. | DuckDB, TimescaleDB, staying on Postgres |
-| GlitchTip | error tracking, Scale tier | [0503](../adr/0503-error-tracking.md) | MIT | maintainer-led | Sentry self-hosted, Bugsink, fingerprints in Loki |
+| GlitchTip | error tracking, Scale tier | [0500](../adr/0500-observability.md) | MIT | maintainer-led | Sentry self-hosted, Bugsink, fingerprints in Loki |
 | Longhorn | replicated block storage, Scale tier | [0207](../adr/0207-cluster-storage.md) | Apache-2.0 | CNCF | OpenEBS, Rook-Ceph, provider block storage |
 | Dependency-Track | continuous SBOM triage, Scale tier | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | OWASP | Grype on a schedule, a registry's own scanner, Trivy alone |
 | k6-operator | distributed load generation, Scale tier | [0601](../adr/0601-testing-strategy.md) | Apache-2.0 | Grafana Labs | k6 on a larger machine, a hosted load service |

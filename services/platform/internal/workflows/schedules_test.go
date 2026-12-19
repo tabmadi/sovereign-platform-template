@@ -55,7 +55,7 @@ func TestEraseSubjectRemovesTuplesLast(t *testing.T) {
 	require.Equal(t, "EraseAuthzTuplesActivity", order[len(order)-1])
 }
 
-// PLT-003. A store that fails must stop the run. ADR-0301 says that a partial erasure
+// PLT-003. A store that fails must stop the run. ADR-0300 says that a partial erasure
 // that reports success is worse than one that never started.
 func TestEraseSubjectStopsOnFailure(t *testing.T) {
 	t.Parallel()

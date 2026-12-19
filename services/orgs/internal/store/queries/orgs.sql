@@ -28,7 +28,7 @@ insert into org_members (org_id, user_id, role) values ($1, $2, $3)
 on conflict do nothing;
 
 -- name: EraseSubjectMemberships :execrows
--- Erasure, per ADR-0301. `user_id` is an identifier, so it is anonymised and not deleted. The membership keeps the
+-- Erasure, per ADR-0300. `user_id` is an identifier, so it is anonymised and not deleted. The membership keeps the
 -- org's history whole. One pseudonym per erasure keeps the primary key unique, because a user is in an org once.
 update org_members set user_id = sqlc.arg(pseudonym)::text
 where user_id = sqlc.arg(identity_id)::text;

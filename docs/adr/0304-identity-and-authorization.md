@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0301](0301-data-lifecycle-privacy.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards)
 - **Decides:** Ory Kratos authenticates, OpenFGA authorizes every protected call through `Checker`, and organisations are relationships, not roles.
 
 ## Context
@@ -43,7 +43,7 @@ The decision has three parts: the identity provider, the OAuth2 authorization se
 | Option | 2 Headless flow | 1 Config source of truth | Verdict |
 | --- | --- | --- | --- |
 | **Ory Kratos** | fully headless self-service flows | **JSON Schema identity files and YAML in git** | **Chosen.** Go, Apache-2.0, and the reference implementation of the headless pattern *(documented)* |
-| Zitadel | a real headless Session API that covers password, MFA, passkeys, and external IdPs | **its own event-sourced database**, despite its OpenTofu provider | Rejected on driver 1. The same driver rejected Coroot, per [ADR-0501](0501-operator-uis-and-dashboards.md). A second reason: its own guide makes hosted login the default. The guide says it was `designed with security in mind, which limits the customization capabilities`. Its main customization story is to fork a beta Next.js app, and the UI constraint excludes that by name |
+| Zitadel | a real headless Session API that covers password, MFA, passkeys, and external IdPs | **its own event-sourced database**, despite its OpenTofu provider | Rejected on driver 1. The same driver rejected Coroot, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards). A second reason: its own guide makes hosted login the default. The guide says it was `designed with security in mind, which limits the customization capabilities`. Its main customization story is to fork a beta Next.js app, and the UI constraint excludes that by name |
 | Keycloak | themes, or the Admin and Account REST APIs. It has no first-class headless self-service flow | realm import and export, with drift back to the database | The most mature OSS provider. Its JVM footprint does not fit [ADR-0110](0110-language-and-runtime.md), and extension work is in Java |
 | Authentik | flow-based | database | Python, Django, Celery, and Redis add a third runtime and three components. Its B2C self-service flows are less mature |
 | SuperTokens | fully headless. The recipe model is API-first, and the caller owns all of the UI | **its own core service and database**. Configuration is partly in code and partly in that store | The closest competitor to Kratos on driver 2. It splits configuration between the SDK's initialisation code and the core's state. So no single committed file describes the identity setup |
@@ -196,7 +196,7 @@ Membership is many-to-many, so a user can create more orgs and be invited into o
 | No org, pure B2C | never: the user is the boundary | simplest if teams never arrive | to add tenancy later is a data migration, and it reworks the ownership relations of the model |
 | A single shared default org | at bootstrap | the fewest orgs | **Rejected.** It puts unrelated users in one tenant and breaks isolation |
 
-The default name of the personal org is a **generic constant**, not the user's email. An org can later hold a whole team, and every member invited into it sees its name. So an email there leaks PII into a shared display field, per [ADR-0301](0301-data-lifecycle-privacy.md). It also goes stale when the mutable email changes. The stable identity is the org id.
+The default name of the personal org is a **generic constant**, not the user's email. An org can later hold a whole team, and every member invited into it sees its name. So an email there leaks PII into a shared display field, per [ADR-0300](0300-data.md#data-lifecycle-and-privacy). It also goes stale when the mutable email changes. The stable identity is the org id.
 
 A change of model edits the registration webhook path. For the B2C case, it also edits the ownership relations of the model. The `Checker` seam and the authz calls of every service do not change.
 
@@ -326,12 +326,12 @@ The version is pinned, so an upstream revision is a reviewed bump and not a goal
 | Access control | this ADR: OpenFGA through `Checker`, never inline |
 | Input validation and encoding | [ADR-0303](0303-api-contracts-and-lifecycle.md): validators are generated from the spec, so coverage does not depend on diligence |
 | Error handling and logging | the error envelope of [ADR-0303](0303-api-contracts-and-lifecycle.md), and the structured logs and PII rule of [ADR-0500](0500-observability.md) |
-| Data protection and privacy | [ADR-0301](0301-data-lifecycle-privacy.md) |
+| Data protection and privacy | [ADR-0300](0300-data.md#data-lifecycle-and-privacy) |
 | Communications security | WireGuard east-west, per [ADR-0206](0206-cluster-networking.md), and verified TLS everywhere, per [ADR-0205](0205-environment-parity.md) |
 | Configuration and secrets | [ADR-0202](0202-secrets.md) |
 | Malicious-code and supply chain | [ADR-0113](0113-supply-chain-security.md) |
 
-**The bar covers first-party surfaces**, and the admin console of [ADR-0401](0401-internal-admin.md) is one. Vendored operator tooling is outside it: Grafana and pgweb, per [ADR-0501](0501-operator-uis-and-dashboards.md). [ADR-0400](0400-frontend.md) draws the same boundary for accessibility, for the same reason. A claim over software we do not write is a claim we cannot keep.
+**The bar covers first-party surfaces**, and the admin console of [ADR-0401](0401-internal-admin.md) is one. Vendored operator tooling is outside it: Grafana and pgweb, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards). [ADR-0400](0400-frontend.md) draws the same boundary for accessibility, for the same reason. A claim over software we do not write is a claim we cannot keep.
 
 **A named holder verifies the claim on a cadence.** L2 is a design claim, not a test result. A claim that nobody examines becomes false over time. So the examination is scheduled, not only intended:
 

@@ -1,4 +1,4 @@
-# Ignore file for this Dockerfile, per ADR-0402. BuildKit uses it before the repo-root .dockerignore.
+# Ignore file for this Dockerfile, per ADR-0115. BuildKit uses it before the repo-root .dockerignore.
 **/.git
 **/node_modules
 **/.next

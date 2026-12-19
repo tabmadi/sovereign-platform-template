@@ -155,7 +155,7 @@ admin:
     # cluster-up full loads the rebuilt :local into the node.
     pullPolicy: IfNotPresent
 
-# Core ops tools, local wiring. Headlamp at `headlamp.ops`, per ADR-0501, and pgweb at `pgweb.ops`, per ADR-0401,
+# Core ops tools, local wiring. Headlamp at `headlamp.ops`, per ADR-0500, and pgweb at `pgweb.ops`, per ADR-0401,
 # are Core. Their chart defaults turn them on in every environment.
 pgweb:
   # The read-only role, not `dev`, per ADR-0401.

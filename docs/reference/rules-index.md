@@ -315,7 +315,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | CI cosign-signs every first-party image with the platform key pair. Every first-party image carries an SBOM and a provenance attestation. | `ci-sign` in CI |
 | Commits are signed by a different mechanism. [ADR-0116](../adr/0116-forge-and-pipelines.md) holds the rule. The cosign key signs images only. | review |
-| Vulnerability scanning is a merge gate in CI. Neither the registry nor the cluster scans, per [ADR-0114](../adr/0114-image-registry.md). | review |
+| Vulnerability scanning is a merge gate in CI. Neither the registry nor the cluster scans. | review |
 | The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment. | review |
 | Kyverno rejects at admission any image that lacks a valid signature or is referenced by a floating tag. | admission: Kyverno |
 | All images are digest-pinned. | `lint-floating-tags` in CI, admission: Kyverno |
@@ -323,13 +323,6 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A `design/` image runs only in a `design-pr-<n>` namespace. | admission: Kyverno |
 | Third-party images are pinned by digest and allow-listed. Upstream signatures are verified where the publisher provides them. | `lint-image-allowlist` in CI, admission: Kyverno |
 | Admission policy is committed YAML that Argo CD reconciles, never applied by hand. | review |
-
-## ADR-0114: Image Registry
-
-[Full decision](../adr/0114-image-registry.md)
-
-| Rule | Enforced by |
-| --- | --- |
 | Images are stored in a self-hosted zot registry backed by object storage. | review |
 | Registry configuration is a committed file. Projects, quotas, and retention are never set through an API call or a UI. | review |
 | A first-party image tag is deleted once no environment's values pin it and it is outside the rollback window of the last ten commits. | `ci-prune-registry` in CI |
@@ -374,6 +367,15 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](../adr/0000-foundations.md) before it is adopted. | review |
 | Time tracking is opt-in. In the `forgejo` mode, time is logged on Forgejo issues, and no second tool holds time. | review |
 | A time report sums the forge's entries and stores no time of its own. | review |
+| `apps/desk/` reads and writes only through the Forgejo API, as the signed-in person. It has no database, cache, queue, or file store. | review |
+| Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. | `test-ts` in CI |
+| Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token. | review |
+| Desk edits an issue's assignees, milestone, labels, and state, and nothing else of the issue. A test covers the fields that it sends. | `test-ts` in CI |
+| Desk adds no field, state, team, or permission that the forge does not hold. A need that the forge cannot hold is the trigger of [ADR-0115](../adr/0115-work-tracking.md). | review |
+| Desk creates an issue only in the repository that `DESK_TASK_REPO` names. A test covers it. | `test-ts` in CI |
+| Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file. | review |
+| Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |
+| Desk sends requests only to `FORGE_URL`. Its network policy allows HTTPS outside the cluster and no service in the cluster. | review |
 
 ## ADR-0116: Source Control and CI Platform
 
@@ -399,7 +401,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Contributors work in a fork. The Developers team only reads the repository's code, so only the Owners team and the `ci` machine user push a branch to it. | review |
 | Only the Owners team and the `ci` machine user merge into the default branch. `ci` merges the prod pin pull request, per [ADR-0201](../adr/0201-gitops.md). | review |
 | An approval counts toward the required review only when it comes from the Owners team or the Developers team. | review |
-| Container images are published to the registry in [ADR-0114](../adr/0114-image-registry.md), not to the package registry of the forge. | review |
+| Container images are published to the registry in [ADR-0113](../adr/0113-supply-chain-security.md), not to the package registry of the forge. | review |
 
 ## ADR-0117: Update Classes and Setup Modes
 
@@ -617,13 +619,6 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A multi-tenant service's tenant tables carry `org_id` and have RLS enabled, keyed on `app.org_id`. | review |
 | Sanctioned extensions are PostGIS, TimescaleDB, and pgvector, plus the cluster default set. Others require an ADR. | review |
 | Database credentials reach pods through the sops-operator from encrypted files. | review |
-
-## ADR-0301: Data Lifecycle and Privacy
-
-[Full decision](../adr/0301-data-lifecycle-privacy.md)
-
-| Rule | Enforced by |
-| --- | --- |
 | Every stored data category has a declared class and retention period. | review |
 | A field with personal data carries a tag where its schema is defined, in the change that adds it. | review |
 | Erasure, export, and retention run as repeatable mechanisms that leave a record, never as one-off scripts. | review |
@@ -780,7 +775,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Delivery honours DANE and MTA-STS where the receiver publishes them. A failed policy validation defers the message. It never downgrades to cleartext. | standard: RFC 7672, RFC 8461 |
 | Non-production environments deliver to a sink, never to a real recipient. The sink has no outbound delivery path, so the production agent does not serve as one. | review |
 | Mail that a recipient did not trigger individually carries one-click `List-Unsubscribe`. Verification, recovery, and other transactional mail does not. | standard: RFC 8058 |
-| Mail bodies carry links and codes, never personal data, per [ADR-0301](../adr/0301-data-lifecycle-privacy.md). | review |
+| Mail bodies carry links and codes, never personal data, per [ADR-0300](../adr/0300-data.md). | review |
 | Delivery failure is observable as a metric. A failed submission is a failed activity, and a dropped verification mail moves the completion rate of the identity flow. | review |
 
 ## ADR-0400: Frontend Stack and Conventions
@@ -854,23 +849,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The console has no auth or session store of its own, and no datastore is deployed for it. | review |
 | The admin console is served on its own ops-tier origin behind the forward-auth. Fine-grained authorization is the `Checker` call inside the service APIs that the pages call. | review |
 | The spec markers determine the generated pages. A service with neither marker gets no generated pages. | `lint-openapi` in CI |
-| The first-party applications under `apps/` are the frontend, the admin console, and desk, per [ADR-0402](../adr/0402-desk.md). Another one requires its own ADR. | review |
-
-## ADR-0402: Desk
-
-[Full decision](../adr/0402-desk.md)
-
-| Rule | Enforced by |
-| --- | --- |
-| `apps/desk/` reads and writes only through the Forgejo API, as the signed-in person. It has no database, cache, queue, or file store. | review |
-| Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. | `test-ts` in CI |
-| Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token. | review |
-| Desk edits an issue's assignees, milestone, labels, and state, and nothing else of the issue. A test covers the fields that it sends. | `test-ts` in CI |
-| Desk adds no field, state, team, or permission that the forge does not hold. A need that the forge cannot hold is the trigger of [ADR-0115](../adr/0115-work-tracking.md). | review |
-| Desk creates an issue only in the repository that `DESK_TASK_REPO` names. A test covers it. | `test-ts` in CI |
-| Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file. | review |
-| Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |
-| Desk sends requests only to `FORGE_URL`. Its network policy allows HTTPS outside the cluster and no service in the cluster. | review |
+| The first-party applications under `apps/` are the frontend, the admin console, and desk, per [ADR-0115](../adr/0115-work-tracking.md). Another one requires its own ADR. | review |
 
 ## ADR-0500: Observability
 
@@ -894,13 +873,6 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | An availability objective is stated per project, and it is never tighter than the detection latency that its coverage supports. | review |
 | Long-term log and trace data lives in the off-cluster bucket. Local volumes hold only hot cache. | review |
 | Every service exposes `/livez` and `/readyz` on the admin port, and liveness never checks dependencies. | `lint-service-contract` in CI |
-
-## ADR-0501: Operator UIs and Dashboard Hierarchy
-
-[Full decision](../adr/0501-operator-uis-and-dashboards.md)
-
-| Rule | Enforced by |
-| --- | --- |
 | The Grafana stack owns application observability: overview, SLO and RED, resources, logs, traces, and profiling. Dashboards live as JSON under `infra/observability/dashboards/`. | review |
 | Dashboards sit in the funnel of L1, L1.5, L2, and L3. `overview.json` is the Grafana home dashboard, and every one of its panels turns red or links down a level. | review |
 | A question that fits no level in the funnel is a Grafana Explore query, not a committed dashboard. | review |
@@ -909,6 +881,11 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The Hubble `drop` metric stays on for history and alerting. The `flow`, `tcp`, `http`, and `dns` metrics stay off. | review |
 | The Kubernetes debug UI is Headlamp. It is a Core component, deployed through Helm and Argo CD in every environment at `headlamp.ops.<host>` behind the ops forward-auth. | review |
 | Headlamp runs with a read-only ClusterRole. It is a debugging surface, not a control surface. Desired-state changes go through git and Argo CD, never through a UI. | review |
+| A failure is recorded as an OTel exception with `exception.type`, `exception.message`, and `exception.stacktrace`. No service carries a second error-reporting SDK. | standard: OTel semconv |
+| `error.fingerprint` is a span attribute and log structured metadata. It is never a Loki stream label and never a metric label. | review |
+| Error messages carry no interpolated user data. Context is attributes, per [ADR-0001](../adr/0001-documentation-conventions.md). | review |
+| Errors are not tracked as issues anywhere except the forge. No component holds resolution state on an error. | review |
+| Source maps are build artefacts, kept per release, and never served to the browser. | review |
 
 ## ADR-0502: Alerting and On-Call
 
@@ -926,18 +903,6 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Alerts about the outbound-mail path do not route through email. | review |
 | The Watchdog routes to its own heartbeat receiver, never to a receiver a human reads. A heartbeat sent to a page destination is an empty message on every repeat interval. It mutes the channel that the pages arrive on. | review |
 
-## ADR-0503: Error Tracking
-
-[Full decision](../adr/0503-error-tracking.md)
-
-| Rule | Enforced by |
-| --- | --- |
-| A failure is recorded as an OTel exception with `exception.type`, `exception.message`, and `exception.stacktrace`. No service carries a second error-reporting SDK. | standard: OTel semconv |
-| `error.fingerprint` is a span attribute and log structured metadata. It is never a Loki stream label and never a metric label. | review |
-| Error messages carry no interpolated user data. Context is attributes, per [ADR-0001](../adr/0001-documentation-conventions.md). | review |
-| Errors are not tracked as issues anywhere except the forge. No component holds resolution state on an error. | review |
-| Source maps are build artefacts, kept per release, and never served to the browser. | review |
-
 ## ADR-0600: Local Development Loop
 
 [Full decision](../adr/0600-local-development-loop.md)
@@ -952,8 +917,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Every local cluster is created without a CNI and without kube-proxy. A distribution that bundles either is not used. | review |
 | No local tier applies a machine config. The delivery mechanism that [ADR-0206](../adr/0206-cluster-networking.md) decides is exercised in a deployed environment, and `infra/talos/` carries no local variant. | review |
 | Cilium is in the floor of both tiers. It comes from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy, and is installed imperatively before Argo CD exists. No Cilium value differs between tiers. | review |
-| `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0114](../adr/0114-image-registry.md). | review |
-| Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0114](../adr/0114-image-registry.md). So the local image path is not a second product. | review |
+| `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0113](../adr/0113-supply-chain-security.md). | review |
+| Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](../adr/0113-supply-chain-security.md). So the local image path is not a second product. | review |
 | What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc-*` for every service it calls over HTTP. | `lint-service-contract, lint-service-deps` in CI |
 | A `justfile` carries declarations only. Component logic lives in one idempotent installer script for each component, and each script exits fast when its component is already ready. | review |
 | Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. | `lint-ports` in CI |
@@ -1040,7 +1005,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. | `e2e` in CI |
 | A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. Both gates exist. Neither is enough alone. | review |
 | Global Privacy Control counts as a refusal, and a visitor who sends it gets no prompt. | standard: Global Privacy Control |
-| The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0301](../adr/0301-data-lifecycle-privacy.md). | review |
+| The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0300](../adr/0300-data.md). | review |
 | The purpose mapping is configuration, reviewed at project instantiation. A change to it never changes the enforcement path. | review |
 
 ## ADR-0701: Product Design and Discovery

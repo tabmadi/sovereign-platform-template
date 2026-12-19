@@ -1,4 +1,4 @@
-// The platform worker, per ADR-0302 and ADR-0301.
+// The platform worker, per ADR-0302 and ADR-0300.
 package main
 
 import (

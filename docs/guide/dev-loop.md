@@ -1,6 +1,6 @@
 # The local development loop
 
-This page is how to use [ADR-0600](adr/0600-local-development-loop.md). There are two tiers. In either tier, a service runs native or in-cluster. This page tells you:
+This page is how to use [ADR-0600](../adr/0600-local-development-loop.md). There are two tiers. In either tier, a service runs native or in-cluster. This page tells you:
 
 - which tier and mode to pick
 - how to be logged in
@@ -55,13 +55,13 @@ There is no bypass. Adding one blocks review, per `lint-auth-inline`. Both tiers
 | operator | `operator@e2e.localtest.me`, password `0perator-e2e-Sessi0n!` | AAL2: password and TOTP | the same ops hosts. This is the e2e fixture, created again for each suite run |
 | user | `user@e2e.localtest.me`, password `Pr0duct-e2e-Sessi0n!` | AAL1: password | the product surface |
 
-`admin` is created once, and nothing changes it after that. On the full tier it is also the first operator that every environment seeds, per [ADR-0304](adr/0304-identity-and-authorization.md). Every e2e run creates `operator` and `user` again, so the runs are deterministic. So do not build a workflow around their session. Log in at `https://dev.localtest.me:8443/auth/login`. The ops hosts are `https://<name>.ops.dev.localtest.me:8443`. They answer `401` until you log in.
+`admin` is created once, and nothing changes it after that. On the full tier it is also the first operator that every environment seeds, per [ADR-0304](../adr/0304-identity-and-authorization.md). Every e2e run creates `operator` and `user` again, so the runs are deterministic. So do not build a workflow around their session. Log in at `https://dev.localtest.me:8443/auth/login`. The ops hosts are `https://<name>.ops.dev.localtest.me:8443`. They answer `401` until you log in.
 
 The second factor is enrolled at run time, not imported, because Kratos cannot import a TOTP credential. The first login with an operator account takes you to the settings flow once, to enrol it. If a login stops working, `just auth-seed` runs the whole provisioning again.
 
 ## HTTP proxies
 
-Follow the [egress guide](egress.md) before the first `nix develop` on a restricted network.
+Follow the [egress guide](../egress.md) before the first `nix develop` on a restricted network.
 
 ## After a reboot
 
@@ -98,7 +98,7 @@ Its only input is the committed projection. So if a response is wrong, fix it in
 
 **`cluster-up full` cannot tell you:**
 
-- whether your uncommitted change works, unless you put it there. Argo reconciles the committed `master`, not your working tree. Use `cluster-add` or a branch `targetRevision`, per [guide/gitops-local.md](guide/gitops-local.md).
+- whether your uncommitted change works, unless you put it there. Argo reconciles the committed `master`, not your working tree. Use `cluster-add` or a branch `targetRevision`, per [guide/gitops-local.md](gitops-local.md).
 - whether it survives scale. Everything runs at one replica through the `local` values overlay. So a bug that needs two of something does not appear.
 
 **Neither tier tells you about node count or the multi-node failure modes.** Neither tier is a performance measurement: everything shares the CPU of one machine with your compiler. For load tests, run `just perf` against the full tier. Even that gives only a relative number.
@@ -116,4 +116,4 @@ Disk is the usual cause when a full tier half-works. The node evicts pods and ga
 
 ## Where the rules are
 
-[ADR-0600](adr/0600-local-development-loop.md) holds the decision and its consequences. This page is how to use it. [guide/gitops-local.md](guide/gitops-local.md) covers tests of uncommitted infrastructure. [guide/first-change.md](guide/first-change.md) is the end-to-end walk through adding something.
+[ADR-0600](../adr/0600-local-development-loop.md) holds the decision and its consequences. This page is how to use it. [guide/gitops-local.md](gitops-local.md) covers tests of uncommitted infrastructure. [guide/first-change.md](first-change.md) is the end-to-end walk through adding something.

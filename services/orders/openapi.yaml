@@ -177,7 +177,7 @@ paths:
     get:
       operationId: listOrderSubjects
       x-short-example: east-west, and no screen reads it
-      # East-west, from the platform worker's retention sweep, per ADR-0301. The edge routes only `/api/orders`,
+      # East-west, from the platform worker's retention sweep, per ADR-0300. The edge routes only `/api/orders`,
       # so this path has no edge route, and a NetworkPolicy gates it. `x-audience: cluster` keeps it off both portals.
       x-audience: cluster
       tags: [cluster]
@@ -210,7 +210,7 @@ paths:
     get:
       operationId: exportOrdersSubject
       x-short-example: east-west, and no screen reads it
-      # East-west, from the platform worker's ExportSubject, per ADR-0301 and GDPR Art. 15 and 20.
+      # East-west, from the platform worker's ExportSubject, per ADR-0300 and GDPR Art. 15 and 20.
       x-audience: cluster
       tags: [cluster]
       description: Every order that the subject placed.
@@ -234,7 +234,7 @@ paths:
   /subject-data/orders/{identity_id}/erase:
     post:
       operationId: eraseOrdersSubject
-      # East-west, from the platform worker's EraseSubject, per ADR-0301 and GDPR Art. 17.
+      # East-west, from the platform worker's EraseSubject, per ADR-0300 and GDPR Art. 17.
       x-audience: cluster
       tags: [cluster]
       description: |

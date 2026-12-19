@@ -108,7 +108,7 @@ opentelemetry-collector:
                 - source_labels: [__name__]
                   regex: "kubelet_image_pull_duration_seconds.*|kubelet_runtime_operations_errors_total"
                   action: keep
-      # Per-pod, per-container, and per-node CPU and memory from the local kubelet's Summary API. This is the ADR-0501 POC
+      # Per-pod, per-container, and per-node CPU and memory from the local kubelet's Summary API. This is the ADR-0500 POC
       # for the resource panels on the service-detail dashboard.
       kubeletstats:
         collection_interval: 20s

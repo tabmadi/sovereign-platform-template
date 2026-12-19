@@ -36,7 +36,7 @@ jobs:
       - uses: ./.github/actions/registry-login
         with:
           # The same three settings as publish.yml. The registry is configuration.
-          # A deployment with its own registry, per ADR-0114, sets them as forge variables and does not edit this file.
+          # A deployment with its own registry, per ADR-0113, sets them as forge variables and does not edit this file.
           registry: ${{ vars.IMAGE_REGISTRY || 'ghcr.io' }}
           username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
           password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}

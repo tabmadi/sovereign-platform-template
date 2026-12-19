@@ -67,7 +67,7 @@ type EraseSubjectMembershipsParams struct {
 	IdentityID string `json:"identity_id"`
 }
 
-// Erasure, per ADR-0301. `user_id` is an identifier, so it is anonymised and not deleted. The membership keeps the
+// Erasure, per ADR-0300. `user_id` is an identifier, so it is anonymised and not deleted. The membership keeps the
 // org's history whole. One pseudonym per erasure keeps the primary key unique, because a user is in an org once.
 func (q *Queries) EraseSubjectMemberships(ctx context.Context, arg EraseSubjectMembershipsParams) (int64, error) {
 	result, err := q.db.Exec(ctx, eraseSubjectMemberships, arg.Pseudonym, arg.IdentityID)

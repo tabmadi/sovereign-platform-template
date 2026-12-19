@@ -1,6 +1,6 @@
 "use server";
 
-// Every write of desk. Each one calls the forge as the signed-in person and keeps nothing, per ADR-0402.
+// Every write of desk. Each one calls the forge as the signed-in person and keeps nothing, per ADR-0115.
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";

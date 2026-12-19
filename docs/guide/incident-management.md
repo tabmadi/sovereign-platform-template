@@ -33,7 +33,7 @@ For Sev 3 and 4, one person holds all three roles. The scribe's work is a few li
 
 1. **Declare.** Open an issue in the forge, per [ADR-0116](../adr/0116-forge-and-pipelines.md). Give the severity and one sentence of user-visible impact. An early declaration that you later close costs little. A late declaration costs more.
 2. **Mitigate before you diagnose.** Service recovery and cause analysis are different jobs, and the first comes first. A rollback is a mitigation, per [ADR-0201](../adr/0201-gitops.md). Disabling a feature or shedding load are mitigations too.
-3. **Diagnose from the funnel.** The three dashboard levels answer in order, per [ADR-0501](../adr/0501-operator-uis-and-dashboards.md):
+3. **Diagnose from the funnel.** The three dashboard levels answer in order, per [ADR-0500](../adr/0500-observability.md#operator-uis-and-dashboards):
    - what is wrong
    - which service
    - what the service is doing
@@ -78,5 +78,5 @@ Both counts come from these records. So an incident that nobody writes down is a
 This section states the gaps directly. A process document that claims capabilities it lacks is worse than no document.
 
 - **No rota and no pager.** Outside working hours, detection is the next working day, for every severity, per [ADR-0502](../adr/0502-alerting-and-on-call.md).
-- **No incident-management tooling.** The forge's issues are the record. No second place tracks work, per [ADR-0503](../adr/0503-error-tracking.md).
+- **No incident-management tooling.** The forge's issues are the record. No second place tracks work, per [ADR-0500](../adr/0500-observability.md#error-tracking).
 - **No status page.** Comms contacts the known affected parties directly. A public status page is a product decision that each project makes for itself.

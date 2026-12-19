@@ -1,6 +1,6 @@
 # Operator Panels
 
-This page lists every web panel that an operator of this project can open, and what gates each one. [ADR-0306](../adr/0306-trust-tiers-and-urls.md) decides the hostnames. [ADR-0501](../adr/0501-operator-uis-and-dashboards.md) decides which panel answers which question.
+This page lists every web panel that an operator of this project can open, and what gates each one. [ADR-0306](../adr/0306-trust-tiers-and-urls.md) decides the hostnames. [ADR-0500](../adr/0500-observability.md#operator-uis-and-dashboards) decides which panel answers which question.
 
 `<host>` is the environment host. On the local tier it is `dev.localtest.me:8443`. In a deployed environment it is the `envHost` of that environment's values file.
 
@@ -32,6 +32,6 @@ These panels do not use the operator session. Each one has its own login, and [c
 
 | Panel | URL | Gate |
 | --- | --- | --- |
-| Registry | `https://registry.<host>/` | the registry's push or pull credential, per [ADR-0114](../adr/0114-image-registry.md) |
+| Registry | `https://registry.<host>/` | the registry's push or pull credential, per [ADR-0113](../adr/0113-supply-chain-security.md#image-registry) |
 | Forge | the origin of the project's forge | the forge's own login, per [ADR-0116](../adr/0116-forge-and-pipelines.md) |
 | Infrastructure console | the provider's console, or the hypervisor's panel | its own login. It is a break-glass credential |

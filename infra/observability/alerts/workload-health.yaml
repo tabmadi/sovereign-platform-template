@@ -1,4 +1,4 @@
-# Workload-health alerts, an ADR-0501 follow-up. The otel-cluster singleton feeds them, from
+# Workload-health alerts, an ADR-0500 follow-up. The otel-cluster singleton feeds them, from
 # `templates/otel-cluster.yaml` in the observability chart. It is the k8s_cluster receiver's view of desired and observed state.
 groups:
   - name: workload.health

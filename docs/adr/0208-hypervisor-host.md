@@ -92,7 +92,7 @@ The host also serves what the nodes need before the cluster runs:
 | --- | --- |
 | DNS | dnsmasq answers the names of `site.records`. It sends other names only to the resolvers of `site.dns` |
 | Time | The host serves its own clock, or the clock of `site.ntp` |
-| Registry | zot on the private bridge holds every image of the bundle. The zot of [ADR-0114](0114-image-registry.md) runs in the cluster, so a node cannot start from it |
+| Registry | zot on the private bridge holds every image of the bundle. The zot of [ADR-0113](0113-supply-chain-security.md#image-registry) runs in the cluster, so a node cannot start from it |
 
 Anyone on the private bridge can pull from the host registry over HTTP. A push needs a password that only root on the host can read. The Talos mirrors send each registry of the image list to it, with no fallback to the upstream.
 

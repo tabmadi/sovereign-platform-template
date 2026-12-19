@@ -1,7 +1,7 @@
 # desk requirements
 
 - **Prefix:** DSK
-- **Data:** the Forgejo API, as the signed-in person, per [ADR-0402](../../docs/adr/0402-desk.md)
+- **Data:** the Forgejo API, as the signed-in person, per [ADR-0115](../../docs/adr/0115-work-tracking.md#desk)
 
 What desk must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirements.md). Desk stores no task, label, milestone, or time entry. Each requirement below reads or writes the forge.
 

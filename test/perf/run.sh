@@ -69,7 +69,7 @@ fi
 export PERF_PROFILE="$profile"
 step "k6 ${scenario} @ profile=${profile} → ${PERF_HOST:-dev.localtest.me:8443}"
 
-# The Overview landing page does not link the Load test dashboard, per ADR-0501, so this line is its entry point. It prints before the run, so you can watch live.
+# The Overview landing page does not link the Load test dashboard, per ADR-0500, so this line is its entry point. It prints before the run, so you can watch live.
 started_ms="$(($(date +%s) * 1000))"
 if [ "${PERF_OTLP:-1}" = "1" ]; then
   host="${PERF_GRAFANA_HOST:-grafana.ops.${PERF_HOST:-dev.localtest.me:8443}}"

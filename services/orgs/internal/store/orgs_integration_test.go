@@ -41,7 +41,7 @@ func requireCode(t *testing.T, err error, code string) {
 	require.Equal(t, code, pgErr.Code)
 }
 
-// Erasure, per ADR-0301: the memberships of a subject move to a pseudonym, and an export of the old identity is empty.
+// Erasure, per ADR-0300: the memberships of a subject move to a pseudonym, and an export of the old identity is empty.
 func TestEraseSubjectMemberships(t *testing.T) {
 	t.Parallel()
 	q, ctx := queries(t, "ORGS_TEST_DATABASE_URL")

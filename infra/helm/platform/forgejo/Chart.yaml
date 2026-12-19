@@ -10,7 +10,7 @@ description: |
   shapes that this platform rejects. ADR-0116 puts the database on the existing
   CNPG cluster, so most of that chart is configuration to turn off.
 
-  What it does NOT do is also decided. It has no bundled registry. ADR-0114
+  What it does NOT do is also decided. It has no bundled registry. ADR-0113
   rejects a forge's package registry, because an artefact store inside the build
   system makes every pod start depend on the forge.
 type: application

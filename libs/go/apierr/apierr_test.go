@@ -69,7 +69,7 @@ func TestTitleIsStableAcrossInstances(t *testing.T) {
 
 // This rule is the easiest to break. A driver or client error often carries a query,
 // a hostname, or a credential. Passing it through puts that value in a response body,
-// per ADR-0303 and ADR-0503.
+// per ADR-0303 and ADR-0500.
 func TestInternalDoesNotLeakItsCause(t *testing.T) {
 	t.Parallel()
 

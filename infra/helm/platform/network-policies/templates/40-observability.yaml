@@ -192,7 +192,7 @@ spec:
       toPorts:
         - ports: [{ port: "4040", protocol: TCP }]
 ---
-## Alloy, the pprof scraper, per ADR-0501.
+## Alloy, the pprof scraper, per ADR-0500.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

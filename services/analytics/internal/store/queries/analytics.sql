@@ -97,7 +97,7 @@ from events
 where occurred_at >= $1;
 
 -- name: EraseSubjectAnalytics :one
--- Erasure, per ADR-0301. It covers the subject's whole sessions, so the events before sign-in too.
+-- Erasure, per ADR-0300. It covers the subject's whole sessions, so the events before sign-in too.
 -- Identifiers are anonymised, one replacement per session, so the aggregates still count distinct sessions.
 -- `free_text` and `device` are deleted, which here means set to the column's empty value.
 with subject_sessions as materialized (
@@ -140,7 +140,7 @@ select
   (select count(*) from erased_consent)::bigint as consents;
 
 -- name: ExportSubjectEvents :many
--- Subject access, per ADR-0301: every event of every session that the subject is known in.
+-- Subject access, per ADR-0300: every event of every session that the subject is known in.
 select
   session_id,
   name,
@@ -175,7 +175,7 @@ order by decided_at;
 
 -- name: ListAnalyticsSubjects :many
 -- One page of the identities that this store holds data for, after a cursor. The retention sweep reads every page,
--- per ADR-0301. An identity that erasure already replaced has the `erased-` prefix and is not a subject.
+-- per ADR-0300. An identity that erasure already replaced has the `erased-` prefix and is not a subject.
 select subjects.identity_id::text as identity_id
 from (
   select events.identity_id from events

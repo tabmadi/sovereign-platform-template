@@ -21,7 +21,7 @@ Each decision below is defensible alone, and no ADR puts them together. This doc
 | --- | --- | --- | --- |
 | Pod crashloop, one service | an Alertmanager rule, then email | minutes | next working day |
 | Node lost | an Alertmanager rule, then email | minutes | next working day |
-| Error-rate spike in production | the `errors_total` rate alert of [ADR-0503](../adr/0503-error-tracking.md), then email | minutes | next working day |
+| Error-rate spike in production | the `errors_total` rate alert of [ADR-0500](../adr/0500-observability.md#error-tracking), then email | minutes | next working day |
 | Latency regression inside the SLO | the burn-rate rule at `ticket` severity, per [ADR-0502](../adr/0502-alerting-and-on-call.md) | hours | next working day |
 | Cross-service regression merged to `master` | the nightly full e2e suite, unless the PR had the e2e label | **up to a day** | **up to a day** |
 | Operator dashboard broken | the nightly suite only. No per-PR coverage exists | **up to a day** | **up to a day** |

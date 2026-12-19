@@ -11,7 +11,7 @@ spec:
     metadata: { labels: { app.kubernetes.io/name: admin } }
     spec:
       {{- with .Values.admin.imagePullSecrets }}
-      # The registry authenticates every pull, per ADR-0114, and a kubelet holds no credential of its own.
+      # The registry authenticates every pull, per ADR-0113, and a kubelet holds no credential of its own.
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}

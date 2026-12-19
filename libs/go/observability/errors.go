@@ -14,7 +14,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-// The error signal, per ADR-0503: errors are OpenTelemetry data grouped by a computed fingerprint.
+// The error signal, per ADR-0500: errors are OpenTelemetry data grouped by a computed fingerprint.
 // error.fingerprint has high cardinality. It is only a span attribute and log metadata, never a stream or metric
 // label, per ADR-0500. Alerts read the bounded metric errors_total{service, kind}.
 
@@ -60,7 +60,7 @@ var (
 func initErrorsTotal() {
 	errorsTotal = Counter(
 		"errors_total",
-		metric.WithDescription("Errors by kind, per ADR-0503."),
+		metric.WithDescription("Errors by kind, per ADR-0500."),
 	)
 }
 

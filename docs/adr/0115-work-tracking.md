@@ -3,15 +3,15 @@
 - **Status:** Accepted
 - **Date:** 2026-12-13
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0300](0300-data.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0402](0402-desk.md), [ADR-0503](0503-error-tracking.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0111](0111-monorepo.md)
-- **Decides:** The task manager of a project is the issues of its own forge, with three kinds, five statuses, and one rule: every hour sits on the task of the work.
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md#error-tracking), [ADR-0602](0602-behaviour-requirements.md)
+- **Decides:** The forge's own issues are the task manager, every hour sits on its task, and desk is an opt-in view over them.
 
 ## Context
 
 Every task is a forge issue. Three ADRs rest on that fact:
 
 - [ADR-0001](0001-documentation-conventions.md) puts planned work there.
-- [ADR-0503](0503-error-tracking.md) puts error triage there.
+- [ADR-0500](0500-observability.md#error-tracking) puts error triage there.
 - [ADR-0116](0116-forge-and-pipelines.md) counts issues in the review record that a forge move must carry.
 
 The forge was compared as a forge, not as a task manager. Principle 7 of [ADR-0000](0000-foundations.md) calls a tool with no recorded comparison an assumption. This ADR records the comparison.
@@ -94,7 +94,7 @@ The table holds the options that passed. A cell shows the facts, and the verdict
 | Vikunja | one Go binary and a Postgres tenant | free | a REST API | no | shared projects with permissions | list, board, Gantt, and table views. No intake form | yes | Loses on rank 1 against Forgejo, which costs nothing new, and on rank 6 against the managed options *(reasoned)* |
 | Asana, ClickUp, Notion, Trello, and Monday | none | free tiers end at a user or feature limit. Single sign-on is in Business or Enterprise plans | APIs | no | varies | strong | no | Each matches Linear on ranks 1 to 5 and does not pass it on rank 6 *(reasoned)* |
 | Huly, Leantime, Tuleap, and WeKan | Huly needs CockroachDB, Elasticsearch, and Redpanda, per [huly-selfhost](https://github.com/hcengineering/huly-selfhost). Leantime and Tuleap need MySQL, per [Tuleap's requirements](https://docs.tuleap.com/installation-guide/step-by-step/requirements.html). WeKan needs MongoDB *(documented)* | free | APIs | no | varies | varies | yes | Each loses on rank 1. A second database engine is the cost that [ADR-0300](0300-data.md) rejects |
-| A view layer over the forge's issues | one stateless app | free, plus the work to build it | the forge's API | yes | the forge's | the views that the app builds: tables, boards by any label scope, and timelines | yes | Not the default, because a project runs and keeps it. Desk is this option, as an opt-in, per [ADR-0402](0402-desk.md) *(reasoned)* |
+| A view layer over the forge's issues | one stateless app | free, plus the work to build it | the forge's API | yes | the forge's | the views that the app builds: tables, boards by any label scope, and timelines | yes | Not the default, because a project runs and keeps it. Desk is this option, as an opt-in, per [ADR-0115](#desk) *(reasoned)* |
 | Two tools: the forge for engineers, a second tracker for the other teams | the second tool | the second tool | the second tool | **no.** Work that crosses teams lives in two places, or a sync keeps two copies | varies | the second tool's | varies | Loses on rank 4 for every task that crosses teams, and adds a sync mechanism to rank 1 *(reasoned)* |
 | The forge's issues with no conventions, the do-nothing baseline | none | free | the forge's API | yes | no rule for it | no forms, no team boards, and no home for work with no code | the forge's answer | The tool of the chosen rows without their Decision. The other teams keep work in chat and documents, so a second backlog grows anyway |
 
@@ -180,8 +180,8 @@ Every person at a ritual logs their own time on the meeting task. A scrum master
 | Concern | Decision |
 | --- | --- |
 | What time is for | checks of estimates and of where the team spends its time. A record of working hours for payroll or for the law is an HR concern, and it is out of scope |
-| Reports | desk, per [ADR-0402](0402-desk.md). It sums entries by person, kind, and period, and it stores no time of its own |
-| Who reads time | every person who can read the issue. Time for each person is personal data, per [ADR-0301](0301-data-lifecycle-privacy.md) |
+| Reports | desk, per [ADR-0115](#desk). It sums entries by person, kind, and period, and it stores no time of its own |
+| Who reads time | every person who can read the issue. Time for each person is personal data, per [ADR-0300](0300-data.md#data-lifecycle-and-privacy) |
 | Who logs time | in the `forgejo` mode, a person with write access to issues, the poster of the issue, or an assignee |
 | The date of an entry | the forge stores the time of the insert, per [forgejo#13437](https://codeberg.org/forgejo/forgejo/issues/13437) *(documented)*. A backfill sets the date with SQL on the forge host |
 
@@ -189,7 +189,7 @@ Every person at a ritual logs their own time on the meeting task. A scrum master
 
 | Concern | Decision |
 | --- | --- |
-| A board | in the `github` mode, one organization project for each team. In the `forgejo` mode, the `status/` labels, which desk shows as a board when a project turns it on, per [ADR-0402](0402-desk.md). Forgejo project boards have no API, so desk does not read them |
+| A board | in the `github` mode, one organization project for each team. In the `forgejo` mode, the `status/` labels, which desk shows as a board when a project turns it on, per [ADR-0115](#desk). Forgejo project boards have no API, so desk does not read them |
 | Dates | the milestones of a repository, in one style, per *Milestone styles* below. A due date on an issue is for a hard deadline from outside the team |
 | Sprints | in the `github` mode, the iteration field of the team's project. In the `forgejo` mode, a milestone named `Sprint <year>-W<week>`, per *Sprints in the forgejo mode* below |
 
@@ -229,7 +229,7 @@ An issue holds one milestone. So a repository uses its milestones for one purpos
 
 The forge holds the data that a planning view needs: labels, milestones, due dates, dependencies, teams, and tracked time. A small app over the forge's API can show that data as a table, a board, or a report. The tasks stay in the forge, so ranks 2 to 5 still hold. Leaving the app deletes code, not data.
 
-Desk is that app for the `forgejo` mode, per [ADR-0402](0402-desk.md). A project turns it on when the gap appears.
+Desk is that app for the `forgejo` mode, per [ADR-0115](#desk). A project turns it on when the gap appears.
 
 ### The forge's planning features are watched
 
@@ -263,6 +263,101 @@ Desk is that app for the `forgejo` mode, per [ADR-0402](0402-desk.md). A project
 - **In the `github` mode, a person who does not write code can read the code.** GitHub has no role with issues and no code. Repository visibility is the only control.
 - **A move to another tracker is a bet.** A late move costs a migration script, and old commit links stay in the forge.
 
+## Desk
+
+### Context
+
+[ADR-0115](0115-work-tracking.md) makes the forge's issues the task manager. It names a view layer over the forge's API as the first answer to a gap in views. In the `forgejo` mode the gap is real:
+
+| Need | What Forgejo gives |
+| --- | --- |
+| A list of tasks across every repository, with filters and grouping | an issue search across the organization, with no grouping and no saved view |
+| A board by status | project boards with no API. A pull request that added one closed without a merge, per [forgejo#11761](https://codeberg.org/forgejo/forgejo/pulls/11761) *(documented)* |
+| A sprint | milestones for each repository, with no view across repositories |
+| Time per person and per sprint | tracked time on each issue, with no report |
+
+A person who does not write code feels this gap first. Engineers can keep working in the forge.
+
+**The view layer stays small, or it becomes a tracker.** Tools that sit over forge issues show the risk. ZenHub survived by storing estimates, epics, and its own issue type outside GitHub, per its [help center](https://help.zenhub.com/support/solutions/articles/43000458338-github-vs-native-zenhub-features) *(documented)*. Waffle and GitKraken Boards stored nothing and closed when GitHub Projects caught up, per [the ROS forum](https://discourse.ros.org/t/replacement-for-waffle-io/8355) and [GitKraken](https://help.gitkraken.com/gitkraken-desktop/boards/) *(documented)*. For this repo the second outcome is the safe one: if Forgejo catches up, a project deletes code and loses no data.
+
+**A Forgejo OAuth2 token carries every right of its person.** Forgejo implements no OAuth2 scopes, per its [OAuth2 provider page](https://forgejo.org/docs/latest/user/oauth2-provider/) *(documented)*. So the app must limit itself.
+
+**Forgejo decides who reads time.** A person with write access to the issues of a repository reads every entry in it. Any other person reads only their own entries, per [the tracked time API](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/routers/api/v1/repo/issue_tracked_time.go) *(documented)*.
+
+### Decision drivers
+
+1. **No second store.** Every task, label, milestone, and time entry stays in the forge, per principle 5 of [ADR-0000](0000-foundations.md).
+2. **No new credential and no new permission model.** A person signs in with the forge account, and the forge decides what they see.
+3. **A person who does not write code does the whole job.** They find their work, plan it, move it, and log time.
+4. **Small enough for one engineer to keep.** No database, no queue, no cache, and no background job.
+5. **Off until a project asks.** It adds no operational surface to a project that does not use it, per principle 2.
+
+### Considered options
+
+| Option | 1 No second store | 2 No new credential | 3 Usable without git | 4 Small | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| The forge alone | yes | yes | in part. No board, no report, no view across repositories | yes | The default. Desk does not replace it, and a project that is content with it never turns desk on |
+| A tracker beside the forge | no | depends on the tool | yes | no | Rejected by [ADR-0115](0115-work-tracking.md) |
+| A view layer with its own store for estimates, epics, and views | no | yes | yes | no | Rejected on driver 1. The store is what turns a view into a tracker |
+| **Desk: a stateless app over the forge's API** | yes | yes | yes | yes | **Chosen** |
+
+### Decision
+
+Desk is a Next.js app in `apps/desk/`, on the stack of [ADR-0400](0400-frontend.md) and the runtime of [ADR-0110](0110-language-and-runtime.md). Its behaviour is in `apps/desk/requirements.md`, per [ADR-0602](0602-behaviour-requirements.md).
+
+| Concern | Decision |
+| --- | --- |
+| What it shows | Me, with the tasks and the time of the signed-in person, a table, a board, sprints, and a time report. New work waits in the table under `status/triage`, so desk has no separate triage view. Nothing else |
+| Data | the Forgejo API, as the signed-in person. Desk calls only the API paths on its allow-list |
+| Sign-in | the forge account, through the OAuth2 provider of Forgejo, with PKCE. Desk has no account of its own |
+| State | one sealed session cookie that holds the tokens. No database, cache, or file. No token reaches the browser |
+| Fields | the `status/` and `kind/` labels of [ADR-0115](0115-work-tracking.md). Desk adds no field |
+| Planning | the assignees and the milestone of an issue. Desk edits only these two fields of an issue, besides its labels, its state, its comments, and its time |
+| Text | the Markdown of descriptions and comments, rendered by the forge's own Markdown API. Desk adds no Markdown library |
+| History | the issue timeline of the forge, shown as short lines |
+| Board columns | the `status/` labels of the organization, in the order of the `DESK_STATUS_ORDER` setting and then by name. Forgejo project boards are not read |
+| Sprints | the milestones named `Sprint <year>-W<week>`, per [ADR-0115](0115-work-tracking.md) |
+| Time | the tracked time and the stopwatch of Forgejo. A report shows the entries that Forgejo returns to that person. An entry counts in the period and the sprint that hold its date |
+| New tasks | issues in the main repository, which the `DESK_TASK_REPO` setting names, per [ADR-0115](0115-work-tracking.md) |
+| Saved views | the URL. A view is a link that a person shares or bookmarks |
+| Text | English, in one file, like the admin console of [ADR-0401](0401-internal-admin.md) |
+| Look | plain CSS in the app. Desk is a team tool, outside the design contract of the product, per [ADR-0400](0400-frontend.md) |
+| Origin | `desk.<host>`, the team tier of [ADR-0306](0306-trust-tiers-and-urls.md) |
+| Deploy | the shared service chart, from the values file `infra/gitops/services/<env>/values/desk.yaml`. Argo CD deploys desk where that file exists, per [ADR-0201](0201-gitops.md) |
+| Secrets | the OAuth2 client and the session key, from a SOPS file, per [ADR-0202](0202-secrets.md) |
+| Egress | HTTPS to any address outside the cluster, through the `desk` rule of the network-policies chart, per [ADR-0116](0116-forge-and-pipelines.md) and [ADR-0206](0206-cluster-networking.md). Site DNS can give the forge a private address, and the chart's `egressPublicHTTPS` rule excepts every private range. Desk sends requests only to `FORGE_URL` |
+
+#### Desk is opt-in
+
+Desk is off until a project adds `desk.yaml` to an environment. With no such file, Argo CD deploys no desk, and the code costs nothing to run. A project turns desk on in one environment by the steps in `apps/desk/README.md`, from `apps/desk/values.example.yaml`. It is listed in the Opt-in tier of [`operational-surface.md`](../operational-surface.md).
+
+#### What desk never does
+
+| Request | Answer in the forge |
+| --- | --- |
+| An estimate or a story point | a label in `.github/labels.extra.yml` |
+| An epic | a parent issue with dependencies, or a milestone |
+| A custom field | a label in `.github/labels.extra.yml` |
+| A workflow rule | a label that a person sets |
+| Its own permission or team | a forge team and its units |
+| Its own notification | the forge's notifications |
+| An approved or locked timesheet | the trigger of [ADR-0115](0115-work-tracking.md) |
+
+### Consequences
+
+#### Positive
+
+- Removing desk deletes code and one values file. No data moves.
+- People who do not write code get a board, a table, sprints, and time without a second tracker.
+- Forgejo permissions apply unchanged. A person sees in desk what they see in the forge.
+
+#### Negative and Risks
+
+- **Desk is only as fast as the forge's API.** Each page reads the forge at request time. A large organization pays for that in page time.
+- **The board uses labels, not Forgejo boards.** A person who moves a card on a Forgejo board does not move it in desk.
+- **A token carries the person's full rights.** The allow-list is the only limit on what desk can call. A mistake in it is a security defect, so a test covers it.
+- **The `github` mode gets no desk.** GitHub Projects already covers the need there, per [ADR-0115](0115-work-tracking.md).
+
 ## Rules
 
 - The task manager of a project is the issues and projects of its forge, per the `forge` mode of [ADR-0117](0117-updates-and-setup-modes.md). No second tracker holds the state of a task, per principle 5 of [ADR-0000](0000-foundations.md).
@@ -288,3 +383,12 @@ Desk is that app for the `forgejo` mode, per [ADR-0402](0402-desk.md). A project
 - A managed tracker in the `forgejo` mode is recorded in principle 3 of [ADR-0000](0000-foundations.md) before it is adopted.
 - Time tracking is opt-in. In the `forgejo` mode, time is logged on Forgejo issues, and no second tool holds time.
 - A time report sums the forge's entries and stores no time of its own.
+- `apps/desk/` reads and writes only through the Forgejo API, as the signed-in person. It has no database, cache, queue, or file store.
+- Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. `(CI: test-ts)`
+- Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token.
+- Desk edits an issue's assignees, milestone, labels, and state, and nothing else of the issue. A test covers the fields that it sends. `(CI: test-ts)`
+- Desk adds no field, state, team, or permission that the forge does not hold. A need that the forge cannot hold is the trigger of [ADR-0115](0115-work-tracking.md).
+- Desk creates an issue only in the repository that `DESK_TASK_REPO` names. A test covers it. `(CI: test-ts)`
+- Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file.
+- Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge.
+- Desk sends requests only to `FORGE_URL`. Its network policy allows HTTPS outside the cluster and no service in the cluster.

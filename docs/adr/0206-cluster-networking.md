@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0500](0500-observability.md), [ADR-0501](0501-operator-uis-and-dashboards.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards)
 - **Decides:** Cilium is the CNI from bootstrap, with WireGuard encryption and default-deny in both directions, and no service mesh runs above it.
 
 ## Context
@@ -53,7 +53,7 @@ Sources:
 **Calico is the runner-up.** Its open distribution matches three capabilities: segmentation, WireGuard encryption of all pod traffic, and kube-proxy replacement through eBPF. Two capabilities it puts behind a paywall are load-bearing here:
 
 - FQDN egress. Without it, a policy falls back to hand-maintained CIDR lists for each external dependency.
-- The per-flow surface. [ADR-0501](0501-operator-uis-and-dashboards.md) commits to it as this ADR's audit trail.
+- The per-flow surface. [ADR-0500](0500-observability.md#operator-uis-and-dashboards) commits to it as this ADR's audit trail.
 
 Calico's iptables dataplane is a benefit, because any engineer can inspect it. The eBPF mode that drops kube-proxy gives up that benefit.
 
@@ -118,8 +118,8 @@ Traefik  (TLS via cert-manager, L7 routing, rate limiting)
   ├── <host>/api/*                        ─▶ Oathkeeper ─▶ backend service   (ADR-0305)
   ├── <host>/(landing|panel|devportal)/*  ─▶ frontend pod                     (ADR-0400)
   ├── admin.ops.<host>/                   ─▶ Oathkeeper ─▶ admin console      (ADR-0401)
-  ├── grafana.ops.<host>/                 ─▶ Oathkeeper ─▶ Grafana            (ADR-0501)
-  └── hubble.ops.<host>/                  ─▶ Oathkeeper ─▶ Hubble UI          (ADR-0501)
+  ├── grafana.ops.<host>/                 ─▶ Oathkeeper ─▶ Grafana            (ADR-0500)
+  └── hubble.ops.<host>/                  ─▶ Oathkeeper ─▶ Hubble UI          (ADR-0500)
 ```
 
 **Traefik is the only ingress. Oathkeeper is an auth filter behind it, not a second gateway**, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). The default stack has no API-management gateway.
@@ -147,7 +147,7 @@ Both are cheap to confirm when the provider is chosen, and expensive to discover
 
 ### Observability of the network
 
-Hubble provides per-flow visibility, and it is the audit surface for these policies. It works through the CLI, the drop metrics in Grafana, and the auth-gated UI, per [ADR-0501](0501-operator-uis-and-dashboards.md). Grafana covers application observability, per [ADR-0500](0500-observability.md).
+Hubble provides per-flow visibility, and it is the audit surface for these policies. It works through the CLI, the drop metrics in Grafana, and the auth-gated UI, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards). Grafana covers application observability, per [ADR-0500](0500-observability.md).
 
 Cilium covers CNI and mesh as one component. Its eBPF datapath without sidecars gives transparent encryption, L7 policy, and per-flow observability with no injected proxy. Cilium mutual auth and SPIFFE can add certificate identity later, without sidecars.
 

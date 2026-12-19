@@ -27,7 +27,7 @@ func queries(t *testing.T) (*Queries, context.Context) {
 	return New(pool), ctx
 }
 
-// The init creates the partition of the current month, so an event of now is stored, per ADR-0301 and ANL-012.
+// The init creates the partition of the current month, so an event of now is stored, per ADR-0300 and ANL-012.
 // Erasure then reaches every event and consent of the identity, and an export of the identity is empty.
 func TestEraseSubjectAnalytics(t *testing.T) {
 	t.Parallel()

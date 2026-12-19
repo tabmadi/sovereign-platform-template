@@ -47,7 +47,7 @@ update orders set status = $2
 where id = $1;
 
 -- name: EraseSubjectOrders :execrows
--- Erasure, per ADR-0301. `owner_id` is an identifier, so it is anonymised and not deleted. The order itself has a
+-- Erasure, per ADR-0300. `owner_id` is an identifier, so it is anonymised and not deleted. The order itself has a
 -- bookkeeping obligation that outlives the account. One pseudonym per erasure keeps the subject's orders together
 -- without naming the person.
 update orders set owner_id = sqlc.arg(pseudonym)::text

@@ -57,12 +57,12 @@ func (a *Activities) subjectURL(service, identityID string) (string, bool, error
 	return u, true, nil
 }
 
-// NewPseudonym is the replacement for one subject's identity, the same in every store, per ADR-0301.
+// NewPseudonym is the replacement for one subject's identity, the same in every store, per ADR-0300.
 func NewPseudonym() string {
 	return erasedPrefix + uuid.NewString()
 }
 
-// EraseServiceDataActivity runs per service, not as one query across every database, per ADR-0301. Each service owns
+// EraseServiceDataActivity runs per service, not as one query across every database, per ADR-0300. Each service owns
 // its schema, and the choice to delete or anonymise is per data class. A second run changes nothing.
 func (a *Activities) EraseServiceDataActivity(ctx context.Context, service, identityID, pseudonym string) error {
 	endpoint, holds, err := a.subjectURL(service, identityID)
@@ -204,7 +204,7 @@ func (a *Activities) ExportSubjectDataActivity(ctx context.Context, identityID s
 	return string(out), nil
 }
 
-// ApplyRetentionActivity runs the daily pass, per ADR-0301. Analytics drops its expired months. Then the sweep finds
+// ApplyRetentionActivity runs the daily pass, per ADR-0300. Analytics drops its expired months. Then the sweep finds
 // every identifier whose Kratos identity is gone, and erases it in every store and in OpenFGA. An identity can
 // disappear without an erasure request, such as by a delete in the admin console, and the sweep covers that case.
 func (a *Activities) ApplyRetentionActivity(ctx context.Context) error {

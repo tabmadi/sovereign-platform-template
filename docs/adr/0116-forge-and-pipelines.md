@@ -73,7 +73,7 @@ Sources:
 | Pipelines | **Forgejo Actions**, with runners on infrastructure we control |
 | Workflow content | checkout, toolchain setup, then `nix develop --command just <recipe>`, or `nix develop .#<shell> --command just <recipe>` for a small dev shell. Logic does not live in YAML |
 | Review record | pull requests on the forge. Branch protection and required checks are configuration in the repository, per principle 1 of [ADR-0000](0000-foundations.md) |
-| Registry | **not** the package registry of the forge. [ADR-0114](0114-image-registry.md) decides it separately |
+| Registry | **not** the package registry of the forge. [ADR-0113](0113-supply-chain-security.md#image-registry) decides it separately |
 
 **Workflow YAML is a portable subset.** Its steps are `actions/checkout`, the own composite setup action of the repository, which installs Nix, and `just` recipes in the dev shell. That subset runs on Forgejo Actions and on the provider-hosted workflows in `.github/workflows/`. This makes the forge cheap to leave in either direction.
 
@@ -120,7 +120,7 @@ Running the forge outside removes the cycle. It does not only order the steps: A
 
 The cost is real, and it is a host. Someone patches it, backs it up, and monitors it outside the own observability of the platform. That is the price of the property. The platform already pays the same price for the object store.
 
-**zot is the same question with a different answer.** The registry is on the critical path for every pod start. So during a cold start, an in-cluster registry cannot serve the cluster it lives in. Unlike the forge, it holds no source of truth. It is backed by object storage, and a redeploy rebuilds its contents, per [ADR-0114](0114-image-registry.md). It needs its **bucket** to be outside the cluster. [ADR-0207](0207-cluster-storage.md) already requires this in production. The registry itself stays in-cluster.
+**zot is the same question with a different answer.** The registry is on the critical path for every pod start. So during a cold start, an in-cluster registry cannot serve the cluster it lives in. Unlike the forge, it holds no source of truth. It is backed by object storage, and a redeploy rebuilds its contents, per [ADR-0113](0113-supply-chain-security.md#image-registry). It needs its **bucket** to be outside the cluster. [ADR-0207](0207-cluster-storage.md) already requires this in production. The registry itself stays in-cluster.
 
 ## Consequences
 
@@ -169,4 +169,4 @@ A secret of either machine never enters the Nix store. The signing key and the t
 - Contributors work in a fork. The Developers team only reads the repository's code, so only the Owners team and the `ci` machine user push a branch to it.
 - Only the Owners team and the `ci` machine user merge into the default branch. `ci` merges the prod pin pull request, per [ADR-0201](0201-gitops.md).
 - An approval counts toward the required review only when it comes from the Owners team or the Developers team.
-- Container images are published to the registry in [ADR-0114](0114-image-registry.md), not to the package registry of the forge.
+- Container images are published to the registry in [ADR-0113](0113-supply-chain-security.md), not to the package registry of the forge.

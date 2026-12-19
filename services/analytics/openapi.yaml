@@ -198,7 +198,7 @@ paths:
   /analytics/retention:
     post:
       operationId: applyAnalyticsRetention
-      # The platform worker's daily RetentionPass calls this, per ADR-0301.
+      # The platform worker's daily RetentionPass calls this, per ADR-0300.
       description: |
         Create the event partitions for this month and the next, and drop the
         partitions that are past retention. An event row holds a `device` column,
@@ -218,7 +218,7 @@ paths:
     get:
       operationId: listAnalyticsSubjects
       x-short-example: east-west, and no screen reads it
-      # The platform worker's retention sweep reads every page, per ADR-0301.
+      # The platform worker's retention sweep reads every page, per ADR-0300.
       description: One page of the identities that this store holds data for, in identity order.
       tags: [subjects]
       parameters:
@@ -249,7 +249,7 @@ paths:
     get:
       operationId: exportAnalyticsSubject
       x-short-example: east-west, and no screen reads it
-      # The platform worker's ExportSubject calls this, per ADR-0301 and GDPR Art. 15 and 20.
+      # The platform worker's ExportSubject calls this, per ADR-0300 and GDPR Art. 15 and 20.
       description: Every event and consent record of every session that the subject is known in.
       tags: [subjects]
       parameters:
@@ -272,7 +272,7 @@ paths:
   /subject-data/analytics/{identity_id}/erase:
     post:
       operationId: eraseAnalyticsSubject
-      # The platform worker's EraseSubject calls this, per ADR-0301 and GDPR Art. 17.
+      # The platform worker's EraseSubject calls this, per ADR-0300 and GDPR Art. 17.
       description: |
         Anonymise the subject's identifiers and delete the free text and device class
         of their events. Safe to run again: a second call finds nothing to change.

@@ -35,9 +35,9 @@ The seam exists. You remove each row by not deploying a chart, and you restore i
 
 | Removed | What covers the concern instead | Restore trigger | Cost to reverse |
 | --- | --- | --- | --- |
-| **Hubble UI** | `hubble observe` on the CLI. The agent and relay run in both cases as the audit surface for default-deny, per [ADR-0206](adr/0206-cluster-networking.md) | flow debugging becomes routine and not occasional, or a person who is not the author needs to read drop verdicts | a values field, per [ADR-0501](adr/0501-operator-uis-and-dashboards.md) |
+| **Hubble UI** | `hubble observe` on the CLI. The agent and relay run in both cases as the audit surface for default-deny, per [ADR-0206](adr/0206-cluster-networking.md) | flow debugging becomes routine and not occasional, or a person who is not the author needs to read drop verdicts | a values field, per [ADR-0500](adr/0500-observability.md#operator-uis-and-dashboards) |
 | **pgweb** | `psql` over a port-forward, against the same read-only role | break-glass DB inspection happens under time pressure so often that the port-forward is the delay | a chart, per [ADR-0401](adr/0401-internal-admin.md) |
-| **Headlamp** | `kubectl`, which every operator of this platform must have anyway | a person who needs to read cluster state does not use `kubectl` | a chart, per [ADR-0501](adr/0501-operator-uis-and-dashboards.md) |
+| **Headlamp** | `kubectl`, which every operator of this platform must have anyway | a person who needs to read cluster state does not use `kubectl` | a chart, per [ADR-0500](adr/0500-observability.md#operator-uis-and-dashboards) |
 | **Pyroscope** and **Alloy** | metrics and traces show *what* is slow. Nothing shows *where* in the code | a CPU or memory regression that metrics locate to a service but not to a function, twice | two charts. Services already expose `pprof`, so nothing needs new instrumentation, per [ADR-0500](adr/0500-observability.md) |
 | **Admin console** | the Go API directly, and any DB inspector that is still deployed | a person who does not write API calls does an operational task, or a support workflow becomes recurring | a chart and the generated page manifest, per [ADR-0401](adr/0401-internal-admin.md) |
 | **Tempo** | logs correlated by trace ID. The log line has the trace ID in both cases | a fault crosses more than two services, and log correlation is no longer enough | a chart and one collector exporter. OpenTelemetry instrumentation does not change. That is the purpose of the OTel-first rule in [ADR-0500](adr/0500-observability.md) |
@@ -70,7 +70,7 @@ The rank is the **capacity returned for each unit of sovereignty given up**, not
 | 5 | Observability, with the Grafana stack | A hosted observability backend | A family of backends goes to one vendor. OpenTelemetry instrumentation does not change, per [ADR-0500](adr/0500-observability.md) |
 | 6 | Temporal | Temporal Cloud | Workflow code stays the same. Only the connection target changes, per [ADR-0302](adr/0302-temporal.md) |
 | 7 | Forge and CI, with Forgejo | A hosted forge | Cheap to move in either direction, because `just ci:*` keeps workflows thin, per [ADR-0116](adr/0116-forge-and-pipelines.md) |
-| 8 | Image registry, with zot | A hosted registry | Check that cosign policy and scanning match before the swap, per [ADR-0114](adr/0114-image-registry.md) |
+| 8 | Image registry, with zot | A hosted registry | Check that cosign policy and scanning match before the swap, per [ADR-0113](adr/0113-supply-chain-security.md#image-registry) |
 | 9 | Identity, with Ory | A hosted IdP | Late, not first. The headless requirement of [ADR-0304](adr/0304-identity-and-authorization.md) leaves few options. Identity data is also the most painful data to migrate twice |
 | 10 | Kubernetes, with Talos | Managed Kubernetes | Keep the API and drop the substrate. This removes all node provisioning of [ADR-0200](adr/0200-cluster-topology.md) |
 
@@ -112,7 +112,7 @@ Read each row as: *you can stop operating this. You cannot stop having it.*
 | Secret encryption at rest in git | SOPS and its operator | a cloud KMS as the SOPS key backend. The file format and the workflow do not change | Without it, secrets leave the repository, and the deploy is no longer reproducible, per [ADR-0202](adr/0202-secrets.md) |
 | Metrics, logs, and one place to read them | Prometheus, Loki, Grafana, and the OTel Collector | a hosted observability backend. **Band 2, rank 5** | Below this there is no detection at all. Band 1 removes the *third* and *fourth* signals. It does not touch the first two |
 | A container runtime with an API | Kubernetes, shipped by Talos | any managed Kubernetes. **Band 2, rank 10** | It is the deploy target of every artefact, per [ADR-0200](adr/0200-cluster-topology.md) |
-| An image registry | zot | GHCR, ECR, Artifact Registry, or any OCI registry. **Band 2, rank 8**. Check that it stores referrers, because signatures and attestations live next to the image, per [ADR-0114](adr/0114-image-registry.md) | Pods pull from somewhere |
+| An image registry | zot | GHCR, ECR, Artifact Registry, or any OCI registry. **Band 2, rank 8**. Check that it stores referrers, because signatures and attestations live next to the image, per [ADR-0113](adr/0113-supply-chain-security.md#image-registry) | Pods pull from somewhere |
 | A forge | Forgejo | GitHub, GitLab, or any hosted forge. **Band 2, rank 7**. Workflows are a portable subset of `just` recipe calls, so that this stays cheap, per [ADR-0116](adr/0116-forge-and-pipelines.md) | Principle 1 again: the repository is the source of truth, so something has to host it |
 | An outbound **transactional** mail path | maddy | a transactional provider such as Postmark, SES, or Mailgun. **Band 2, rank 1**. It is the first thing to give up at any sovereignty level | Identity verification and recovery have no production path without one, per [ADR-0307](adr/0307-outbound-email.md) |
 

@@ -44,7 +44,7 @@ slug="$(ask project_slug "The project slug, per ADR-0003: 5 to 11 characters, un
   fail "a project slug is 5 to 11 characters: ${slug}"
 module="$(ask module_path "The Go module path: the import path of the repository" "github.com/acme/${slug}")"
 apex="$(ask apex_host "The apex host of the product. The environments are dev., staging., and prod. below it" "${slug}.example")"
-registry="$(ask image_registry "The registry namespace of the published images, per ADR-0114" "ghcr.io/acme/${slug}")"
+registry="$(ask image_registry "The registry namespace of the published images, per ADR-0113" "ghcr.io/acme/${slug}")"
 forge="$(ask forge "Where the pipelines run, per ADR-0116: github or forgejo" "github")"
 [[ "$forge" =~ ^(github|forgejo)$ ]] || fail "the forge is github or forgejo: ${forge}"
 provisioning="$(ask provisioning "How the nodes come to exist, per ADR-0200: provided or hypervisor" "provided")"

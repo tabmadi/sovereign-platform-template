@@ -1,4 +1,4 @@
-# Nightly supply-chain inventory, per ADR-0113 and ADR-0501. It verifies each pinned image's SBOM attestation and records its contents.
+# Nightly supply-chain inventory, per ADR-0113 and ADR-0500. It verifies each pinned image's SBOM attestation and records its contents.
 # It runs nightly, not for each build, because it reports what an environment runs. That changes on a promotion and with new CVEs.
 # It can fail and pages nobody. It is a research surface.
 name: supply-chain
@@ -37,7 +37,7 @@ jobs:
       - uses: ./.github/actions/registry-login
         with:
           # The same three settings as publish.yml. The registry is configuration.
-          # A deployment with its own registry, per ADR-0114, sets them as forge variables and does not edit this file.
+          # A deployment with its own registry, per ADR-0113, sets them as forge variables and does not edit this file.
           registry: ${{ vars.IMAGE_REGISTRY || 'ghcr.io' }}
           username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
           password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}

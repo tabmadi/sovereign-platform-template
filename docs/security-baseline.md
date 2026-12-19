@@ -16,7 +16,7 @@ These are the security controls that every instance of this platform holds. Each
 | --- | --- |
 | CI cosign-signs every first-party image with the platform key pair. Every first-party image carries an SBOM and a provenance attestation. | `ci-sign` in CI |
 | Commits are signed by a different mechanism. [ADR-0116](adr/0116-forge-and-pipelines.md) holds the rule. The cosign key signs images only. | review |
-| Vulnerability scanning is a merge gate in CI. Neither the registry nor the cluster scans, per [ADR-0114](adr/0114-image-registry.md). | review |
+| Vulnerability scanning is a merge gate in CI. Neither the registry nor the cluster scans. | review |
 | The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment. | review |
 | Kyverno rejects at admission any image that lacks a valid signature or is referenced by a floating tag. | admission: Kyverno |
 | All images are digest-pinned. | `lint-floating-tags` in CI, admission: Kyverno |
@@ -24,6 +24,20 @@ These are the security controls that every instance of this platform holds. Each
 | A `design/` image runs only in a `design-pr-<n>` namespace. | admission: Kyverno |
 | Third-party images are pinned by digest and allow-listed. Upstream signatures are verified where the publisher provides them. | `lint-image-allowlist` in CI, admission: Kyverno |
 | Admission policy is committed YAML that Argo CD reconciles, never applied by hand. | review |
+| Images are stored in a self-hosted zot registry backed by object storage. | review |
+| Registry configuration is a committed file. Projects, quotas, and retention are never set through an API call or a UI. | review |
+| A first-party image tag is deleted once no environment's values pin it and it is outside the rollback window of the last ten commits. | `ci-prune-registry` in CI |
+| The registry console is served at `zot.ops.<host>` behind the ops forward-auth. The own credentials of the registry gate the distribution API at `registry.<host>`, never an operator session, per [ADR-0306](adr/0306-trust-tiers-and-urls.md). | review |
+| The registry of every environment is zot, including the local tiers. There it runs as a host container beside the cluster, per [ADR-0600](adr/0600-local-development-loop.md). Anonymous access and directory storage are permitted there and nowhere else. | review |
+| The local registry mirrors only repository paths with a namespace, so a first-party name never reaches an upstream. | review |
+| The local nodes pull from that registry and from nowhere else. No upstream is configured as a fallback endpoint, and `cluster-up` warms the registry before it creates the cluster. | review |
+| The warm set is generated from the charts together with the allow-list of Kyverno, never written by hand. | `lint-image-allowlist` in CI |
+| The image list holds every third-party image that any environment renders. The site bundle reads it, so a closed site needs no image copied by hand. | `lint-image-allowlist` in CI |
+| CI starts each local cluster in strict mode, which syncs only the repositories of the image list. A local cluster stays open, and `cluster-up` warns about each repository that the list misses. `(review)` | review |
+| Signatures, SBOMs, and provenance are OCI referrers on the image they describe, per [ADR-0113](adr/0113-supply-chain-security.md). | standard: OCI 1.1 |
+| Vulnerability scanning runs in CI, not in the registry. | review |
+| Forge variables set the registry that the pipeline pushes to. It is never written into a workflow. | review |
+| Deployments reference images by digest, per [ADR-0112](adr/0112-release-and-versioning.md). | admission: Kyverno |
 
 ## Node and workload isolation
 
@@ -114,20 +128,6 @@ These are the security controls that every instance of this platform holds. Each
 | Erasure reaches live stores immediately and locked backups when the lock window expires, and this bound is disclosed. | review |
 | Database backups are written off-cluster to that bucket, and the restore is rehearsed quarterly. | review |
 | Loki, Tempo, CNPG backups, and Pyroscope write to object storage, not to a block volume. | review |
-
-## Data lifecycle and privacy
-
-[ADR-0301: Data Lifecycle and Privacy](adr/0301-data-lifecycle-privacy.md)
-
-| Control | Enforced by |
-| --- | --- |
-| Every stored data category has a declared class and retention period. | review |
-| A field with personal data carries a tag where its schema is defined, in the change that adds it. | review |
-| Erasure, export, and retention run as repeatable mechanisms that leave a record, never as one-off scripts. | review |
-| The choice between anonymise and delete is recorded for each data class, never decided for each request. | review |
-| A Temporal `Schedule` enforces the retention of each data class. | review |
-| A column with personal data carries a `pii:<class>` column comment in the migration that creates it. So erasure, export, and redaction find their targets by query. | `lint-sql` in CI |
-| Right to erasure and DSAR run as Temporal workflows that act across every owning service **and** OpenFGA. A raw multi-store delete script is not used. | review |
 
 ## Identity and authorization
 
@@ -221,7 +221,7 @@ These are the security controls that every instance of this platform holds. Each
 | Delivery honours DANE and MTA-STS where the receiver publishes them. A failed policy validation defers the message. It never downgrades to cleartext. | standard: RFC 7672, RFC 8461 |
 | Non-production environments deliver to a sink, never to a real recipient. The sink has no outbound delivery path, so the production agent does not serve as one. | review |
 | Mail that a recipient did not trigger individually carries one-click `List-Unsubscribe`. Verification, recovery, and other transactional mail does not. | standard: RFC 8058 |
-| Mail bodies carry links and codes, never personal data, per [ADR-0301](adr/0301-data-lifecycle-privacy.md). | review |
+| Mail bodies carry links and codes, never personal data, per [ADR-0300](adr/0300-data.md). | review |
 | Delivery failure is observable as a metric. A failed submission is a failed activity, and a dropped verification mail moves the completion rate of the identity flow. | review |
 
 ## Analytics and consent
@@ -239,5 +239,5 @@ These are the security controls that every instance of this platform holds. Each
 | The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. | `e2e` in CI |
 | A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. Both gates exist. Neither is enough alone. | review |
 | Global Privacy Control counts as a refusal, and a visitor who sends it gets no prompt. | standard: Global Privacy Control |
-| The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0301](adr/0301-data-lifecycle-privacy.md). | review |
+| The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0300](adr/0300-data.md). | review |
 | The purpose mapping is configuration, reviewed at project instantiation. A change to it never changes the enforcement path. | review |

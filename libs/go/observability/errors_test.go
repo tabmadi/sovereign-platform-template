@@ -9,7 +9,7 @@ import (
 	"github.com/tabmadi/sovereign-platform-template/libs/go/observability"
 )
 
-// These tests pin the fingerprint's stability, per ADR-0503. Nothing else can see a break, because a changed
+// These tests pin the fingerprint's stability, per ADR-0500. Nothing else can see a break, because a changed
 // fingerprint looks like a new fault.
 
 func failOne() error           { return errors.New("boom") }

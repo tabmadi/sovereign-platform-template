@@ -78,7 +78,7 @@ type EraseSubjectAnalyticsRow struct {
 	Consents int64 `json:"consents"`
 }
 
-// Erasure, per ADR-0301. It covers the subject's whole sessions, so the events before sign-in too.
+// Erasure, per ADR-0300. It covers the subject's whole sessions, so the events before sign-in too.
 // Identifiers are anonymised, one replacement per session, so the aggregates still count distinct sessions.
 // `free_text` and `device` are deleted, which here means set to the column's empty value.
 func (q *Queries) EraseSubjectAnalytics(ctx context.Context, arg EraseSubjectAnalyticsParams) (EraseSubjectAnalyticsRow, error) {
@@ -167,7 +167,7 @@ type ExportSubjectEventsRow struct {
 	OccurredAt  pgtype.Timestamptz `json:"occurred_at"`
 }
 
-// Subject access, per ADR-0301: every event of every session that the subject is known in.
+// Subject access, per ADR-0300: every event of every session that the subject is known in.
 func (q *Queries) ExportSubjectEvents(ctx context.Context, identityID string) ([]ExportSubjectEventsRow, error) {
 	rows, err := q.db.Query(ctx, exportSubjectEvents, identityID)
 	if err != nil {
@@ -387,7 +387,7 @@ type ListAnalyticsSubjectsParams struct {
 }
 
 // One page of the identities that this store holds data for, after a cursor. The retention sweep reads every page,
-// per ADR-0301. An identity that erasure already replaced has the `erased-` prefix and is not a subject.
+// per ADR-0300. An identity that erasure already replaced has the `erased-` prefix and is not a subject.
 func (q *Queries) ListAnalyticsSubjects(ctx context.Context, arg ListAnalyticsSubjectsParams) ([]string, error) {
 	rows, err := q.db.Query(ctx, listAnalyticsSubjects, arg.After, arg.PageSize)
 	if err != nil {

@@ -11,7 +11,7 @@ import (
 // defaultSubjectPage is the page size when the caller names none.
 const defaultSubjectPage = 500
 
-// The three handlers below answer the platform worker, east-west, per ADR-0301. Like OnIdentityCreated, they have no
+// The three handlers below answer the platform worker, east-west, per ADR-0300. Like OnIdentityCreated, they have no
 // edge route, and a NetworkPolicy admits the caller. So they carry no Checker call.
 
 // ListMemberSubjects pages through the users that hold memberships, for the retention sweep.
@@ -39,7 +39,7 @@ func (h *Handlers) ListMemberSubjects(
 	return page, nil
 }
 
-// ExportOrgsSubject reads every membership of the subject, per ADR-0301.
+// ExportOrgsSubject reads every membership of the subject, per ADR-0300.
 func (h *Handlers) ExportOrgsSubject(
 	ctx context.Context, params orgs.ExportOrgsSubjectParams,
 ) (*orgs.SubjectMemberships, error) {
@@ -61,7 +61,7 @@ func (h *Handlers) ExportOrgsSubject(
 	return out, nil
 }
 
-// EraseOrgsSubject anonymises the subject's memberships, per ADR-0301. A second call changes no row.
+// EraseOrgsSubject anonymises the subject's memberships, per ADR-0300. A second call changes no row.
 func (h *Handlers) EraseOrgsSubject(
 	ctx context.Context, req *orgs.ErasureRequest, params orgs.EraseOrgsSubjectParams,
 ) (*orgs.ErasureResult, error) {

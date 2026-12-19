@@ -57,7 +57,7 @@ groups:
 
   - name: registry.pulls
     rules:
-      # Per ADR-0114. zot mirrors the upstream registries, so a failing pull is a fault of the mirror or of its upstream.
+      # Per ADR-0113. zot mirrors the upstream registries, so a failing pull is a fault of the mirror or of its upstream.
       - alert: ImagePullsFailing
         expr: |
           increase(kubelet_runtime_operations_errors_total{operation_type="pull_image"}[1h]) > 0

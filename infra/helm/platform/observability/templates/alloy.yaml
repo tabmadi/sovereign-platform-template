@@ -1,4 +1,4 @@
-# Grafana Alloy, the ADR-0501 POC: the pprof-scraping agent that feeds Pyroscope.
+# Grafana Alloy, the ADR-0500 POC: the pprof-scraping agent that feeds Pyroscope.
 {{- $al := .Values.alloy }}
 apiVersion: v1
 kind: ServiceAccount

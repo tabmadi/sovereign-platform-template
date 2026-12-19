@@ -30,7 +30,7 @@ tempo:
 # Admin console, per ADR-0401. It is the one platform image built in this repo. `publish.yml` promotes
 # it like the services and the frontend. Local uses the local registry.
 admin:
-  # The registry that this environment pulls from authenticates every pull, per ADR-0114.
+  # The registry that this environment pulls from authenticates every pull, per ADR-0113.
   imagePullSecrets:
     - name: registry-pull
   image:

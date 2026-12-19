@@ -211,12 +211,12 @@ Every tool here also has a row in [`docs/reference/tool-register.md`](docs/refer
 | API contract | hand-written OpenAPI 3.1. ogen, openapi-typescript, vacuum, oasdiff | [0303](docs/adr/0303-api-contracts-and-lifecycle.md) |
 | API mocking | Prism, vendored, from the committed projection | [0600](docs/adr/0600-local-development-loop.md) |
 | Observability | OpenTelemetry into Grafana, Loki, Tempo, Prometheus, Pyroscope | [0500](docs/adr/0500-observability.md) |
-| Operator UIs | Grafana funnel, Hubble UI, Headlamp | [0501](docs/adr/0501-operator-uis-and-dashboards.md) |
+| Operator UIs | Grafana funnel, Hubble UI, Headlamp | [0500](docs/adr/0500-observability.md) |
 | Alerting | Prometheus rules and Alertmanager. Escalation goes to a hosted service | [0502](docs/adr/0502-alerting-and-on-call.md) |
-| Error tracking | OTel exceptions with a computed `error.fingerprint`. No separate product | [0503](docs/adr/0503-error-tracking.md) |
+| Error tracking | OTel exceptions with a computed `error.fingerprint`. No separate product | [0500](docs/adr/0500-observability.md) |
 | Source control and CI | Forgejo and Forgejo Actions, entered through `just ci:*`. A provider-hosted forge is the bootstrap path | [0116](docs/adr/0116-forge-and-pipelines.md) |
 | Supply chain | cosign with a key pair held in SOPS, a Trivy SBOM, SLSA provenance, Trivy as a merge gate | [0113](docs/adr/0113-supply-chain-security.md) |
-| Registry | zot, one instance for each environment, backed by object storage | [0114](docs/adr/0114-image-registry.md) |
+| Registry | zot, one instance for each environment, backed by object storage | [0113](docs/adr/0113-supply-chain-security.md) |
 | Testing | Playwright, k6, `go test`, Vitest | [0601](docs/adr/0601-testing-strategy.md) |
 | Internal admin | a first-party console over the service APIs. pgweb, read-only | [0401](docs/adr/0401-internal-admin.md) |
 | Analytics | Faro events into a first-party service | [0700](docs/adr/0700-analytics.md) |
@@ -245,7 +245,7 @@ cd services/catalog
 just server
 ```
 
-The full walkthrough is [`docs/dev-loop.md`](docs/dev-loop.md). Follow the [egress guide](docs/egress.md) and the [cluster egress guide](docs/guide/cluster-egress.md) for a restricted network.
+The full walkthrough is [`docs/guide/dev-loop.md`](docs/guide/dev-loop.md). Follow the [egress guide](docs/egress.md) and the [cluster egress guide](docs/guide/cluster-egress.md) for a restricted network.
 
 For the editor, install [Zed](https://zed.dev) with its `tsgo` extension, named TypeScript Language Server, and [direnv](https://direnv.net) with nix-direnv, per [ADR-0105](docs/adr/0105-editor.md).
 

@@ -54,7 +54,7 @@ jobs:
         with:
           registry: ${{ env.IMAGE_REGISTRY }}
           # The forge's own token works for the forge's own registry, which is the default.
-          # A separate registry component such as zot has its own push identity, per ADR-0114. These two secrets hold it.
+          # A separate registry component such as zot has its own push identity, per ADR-0113. These two secrets hold it.
           username: ${{ secrets.REGISTRY_USERNAME || github.actor }}
           password: ${{ secrets.REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
       - name: Build, push, and sign the service images
