@@ -20,12 +20,12 @@ The ladder fits a small platform team. It has no separate operator IdP or PKI. T
 3. **True break-glass, when auth is fully down:** use `kubectl port-forward` with a kubeconfig that you got through a separate channel. The kubeconfig authenticates to the API server with a client cert or token. That trust root is independent of Kratos and OpenFGA. It reaches any tool directly and bypasses Traefik, Oathkeeper, and OpenFGA:
 
    ```sh
-   kubectl -n platform port-forward svc/grafana 3000:80       # then http://localhost:3000
-   kubectl -n kube-system port-forward svc/hubble-ui 8080:80
-   kubectl -n argocd   port-forward svc/argocd-server 8081:80
+   just ops-forward grafana    # then http://localhost:3000
+   just ops-forward hubble     # then http://localhost:8080
+   just ops-forward argocd     # then http://localhost:8081
    ```
 
-   The `tabkit-ops cluster` banner prints this procedure as the diagnose path. It is the approved break-glass path.
+   The banner of `just cluster-up full` points to this procedure. It is the approved break-glass path.
 
 ## The first operator
 
@@ -34,8 +34,7 @@ The admin console promotes operators, and only an operator can reach it. So each
 1. Read the credential:
 
    ```sh
-   sops -d infra/gitops/platform/<env>/secrets/platform.enc.yaml |
-     yq '.spec.secretTemplates[] | select(.name == "first-operator").stringData'
+   just ops-first-login <env>
    ```
 
 2. Log in at `https://<host>/auth/login`.

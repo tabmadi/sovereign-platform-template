@@ -126,14 +126,12 @@ Cluster faults in this platform often look like something unrelated. The compone
 **The habit that saves the most time: verify the dataplane with a pod.**
 
 ```sh
-kubectl run t --rm -i --restart=Never --image=docker.io/library/busybox:1.37 -- \
-  sh -c 'wget -T10 -O/dev/null https://10.96.0.1:443/version
-         nslookup kubernetes.default.svc.cluster.local'
+just dataplane-probe
 ```
 
 A 401 from the API means that the connection worked. That is success, not failure. A failed name resolution means that Service routing is dead. This is true whatever each component's own health endpoint reports.
 
-Both halves of that image reference matter. Admission rejects the short forms that people usually write in this command:
+The recipe names its image in full, `docker.io/library/busybox:1.37`, because admission rejects the short forms that people usually write:
 
 - `busybox` is denied. The allow-list holds repositories in registry-qualified form.
 - `docker.io/library/busybox` without a tag is denied. Every entry needs a tag or a digest. ADR-0113 exists to reject an implicit `latest`.

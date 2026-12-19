@@ -107,7 +107,7 @@ Service authors reference secrets by Kubernetes Secret name in Helm values, in t
 Run `just secrets-age` once. After that, `cluster-up` and any `sops decrypt` work with no more configuration. To run against the secrets of a real environment:
 
 ```sh
-sops exec-env infra/gitops/platform/dev/secrets/platform.enc.yaml -- just --justfile services/<svc>/justfile server
+just secrets-run dev <svc>
 ```
 
 The inner loop needs no decryption. Each service's `.env.example` carries local development credentials. It is copied to `.env` and loaded by the service's `justfile`, so `just server` works alone.

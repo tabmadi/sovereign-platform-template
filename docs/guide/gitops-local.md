@@ -48,10 +48,8 @@ git switch -c my-gitops-change
 # edit infra/gitops/** ; commit ; push
 git push -u origin my-gitops-change
 
-# Point the local bootstrap at the branch. The root-app and the appsets'
-# revision and targetRevision default to master. Then bring the full tier up:
-sed -i -E 's/(revision|targetRevision): master/\1: my-gitops-change/' \
-  infra/gitops/local-bootstrap/*.yaml
+# Point the local bootstrap at the branch, then bring the full tier up:
+just argo-track my-gitops-change
 just cluster-up full
 ```
 

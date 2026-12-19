@@ -20,6 +20,14 @@ runner-image: in-shell
 runner-deploy: in-shell
     deploy .#runner
 
+# A new password for the external registry probe, and its bcrypt hash for infra/runner/settings.nix
+runner-probe-password: in-shell
+    #!/usr/bin/env bash
+    set -euo pipefail
+    password="$(openssl rand -hex 32)"
+    hash="$(nix shell --inputs-from . nixpkgs#apacheHttpd --command htpasswd -nbBC 10 "" "$password" | cut -d: -f2)"
+    printf 'password: %s\nhash:     %s\n' "$password" "$hash"
+
 # Mint a registration token on the forge, write it on the runner, and start every instance
 runner-token: in-shell
     bash infra/runner/runner.sh token

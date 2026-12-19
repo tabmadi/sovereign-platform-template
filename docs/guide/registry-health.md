@@ -16,19 +16,11 @@ This guide sets up the external registry probe and shows how to read the Registr
 
 The probe runs outside the workload cluster, so a failure includes the public path. In a Forgejo project, the runner is the vantage point.
 
-1. Generate a password:
+1. Run `just runner-probe-password`. It prints a new password and its bcrypt hash.
 
-   ```bash
-   PROBE_PASSWORD="$(openssl rand -hex 32)"
-   ```
+2. Store the password as the `password` key of the `external-probe-auth` Secret, per the [secrets runbook](secrets-runbook.md).
 
-2. Store it as the `password` key of the `external-probe-auth` Secret, per the [secrets runbook](secrets-runbook.md).
-
-3. Print the bcrypt hash of the password. Set `probe.enable` to `true` and `probe.passwordHash` to the hash in `infra/runner/settings.nix`. Then run `just runner-deploy`.
-
-   ```bash
-   nix shell nixpkgs#apacheHttpd --command htpasswd -nbBC 10 "" "$PROBE_PASSWORD" | cut -d: -f2
-   ```
+3. Set `probe.enable` to `true` and `probe.passwordHash` to the hash in `infra/runner/settings.nix`. Then run `just runner-deploy`.
 
 4. Set the probe in the values of the environment. Both the collector and the network policy read these keys:
 

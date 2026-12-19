@@ -59,8 +59,7 @@ When you delete `kube-flannel` and `kube-proxy`, they are no longer reconciled. 
 **Verify with a POD, not with `cilium-dbg`.** A broken dataplane here reports itself as healthy. Take a converted cluster whose Cilium RBAC was deleted. Every agent kept serving from cached credentials. `cilium-dbg status` showed `KubeProxyReplacement: True`, `Cilium: Ok`, and `Cluster health: 3/3 reachable`. But no pod could reach a Service. The failure showed only as a symptom that looked unrelated: Argo CD's pre-install job timed out against `10.96.0.1:443`. Only a test pod showed the difference:
 
 ```sh
-kubectl run t --image=busybox --restart=Never -- \
-  sh -c 'wget -T10 -O/dev/null https://10.96.0.1:443/version; nslookup kubernetes.default'
+just dataplane-probe
 ```
 
 **If you bootstrap with these documents from the start, none of this applies.** Neither flannel nor kube-proxy is ever created, so there is nothing to delete and nothing left behind. Only the conversion of a running cluster has this cost.

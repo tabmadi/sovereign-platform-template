@@ -259,13 +259,7 @@ With Nix, run the first block above, then follow these steps:
 2. Run `just bootstrap`, then `just gen` and `just check`, and commit.
 3. Rewrite this README for the project.
 4. Update the contacts in `.github/SECURITY.md` and the copyright line in `LICENSE`.
-5. On GitHub, set the squash merge message to the pull request title, with no body, and turn off the other merge styles:
-
-   ```bash
-   gh api -X PATCH repos/OWNER/REPO -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=BLANK -F allow_merge_commit=false -F allow_rebase_merge=false
-   ```
-
-   On Forgejo, `just init` writes `.forgejo/default_merge_message/SQUASH_TEMPLATE.md`, which sets the message.
+5. On GitHub, run `just ruleset`. Master then requires CI, and a pull request merges only by squash, with its title as the commit. On Forgejo, `just init` writes `.forgejo/default_merge_message/SQUASH_TEMPLATE.md`, which sets the message.
 6. Run Renovate from its workflow, per ADR-0117. It also proposes each new template commit, per ADR-0102.
 
 #### With the GitHub template button

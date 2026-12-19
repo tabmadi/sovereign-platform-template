@@ -52,6 +52,10 @@ dep-db-secrets: cluster-up
 svc service: cluster-up
     tabkit-ops svc-apply {{ service }}
 
+# Run a service natively with the decrypted secrets of an environment, per ADR-0202
+secrets-run env service: in-shell
+    sops exec-env infra/gitops/platform/{{ env }}/secrets/platform.enc.yaml -- just --justfile services/{{ service }}/justfile server
+
 # Apply the host-only edge glue again: the catch-all route to the host next dev, and the EndpointSlice behind it
 [private]
 cluster-glue: in-shell
@@ -72,6 +76,11 @@ cluster-heal *args: in-shell
 # Show what runs in the active tier and how to reach it
 cluster-status *args: in-shell
     tabkit-ops cluster status "$@"
+
+# Test the dataplane from a pod in the current kubectl context. A 401 from the API is success. A failed name lookup means that Service routing is dead
+dataplane-probe: in-shell
+    kubectl run "probe-$(date +%s)" --rm -i --restart=Never --image=docker.io/library/busybox:1.37 -- \
+      sh -c 'wget -T10 -O/dev/null https://10.96.0.1:443/version; nslookup kubernetes.default.svc.cluster.local'
 
 # Check that a tier is up and serving, per ADR-0600. VERIFY_HOST=<apex> checks a deployed environment
 verify: in-shell
@@ -100,6 +109,10 @@ argo-pause: in-shell
 # Give the cluster back to GitOps after a live patch
 argo-resume: in-shell
     tabkit-ops argo resume
+
+# Point the local bootstrap at a pushed branch, so cluster-up full deploys from it. Never commit the result
+argo-track branch: in-shell
+    sed -i -E 's/(revision|targetRevision): master/\1: {{ branch }}/' infra/gitops/local-bootstrap/*.yaml
 
 # Port-forward the dependencies of the inner loop, so a native service reaches them
 dev-forward *args: in-shell
@@ -668,6 +681,21 @@ privacy-export *args: in-shell
 # Grant an operator role while the admin console is down, per ADR-0304
 ops-grant *args: in-shell
     tabkit-ops ops-grant "$@"
+
+# Port-forward grafana, hubble, or argocd past the auth gate, with a kubeconfig from a separate channel. See docs/guide/break-glass.md
+ops-forward ui: in-shell
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ ui }}" in
+      grafana) kubectl -n platform port-forward svc/grafana 3000:80 ;;
+      hubble) kubectl -n kube-system port-forward svc/hubble-ui 8080:80 ;;
+      argocd) kubectl -n argocd port-forward svc/argocd-server 8081:80 ;;
+      *) echo "error: ops-forward takes grafana, hubble, or argocd" >&2; exit 2 ;;
+    esac
+
+# Print the credential of the first operator of an environment, per ADR-0304
+ops-first-login env: in-shell
+    sops -d infra/gitops/platform/{{ env }}/secrets/platform.enc.yaml | yq '.spec.secretTemplates[] | select(.name == "first-operator").stringData'
 
 # Generate the key pair that signs images, per ADR-0113
 secrets-cosign: in-shell
