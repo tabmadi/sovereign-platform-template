@@ -86,7 +86,7 @@ dataplane-probe: in-shell
 verify: in-shell
     bash scripts/verify.sh
 
-# Copy the first-party images into the zot of the full tier, per ADR-0114
+# Copy the first-party images into the zot of the full tier, per ADR-0113
 cluster-populate-zot: in-shell
     tabkit-ops populate-zot
 
@@ -150,15 +150,15 @@ admin-run: in-shell
 admin-lint: in-shell
     cd apps/admin && node ../../node_modules/typescript/bin/tsc --noEmit -p .
 
-# Build desk for production, per ADR-0402
+# Build desk for production, per ADR-0115
 desk-build: in-shell
     cd apps/desk && node --run build
 
-# Run desk on :3002 with live reload, on its design data and with no forge, per ADR-0402 and ADR-0701
+# Run desk on :3002 with live reload, on its design data and with no forge, per ADR-0115 and ADR-0701
 desk-run: in-shell
     cd apps/desk && DESK_FIXTURES=1 node --run dev
 
-# Type-check desk, per ADR-0402
+# Type-check desk, per ADR-0115
 desk-lint: in-shell
     cd apps/desk && node ../../node_modules/typescript/bin/tsc --noEmit -p .
 
@@ -171,7 +171,7 @@ auth-seed: in-shell
     bash scripts/identity-seed.sh
 
 # Run every generator, then format the data files they write. The edge reads no OpenAPI spec, so it has no generator, per ADR-0305
-gen: gen-shared-components gen-openapi gen-openapi-public gen-zod gen-sqlc gen-admin gen-adr-rules gen-data-classes gen-image-allowlist gen-build-path
+gen: gen-shared-components gen-openapi gen-openapi-public gen-zod gen-sqlc gen-admin gen-adr-rules gen-data-classes gen-image-allowlist gen-build-path gen-deferred-components
     dprint fmt --excludes '**/templates/**' '**/*.enc.yaml' >/dev/null
 
 # Write the rules index and the security baseline from the Rules sections, per ADR-0203
@@ -182,7 +182,11 @@ gen-adr-rules: in-shell
 gen-build-path: in-shell
     tabkit gen build-path
 
-# Write the registry of data classes and retention, per ADR-0301
+# Write the deferred components of docs/reference/deferral-register.md from the Scale table of docs/operational-surface.md
+gen-deferred-components: in-shell
+    tabkit gen deferred-components
+
+# Write the registry of data classes and retention, per ADR-0300
 gen-data-classes: in-shell
     tabkit gen data-classes
 
@@ -314,7 +318,7 @@ lint-helm-deps: in-shell
 lint-app-versions: in-shell
     tabkit check --only helm/app-version
 
-# SQL with sqruff, and the pii class of each column with personal data, per ADR-0300 and ADR-0301
+# SQL with sqruff, and the pii class of each column with personal data, per ADR-0300 and ADR-0300
 lint-sql: in-shell
     tabkit-ops lint-sql
 
@@ -557,7 +561,7 @@ ci-test: test
 ci-affected-matrix *args: in-shell
     tabkit-ops ci-affected-matrix "$@" >>"${GITHUB_OUTPUT:-/dev/stdout}"
 
-# Delete the first-party image tags that nothing pins, per ADR-0114
+# Delete the first-party image tags that nothing pins, per ADR-0113
 ci-prune-registry: in-shell
     tabkit-ops ci-prune-registry
 
@@ -673,11 +677,11 @@ service-dev *args: in-shell
 auth-token *args: in-shell
     tabkit-ops auth-token "$@"
 
-# Erase a subject in every store, per ADR-0301: just privacy-erase <identity-id>
+# Erase a subject in every store, per ADR-0300: just privacy-erase <identity-id>
 privacy-erase *args: in-shell
     tabkit-ops privacy erase "$@"
 
-# Export the data of a subject as JSON, per ADR-0301: just privacy-export <identity-id>
+# Export the data of a subject as JSON, per ADR-0300: just privacy-export <identity-id>
 privacy-export *args: in-shell
     tabkit-ops privacy export "$@"
 
@@ -784,7 +788,7 @@ perf-seed *args: in-shell
 perf-re-derive: in-shell
     tabkit-ops perf-rederive
 
-# Collect the browser source maps of a release build, per ADR-0503
+# Collect the browser source maps of a release build, per ADR-0500
 frontend-sourcemaps *args: in-shell
     tabkit-ops frontend-sourcemaps "$@"
 

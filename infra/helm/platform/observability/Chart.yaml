@@ -20,7 +20,9 @@ appVersion: "1.0.0"
 annotations:
   app-version-from: "none"
 
-# The subcharts are vendored under `charts/` and rendered directly. There is no `dependencies:` block, on purpose.
+# The subcharts are vendored with no `dependencies:`, because tempo keeps only its OTLP ports and loki has no subcharts.
+# Values cannot drop the other tempo receivers, since its port template then fails. A lock would fetch upstream copies.
+# So Renovate does not see these charts, and an update repeats both patches.
 
 # Prometheus runs as a hand-written Deployment in `templates/prometheus.yaml`, not as a subchart. The Core metrics
 # floor is one prom/prometheus process with a local TSDB and native OTLP ingest. It needs no Helm dependency and no object storage.

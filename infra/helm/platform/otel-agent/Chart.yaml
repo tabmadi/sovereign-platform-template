@@ -26,6 +26,7 @@ appVersion: "1.0.0"
 annotations:
   app-version-from: "none"
 
-# The subcharts are vendored under `charts/` and rendered directly. There is no `dependencies:` block, for the
-# reason that `observability/Chart.yaml` records. Argo CD's repo-server runs `helm dependency build` when a chart
-# declares dependencies. That fetches the repo index over the network, which hangs behind the local privoxy edge.
+dependencies:
+  - name: opentelemetry-collector
+    version: 0.159.0
+    repository: https://open-telemetry.github.io/opentelemetry-helm-charts

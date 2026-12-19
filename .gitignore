@@ -94,11 +94,8 @@ test/perf/results/
 # Helm
 # `just helm-vendor` adds the subcharts that Chart.lock pins, past this rule. Every other archive is scratch.
 **/charts/*.tgz
-# The exception: charts with no `dependencies:` that vendor their subcharts instead.
-# The ArgoCD repo-server then renders them with no network fetch, which hangs behind the local privoxy edge.
-# Each chart records the reason in its own Chart.yaml.
+# The exception: the observability chart vendors patched subcharts with no `dependencies:`. Its Chart.yaml says why.
 !infra/helm/platform/observability/charts/*.tgz
-!infra/helm/platform/otel-agent/charts/*.tgz
 # `helm dependency update` unpacks into `tmpcharts-<pid>/` next to the chart.
 # It leaves the directory when the download fails. It is scratch, never content.
 **/tmpcharts-*/

@@ -75,7 +75,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-lighthouse-gate` | Whether a pull request runs Lighthouse, per ADR-0400 | lighthouse.yml |
 | `ci-nightly-gate` | Whether the nightly suite runs tonight, per ADR-0601 | _nightly-gate.yml |
 | `ci-preview` | The preview environment of a pull request, per ADR-0205 | preview.yml |
-| `ci-prune-registry` | Delete the first-party image tags that nothing pins, per ADR-0114 | publish.yml |
+| `ci-prune-registry` | Delete the first-party image tags that nothing pins, per ADR-0113 | publish.yml |
 | `ci-push-promotion` | Commit the values of a promotion and push them, per ADR-0201 | publish.yml |
 | `ci-release-info` | A release tag as a version and a commit, per ADR-0112 | promote-on-release.yml |
 | `ci-release-pr` | Open the prod pin as a pull request, per ADR-0201 | promote-on-release.yml |
@@ -84,8 +84,8 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-scan` | The vulnerability gate, per ADR-0113 | history.yml |
 | `cluster-down` | Delete the cluster of the tier and its image cache | e2e.yml, perf.yml |
 | `cluster-up` | Create, resume, or repair a local tier. The argument `full` selects the full tier | e2e.yml, perf.yml |
-| `desk-build` | Build desk for production, per ADR-0402 | flake.nix |
-| `desk-lint` | Type-check desk, per ADR-0402 | flake.nix |
+| `desk-build` | Build desk for production, per ADR-0115 | flake.nix |
+| `desk-lint` | Type-check desk, per ADR-0115 | flake.nix |
 | `dns-apply` | Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0206 | dns.yml |
 | `e2e` | The full browser suite against a running full tier, per ADR-0601 | e2e.yml |
 | `e2e-diagnose` | Print the errors of the workloads on the path of an ops route, after a failed e2e run | e2e.yml |
@@ -136,11 +136,11 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-service-databases` | A service with migrations has a database, per ADR-0300 | flake.nix |
 | `lint-service-deps` | The dependency graph of the inner loop matches the code, per ADR-0600 and ADR-0205 | flake.nix |
 | `lint-shell` | shellcheck over every shell file, per ADR-0111 | flake.nix |
-| `lint-sql` | SQL with sqruff, and the pii class of each column with personal data, per ADR-0300 and ADR-0301 | flake.nix |
+| `lint-sql` | SQL with sqruff, and the pii class of each column with personal data, per ADR-0300 and ADR-0300 | flake.nix |
 | `lint-template-build` | Vet services/_template, which `go build ./...` cannot see behind its build tag | flake.nix |
 | `lint-thin-workflows` | Workflow YAML checks out, sets up the toolchain, and calls a recipe, per ADR-0116 | flake.nix |
 | `lint-tool-register` | The register rules of ADR-0002 | flake.nix |
-| `lint-ts` | TypeScript, JavaScript, and CSS with Biome, with warnings as errors, per ADR-0110 | flake.nix |
+| `lint-ts` | Biome with warnings as errors, the compiler on the libraries and the e2e suite, and every type-aware rule of Oxlint, per ADR-0110 | flake.nix |
 | `lint-workarounds` | Every workaround matches the version its file pins, per ADR-0001 | flake.nix |
 | `lint-workspace-copies` | The frontend image build copies every TypeScript workspace member | flake.nix |
 | `perf` | The steady load baseline, per ADR-0601. It needs the full tier | perf.yml |

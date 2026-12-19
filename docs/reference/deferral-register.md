@@ -19,8 +19,6 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 
 | Deferred | Trigger | Watched by | Owner |
 | --- | --- | --- | --- |
-| Mimir, replacing Prometheus | active series cross the paging threshold and more memory is no longer the cheap answer, or retention exceeds one local TSDB | **alert**: `ActiveSeriesNearCeiling`. The series arrives through the cluster collector, which scrapes Prometheus and exports again over OTLP. So the store's only way in is still a push | [ADR-0500](../adr/0500-observability.md) |
-| Tail sampling, through a collector gateway | a latency investigation fails twice because head sampling dropped the slow traces | **event** | [ADR-0500](../adr/0500-observability.md) |
 | PgBouncer in session mode | a service needs `LISTEN/NOTIFY` across statements, an advisory lock, or a session-scoped `SET` | **event** | [ADR-0300](../adr/0300-data.md) |
 | Postgres row-level security | a service's tables start to hold rows that belong to more than one organisation | **query**: a schema walk can see the tenant column arrive | [ADR-0300](../adr/0300-data.md) |
 | A publish-subscribe bus | one event has three or more independent consumers that the producer should not know, or a consumer needs to replay a stream | **event**. Labelled a **bet**: adoption rewrites the producers | [ADR-0302](../adr/0302-temporal.md) |
@@ -36,15 +34,32 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | SemVer for a published artifact | an artifact is published for a consumer outside this repository to pin | **event** | [ADR-0112](../adr/0112-release-and-versioning.md) |
 | Escalation and paging | a response-time obligation outside working hours: an availability target with consequences, or a contract that names one | **event**. This is the largest row here: it is the trigger that bounds [`detection-latency.md`](detection-latency.md) | [ADR-0502](../adr/0502-alerting-and-on-call.md) |
 | Keyless signing | a first-party image is published for an external party to verify | **event** | [ADR-0113](../adr/0113-supply-chain-security.md) |
-| GlitchTip | fingerprint triage becomes routine work and not incident work, or the novelty window misses a fault that reached a customer | **event** for the first. **query** for the second, which compares faults the window detected against reported ones | [ADR-0503](../adr/0503-error-tracking.md) |
 | Canary releases with Argo Rollouts | a postmortem names a release as the cause of an error-budget burn, and the service serves at least 200 requests per minute in prod | **event** for the postmortem. **query** for the request rate, which the RED histogram already holds | [ADR-0213](../adr/0213-deploy-strategy.md) |
 | Session replay | three distinct incidents in one quarter where a reported bug could not be reproduced from traces plus RUM logs | **event**. It needs an incident record to count against, per [`incident-management`](../guide/incident-management.md) | [ADR-0700](../adr/0700-analytics.md) |
-| ClickHouse | funnel-query p95 above 2s against the declared rollup window, or the events table holding more than about 10M rows per month over time | **alert** for the volume half: `AnalyticsStorageGrowthTrigger`, on the row-count gauge that the analytics service emits for the current month's partition. The latency half is **query**. The panel reads a precomputed rollup, so a slow funnel is a question about the rollup pass and not a live p95 | [ADR-0700](../adr/0700-analytics.md) |
 | A second GitOps repository | promotion commits outnumber code commits on `master`, or someone opens a review against a diff that is more than half values bumps | **query** over merge history | [ADR-0201](../adr/0201-gitops.md) |
 | A transactional mail provider | a lasting delivery-failure or complaint rate that DMARC alignment and warmup do not fix, or a blocklist listing that does not clear | **query** over DMARC aggregate reports, which are reviewed on a cadence in both cases | [ADR-0307](../adr/0307-outbound-email.md) |
 | Storybook | someone who does not run the app edits a component, or a visual regression reaches `master` twice | **event**. Labelled a **bet**: the stories to enable do not exist | [ADR-0400](../adr/0400-frontend.md) |
-| Longhorn | a Postgres restore rehearsal takes more than half the RTO | **query** over the rehearsal table in `docs/guide/disaster-recovery.md` | [ADR-0207](../adr/0207-cluster-storage.md) |
 | Per-workload certificate identity | a service that performs a monetary mutation, a second team that owns a service, or an auditor who requires a CA chain | **event** | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
+
+## Deferred components
+
+[`operational-surface.md`](../operational-surface.md) lists each Scale component once, with its trigger, its seam, and the cost to reverse it. These rows are generated from that table.
+
+<!-- deferred-components:begin -->
+
+| Deferred | Trigger | Watched by | Owner |
+| --- | --- | --- | --- |
+| Mimir | active series cross the paging threshold and more memory no longer helps, or metrics need tenant isolation, HA, or retention beyond one local TSDB | **alert**: `ActiveSeriesNearCeiling`. The series arrives through the cluster collector, which scrapes Prometheus and exports again over OTLP. So the store's only way in is still a push | [ADR-0500](../adr/0500-observability.md) |
+| Temporal for a given trivial job | a best-effort job gets a second step, a cross-service call, compensation, or a durability guarantee | **event** | [ADR-0302](../adr/0302-temporal.md) |
+| Collector gateway tier | a latency investigation fails twice because head sampling dropped the slow traces | **event** | [ADR-0500](../adr/0500-observability.md) |
+| Loki and Tempo microservices mode | the ingest volume of one backend is too large for a single Deployment | **event** | [ADR-0500](../adr/0500-observability.md) |
+| k6-operator | k6 reports `dropped_iterations` above 0 at the target rate, or the team needs absolute capacity figures and not relative regression signals | **alert** for the first half: `LoadGeneratorDroppingIterations`. **event** for the second | [ADR-0601](../adr/0601-testing-strategy.md) |
+| ClickHouse | funnel-query p95 above 2s against the declared rollup window, or the events table keeps more than about 10M rows each month | **alert** for the volume half: `AnalyticsStorageGrowthTrigger`, on the row-count gauge that the analytics service emits for the current month's partition. The latency half is **query**. The panel reads a precomputed rollup, so a slow funnel is a question about the rollup pass and not a live p95 | [ADR-0700](../adr/0700-analytics.md) |
+| Dependency-Track | a compliance obligation that needs provable continuous vulnerability management, or CVE triage across the fleet that becomes monthly, not annual | **event** | [ADR-0113](../adr/0113-supply-chain-security.md) |
+| Longhorn | a Postgres restore rehearsal takes more than half the RTO | **query** over the rehearsal table in `docs/guide/disaster-recovery.md` | [ADR-0207](../adr/0207-cluster-storage.md) |
+| GlitchTip | fingerprint triage becomes routine work and not incident work, or the novelty window misses a fault that reached a customer | **event** for the first. **query** for the second, which compares faults the window detected against reported ones | [ADR-0500](../adr/0500-observability.md#error-tracking) |
+
+<!-- deferred-components:end -->
 
 ## What the column shows
 

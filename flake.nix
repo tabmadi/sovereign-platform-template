@@ -13,7 +13,7 @@
     };
     # A new version is a new tag here.
     tabkit = {
-      url = "github:tabmadi/tabkit/v0.45.0";
+      url = "github:tabmadi/tabkit/v0.48.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixos-stable.follows = "nixos";
@@ -151,7 +151,7 @@
             dontFixup = true;
             outputHashMode = "recursive";
             outputHashAlgo = "sha256";
-            outputHash = "sha256-Eb9PVvlVDJ8GEHsAr6XM3Z9dLTcletjNv8W7LcsQO34=";
+            outputHash = "sha256-axIoBCN6RaBOGL2vhziMJl1XZTp6Olcj4/dAfsf+Lz0=";
           };
 
           # The tools of every gate. The dev shell holds them too, so a recipe runs the same way in both.
