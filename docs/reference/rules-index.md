@@ -875,7 +875,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Every service exposes `/livez` and `/readyz` on the admin port, and liveness never checks dependencies. | `lint-service-contract` in CI |
 | The Grafana stack owns application observability: overview, SLO and RED, resources, logs, traces, and profiling. Dashboards live as JSON under `infra/observability/dashboards/`. | review |
 | Dashboards sit in the funnel of L1, L1.5, L2, and L3. `overview.json` is the Grafana home dashboard, and every one of its panels turns red or links down a level. | review |
-| A question that fits no level in the funnel is a Grafana Explore query, not a committed dashboard. | review |
+| A question that fits no level in the funnel is a Grafana Explore query, not a committed dashboard. A dashboard for planned work, such as a load run, names its question and says that it is outside the funnel. | review |
 | The service map is the bundled Hubble UI at `hubble.ops.<host>` behind the ops forward-auth. No separate APM suite is deployed. | review |
 | No Grafana service-map dashboard is built from Tempo `service_graphs` or the Hubble `flow` metric. Both fail by structure. Adding one back requires a new review of this ADR. | review |
 | The Hubble `drop` metric stays on for history and alerting. The `flow`, `tcp`, `http`, and `dns` metrics stay off. | review |

@@ -1,13 +1,13 @@
 apiVersion: v2
 name: observability
 description: |
-  Grafana, Loki and Tempo in monolithic single-binary mode, Prometheus, and the
-  cluster-state collector, per ADR-0500. Prometheus gives the Core metrics, with a
-  local TSDB and OTLP ingest. It is self-hosted with the official charts. Logs and
-  traces use the external S3 bucket from ADR-0207 for long-term storage. These are
-  per-project add-ons, not in the default release:
+  Grafana, Loki and Tempo in monolithic single-binary mode, Prometheus, Pyroscope
+  with the Alloy agent that scrapes pprof, and the cluster-state collector, per
+  ADR-0500. Prometheus gives the Core metrics, with a local TSDB and OTLP ingest. It
+  is self-hosted with the official charts. Logs and traces use the external S3 bucket
+  from ADR-0207 for long-term storage. These are per-project add-ons, not in the
+  default release:
   - Mimir, the Scale swap for metrics.
-  - Pyroscope, the profile storage, behind the `profiling` flag.
   - The OTel Collector gateway tier, behind the tail-sampling flags and the Scale seam.
 
   Everything pushes to a single-tier collector DaemonSet in the `otel-agent`

@@ -36,7 +36,7 @@ This ADR decides four things:
 | --- | --- | --- | --- | --- |
 | **Grafana stack: Loki, Prometheus, Tempo, Pyroscope** | **JSON and YAML files in git**, reconciled by Argo | all four, and browser RUM through a Faro receiver | PromQL, LogQL, and TraceQL, all portable | **Chosen** *(reasoned)* |
 | VictoriaMetrics, VictoriaLogs, VictoriaTraces | files, and Grafana stays the UI | three, with no continuous profiling | **PromQL-compatible**, and MetricsQL | The serious challenger on operational weight. It uses much less resource than Prometheus and Loki at the same retention. It keeps driver 5, because Grafana and PromQL do not change. It loses on completeness. Profiling has no counterpart, so Pyroscope stays and the consolidation is partial. The components also differ in maturity, and the traces backend is the youngest |
-| SigNoz | **UI-only click-ops state in ClickHouse** | three, with no continuous profiling | its own | It merges four components into one. Against a fixed operational budget, that is the strongest case any option here makes. It fails driver 1 completely. The same driver rejects Coroot in [ADR-0500](#operator-uis-and-dashboards). It also loses continuous profiling and the Faro RUM receiver |
+| SigNoz | **UI-only click-ops state in ClickHouse** | three, with no continuous profiling | its own | It merges four components into one. Against a fixed operational budget, that is the strongest case any option here makes. It fails driver 1 completely. The same driver rejects Coroot in [Operator UIs and dashboards](#operator-uis-and-dashboards). It also loses continuous profiling and the Faro RUM receiver |
 | OpenObserve | **UI-only click-ops state** | three | its own | The same failure as SigNoz on driver 1, and a query language that is not portable |
 | Elastic stack | index templates and dashboards can be exported, but the working source of truth is the UI | three | its own | It is heavier to operate than the whole Grafana stack. Its query language is the one that does not travel. Elasticsearch has offered AGPL-3.0 again since 2024, so the licence is no longer the objection |
 | One vendor's managed platform | not applicable | all | proprietary | Excluded by driver 4 |
@@ -131,11 +131,11 @@ Service authors never touch the OTel SDK. Custom spans and counters go through `
 | Pyroscope | profiles | see below |
 | Grafana | one UI for all signals, with cross-signal navigation | none |
 
-**The registry has an external probe.** A blackbox exporter on a machine outside the workload cluster checks TLS and the expected response of the registry. `otel-cluster` scrapes the exporter and sends the result over OTLP, so Prometheus still scrapes nothing. A failed scrape is unknown, and it is not a failed probe. The blackbox exporter beats `curl in a scheduled job`, which keeps no metric history, and `a hosted uptime service`, which puts a vendor in the incident path. The exporter takes a login, so a caller without the credential cannot start a probe. The probe is off until a project sets its exporter and targets. In a Forgejo project, `probe.enable` in `infra/runner/settings.nix` runs the exporter on the private address of the runner.
+**The registry has an external probe.** A blackbox exporter on a machine outside the workload cluster checks TLS and the expected response of the registry. `otel-cluster` scrapes the exporter and sends the result over OTLP, so Prometheus still scrapes nothing. A failed scrape is unknown, and it is not a failed probe. The blackbox exporter beats `curl in a scheduled job`, which keeps no metric history, and `a hosted uptime service`, which puts a vendor in the incident path. The exporter takes a login, so a caller without the credential cannot start a probe. The probe is off until a project sets its exporter and targets.
 
 **etcd latency stays on the private network.** etcd metrics have no authentication, and a control-plane node can have a public interface. So each member binds its metrics port to its own private address, through a per-node Talos patch. `otel-cluster` scrapes WAL fsync and backend commit histograms from the addresses in `etcdMetrics.addresses`, with no host network. A clusterwide Cilium deny keeps that port for `otel-cluster`, also in a namespace with no baseline policy. A machine on the private network is outside that rule.
 
-Sizing: production runs Loki and Tempo at two replicas each, and Grafana at two. Prometheus runs single, because its HA path is the Mimir swap, not a replica count. Non-prod runs single replicas. There, failure tolerance for observability is not worth the resources.
+Sizing: every environment runs one replica of each backend and of Grafana. A project that needs failure tolerance raises Loki, Tempo, and Grafana in its own production overlay. Prometheus stays single, because its HA path is the Mimir swap, not a replica count.
 
 **Mimir is the metrics scale swap.** It beats Thanos and Cortex because its query API is Prometheus's, without a sidecar or a query layer in front. It beats a VictoriaMetrics cluster because that cluster changes the query dialect of the dashboards and alert rules.
 
@@ -173,9 +173,9 @@ There is no gateway deployment.
 
 ### Continuous profiling
 
-`obs.Init` already registers pprof endpoints, so every Go service can be profiled at zero cost. An **Alloy** agent scrapes those endpoints and pushes to **Pyroscope**. Grafana shows the result as the flame-graph panel on the service-detail dashboard, per [ADR-0500](#operator-uis-and-dashboards). So profiles sit in the same pane as the signals that led to them.
+`obs.Init` already registers pprof endpoints, so every Go service can be profiled at zero cost. An **Alloy** agent scrapes those endpoints and pushes to **Pyroscope**. Grafana shows the result as the flame-graph panel on the service-detail dashboard, per [Operator UIs and dashboards](#operator-uis-and-dashboards). So profiles sit in the same pane as the signals that led to them.
 
-An eBPF node-agent profiler was an option with zero instrumentation. It was rejected together with its whole suite, per [ADR-0500](#operator-uis-and-dashboards). The pprof endpoints already exist. So scraping them adds no instrumentation cost and keeps profiles in the same backend family.
+An eBPF node-agent profiler was an option with zero instrumentation. It was rejected together with its whole suite, per [Operator UIs and dashboards](#operator-uis-and-dashboards). The pprof endpoints already exist. So scraping them adds no instrumentation cost and keeps profiles in the same backend family.
 
 ### Conventions
 
@@ -203,7 +203,7 @@ High-cardinality labels destroy a metrics store. There are three layers of defen
 
 An SLO is a definition, not a component. This ADR decides it for two reasons. The SLIs are signals that this ADR already requires. Three other decisions also assume a definition exists:
 
-- the SLO tiles of [ADR-0500](#operator-uis-and-dashboards)
+- the SLO tiles of [Operator UIs and dashboards](#operator-uis-and-dashboards)
 - the error budgets of [ADR-0502](0502-alerting-and-on-call.md)
 - the load thresholds of [ADR-0601](0601-testing-strategy.md)
 
@@ -270,7 +270,7 @@ Service code is the same locally and in production. The same `obs.Init` works ag
 
 ### Context
 
-[ADR-0500](0500-observability.md) pins the Grafana LGTM backend for all four signals. Above that backend, an operator in an incident asks four questions. Each question needs a surface that owns it:
+The sections above pin the Grafana backend for all four signals. Above that backend, an operator in an incident asks four questions. Each question needs a surface that owns it:
 
 | Question | Owning surface |
 | --- | --- |
@@ -285,20 +285,21 @@ Without a stated dashboard structure, a growing dashboard set leads to two failu
 
 ### Decision drivers
 
+Driver 1 of this ADR holds here: dashboards are code. Four more apply:
+
 1. **One pane of glass.** Two tools that seem to own the same signals are an operational cost, not redundancy.
-2. **Dashboards as code**, per principle 1 of [ADR-0000](0000-foundations.md). The observability surface lives in git.
-3. **Bounded footprint**, per principle 2 of [ADR-0000](0000-foundations.md). The platform pays for signal, not for stacks.
-4. **The landing page answers one question in seconds**, without a scan of a table.
-5. **No UI mutates desired state.** A debug surface is not a control surface.
+2. **Bounded footprint**, per principle 2 of [ADR-0000](0000-foundations.md). The platform pays for signal, not for stacks.
+3. **The landing page answers one question in seconds**, without a scan of a table.
+4. **No UI mutates desired state.** A debug surface is not a control surface.
 
 ### Considered options
 
 #### Application-observability suite
 
-| Option | 1 Service map | 2 Dashboards as code | 3 Footprint | Verdict |
+| Option | 1 Service map | Dashboards as code, driver 1 above | 2 Footprint | Verdict |
 | --- | --- | --- | --- | --- |
 | **Grafana stack and bundled Hubble UI** | Hubble UI, live | JSON in git | zero added, because both already run | **Chosen** *(reasoned)* |
-| [Coroot Community Edition](https://github.com/coroot/coroot/blob/main/LICENSE), Apache-2.0 | keyed by Deployment, with no name collapse | **UI-only click-ops state in ClickHouse**. It is not in git, not reviewable, and invisible to Argo | five always-on components and ClickHouse | Rejected. It fails driver 2 completely and duplicates most of the Grafana stack. CE also has no SSO or RBAC and about 7 days of retention. It needs tracefs and debugfs mounts. It has no stable query API for the acceptance gauge of [ADR-0601](0601-testing-strategy.md). Its eBPF extras cover uninstrumented workloads, and instrumented services already give more through OTLP |
+| [Coroot Community Edition](https://github.com/coroot/coroot/blob/main/LICENSE), Apache-2.0 | keyed by Deployment, with no name collapse | **UI-only click-ops state in ClickHouse**. It is not in git, not reviewable, and invisible to Argo | five always-on components and ClickHouse | Rejected. It fails driver 1 above completely and duplicates most of the Grafana stack. CE also has no SSO or RBAC and about 7 days of retention. It needs tracefs and debugfs mounts. It has no stable query API for the acceptance gauge of [ADR-0601](0601-testing-strategy.md). Its eBPF extras cover uninstrumented workloads, and instrumented services already give more through OTLP |
 | Cisco Isovalent Enterprise Hubble | maintained, with no collapse defect | not applicable | not applicable | Commercial, per principle 3 of [ADR-0000](0000-foundations.md) |
 | No map at all | the `hubble` CLI answers only point queries | not applicable | zero | The UI is free once Hubble runs |
 
@@ -330,13 +331,14 @@ Both candidate feeds fail by structure, so no Grafana service-map dashboard is b
 
 #### Grafana owns application observability
 
-Dashboards form a funnel of three levels. Each level answers one question and links down. All are JSON under `infra/observability/dashboards/`, per [ADR-0500](0500-observability.md).
+Dashboards form a funnel of three levels. Each level answers one question and links down. All are JSON under `infra/observability/dashboards/`.
 
 | Level | Dashboard | Question | Home |
 | --- | --- | --- | --- |
 | L1 | **Overview**, `overview.json` | Whether anything is wrong now, and where | **yes** |
 | L1.5 | **Applications**, `applications.json` | What runs, and how big or busy each workload is | |
 | L2 | **Service detail**, `service-detail.json` | Which symptom this service shows: SLO, RED, resources, logs, traces, profiles | |
+| L2 | **Errors**, `errors.json` | Which fault fails, how often, and whether it is new | |
 | L3 | **Platform components**, `platform-components.json` | Whether a stateful dependency is the cause | |
 | L3 | **Network: policy denials**, `hubble-drops.json` | Whether a NetworkPolicy blocks a flow | |
 | L3 | **Registry health**, `registry-health.json` | Whether the public registry path, its replicas, node readiness, or etcd latency is the cause | |
@@ -347,7 +349,7 @@ Dashboards form a funnel of three levels. Each level answers one question and li
 1. **Cluster capacity**: node CPU, memory, and free disk. Committed CPU and memory requests. Used pod slots.
 2. Firing Prometheus alerts: a count and a table, from `ALERTS`.
 3. Cluster-wide golden signals: total requests per second, 5xx percentage, p95.
-4. Per-service SLO table: the SLIs and window that [ADR-0500](0500-observability.md) defines. The expressions match the Service detail SLO tiles, and each row links to it.
+4. Per-service SLO table: the SLIs and window of [Service level objectives](#service-level-objectives). The expressions match the Service detail SLO tiles, and each row links to it.
 5. One-line platform-dependency stats for Postgres, Temporal, and policy drops, with links to their L3 dashboards.
 
 Capacity sits above the alert count. This is the one exception to the rule that the verdict comes first. Capacity is the only *leading* row, and that earns it the position. Exhausted disk, memory, or schedulable capacity is still actionable, but a firing alert is already the incident. Capacity also has no other home, because every other panel is per service or per dependency.
@@ -356,7 +358,7 @@ The row shows both ceilings, because they are different failures. Committed requ
 
 **Applications** is the workload directory, one click below Overview. kubeletstats drives it, so idle and non-HTTP pods appear. The SLO table depends on HTTP traffic and does not guarantee this.
 
-A new panel states its place. It changes the L1 verdict, or it describes one service at L2, or one dependency at L3. A question that fits none of the three is a Grafana Explore query, not a committed dashboard.
+A new panel states its place. It changes the L1 verdict, or it describes one service at L2, or one dependency at L3. A question that fits none of the three is a Grafana Explore query, not a committed dashboard. The exception is planned work, which is not triage: `load-test.json` reads a k6 run, and `supply-chain.json` reads builds and the image inventory. Each such dashboard names its question and says that it is outside the funnel.
 
 #### Hubble UI owns the service map
 
@@ -392,22 +394,17 @@ There are no per-service drop panels, because live investigation belongs to Hubb
 4. **Hubble UI**: what talks to what, and whether the network denies a flow now.
 5. **Headlamp**: which pods exist, and what they report.
 
-No signal overlaps. Every application signal belongs to Grafana. The live flow map and drop inspection belong to Hubble UI. Drop history and alerting belong to Grafana, because they need Prometheus retention, which the UI does not have.
-
 ### Consequences
 
 #### Positive
 
 - One stack to operate and one place to look first. There is no second observability suite to patch, store data for, or reconcile.
-- Every dashboard is a git artifact: reviewable, reproducible, and visible to Argo.
 - Operators land on a verdict, not on a table.
 - The map and the debug UI cost nothing extra. Hubble already runs for the audit surface, and Headlamp is one deployment on the existing ops-origin pattern.
 - Because UIs are read-only by default, no UI becomes a control plane that bypasses GitOps.
 
 #### Negative and Risks
 
-- The map collapses multi-role workloads by name. This is accepted as cosmetic.
-- Hubble UI upstream is stagnant. This is accepted, with the exception recorded above.
 - Idle event-driven services show empty RED panels until traffic arrives. kubeletstats rows are always present.
 - `view` blocks secrets, exec, and port-forward. But log tailing still shows any sensitive value an application logs. Pod specs and ConfigMaps also show inline env literals. Access requires the operator claim and AAL2.
 - Headlamp is one more always-on component to patch in every environment. It is accepted as Core operational surface. A project removes it with `enabled: false` in the env overlay.
@@ -416,7 +413,7 @@ No signal overlaps. Every application signal belongs to Grafana. The live flow m
 
 ### Context
 
-Errors already reach the backends, per [ADR-0400](0400-frontend.md) and [ADR-0500](0500-observability.md):
+Errors already reach the backends, per [ADR-0400](0400-frontend.md) and the sections above:
 
 - Services emit `ERROR`-level structured logs into Loki.
 - Failing requests go into Tempo, head-sampled at full rate.
@@ -439,20 +436,20 @@ The last row sets the shape of this decision. Issue lifecycle is a workflow prod
 
 ### Decision drivers
 
-1. **Cross-signal correlation**, per driver 6 of [ADR-0500](0500-observability.md). An error must reach its trace, its logs, and its profile. A tracker with its own store is a signal island. The only way back out of it is a copied trace id.
-2. **One primitive per concern**, per principle 5 of [ADR-0000](0000-foundations.md). A tracker adds a second SDK, a second agent in the browser, and a second ingest path for telemetry that the collector already carries.
-3. **The always-on floor is the budget**, per principle 2. A component joins Core only when nothing on the floor covers its concern.
-4. **Operational sovereignty**, per principle 3. Stack traces and error messages are some of the most sensitive telemetry a platform emits.
-5. **Cardinality discipline**, per [ADR-0500](0500-observability.md). Grouping keys have no bound by nature, and a label with no bound destroys a metrics store.
+Drivers 6 and 4 of this ADR hold here: an error must reach its trace, its logs, and its profile, and the platform hosts its own telemetry. The cardinality rules above hold too, because grouping keys have no bound by nature. Three more apply:
+
+1. **One primitive per concern**, per principle 5 of [ADR-0000](0000-foundations.md). A tracker adds a second SDK, a second agent in the browser, and a second ingest path for telemetry that the collector already carries.
+2. **The always-on floor is the budget**, per principle 2. A component joins Core only when nothing on the floor covers its concern.
+3. **Operational sovereignty**, per principle 3. Stack traces and error messages are some of the most sensitive telemetry a platform emits.
 
 ### Considered options
 
-| Option | 3 Added always-on components | 1 Correlation with traces and logs | Licence | Verdict |
+| Option | 2 Added always-on components | Correlation with traces and logs, driver 6 above | Licence | Verdict |
 | --- | --- | --- | --- | --- |
 | **OTel `exception.*` records in the existing backends** | **none** | native: the same collector, the same trace ids, the same Grafana | none | **Chosen.** It gives grouping and novelty at no floor cost *(reasoned)* |
 | **GlitchTip** | Django app, Postgres, Redis | a copied trace id, by hand | MIT | The strongest self-hosted tracker for this platform's size. It is Sentry-SDK-compatible, so the ingest protocol is an exit. **Deferred to a Scale swap**, not rejected. The trigger is below |
 | Sentry, [self-hosted](https://develop.sentry.dev/self-hosted/) | Kafka, ClickHouse, Snuba, Relay, Redis, Postgres, and several worker classes | the same island | **BUSL or FSL, not OSI open source** | Rejected for two reasons. It brings a datastore fleet and a message bus to the floor for one concern. Its licence also makes it a governance dependency, not a component we own. Upstream supports Compose. Kubernetes has only a community chart |
-| Highlight.io | ClickHouse and its own services | the same island | Apache-2.0 | Open and capable, with session replay. It is a second observability platform next to the Grafana stack. [ADR-0500](0500-observability.md) already refused that consolidation when it rejected SigNoz |
+| Highlight.io | ClickHouse and its own services | the same island | Apache-2.0 | Open and capable, with session replay. It is a second observability platform next to the Grafana stack. The backend table above already refused that consolidation when it rejected SigNoz |
 | [Bugsink](https://github.com/bugsink/bugsink) | one service and its database | a copied trace id, by hand | Polyform Shield: source-available, non-compete | The same shape as the row above, with a smaller footprint. Its licence is recorded, and it does not disqualify the tool, per principle 4. GlitchTip is MIT and has the longer operating history. That is the whole difference |
 | Sentry SaaS, Bugsnag, Rollbar | none | the same island | proprietary | Fails principle 3, and stack traces are the payload most likely to carry user data. It would join the swap list of [ADR-0000](0000-foundations.md), not the floor |
 | Do nothing | none | native | none | The honest baseline. Errors stay findable but cannot be grouped. A fault that fires all the time looks the same as a fault that fired once |
@@ -463,7 +460,7 @@ Sources:
 
 **The two open trackers lose to a design, not to a rival product.** GlitchTip and Highlight are both good at their work, and weight is not the whole objection.
 
-An error tracker owns a *second copy* of telemetry that the collector already carries. The step from an exception to the trace that produced it becomes a copy-paste between two systems. [ADR-0500](0500-observability.md) spent components to avoid signal islands. Adding one back to gain grouping reverses that trade.
+An error tracker owns a *second copy* of telemetry that the collector already carries. The step from an exception to the trace that produced it becomes a copy-paste between two systems. This ADR spent components to avoid signal islands. Adding one back to gain grouping reverses that trade.
 
 ### Decision
 
@@ -473,7 +470,7 @@ An error tracker owns a *second copy* of telemetry that the collector already ca
 | --- | --- |
 | Recording | a failure is recorded as an OTel exception with `exception.type`, `exception.message`, and `exception.stacktrace`. It goes on the active span and into a log record. `libs/go/observability` and the frontend wiring do this. Service authors do not write it by hand |
 | Grouping | services compute a stable **`error.fingerprint`**. It is a hash over the exception type and the top application frames. Line numbers, addresses, and vendor frames are excluded, so a cosmetic edit does not create a new fault |
-| Cardinality | `error.fingerprint` is **log structured metadata and a span attribute only**. It is never a Loki stream label and never a metric label, per [ADR-0500](0500-observability.md) |
+| Cardinality | `error.fingerprint` is **log structured metadata and a span attribute only**. It is never a Loki stream label and never a metric label, per [Cardinality discipline](#cardinality-discipline) |
 | Counting | one bounded metric, `errors_total{service, kind}`. `kind` is a small closed enumeration that the `obs` helpers own. The fingerprint is not on this metric |
 | Release attribution | every record carries the image tag and commit that [ADR-0112](0112-release-and-versioning.md) already stamps. So the deploy that introduced an error is a filter |
 | Frontend frames | source maps are kept as build artefacts per release and are **not** shipped to the browser. Symbolication is a deliberate step against the stored map, not an always-on service |
@@ -486,7 +483,7 @@ An error tracker owns a *second copy* of telemetry that the collector already ca
 
 Grouping by fingerprint is a query. Knowing that a fingerprint is new is state, and the floor holds no store for it.
 
-The default is a scheduled comparison of the current window's fingerprints against the previous window. A set difference emits a `ticket`-severity alert. This catches a new fault within the window. It misses a fault that appeared and stopped inside the window. That guarantee is narrower than a tracker's persistent fingerprint store, not equal to it.
+The Errors dashboard compares the current window's fingerprints with the previous window, and shows the set difference. A person reads it: no alert fires on a new fault. The rate and burst alerts fire only when a fault is frequent. So a new fault that stays rare waits until someone opens the dashboard. It also misses a fault that appeared and stopped inside the window. That guarantee is narrower than a tracker's persistent fingerprint store, not equal to it.
 
 #### GlitchTip is the Scale swap
 
@@ -505,7 +502,7 @@ The seam is real and the cost of waiting has a bound. So this is a deferral, not
 | Errors need state: assignment, resolution, regression detection | **Decisive**, and it is the trigger above. State is what a tracker sells, and a query cannot hold it |
 | The fingerprint is unstable across cosmetic edits | **None on the decision**, and decisive on the hash. The frame-selection rule is the thing to fix, and this ADR owns it |
 | A frontend error needs a readable stack in the UI | **None.** Symbolication against the kept source map is a deliberate step. Shipping maps to the browser is a different decision, in [ADR-0400](0400-frontend.md) |
-| Error volume grows past the log store's retention | **None on the product choice**, and decisive on retention: the same signal, a shorter window. [ADR-0500](0500-observability.md) owns it |
+| Error volume grows past the log store's retention | **None on the product choice**, and decisive on retention: the same signal, a shorter window. [Backend](#backend) owns it |
 | A vendor error tracker becomes acceptable | **Decisive**. It is a move down axis B, not a change of mechanism, per [`adoption-path.md`](../adoption-path.md) |
 
 ### Consequences
@@ -520,7 +517,7 @@ The seam is real and the cost of waiting has a bound. So this is a deferral, not
 #### Negative and Risks
 
 - **No issue lifecycle.** Nobody assigns, resolves, or reopens an error. This is a deliberate choice: that work belongs in the forge, and a second backlog is worse than none.
-- **Novelty detection is bound to the window**, as above. This is the biggest gap and the clearest trigger for the swap.
+- **Novelty detection is a dashboard that a person reads, and it is bound to the window**, as above. No alert fires on a new fault. This is the biggest gap and the clearest trigger for the swap.
 - **Frontend symbolication is a manual step** against a stored source map. A minified trace is unreadable until someone does it.
 - **The fingerprint is ours to get right.** Too coarse, and it merges distinct faults. Too fine, and it creates a new fault per release. It lives in the `obs` helpers, so it is tuned in one place, and it has unit tests.
 - **Grouping is a query, not a landing page.** An engineer runs a dashboard and does not open an inbox.
@@ -558,7 +555,7 @@ The archive is never reachable from the product origin. A map served to a browse
 - Every service exposes `/livez` and `/readyz` on the admin port, and liveness never checks dependencies. `(CI: lint-service-contract)`
 - The Grafana stack owns application observability: overview, SLO and RED, resources, logs, traces, and profiling. Dashboards live as JSON under `infra/observability/dashboards/`.
 - Dashboards sit in the funnel of L1, L1.5, L2, and L3. `overview.json` is the Grafana home dashboard, and every one of its panels turns red or links down a level.
-- A question that fits no level in the funnel is a Grafana Explore query, not a committed dashboard.
+- A question that fits no level in the funnel is a Grafana Explore query, not a committed dashboard. A dashboard for planned work, such as a load run, names its question and says that it is outside the funnel.
 - The service map is the bundled Hubble UI at `hubble.ops.<host>` behind the ops forward-auth. No separate APM suite is deployed.
 - No Grafana service-map dashboard is built from Tempo `service_graphs` or the Hubble `flow` metric. Both fail by structure. Adding one back requires a new review of this ADR.
 - The Hubble `drop` metric stays on for history and alerting. The `flow`, `tcp`, `http`, and `dns` metrics stay off.
