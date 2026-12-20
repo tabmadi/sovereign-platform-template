@@ -69,6 +69,10 @@ The inner loop routes to native services through an EndpointSlice. The EndpointS
 
 `just cluster-heal` restarts the node, which clears a half-restored Cilium datapath. Then it stamps the edge glue again. It is idempotent. Run it each time the cluster survives an event on the host.
 
+## Read the API
+
+`just api-docs` shows `internal.json` in a local Scalar page. It needs no cluster and no login. The page reaches only its own local server, so the document stays on your machine.
+
 ## UI work: the mock
 
 ```sh

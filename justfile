@@ -16,6 +16,10 @@ default:
 setup:
     nix develop --command just setup-node
 
+# Fetch every tool of the dev shell now, before work offline. Otherwise each one is fetched on its first use
+tools-fetch: in-shell
+    tabkit-tools fetch
+
 # Install the locked node_modules of the workspace, in the hoisted layout that Next.js and the checks of flake.nix use
 setup-node: in-shell
     bun install --frozen-lockfile --linker=hoisted
@@ -121,6 +125,10 @@ dev-forward *args: in-shell
 # Run next dev on the host, where the local edge routes `/`, per ADR-0400
 dev-frontend: in-shell
     EDGE_PUBLIC_ORIGIN=https://dev.localtest.me:8443 tabkit-ops dev-frontend
+
+# Show the internal API in a local Scalar page, with no cluster, per ADR-0400. Stop it with Ctrl+C
+api-docs: in-shell
+    tabkit-api-docs apps/frontend/public/devportal/openapi/internal.json
 
 # Serve the committed internal.json projection with Prism behind the real edge, per ADR-0600
 mock-start *args: in-shell

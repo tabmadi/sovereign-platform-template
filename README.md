@@ -231,7 +231,7 @@ Every tool here also has a row in [`docs/reference/tool-register.md`](docs/refer
 # A new project
 nix flake new -t github:tabmadi/sovereign-platform-template my-platform
 cd my-platform && git init && git add -A
-nix develop                     # the pinned toolchain from flake.lock, and the git hooks
+nix develop                     # the git hooks, and the pinned tools on first use
 just init                       # seven questions: names, forge, and provisioning
 just bootstrap                  # dependencies, .env, and the SOPS keys
 just secrets-age                # your age key, per ADR-0202

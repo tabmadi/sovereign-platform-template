@@ -13,7 +13,7 @@
     };
     # A new version is a new tag here.
     tabkit = {
-      url = "github:tabmadi/tabkit/v0.48.0";
+      url = "github:tabmadi/tabkit/v0.49.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixos-stable.follows = "nixos";
@@ -201,7 +201,7 @@
           # The dprint wrapper of tabkit, which passes the shared config and the plugins.
           dprint = lib.findFirst (
             p: lib.getName p == "dprint"
-          ) (throw "no dprint in the dev shell") config.devShells.default.nativeBuildInputs;
+          ) (throw "no dprint in the dev shell") config.tabkit.tools;
           # Helm and Alertmanager templates are Go templates in a YAML file, and no YAML formatter parses them.
           # A SOPS file is signed over its exact text, so a formatter run would break its MAC.
           dprintExcludes = "--excludes '**/templates/**' '**/*.enc.yaml'";
@@ -210,6 +210,8 @@
           _module.args.pkgs = pkgs;
 
           tabkit.packages = gateTools ++ [
+            # A local Scalar page for an OpenAPI document, per ADR-0400.
+            inputs.tabkit.packages.${system}.tabkit-api-docs
             # The frontend dev server and the Next.js build run on Node.js, per ADR-0110.
             pkgs.nodejs_26
             pkgs.gopls
