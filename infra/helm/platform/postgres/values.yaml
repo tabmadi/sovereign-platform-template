@@ -54,7 +54,7 @@ cluster:
       - orgs
       - payment
       - kratos
-      # Hydra's database. It is created here even though `hydra_thirdparty` is off by default.
+      # Hydra's database. It is created here even though `hydra.enabled` is off by default.
       - hydra
       - temporal
       - temporal_visibility

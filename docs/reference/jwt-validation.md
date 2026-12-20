@@ -1,6 +1,6 @@
 # JWT validation
 
-This document is the single definition of how the edge validates a JWT that Hydra issues. [ADR-0304](../adr/0304-identity-and-authorization.md) and [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) refer to it. Browser callers use the Kratos session cookie instead. This document covers the JWT path for third-party clients and machine clients. That path exists only when Hydra is enabled with `hydra_thirdparty`.
+This document is the single definition of how the edge validates a JWT that Hydra issues. [ADR-0304](../adr/0304-identity-and-authorization.md) and [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) refer to it. Browser callers use the Kratos session cookie instead. This document covers the JWT path for third-party clients and machine clients. That path exists only when Hydra is enabled with `hydra.enabled`.
 
 ## Validation contract
 

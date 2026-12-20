@@ -28,7 +28,7 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | An OpenFGA consistency token | a read-after-write staleness bug seen in production: a user completes a mutation and is then denied what it granted | **alert**, when a rule counts authorization denials that follow a mutation on the same resource | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | Ops-tier token isolation | an origin under the apex that is not first-party, or the product showing user-supplied content to other users | **query** over the ingress set for the first. **event** for the second | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
 | A partner credential tier | a party outside the organisation gets credentials for the API | **event** | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
-| Console sign-on through Hydra | the `hydra_thirdparty` flag is on for another reason, or an offboarding leaves a forge account active | **event** | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
+| Console sign-on through Hydra | the `hydra.enabled` flag is on for another reason, or an offboarding leaves a forge account active | **event** | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
 | The forge migration to Forgejo | the platform cluster serves its first environment | **event** | [ADR-0116](../adr/0116-forge-and-pipelines.md) |
 | A tracker beside the forge's issues | the team names a planning need that the forge cannot hold | **event**. Labelled a **bet**: no importer reads Forgejo | [ADR-0115](../adr/0115-work-tracking.md) |
 | SemVer for a published artifact | an artifact is published for a consumer outside this repository to pin | **event** | [ADR-0112](../adr/0112-release-and-versioning.md) |

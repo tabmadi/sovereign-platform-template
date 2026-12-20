@@ -259,7 +259,7 @@ Self-hosting multiplies consoles: Forgejo, zot, Grafana, Argo CD, Headlamp, Hubb
 
 **The answer is the identity stack in the tree, not a ninth component.** Kratos is the identity source, and the login UI exists at `/auth/login`. Ory Hydra is the OIDC provider that a console consumes, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). When one Kratos identity is deactivated, access to every console that consumes it ends at once.
 
-**Hydra is Opt-in**, behind the `hydra_thirdparty` flag, per [`operational-surface.md`](../operational-surface.md). Until the flag is on, no console signs in over OIDC. Consoles behind the ops gate need no login of their own, as described above. Forgejo is not behind that gate, so it keeps one local account for each person.
+**Hydra is Opt-in**, behind the `hydra.enabled` flag, per [`operational-surface.md`](../operational-surface.md). Until the flag is on, no console signs in over OIDC. Consoles behind the ops gate need no login of their own, as described above. Forgejo is not behind that gate, so it keeps one local account for each person.
 
 | Option | Verdict |
 | --- | --- |
@@ -271,7 +271,7 @@ Self-hosting multiplies consoles: Forgejo, zot, Grafana, Argo CD, Headlamp, Hubb
 
 | Field | Value |
 | --- | --- |
-| **Trigger** | the `hydra_thirdparty` flag is on for another reason, or an offboarding leaves a forge account active |
+| **Trigger** | the `hydra.enabled` flag is on for another reason, or an offboarding leaves a forge account active |
 | **Seam** | ✓ Hydra is a chart flag. Forgejo adds an OIDC auth source with no data change, and an existing account links to its Kratos identity at its next login |
 | **Cost if adopted late** | each person keeps a separate forge password, and offboarding is two actions: the Kratos identity and the forge account |
 

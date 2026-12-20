@@ -23,7 +23,8 @@ Hydra issues the tokens, per [ADR-0304](../adr/0304-identity-and-authorization.m
 1. Fill the `hydra-secrets` entry of the environment's SOPS bundle: `secretsSystem`, `secretsCookie`, and `dsn`. The [secrets runbook](secrets-runbook.md) gives the steps. The `hydra` database already exists.
 2. In `infra/gitops/platform/<env>/values.yaml`, set `hydra.enabled: true`.
 3. In the same file, set `hydra.hydra.config.urls.self.issuer` to `https://<host>/oauth2/`.
-4. Set the same issuer in the Oathkeeper JWT authenticator, as `trusted_issuers` under `authenticators.jwt.config` in `infra/auth/oathkeeper/values.yaml`. The edge then checks the issuer, the audience `api`, and RS256, per [`jwt-validation.md`](../reference/jwt-validation.md).
+4. Run `just gen`. It adds the Hydra and hydra-maester images to the allowlist that Kyverno enforces.
+5. Set the same issuer in the Oathkeeper JWT authenticator, as `trusted_issuers` under `authenticators.jwt.config` in `infra/auth/oathkeeper/values.yaml`. The edge then checks the issuer, the audience `api`, and RS256, per [`jwt-validation.md`](../reference/jwt-validation.md).
 
 ## 3. Route the token endpoint
 
@@ -35,11 +36,14 @@ The platform does not ship this step yet. The edge has no route to Hydra, so an 
 
 ## 4. Register the client
 
-There is no self-service dashboard yet. An operator registers each client.
+Each client is a line in git, per principle 1 of [ADR-0000](../adr/0000-foundations.md). There is no self-service dashboard yet.
 
-1. Run `just hydra-client <name> "<scopes>"` against the environment. It prints the client id and the secret once.
-2. Hand the secret over through a secure channel, never by email or chat.
-3. Record who holds the client, so offboarding can delete it.
+1. Add the client to `apiClients` in `infra/gitops/platform/<env>/values.yaml`, such as `{ name: acme, scope: "catalog.read" }`. Name the party it belongs to in a comment.
+2. Merge it. Argo CD applies it, and hydra-maester creates the client in Hydra.
+3. Run `just hydra-client acme` against the environment. It prints the client id and the secret.
+4. Hand the secret over through a secure channel, never by email or chat.
+
+To offboard the party, delete its line and merge. hydra-maester deletes the client.
 
 The client then asks `/oauth2/token` for a token with its id and secret, and sends the token as `Authorization: Bearer` on `/api`. The edge validates it and injects the identity headers. A service decides what the caller may do, as for any other request.
 

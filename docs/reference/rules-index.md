@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 235 |
-| Review-enforced | 478 |
-| **Total** | **713** |
+| Review-enforced | 477 |
+| **Total** | **712** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -37,10 +37,9 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | One primitive per concern covers the repository's own machinery. A task, script, test, or workflow names the failure class it owns or the mechanism it replaces. One that names neither, or duplicates the work of another, is deleted. Additions and deletions land in the same change. | review |
 | Go and TypeScript only. No tool may assume a runtime that is not pinned in `flake.lock`, per [ADR-0100](../adr/0100-toolchain.md). | `lint-node-scope` in CI |
 | Licence, governing body, and project maturity are **recorded** for every component and **do not veto** a choice. | review |
-| Local and production differ in topology only. Charts, code, and commands do not diverge. | review |
 | Generated code is committed and drift-checked in CI. | `ci-gen` in CI |
 | Service-to-service communication is HTTP through generated OpenAPI clients. Shared databases, shared code, and cross-service workflow calls are forbidden. | `ci-lint` in CI |
-| Local development uses the same Helm charts, container images, and commands as production. Topology may differ, and the interface may not. | review |
+| Local and production differ in topology only. They use the same charts, images, code, and commands, and the interface does not differ. | review |
 
 ## ADR-0001: Documentation Conventions
 

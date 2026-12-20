@@ -1,0 +1,20 @@
+{{- /* The machine clients of the public API, per ADR-0304 and docs/guide/offer-the-api.md. hydra-maester creates each
+       one in Hydra and writes its id and secret to the Secret `api-client-<name>`. So the clients live in git. */}}
+{{- if .Values.hydra.enabled }}
+{{- range .Values.apiClients }}
+---
+apiVersion: hydra.ory.sh/v1alpha1
+kind: OAuth2Client
+metadata:
+  name: {{ .name }}
+  annotations:
+    # The CRD arrives with Hydra in the same sync.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  clientName: {{ .name }}
+  grantTypes: [client_credentials]
+  scope: {{ .scope | quote }}
+  audience: [api]
+  secretName: api-client-{{ .name }}
+{{- end }}
+{{- end }}

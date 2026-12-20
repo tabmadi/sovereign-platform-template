@@ -115,7 +115,7 @@ spec:
       stringData:
         email: ""
         password: ""
-    # Only when `hydra_thirdparty` is on, per ADR-0305. The Ory release deploys
+    # Only when `hydra.enabled` is on, per ADR-0305. The Ory release deploys
     # Hydra next to Kratos. It reads all three keys from this Secret, because
     # `hydra.secret.enabled` is false in `infra/helm/platform/ory/values.yaml`.
     # `dsn` names the same owner role as every other DSN here, on the `hydra`

@@ -165,7 +165,7 @@ Sometimes sovereignty binds for real: through data residency, regulatory control
 - alert routing, per [ADR-0502](0502-alerting-and-on-call.md)
 - source control and CI, per [ADR-0116](0116-forge-and-pipelines.md)
 - image registry, per [ADR-0113](0113-supply-chain-security.md#image-registry)
-- object storage, per [ADR-0200](0200-cluster-topology.md)
+- object storage, per [ADR-0207](0207-cluster-storage.md)
 - single sign-on across platform consoles, per [ADR-0304](0304-identity-and-authorization.md)
 
 Each one is a first-class decision here, not a signup. Some carry costs that engineering effort cannot fully remove. Outbound email deliverability is the main example.
@@ -308,7 +308,7 @@ This ADR borrows its framing and does not invent it. Where a decision here has a
 | Poppendieck, *Lean Software Development* | The **last responsible moment**: deferral with a written trigger |
 | Feathers, *Working Effectively with Legacy Code* | **Seams** |
 | Conway, 1968 | Boundaries track teams, not features, in force 2 of axis A |
-| Nygard, [*Documenting Architecture Decisions*](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions), 2011 | The ADR form itself: one decision per file, immutable once accepted, and superseded, not edited. [MADR](https://adr.github.io/madr/) supplies the section set, per [ADR-0001](0001-documentation-conventions.md) |
+| Nygard, [*Documenting Architecture Decisions*](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions), 2011 | The ADR form itself: one decision per file. Nygard keeps an accepted ADR immutable and supersedes it. This set rewrites an ADR in place instead, per *Statuses* above. [MADR](https://adr.github.io/madr/) supplies the section set, per [ADR-0001](0001-documentation-conventions.md) |
 | [CNCF Platforms White Paper](https://tag-app-delivery.cncf.io/whitepapers/platforms/) | Platform as a product with users. It gives the capability framing behind the tiers in [`docs/operational-surface.md`](../operational-surface.md) |
 
 ### 12-Factor conformance
@@ -338,8 +338,8 @@ Principle 7 applies to standards as it applies to tools: a standard with no reco
 | --- | --- |
 | **ISO 27001**, **SOC 2** | Certification frameworks that describe an audited management system. They are not design guidance. The controls they examine are already decided: supply chain in [ADR-0113](0113-supply-chain-security.md), secrets in [ADR-0202](0202-secrets.md), retention in [ADR-0300](0300-data.md#data-lifecycle-and-privacy), and access in [ADR-0304](0304-identity-and-authorization.md). The adoption of one adds an evidence programme and an auditor. That is a commercial decision about who buys the product, not an architectural one |
 | **NIST SSDF**, SP 800-218 | A crosswalk over practices that [ADR-0113](0113-supply-chain-security.md) already decides through SLSA provenance, cosign signing, and admission verification. Its adoption produces a mapping table to maintain and changes no control |
-| **PCI DSS** | **Scope-triggered, not refused.** The platform stores no cardholder data, and a payment integration hands off to a provider. A project that takes card data directly brings PCI scope with it. That changes [ADR-0300](0300-data.md) and [ADR-0300](0300-data.md#data-lifecycle-and-privacy), not this document |
-| **TUF** | It solves repository compromise, rollback, and key distribution for a public update system with untrusted mirrors and many unknown consumers. This registry serves one estate, pinned by digest and verified at admission, per [ADR-0113](0113-supply-chain-security.md) and [ADR-0113](0113-supply-chain-security.md#image-registry). Its threat model is not ours |
+| **PCI DSS** | **Scope-triggered, not refused.** The platform stores no cardholder data, and a payment integration hands off to a provider. A project that takes card data directly brings PCI scope with it. That changes [ADR-0300](0300-data.md), not this document |
+| **TUF** | It solves repository compromise, rollback, and key distribution for a public update system with untrusted mirrors and many unknown consumers. This registry serves one estate, pinned by digest and verified at admission, per [ADR-0113](0113-supply-chain-security.md). Its threat model is not ours |
 | **AsyncAPI** | There is no async wire contract to describe. Durable async is Temporal workflows typed in Go, per [ADR-0302](0302-temporal.md), and the outbox is in-process. AsyncAPI would document a message bus that this platform does not run |
 | **OAM**, **Score**, **Backstage** | Abstraction layers over Kubernetes for teams who must not read manifests. Principle 2 bounds the floor, and the shared chart of [ADR-0201](0201-gitops.md) already *is* the abstraction. A second layer over it has no reader |
 | **CIS Kubernetes Benchmark** | Written against a general Kubernetes with a mutable node. Talos removes most of what it audits: no SSH, no kubelet config file, and no host package manager, per [ADR-0200](0200-cluster-topology.md). So a large share of its findings are not applicable, not passing. Pod Security Standards assert workload hardening directly instead |
@@ -350,19 +350,19 @@ Principle 7 applies to standards as it applies to tools: a standard with no reco
 
 All ADRs use these terms consistently. If a term is ambiguous in a later ADR, this glossary wins.
 
-**These words carry a second, unrelated sense elsewhere in the repository.** Both senses are correct, and the subject shows which sense is meant.
+**These words carry a second, unrelated sense elsewhere in the repository.** The list below gives the glossary sense. Both senses are correct, and the subject shows which sense is meant.
 
-| Word | Glossary sense | The other sense |
-| --- | --- | --- |
-| **floor** | the guaranteed minimum of the platform or of a primitive | *baseline* in a load-test run is the reference measurement that a later run is compared against, per [`docs/guide/performance-runbook.md`](../guide/performance-runbook.md). [`docs/security-baseline.md`](../security-baseline.md) is the index of controls |
-| **ceiling** | the point where an approach stops working, stated as a trigger | the `limits` field of a container, which is a scheduler value, per [ADR-0204](0204-resource-management.md) |
-| **trigger** | the observable condition that makes a deferred capability due | a *threshold* is a number whose doubling would change the decision, per [ADR-0001](0001-documentation-conventions.md). A trigger often tests a threshold, and the two are not interchangeable. One is a number, and the other is a condition |
-| **first-class** | served by the default path, not by a special case beside it | *native execution* is a service that runs as a host process and not in a container, per [ADR-0600](0600-local-development-loop.md) |
-| **requirement** | one row with an ID in a requirements file, per [ADR-0602](0602-behaviour-requirements.md) | the general need that a decision meets, as in *a stated requirement* or *a failure-response requirement* |
-| **tier** | a *local tier*: the inner loop or the full tier, per [ADR-0600](0600-local-development-loop.md) | a *trust tier* of URLs, per [ADR-0306](0306-trust-tiers-and-urls.md), and a *component tier*, per [`docs/operational-surface.md`](../operational-surface.md) |
-| **gate** | a *CI gate*: a check that a change must pass, per [ADR-0116](0116-forge-and-pipelines.md) | an *access gate*, such as the sign-in gate or the ops gate, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) |
+| Word | The other sense |
+| --- | --- |
+| **floor** | *baseline* in a load-test run is the reference measurement that a later run is compared against, per [`docs/guide/performance-runbook.md`](../guide/performance-runbook.md). [`docs/security-baseline.md`](../security-baseline.md) is the index of controls |
+| **ceiling** | the `limits` field of a container, which is a scheduler value, per [ADR-0204](0204-resource-management.md) |
+| **trigger** | a *threshold* is a number whose doubling would change the decision, per [ADR-0001](0001-documentation-conventions.md). A trigger often tests a threshold, and the two are not interchangeable. One is a number, and the other is a condition |
+| **first-class** | *native execution* is a service that runs as a host process and not in a container, per [ADR-0600](0600-local-development-loop.md) |
+| **requirement** | the general need that a decision meets, as in *a stated requirement* or *a failure-response requirement* |
+| **tier** | a *trust tier* of URLs, per [ADR-0306](0306-trust-tiers-and-urls.md), and a *component tier*, per [`docs/operational-surface.md`](../operational-surface.md) |
+| **gate** | an *access gate*, such as the sign-in gate or the ops gate, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) |
 
-- **Axis position**: this platform's load-bearing assumption, set in *Thesis* above: **A high, B maximal, C high**. An ADR cites the axis position and does not restate a service count or a headcount. So the assumption changes in one place.
+- **Axis position**: this platform's load-bearing assumption, set in *Thesis* above: **A high, B maximal, C high**.
 - **Seam**: a pre-built slot that a deferred capability drops into without restructuring. A deferral with a seam is additive. A deferral without one is a bet.
 - **Anchor**: the external standard that a principle rests on. A principle without one is marked **local**.
 - **Trigger**: the observable condition that makes a deferred capability due. A deferral states one, or it is indefinite.
@@ -373,6 +373,8 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 - **Island**: a bounded region that runs something other than the platform default: a language, a runtime, or a signal store. An island pins its own tools and does not widen the exception around it.
 - **Load-bearing**: a fact that the decision rests on. If the fact is removed, the decision changes. A fact that survives removal is context.
 - **First-class**: served by the default path, not by a special case beside it.
+- **Tier**: a *local tier*, the inner loop or the full tier, per [ADR-0600](0600-local-development-loop.md).
+- **Gate**: a *CI gate*, a check that a change must pass, per [ADR-0116](0116-forge-and-pipelines.md).
 - **Hot path**: the per-request code path. Every request pays the cost added here.
 - **Blast radius**: what a failure or a compromise reaches before something stops it.
 - **A signal with no reader**: an output whose only value is that someone else consults it, produced where nobody does. It is cost without benefit. The test is to name the reader. A SemVer bump names a pinner, per [ADR-0112](0112-release-and-versioning.md). A keyless signature names a stranger who verifies without the cooperation of the signer, per [ADR-0113](0113-supply-chain-security.md). An abstraction layer names whoever must not read the manifests underneath. Where the named reader does not exist here, the signal is refused, and the escape hatch is the arrival of that reader.
@@ -429,7 +431,6 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 
 ### Construction
 
-- Local and production differ in topology only. Charts, code, and commands do not diverge.
 - Generated code is committed and drift-checked in CI. `(CI: ci-gen)`
 - Service-to-service communication is HTTP through generated OpenAPI clients. Shared databases, shared code, and cross-service workflow calls are forbidden. `(CI: ci-lint)`
-- Local development uses the same Helm charts, container images, and commands as production. Topology may differ, and the interface may not.
+- Local and production differ in topology only. They use the same charts, images, code, and commands, and the interface does not differ.

@@ -158,9 +158,9 @@ This is a per-environment security posture, not a parity violation. The policy i
 
 ### OAuth2 server: Ory Hydra, when a public API exists
 
-Hydra is deployed behind the `hydra_thirdparty` flag when a project exposes a public API or external machine clients. It issues authorization-code and client-credentials tokens for third parties and external machines. The edge validates those tokens and converts them to the standard identity headers. So **the internal request shape is identical whether or not Hydra is deployed**.
+Hydra is deployed behind the `hydra.enabled` flag when a project exposes a public API or external machine clients. It issues authorization-code and client-credentials tokens for third parties and external machines. The edge validates those tokens and converts them to the standard identity headers. So **the internal request shape is identical whether or not Hydra is deployed**.
 
-Hydra is not used for internal service-to-service calls, which carry no token. When Hydra is deployed, it is the only issuer of external tokens. No service mints its own. Its values live in the Ory chart, in `infra/helm/platform/ory/values.yaml`. An operator registers each third-party client with `just hydra-client`, per [`offer-the-api.md`](../guide/offer-the-api.md).
+Hydra is not used for internal service-to-service calls, which carry no token. When Hydra is deployed, it is the only issuer of external tokens. No service mints its own. Its values live in the Ory chart, in `infra/helm/platform/ory/values.yaml`. Each third-party client is an entry in the environment values, which hydra-maester applies to Hydra, per [`offer-the-api.md`](../guide/offer-the-api.md).
 
 **The specifications decide token shape and validation, not this platform.** A third-party integrator brings a library, not a reading of our documentation. Every local variation here is a bug that someone else has to discover.
 

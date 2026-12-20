@@ -32,8 +32,8 @@ kratos:
         value: "true"
 
 # Hydra is a public-API add-on, per ADR-0305. It is off by default. Internal-only
-# projects run Kratos, Oathkeeper, and OpenFGA. The `hydra_thirdparty` flag turns
-# `hydra.enabled` on in the per-environment GitOps values.
+# projects run Kratos, Oathkeeper, and OpenFGA. An environment turns it on with
+# `hydra.enabled: true` in its GitOps values, per docs/guide/offer-the-api.md.
 hydra:
   enabled: false
   hydra:
@@ -57,6 +57,10 @@ hydra:
   secret:
     enabled: false
     nameOverride: hydra-secrets
+
+# The machine clients of the public API, per docs/guide/offer-the-api.md. Each entry is `{ name, scope }`. An
+# environment lists its own in its values, and nothing renders while Hydra is off.
+apiClients: []
 
 # The first operator of an environment, per ADR-0304. A Job creates the identity in the `first-operator` Secret
 # when the environment has no operator. The Secret is in the environment's SOPS bundle. Without it, the Job does nothing.

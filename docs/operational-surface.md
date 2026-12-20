@@ -87,7 +87,7 @@ These components do not ship by default. Each one is a variant that the Core flo
 
 ### Opt-in: behind a flag, off unless a project asks
 
-These are real components that most instances never need. A project flag controls each one, with the same pattern as `hydra_thirdparty`.
+These are real components that most instances never need. A project flag controls each one, with the same pattern as `hydra.enabled`.
 
 | Component | Concern | Flag or ADR |
 | --- | --- | --- |

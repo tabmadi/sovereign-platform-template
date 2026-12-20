@@ -17,7 +17,7 @@ dependencies:
     version: "0.64.0"
     repository: https://k8s.ory.sh/helm/charts
     condition: oathkeeper.enabled
-  # Hydra is a public-API add-on, per ADR-0305. It is deployed only when `hydra_thirdparty`
+  # Hydra is a public-API add-on, per ADR-0305. It is deployed only when `hydra.enabled`
   # is on. It is off by default for internal-only projects.
   - name: hydra
     version: "0.64.0"

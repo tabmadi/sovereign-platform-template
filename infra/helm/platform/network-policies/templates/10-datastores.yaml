@@ -13,7 +13,7 @@ spec:
     - fromEndpoints:
         - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: kratos }
         - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: ory-kratos-courier }
-        # Hydra, per ADR-0305. The `hydra_thirdparty` flag gates it, so this selects
+        # Hydra, per ADR-0305. The `hydra.enabled` flag gates it, so this selects
         # nothing until that environment deploys it. It is listed anyway, so the flag does
         # not need anyone to remember to change the caller list.
         - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: hydra }
