@@ -701,6 +701,12 @@ ops-forward ui: in-shell
       *) echo "error: ops-forward takes grafana, hubble, or argocd" >&2; exit 2 ;;
     esac
 
+# Register a machine client of the public API with Hydra, and print its secret once, per docs/guide/offer-the-api.md
+hydra-client name scope: in-shell
+    kubectl -n platform exec "$(kubectl -n platform get deploy -l app.kubernetes.io/name=hydra -o name)" -c hydra -- \
+      hydra create client --endpoint http://127.0.0.1:4445 --name {{ name }} --grant-type client_credentials \
+      --scope "{{ scope }}" --audience api --format json
+
 # Print the credential of the first operator of an environment, per ADR-0304
 ops-first-login env: in-shell
     sops -d infra/gitops/platform/{{ env }}/secrets/platform.enc.yaml | yq '.spec.secretTemplates[] | select(.name == "first-operator").stringData'

@@ -22,11 +22,16 @@ oathkeeper:
             # `.Extra` is the whole session body.
             subject_from: identity.id
             extra_from: "@this"
+        # A Hydra token on `/api`, per docs/reference/jwt-validation.md. Each environment that turns Hydra on sets its
+        # own issuer here, the same URL as `hydra.hydra.config.urls.self.issuer`.
         jwt:
           enabled: true
           config:
             jwks_urls:
               - http://hydra-public.platform.svc.cluster.local/.well-known/jwks.json
+            trusted_issuers: ["https://dev.example.com/oauth2/"]
+            target_audience: ["api"]
+            allowed_algorithms: ["RS256"]
         anonymous:
           enabled: true
           config: { subject: guest }
