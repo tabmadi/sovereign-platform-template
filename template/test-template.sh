@@ -120,7 +120,8 @@ for name in defaults own-hardware; do
     FAILED=1
     continue
   fi
-  differences="$(diff -rq --exclude=.git "$WORK/valid-$name" "$out" 2>&1 || true)"
+  # .tabkit holds the roots of the lazy tools, local state that git ignores, like .git.
+  differences="$(diff -rq --exclude=.git --exclude=.tabkit "$WORK/valid-$name" "$out" 2>&1 || true)"
   if [ -n "$differences" ]; then
     warn "${name}: a clone and a flake copy differ after init:"
     printf '      %s\n' "$differences" >&2
