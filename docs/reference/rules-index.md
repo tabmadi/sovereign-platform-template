@@ -1003,7 +1003,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The events table carries a declared data class and schema-level PII tags, and the erasure and DSAR workflows reach it. Raw IP addresses are never stored. | review |
 | Session replay ships only after the documented incident trigger fires, and only through its own ADR. | review |
 | The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. | `e2e` in CI |
-| A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. Both gates exist. Neither is enough alone. | review |
+| A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. The browser code that first emits one adds the browser check with it. Neither check is enough alone. | review |
 | Global Privacy Control counts as a refusal, and a visitor who sends it gets no prompt. | standard: Global Privacy Control |
 | The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0300](../adr/0300-data.md). | review |
 | The purpose mapping is configuration, reviewed at project instantiation. A change to it never changes the enforcement path. | review |

@@ -123,7 +123,7 @@ The load-bearing part is the ops path without storage. Because of it, a visitor 
 | Consent record | first-party, written through the analytics service. It carries a timestamp, the version of the purpose text shown, and the signal's source. GDPR `Art. 7(1)` requires that consent is demonstrable later |
 | Withdrawal | through the same control that grants it, per `Art. 7(3)`. Withdrawal stops emission on the next event, not on a support request |
 | Prior signals | [Global Privacy Control](https://globalprivacycontrol.org/) counts as a refusal. A visitor who sends it never gets a prompt. A prompt to someone who already answered is the dark pattern that the rule exists to stop |
-| Enforcement | **two points.** The browser wrapper emits no `marketing.*` event without a recorded grant. The analytics service drops any event that arrives without one. The second point exists because the first runs on a client the platform does not control |
+| Enforcement | **two points.** The browser emits no `marketing.*` event without a recorded grant. The analytics service drops any event that arrives without one. The second point exists because the first runs on a client the platform does not control. No browser code emits a `marketing.*` event yet, so the first code that does adds the browser check with it |
 | The consent record itself | PII. It has a declared class and a declared retention, and the erasure and DSAR workflows reach it like every other row, per [ADR-0300](0300-data.md#data-lifecycle-and-privacy) |
 | Purpose mapping | the one thing that varies by project and by counsel: which events fall under which purpose. It is configuration, reviewed at instantiation. **The mechanism above does not change with the answer** |
 
@@ -190,7 +190,7 @@ Sources:
 - The events table carries a declared data class and schema-level PII tags, and the erasure and DSAR workflows reach it. Raw IP addresses are never stored.
 - Session replay ships only after the documented incident trigger fires, and only through its own ADR.
 - The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. `(CI: e2e)`
-- A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. Both gates exist. Neither is enough alone.
+- A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. The browser code that first emits one adds the browser check with it. Neither check is enough alone.
 - Global Privacy Control counts as a refusal, and a visitor who sends it gets no prompt. `(ref: Global Privacy Control)`
 - The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0300](0300-data.md).
 - The purpose mapping is configuration, reviewed at project instantiation. A change to it never changes the enforcement path.
