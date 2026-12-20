@@ -111,7 +111,13 @@ Check for overlap:
 2. Check that a test cites each requirement ID.
 3. Read a sample line by line: one service, one app, one library.
 4. Check each comment in the sample against its code.
-5. Measure the docs in words, and compare with the time that `reading-path.md` promises.
+5. Read each ADR for four defects, whatever its length:
+   - A point made twice, or a rule restated in prose next to it.
+   - A procedure or a lookup, such as commands, a checklist, or a table of files. It moves to a guide or a reference.
+   - A fact that the tree no longer matches.
+   - Chronology that is not evidence for a verdict.
+
+   Length alone is not a defect. Considered options and rules are never cut to make an ADR shorter.
 
 ## After the last stage
 
