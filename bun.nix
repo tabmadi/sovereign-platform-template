@@ -455,7 +455,6 @@
   };
   "@libs/id" = copyPathToStore ./libs/ts/id;
   "@libs/money" = copyPathToStore ./libs/ts/money;
-  "@libs/observability" = copyPathToStore ./libs/ts/observability;
   "@libs/schemas" = copyPathToStore ./libs/ts/schemas;
   "@modelcontextprotocol/core@2.4.0" = fetchurl {
     url = "https://registry.npmjs.org/@modelcontextprotocol/core/-/core-2.4.0.tgz";

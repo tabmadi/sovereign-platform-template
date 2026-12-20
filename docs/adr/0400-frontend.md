@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** Platform team
-- **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** One Next.js app with route groups, server components by default, and `shadcn/ui` on Tailwind wired CSS-first, with every screen reading its data through one seam.
 
 ## Context
@@ -17,7 +17,7 @@ This ADR is the single entry point for a newcomer who works on the frontend.
 | Concern | Decision | ADR |
 | --- | --- | --- |
 | App count and route groups | one app, with the route groups `(landing\|panel\|devportal)` | [ADR-0111](0111-monorepo.md) |
-| Language and runtime | TypeScript, with Bun as the only JS runtime | [ADR-0110](0110-language-and-runtime.md) |
+| Language and runtime | TypeScript. Node.js runs every program, and Bun only installs | [ADR-0110](0110-language-and-runtime.md) |
 | Workspaces | Bun workspaces, no Turborepo | [ADR-0111](0111-monorepo.md) |
 | API clients | generated from each service's spec | [ADR-0303](0303-api-contracts-and-lifecycle.md) |
 | Login UI | custom Next.js that drives Kratos self-service flows | [ADR-0304](0304-identity-and-authorization.md) |
@@ -102,14 +102,12 @@ Sources:
 | --- | --- | --- |
 | Router | **App Router** | Pages Router does not fit the goal of heavy server work and small bundles |
 | Styling | **Tailwind, wired CSS-first** | CSS Modules and CSS-in-JS work, but the design contract is in Tailwind tokens. Mixing systems doubles the design-system surface |
-| Primitives | **shadcn/ui**, vendored as source by its CLI, built on Radix | Untitled UI is the displaced choice, with the same shape: copied source over headless primitives. It won driver 3 only while design came from a Figma kit. Radix and Tailwind by hand is the same thing without the components. Mantine and Park UI ship their own design language, and this driver keeps that contract for the brand |
 | Lint and format | **Biome, and Oxlint for the type-aware rules** | Biome with a minimal ESLint for the Next plugin is second-best. One formatter wins, and Oxlint adds only the rules that need types, per [ADR-0111](0111-monorepo.md). `next build`, Lighthouse CI, and the typed `next/image` and `next/font` APIs catch the Next-specific rules that matter |
 | Unit test runner | **Vitest on Node.js** | `bun test` runs on another runtime than the frontend server, and msw 3 does not intercept its fetch. Jest needs a transform setup that Vitest does not |
 | Spec renderer | **None. The route group serves the projection as one file** | Scalar embeds a Vue app and an AI SDK in the React app. Redoc's request console is behind a paywall. A docs platform, such as Fern or Mintlify, is a separate stateful service that duplicates the SDK codegen |
 | Access-denial UI | **the framework's `unauthorized.js` and `forbidden.js` interrupts** | An error boundary carries no status, misses the return path of a Server Action, and shows every denial as a crash. A per-page check is the same branch written once per route, and the forgotten one fails silently |
 | Feature flags | **OpenFeature SDK, noop provider** | Vercel `flags` is specific to a hosting platform and wrong for an in-cluster server |
 | Component catalogue | **an in-repo kitchen-sink route**, which also shows the brand | Storybook is useful, but it is not load-bearing with one app. Design is authored in the repository, so there is no second place to see a primitive. So the route is the catalogue, not a copy of one. The deferral below holds the condition |
-| i18n | **`next-intl`, from day one, enforced** | A retrofit of localisation means finding every string already shipped, and an extraction pass misses exactly the interpolated ones. Before the first screen, adoption costs a library and a message file. After it, adoption costs a sweep of the whole surface. The comparison is above |
 | Server-state fetching | **TanStack Query** for client-side reads | With RSC only, every interactive refetch becomes a route transition. SWR is lighter, but it lacks the mutation and invalidation model that the panel uses |
 | Client state | **None. URL state uses `nuqs`, and other state stays in the component tree** | Zustand, Jotai, and Valtio each add a store that the panel does not need. XState is a modelling commitment for flows with real state. Redux and MobX are larger still |
 | Forms | **`react-hook-form`** | TanStack Form is the closer competitor, and it is younger. Conform is server-action-first, which couples form code to one framework's action model |
@@ -155,31 +153,33 @@ Token edits are PRs. `lint-contrast` scores the pairs on both palettes before a 
 
 The frontend code has exactly one consumer. Route groups are folders in that app, with one bundle and one `node_modules`. They are not independent build targets.
 
-**A workspace package is worth its cost only for a second independent consumer, or for a generated artifact.** Splitting single-consumer code into packages gains nothing and costs real ceremony:
+**A workspace package is worth its cost only for a second consumer, a generated artifact, or a contract shared with Go.** A shared contract is the TypeScript half of a Go library. The pair checks against the same vectors, so the two languages cannot drift apart. Splitting any other single-consumer code into packages gains nothing and costs real ceremony:
 
 - dependencies per package
 - peer dependencies to keep a single React instance
 - transpile configuration
 - path aliases
 
-Under Bun's isolated linker, that ceremony is load-bearing. So a missing entry breaks the build. It is not a small lint issue.
-
 | Code | Location |
 | --- | --- |
-| UI primitives | `src/components/{base,application,foundations}/` |
+| UI primitives | `src/components/ui/` |
+| First-party components | `src/components/` |
 | Design tokens | `src/styles/` |
-| `cx`, `sortCx`, and helpers | `src/utils/` |
+| The data seam that every screen uses | `src/lib/data/` |
 | Server and client fetchers | `src/lib/server-fetch/` |
+| Locale resolution, routing, and the client namespaces | `src/i18n/` |
+| Design data for fixture mode | `src/fixtures/` |
 | Browser and server telemetry | `src/lib/observability/` |
 | Feature flags | `src/lib/feature-flags.ts` |
 | User-facing strings | `src/messages/<locale>.json`, one catalogue per locale |
-| Generated API SDKs | `libs/ts/sdks/<service>/`, the **only** `libs/ts` members |
+| Generated API SDKs and form schemas | `libs/ts/sdks/<service>/` and `libs/ts/schemas/` |
+| Codecs shared with Go | `libs/ts/id/` and `libs/ts/money/`, each checked against the vectors of its Go library |
 
 ### Component library
 
-Primitives live under `src/components/ui/`. `shadcn add` writes them there, and nobody writes them by hand. First-party components live next to that directory, in their own folder. Route groups compose both by explicit path and do not duplicate them. The heuristic: if two route groups would copy a component, it belongs under `src/components/`.
+Primitives live under `src/components/ui/`. `shadcn add` writes them there. First-party components live next to that directory, in their own folder. Route groups compose both by explicit path and do not duplicate them. The heuristic: if two route groups would copy a component, it belongs under `src/components/`.
 
-`shadcn/ui` ships source that the project owns. It is built on [Radix primitives](https://www.radix-ui.com/primitives) for accessibility, and it is vendored as committed source, not fetched at runtime. `src/components/ui/` stays verbatim by design. So a new component or a bump is a clean diff, not a rewrite. That is why a deviation belongs in the token file.
+`shadcn/ui` ships source that the project owns. It is built on [Radix primitives](https://www.radix-ui.com/primitives) for accessibility, and it is vendored as committed source, not fetched at runtime. The primitives pass the same lint and format as the rest of the code. A colour deviation belongs in the token file, and a designer may edit a primitive by hand. A later `shadcn add` of that primitive is then reviewed as a diff.
 
 **The kitchen-sink page** is the design catalogue. It shows the brand first: colour roles, chart ramp, type scale, radius, and elevation. Then it shows every primitive once. It is the cheap alternative to Storybook: one route, no separate toolchain, gated by the devportal session. Every primitive added under `src/components/ui/` gets a section there in the same PR. The e2e suite finds the sections on the rendered page. So a new section is scanned and baselined without a test edit.
 
@@ -285,7 +285,7 @@ CSRF protection applies to state changes authenticated by a cookie. The browser 
 | Unit and component tests | Vitest on Node.js with Testing Library and `happy-dom`, two workers, and coverage thresholds per route group |
 | Mocking in tests | MSW, an in-process double scoped to the test runner |
 | End-to-end and visual | owned by [ADR-0601](0601-testing-strategy.md), and driven by Playwright from the repo-root workspace. MSW and the development API mock are both forbidden there |
-| Bundle size | budgets per route group fail the build on regression |
+| Bundle size | budgets per route in `test/e2e/lighthouse-budgets.json`. The Lighthouse job fails on a regression |
 | Web vitals | Lighthouse CI on every PR that changes what the frontend serves. It measures **LCP under 2.5s**, **INP under 200ms**, and **CLS under 0.1** on the mobile profile. A page that misses a budget fails the job. It beats WebPageTest and Calibre, which are hosted and so fail principle 3. It also beats bundle-size checks alone, which measure a proxy, not the metric |
 | Images and fonts | `next/image` and `next/font`. Raw `<img>` and `@font-face` are not used |
 
@@ -343,7 +343,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - Server Components are the default, and `"use client"` is added at the smallest interactivity boundary.
 - Server Actions are permitted only for mutations against the service that owns the route group. Cross-service mutations use the REST API and the workflow-handle pattern.
 - Every route segment ships `loading.tsx` and `error.tsx`. Every route-group root also ships `not-found.tsx`. `(CI: ci-lint)`
-- First-party frontend code lives in the app. A `libs/ts/*` package is created only for a second consumer or a generated artifact.
+- First-party frontend code lives in the app. A `libs/ts/*` package is created only for a second consumer, a generated artifact, or the TypeScript half of a contract that a Go library implements. Such a package and its Go library check against the same vectors.
 - A screen reads and writes through `src/lib/data/`, never through `src/lib/server-fetch/`, a generated SDK, or `src/fixtures/` directly. `(CI: lint-ts)`
 - Inside that seam, server components fetch through the server-only fetcher, and client components use TanStack Query over the generated SDKs. Direct `fetch` to service URLs is not used. `(CI: ci-lint)`
 - Hand-written request and response types are not declared. Only generated types are used, and form schemas are generated from the spec. `(CI: ci-gen)`

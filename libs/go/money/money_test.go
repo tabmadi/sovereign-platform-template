@@ -3,6 +3,7 @@ package money_test
 import (
 	"encoding/json"
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/tabmadi/sovereign-platform-template/libs/go/money"
@@ -303,5 +304,36 @@ func TestZeroValueIsNotUsable(t *testing.T) {
 	}
 	if a.String() != "" {
 		t.Errorf("zero value String = %q, want empty", a)
+	}
+}
+
+// The wire vectors are shared with libs/ts/money, so both sides accept and reject the same JSON, per ADR-0400.
+func TestWireVectors(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile("testdata/wire.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors struct {
+		Accept []json.RawMessage `json:"accept"`
+		Reject []json.RawMessage `json:"reject"`
+	}
+	err = json.Unmarshal(raw, &vectors)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range vectors.Accept {
+		var a money.Amount
+		err := json.Unmarshal(v, &a)
+		if err != nil {
+			t.Errorf("rejected %s: %v", v, err)
+		}
+	}
+	for _, v := range vectors.Reject {
+		var a money.Amount
+		err := json.Unmarshal(v, &a)
+		if err == nil {
+			t.Errorf("accepted %s", v)
+		}
 	}
 }

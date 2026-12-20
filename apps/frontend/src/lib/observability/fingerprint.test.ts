@@ -1,7 +1,7 @@
 // These tests pin the browser fingerprint's rules, per ADR-0500.
 import { describe, expect, test as it } from "vitest";
 
-import { appFrames, fingerprint, normalise } from "./index";
+import { appFrames, fingerprint, normalise } from "./fingerprint";
 
 const HEX8 = /^[0-9a-f]{8}$/u;
 

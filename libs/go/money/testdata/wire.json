@@ -1,0 +1,19 @@
+{
+  "accept": [
+    { "amount": "10.50", "currency": "EUR" },
+    { "amount": "1299", "currency": "EUR" },
+    { "amount": "-0.0001", "currency": "USD" },
+    { "amount": "0", "currency": "JPY" }
+  ],
+  "reject": [
+    { "amount": 1299, "currency": "EUR" },
+    { "amount": "1.00005", "currency": "EUR" },
+    { "amount": "1e3", "currency": "EUR" },
+    { "amount": ".5", "currency": "EUR" },
+    { "amount": "1,50", "currency": "EUR" },
+    { "amount": "10.50", "currency": "eur" },
+    { "amount": "10.50", "currency": "EURO" },
+    { "amount": "10.50" },
+    { "currency": "EUR" }
+  ]
+}

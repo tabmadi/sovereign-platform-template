@@ -16,7 +16,6 @@ COPY apps/desk/package.json apps/desk/
 COPY apps/frontend/package.json apps/frontend/
 COPY libs/ts/id/package.json libs/ts/id/
 COPY libs/ts/money/package.json libs/ts/money/
-COPY libs/ts/observability/package.json libs/ts/observability/
 COPY libs/ts/schemas/package.json libs/ts/schemas/
 COPY libs/ts/sdks/ libs/ts/sdks/
 COPY test/e2e/package.json test/e2e/

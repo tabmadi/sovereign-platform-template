@@ -17,7 +17,6 @@ COPY apps/desk/package.json apps/desk/
 COPY apps/frontend/package.json apps/frontend/
 COPY libs/ts/id/package.json libs/ts/id/
 COPY libs/ts/money/package.json libs/ts/money/
-COPY libs/ts/observability/package.json libs/ts/observability/
 COPY libs/ts/schemas/package.json libs/ts/schemas/
 # The generated SDKs are a GLOB member, `libs/ts/sdks/*`, and are committed like every generated artefact. So bun resolves each one and needs its manifest here.
 # A list cannot name them, because each new service brings a new SDK. Copying the tree misses the install cache when an SDK changes.

@@ -3,7 +3,7 @@
 
 import { getWebInstrumentations, initializeFaro } from "@grafana/faro-web-sdk";
 import { TracingInstrumentation } from "@grafana/faro-web-tracing";
-import { fingerprint } from "@libs/observability";
+import { fingerprint } from "./fingerprint";
 
 const INGEST = "/api/rum";
 const FIRST_PARTY_API = /[/]api[/]/u;

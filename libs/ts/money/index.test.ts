@@ -1,4 +1,5 @@
 import { describe, expect, test as it } from "vitest";
+import vectors from "../../go/money/testdata/wire.json" with { type: "json" };
 import { formatMoney, InvalidMoneyError, parseMoney } from "./index";
 
 const JSON_NUMBER_MESSAGE = /JSON number/u;
@@ -57,5 +58,16 @@ describe("formatMoney", () => {
   // display shows a price that nobody paid.
   it("keeps the precision the amount arrived with", () => {
     expect(formatMoney({ amount: "0.0125", currency: "EUR" }, "en-US")).toBe("€0.0125");
+  });
+});
+
+// The wire vectors are shared with libs/go/money, so both sides accept and reject the same JSON, per ADR-0400.
+describe("wire vectors", () => {
+  it.each(vectors.accept.map((v) => [JSON.stringify(v), v] as const))("accepts %s", (_, value) => {
+    expect(parseMoney(value)).toEqual(value);
+  });
+
+  it.each(vectors.reject.map((v) => [JSON.stringify(v), v] as const))("rejects %s", (_, value) => {
+    expect(() => parseMoney(value)).toThrow(InvalidMoneyError);
   });
 });

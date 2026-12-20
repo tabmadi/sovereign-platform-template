@@ -57,7 +57,6 @@
         "@hookform/resolvers": "7.0.12",
         "@libs/id": "workspace:*",
         "@libs/money": "workspace:*",
-        "@libs/observability": "workspace:*",
         "@libs/schemas": "workspace:*",
         "@openfeature/web-sdk": "1.10.0",
         "@sdks/analytics": "workspace:*",
@@ -107,13 +106,6 @@
     },
     "libs/ts/money": {
       "name": "@libs/money",
-      "version": "0.0.0",
-      "devDependencies": {
-        "vitest": "5.1.2",
-      },
-    },
-    "libs/ts/observability": {
-      "name": "@libs/observability",
       "version": "0.0.0",
       "devDependencies": {
         "vitest": "5.1.2",
@@ -368,8 +360,6 @@
     "@libs/id": ["@libs/id@workspace:libs/ts/id"],
 
     "@libs/money": ["@libs/money@workspace:libs/ts/money"],
-
-    "@libs/observability": ["@libs/observability@workspace:libs/ts/observability"],
 
     "@libs/schemas": ["@libs/schemas@workspace:libs/ts/schemas"],
 

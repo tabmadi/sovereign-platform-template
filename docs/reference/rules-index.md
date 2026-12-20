@@ -788,7 +788,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Server Components are the default, and `"use client"` is added at the smallest interactivity boundary. | review |
 | Server Actions are permitted only for mutations against the service that owns the route group. Cross-service mutations use the REST API and the workflow-handle pattern. | review |
 | Every route segment ships `loading.tsx` and `error.tsx`. Every route-group root also ships `not-found.tsx`. | `ci-lint` in CI |
-| First-party frontend code lives in the app. A `libs/ts/*` package is created only for a second consumer or a generated artifact. | review |
+| First-party frontend code lives in the app. A `libs/ts/*` package is created only for a second consumer, a generated artifact, or the TypeScript half of a contract that a Go library implements. Such a package and its Go library check against the same vectors. | review |
 | A screen reads and writes through `src/lib/data/`, never through `src/lib/server-fetch/`, a generated SDK, or `src/fixtures/` directly. | `lint-ts` in CI |
 | Inside that seam, server components fetch through the server-only fetcher, and client components use TanStack Query over the generated SDKs. Direct `fetch` to service URLs is not used. | `ci-lint` in CI |
 | Hand-written request and response types are not declared. Only generated types are used, and form schemas are generated from the spec. | `ci-gen` in CI |
