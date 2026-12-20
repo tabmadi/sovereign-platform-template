@@ -871,7 +871,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Every service declares an availability SLI and a latency SLI in `slo.yaml`. Both come from the stable RED histogram over a 30-day rolling window. | `lint-service-contract` in CI |
 | A `5xx` spends the budget and a `4xx` does not. Health and admin endpoints are excluded from both SLIs. | review |
 | An availability objective is stated per project, and it is never tighter than the detection latency that its coverage supports. | review |
-| Long-term log and trace data lives in the off-cluster bucket. Local volumes hold only hot cache. | review |
+| Long-term log, trace, and profile data lives in the off-cluster bucket. Local volumes hold only hot cache and the index of the profile blocks. | review |
 | Every service exposes `/livez` and `/readyz` on the admin port, and liveness never checks dependencies. | `lint-service-contract` in CI |
 | The Grafana stack owns application observability: overview, SLO and RED, resources, logs, traces, and profiling. Dashboards live as JSON under `infra/observability/dashboards/`. | review |
 | Dashboards sit in the funnel of L1, L1.5, L2, and L3. `overview.json` is the Grafana home dashboard, and every one of its panels turns red or links down a level. | review |

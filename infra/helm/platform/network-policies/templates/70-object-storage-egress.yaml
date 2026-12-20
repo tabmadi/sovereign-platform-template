@@ -10,7 +10,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
-        values: [loki, tempo]
+        values: [loki, tempo, pyroscope]
   egress:
     - toEntities: [world]
       toPorts:

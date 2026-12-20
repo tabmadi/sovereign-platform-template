@@ -177,6 +177,9 @@ localPath:
 # that declares nothing pays the LimitRange default. A busy container still takes the idle CPU.
 pyroscope:
   resources: { requests: { cpu: "25m" } }
+  s3:
+    endpoint: "seaweedfs.platform.svc.cluster.local:8333"
+    insecure: true
 alloy:
   resources: { requests: { cpu: "25m" } }
 limitRanges:

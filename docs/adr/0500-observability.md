@@ -128,7 +128,7 @@ Service authors never touch the OTel SDK. Custom spans and counters go through `
 | Loki | logs | monolithic mode, backed by the external bucket |
 | Tempo | traces | monolithic mode, backed by the external bucket |
 | Prometheus | metrics | single binary, local TSDB, native OTLP ingest, and no object-storage dependency |
-| Pyroscope | profiles | see below |
+| Pyroscope | profiles | monolithic mode, with its blocks in the external bucket and their index on a local volume |
 | Grafana | one UI for all signals, with cross-signal navigation | none |
 
 **The registry has an external probe.** A blackbox exporter on a machine outside the workload cluster checks TLS and the expected response of the registry. `otel-cluster` scrapes the exporter and sends the result over OTLP, so Prometheus still scrapes nothing. A failed scrape is unknown, and it is not a failed probe. The blackbox exporter beats `curl in a scheduled job`, which keeps no metric history, and `a hosted uptime service`, which puts a vendor in the incident path. The exporter takes a login, so a caller without the credential cannot start a probe. The probe is off until a project sets its exporter and targets.
@@ -551,7 +551,7 @@ The archive is never reachable from the product origin. A map served to a browse
 - Every service declares an availability SLI and a latency SLI in `slo.yaml`. Both come from the stable RED histogram over a 30-day rolling window. `(CI: lint-service-contract)`
 - A `5xx` spends the budget and a `4xx` does not. Health and admin endpoints are excluded from both SLIs.
 - An availability objective is stated per project, and it is never tighter than the detection latency that its coverage supports.
-- Long-term log and trace data lives in the off-cluster bucket. Local volumes hold only hot cache.
+- Long-term log, trace, and profile data lives in the off-cluster bucket. Local volumes hold only hot cache and the index of the profile blocks.
 - Every service exposes `/livez` and `/readyz` on the admin port, and liveness never checks dependencies. `(CI: lint-service-contract)`
 - The Grafana stack owns application observability: overview, SLO and RED, resources, logs, traces, and profiling. Dashboards live as JSON under `infra/observability/dashboards/`.
 - Dashboards sit in the funnel of L1, L1.5, L2, and L3. `overview.json` is the Grafana home dashboard, and every one of its panels turns red or links down a level.

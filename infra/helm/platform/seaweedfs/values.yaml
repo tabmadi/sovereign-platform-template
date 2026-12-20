@@ -21,6 +21,7 @@ seaweedfs:
     - loki-ruler
     - loki-admin
     - tempo-traces
+    - pyroscope-profiles
     # The registry's own store, per ADR-0113: images, and the signatures, SBOMs, and
     # provenance attached to them as OCI referrers.
     - zot-images

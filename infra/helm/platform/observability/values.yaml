@@ -229,9 +229,20 @@ etcdMetrics:
   port: 2381
 
 # Pyroscope, the continuous profiling of ADR-0500, the fourth signal. `templates/pyroscope.yaml` renders it as a
-# single-binary monolith with the v2 store on the filesystem of an emptyDir. That is the POC minimum.
+# single-binary monolith. Its blocks go to the bucket, per ADR-0207, and its block index stays on a local volume.
 pyroscope:
   image: grafana/pyroscope:2.4.4
+  # The off-cluster bucket, like Loki and Tempo. The keys come from the observability-bucket Secret.
+  s3:
+    bucket: pyroscope-profiles
+    endpoint: s3.eu-central-1.amazonaws.com
+    region: eu-central-1
+    insecure: false
+  # The metastore, the index of the blocks in the bucket. A restart that loses it loses the way to every profile.
+  storage:
+    size: 2Gi
+    # Unset means the cluster's default StorageClass.
+    storageClassName: ""
   # The request follows the working set, because memory cannot be compressed. The
   # limit leaves room for ingest spikes.
   resources:

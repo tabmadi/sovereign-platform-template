@@ -26,6 +26,10 @@ tempo:
         s3:
           endpoint: seaweedfs.platform.svc.cluster.local:8333
           insecure: true
+pyroscope:
+  s3:
+    endpoint: seaweedfs.platform.svc.cluster.local:8333
+    insecure: true
 
 # Admin console, per ADR-0401. It is the one platform image built in this repo. `publish.yml` promotes
 # it like the services and the frontend.
