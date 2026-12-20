@@ -97,6 +97,18 @@ Browser-side calls need none of this. The client uses a relative `/api`, which i
 
 `NODE_TLS_REJECT_UNAUTHORIZED` exists only while the local issuer mints a self-signed **leaf**. Under the local **CA** of [ADR-0600](../adr/0600-local-development-loop.md), the certificate is trusted correctly and the variable is not set. Deployed environments never set either TLS variable.
 
+## Local-only manifests
+
+These have no production equivalent, per [ADR-0600](../adr/0600-local-development-loop.md).
+
+| File | Why it is local-only |
+| --- | --- |
+| `infra/local/deps.yaml` | the dependency stand-ins of the inner loop. The full tier does not use it |
+| `infra/local/edge-auth.yaml` | routes `/auth` and the landing page to a `next dev` on the host |
+| `infra/local/mock.yaml` | the mock Deployment, Service, and `/api` IngressRoute, with the real edge middleware chain. Every run stamps the spec ConfigMap from the committed projection |
+| The CoreDNS rewrite: the `coredns` stage of `tabkit-ops cluster` | resolves the env host to Traefik from inside the cluster, because `127.0.0.1` in a pod is the pod's own loopback. It is a stage, not a manifest, because kind runs stock CoreDNS without a custom-record mechanism. The stage patches the Corefile and restarts CoreDNS |
+| A local CA that issues the wildcard | the same cert-manager mechanism with a local ClusterIssuer. It is a **CA**, not a self-signed leaf. A leaf cannot be a trust anchor. That would force `NODE_TLS_REJECT_UNAUTHORIZED=0` and stop the frontend from running as its production image locally |
+
 ## Task index
 
 | Task | Does |

@@ -106,8 +106,6 @@ A second node would not add quorum either, and its benefits are fewer than they 
 
 **The one real loss is the datapath between nodes.** Every pod is on one node, so Service routing between nodes never runs. WireGuard transparent encryption encrypts nothing, because no traffic leaves the node, per [ADR-0206](0206-cluster-networking.md). A regression there does not come from an ordinary change. It comes from a Cilium upgrade or an edit to the encryption values. It appears on the first deployed environment, not on a laptop. That is the accepted trade: the tier gives up a datapath rehearsal and costs one node.
 
-**The two tiers differ only in workloads.** Everything else matches: upstream Kubernetes, etcd, Cilium's eBPF dataplane without kube-proxy, and the committed Traefik chart. Cilium is the same chart with the same WireGuard encryption in both tiers. So the inner loop enforces NetworkPolicy, as every other environment does, per [ADR-0206](0206-cluster-networking.md).
-
 The inner loop cannot show anything that the machine config carries. The full tier shows it, and no tier stands behind the full tier. [ADR-0205](0205-environment-parity.md) makes CI and the label-gated preview that same tier with a different lifecycle. So a difference in the full tier reaches a deployed environment with no check.
 
 **The ceiling of about 20 services is the trigger to revisit this decision.** Below it, the common view is that all services run locally. Above it, the common view is the opposite. A project that grows past it moves to the third approach. Meanwhile, the cheap thing to protect is **trace-context propagation**. Request-level isolation builds on it, for example Lyft's staging overrides, Uber's SLATE, and Signadot's sandboxes. OTel is already wired. Correct propagation keeps that option open.
@@ -200,8 +198,6 @@ The full platform runs the same charts on the same distribution as a deployed en
 
 **Only the entrypoint names a tier.** `tabkit-ops cluster` takes the tier as an argument, because it creates the tier, per [ADR-0111](0111-monorepo.md). Every other script acts on a cluster that it did not create, and reads the tier from the machine. The tiers share the edge's host ports, so at most one tier serves at a time, and the answer is always clear. The argument exists to remove a hardcoded default. A tool that assumes the inner loop while the full tier serves resolves to a context that does not exist. Every call inside it then fails as if the platform were down.
 
-Images reach the full tier through a local registry. A deployed environment uses the same path: Argo CD pulls a tag from a registry, and does not find the image already on the node. The inner loop keeps the direct import, because nothing there reconciles from git.
-
 ### Native and in-cluster are chosen for each service
 
 | Mode | What runs | Cost | Limits |
@@ -221,10 +217,6 @@ There are no named profiles. **The floor** is always present. `cluster-up` bring
 
 Cilium is in the floor for two reasons. A CNI must exist before any pod. It is also the mechanism that [ADR-0206](0206-cluster-networking.md) makes the trust boundary between services. So a service's NetworkPolicy is enforced from the first tier up. A missing allow rule fails where someone wrote it, not in a deployed environment.
 
-The chart, its WireGuard encryption, and its eBPF dataplane are the same in every tier. Only the delivery differs. The nodes of a deployed environment carry the inline manifest in their machine config. A local node has no machine config. So `cluster-up` installs the same chart imperatively, on a cluster created without kube-proxy.
-
-**No values differ.** The inner loop declines kube-proxy when it creates the cluster, and does not compensate for it later. So Cilium runs the committed `kubeProxyReplacement` setting in every tier. A local override of a Cilium value is a defect. It makes the datapath under a local test differ from the datapath under the deployed workload.
-
 The identity stack is in the floor on purpose. Kratos and Oathkeeper are cheap. Their behaviour **is** the contract that every service consumes: cookies, CSRF, session expiry, AAL, and `401` and `403` responses.
 
 A service reached through this edge gets real Oathkeeper identity headers. A service called with curl directly on `:8080` gets forged ones. A backend engineer who wants only Postgres still pays for the edge. This ADR accepts that trade in advance.
@@ -234,11 +226,11 @@ A service reached through this edge gets real Oathkeeper identity headers. A ser
 | Family | Declares | Satisfied by | Guard |
 | --- | --- | --- | --- |
 | `dep-*` | infrastructure that the service reads: Postgres, Temporal, OpenFGA | a label slice of `infra/local/deps.yaml` | Ready or not |
-| `svc-*` | other services that it calls over HTTP | the callee, deployed and forwarded to its registered port | **answered or not** |
+| `svc <name>` | other services that it calls over HTTP | the callee, deployed and forwarded to its registered port | **answered or not** |
 
 What runs is **the base plus the declared dependencies of every running service**. No table needs maintenance, because a service knows its own dependencies, and a named profile never can.
 
-`svc-*` exists because a microservices repo cannot leave out the second family. The orders checkout saga calls catalog and payment, per [ADR-0302](0302-temporal.md). Without them, a worker starts cleanly and fails on the first checkout. That failure comes later than a missing database, so its cause is harder to find.
+`svc <name>` exists because a microservices repo cannot leave out the second family. The orders checkout saga calls catalog and payment, per [ADR-0302](0302-temporal.md). Without them, a worker starts cleanly and fails on the first checkout. That failure comes later than a missing database, so its cause is harder to find.
 
 **The default is to deploy the callee. The override is to run it natively.** The usual case is work on the caller, and the callees then need no attention. `svc catalog` checks that *the port answers*, not that a deployment exists. So a native catalog also satisfies the graph. The cross-service debugging case is the single-service case with more callees started by hand.
 
@@ -247,17 +239,6 @@ On purpose, `cluster-add` does **not** address dependency components. `postgres`
 ### `just` supplies the graph
 
 A recipe of a service brings up the root recipes it needs in one call: `just --justfile ../../justfile dep-postgres dep-temporal`. In one invocation, `just` runs a shared dependency such as `cluster-up` once. These are the graph semantics that the inner loop needs from Garden, in a tool that the dev shell already holds, per [ADR-0103](0103-tasks.md).
-
-```just
-# justfile
-dep-temporal: cluster-up
-    bash scripts/dep-apply.sh temporal
-
-# services/orders/justfile
-worker: env in-shell
-    just --justfile ../../justfile dep-postgres dep-openfga dep-temporal svc catalog svc payment
-    go run ./cmd/worker
-```
 
 | Layer | Owns |
 | --- | --- |
@@ -272,25 +253,13 @@ So the guard is **central**, in `dep-apply.sh` and `tabkit-ops svc-apply`, and n
 
 ### The service contract
 
-Every service takes part in the same way. `lint-service-contract` checks this.
-
-| A service must | Because |
-| --- | --- |
-| Live at `services/<name>/`, with the same name everywhere | `cluster-add` resolves names over two disjoint namespaces |
-| Expose `server`, `test`, `lint`, and `build`, plus `worker`, `migrate`, and `generate` when it has them | CI and `cluster-add` call them by name, per [ADR-0111](0111-monorepo.md) |
-| Register a local port in `scripts/lib/ports.sh`, and set the same `PORT` in its `justfile` | It can then run natively beside other services, and the `<SVC>_URL` of each caller has a working default |
-| Declare `dep-*` for the infrastructure it reads | The graph brings up exactly that, and the deploy path reads the same list |
-| Declare `svc-*` for every service it calls over HTTP | Otherwise it starts cleanly and fails on the first cross-service call |
-| Ship a `.env.example` that covers every variable it reads | `just server` seeds `.env` from it. A variable not listed takes a default with no warning |
-| Ship a values file for each environment under `infra/gitops/services/<env>/values/`, or declare `# platform/not-deployed: <env>` | The ApplicationSet generates one Argo Application for each values file. Without a file, the service is absent from that environment, and nothing reports it |
-| Ship a `Dockerfile` and a `README.md` | CI and `cluster-add` build the image by the same path |
-| Bind `httpmw.ListenAddr()` | This is `:8080` in the cluster. The chart's containerPort, the IngressRoutes, and the NetworkPolicies all expect it |
+Every service takes part in the same way, and `lint-service-contract` checks it. The checklist in [`services/_template/README.md`](../../services/_template/README.md) lists each item with its reason.
 
 **The values-file rule needs an explicit opt-out, because a git-directory generator does not treat a missing file as an error.** A missing file produces no Application and no diagnostic. The failure it guards against is silent and crosses services. In every environment, `infra/auth/oathkeeper/values.yaml` points the `remote_json` authorizer at `authz-server` by service DNS. So if `authz` has no values file for an environment, every gated dashboard request there resolves to a Service that does not exist.
 
 The set of values files is this platform's deployment surface. It is stated, not inferred.
 
-**The check cannot verify that the declarations are true.** A reviewer checks that a service with `dep-temporal` uses Temporal at all. A reviewer also checks that a new HTTP call has its `svc-*` edge. A cross-service call without its edge is the most likely regression of the local loop.
+**The check cannot verify that the declarations are true.** A reviewer checks that a service with `dep-temporal` uses Temporal at all. A reviewer also checks that a new HTTP call has its `svc <name>` edge. A cross-service call without its edge is the most likely regression of the local loop.
 
 ### GitOps locally
 
@@ -298,15 +267,7 @@ Argo CD reconciles committed git state, so it is **not** the engine of the inner
 
 The **full tier does run Argo CD**. A local bootstrap in `infra/gitops/local-bootstrap/` applies the same app-of-apps that production uses and syncs committed `master`. So the tier exercises sync order, app discovery, and secret materialisation as production does. The CNI arrives in the machine config. So Argo CD itself is the one component installed imperatively before the root app.
 
-Three escape hatches cover uncommitted infra:
-
-| Change | Path |
-| --- | --- |
-| Chart or values | `cluster-add -- <chart>` pauses Argo auto-sync on that one app and runs `helm upgrade` from the working tree |
-| GitOps wiring: sync waves, ApplicationSets, app definitions | push a branch and point the local root app's `targetRevision` at it. This exercises the real delivery path |
-| Machine config, CNI, or CRD | `cluster-down -- full` plus a fresh `cluster-up -- full`. A machine-config change reaches a deployed node in the same way. A CNI swap on a live cluster interrupts networking for a short time. This comes from the component, not from a gap in the tooling |
-
-`cluster-remove` reverses `cluster-add` **and turns Argo auto-sync back on**, which the add path paused.
+Uncommitted infra reaches the full tier through `cluster-add`, a pushed branch, or a fresh cluster. [`docs/guide/gitops-local.md`](../guide/gitops-local.md) gives each path.
 
 ### The mock serves data. It never serves identity
 
@@ -330,16 +291,7 @@ The fix belongs in the contract. Examples in `services/<service>/openapi.yaml` m
 
 ### UI work is the floor plus the mock
 
-| Component | State on `cluster-up` | Why |
-| --- | --- | --- |
-| Cilium | real | the CNI that every pod needs, and the NetworkPolicy enforcement point, per [ADR-0206](0206-cluster-networking.md) |
-| Traefik | real | routes `/api` to the mock and `/` to the host `next dev`. It owns the same-origin contract |
-| Kratos | real | login, logout, CSRF, cookie attributes, 7-day expiry, AAL |
-| Oathkeeper | real | the `401` and `403` behaviour that the mock cannot invent |
-| cert-manager | real | issues the wildcard TLS that the edge serves |
-| Postgres, ephemeral | real | Kratos's store |
-| **The mock** | added on top | replaces every application service on `/api` |
-| Temporal, OpenFGA, CNPG, observability, Go services | absent unless declared | none of them renders a page |
+UI work runs the floor, with the mock added on top in place of every application service on `/api`. Temporal, OpenFGA, CNPG, observability, and the Go services stay absent unless a service declares them, because none of them renders a page.
 
 The application's authentication path is **byte-identical to production**. It has no bypass, no development provider, and no `NODE_ENV` branch, because nothing needs one. For landing pages and logged-out surfaces, the mock runs alone with the auth stack down. That is a smaller part of the same tier, not a separate tier.
 
@@ -361,45 +313,27 @@ Both checks miss the edge's own error responses: `401`, `403`, and `429` from Tr
 
 `*.localtest.me` is real public DNS that resolves to `127.0.0.1` with no host configuration. `.local` is reserved for mDNS, per [RFC 6762](https://www.rfc-editor.org/rfc/rfc6762), and collides with Avahi and Bonjour. `*.localhost` and `*.test` mark a name as local more strongly. But they need a modern resolver or a hosts entry.
 
-A short, listed set of manifests has no production equivalent:
-
-| File | Why it is local-only |
-| --- | --- |
-| `infra/local/deps.yaml` | the dependency stand-ins of the inner loop. The full tier does not use it |
-| `infra/local/edge-auth.yaml` | routes `/auth` and the landing page to a `next dev` on the host |
-| `infra/local/mock.yaml` | the mock Deployment, Service, and `/api` IngressRoute, with the real edge middleware chain. Every run stamps the spec ConfigMap from the committed projection |
-| The CoreDNS rewrite: the `coredns` stage in `the `cluster` library of tabkit-ops` | resolves the env host to Traefik from inside the cluster, because `127.0.0.1` in a pod is the pod's own loopback. It is a stage, not a manifest, because kind runs stock CoreDNS without a custom-record mechanism. The stage patches the Corefile and restarts CoreDNS |
-| A local CA that issues the wildcard | the same cert-manager mechanism with a local ClusterIssuer. It is a **CA**, not a self-signed leaf. A leaf cannot be a trust anchor. That would force `NODE_TLS_REJECT_UNAUTHORIZED=0` and stop the frontend from running as its production image locally |
+A short set of manifests has no production equivalent. [`docs/reference/local-environment.md`](../reference/local-environment.md) lists each one and why it is local-only.
 
 ## Consequences
 
 ### Positive
 
 - The inner loop stays fast. Above the floor, a service pays only for what it declares.
-- The full tier validates the same software, delivered in the same way as in a deployed environment, before a change reaches one. This covers operators, sync order, chart wiring, the etcd datastore, and the datapath without kube-proxy.
-- One provisioner serves both tiers, so a bring-up defect needs one fix. A second provisioner added seams: an image path for each tier, an unwedge tool for each tier, and a stand-in cleanup that matched resources by name across two clusters. None of these exist here.
-- Both tiers run upstream Kubernetes on etcd. So the first tier already shows a behaviour of the Kubernetes version, a watch or compaction semantic, and a difference in Service routing.
-- NetworkPolicy and the eBPF datapath are the same in every tier. So an undeclared caller and a wrong routing assumption both fail in the tier that introduced them.
-- No Cilium value differs between tiers. So the local network posture is the deployed network posture, not a copy that only looks similar.
-- The frontend has a tier that costs a fraction of `cluster-up full`, and the authentication path stays unchanged.
+- One provisioner serves both tiers, so a bring-up defect needs one fix. Both run upstream Kubernetes on etcd, with the same Cilium values, so the first tier already shows a routing or NetworkPolicy defect.
 - No development-only code ships in `apps/frontend/`. A screen cannot work locally and return `403` in staging, because the local gates are the real gates.
-- The mock cannot drift from the contract. Its only input is an artifact that is checked for drift.
-- Examples serve the developer portal and the mock at the same time. The test-identity bootstrap has two consumers, so it runs daily, not only nightly.
-- No new tool to learn. A contributor who knows bash, Helm, and `just` can read the whole dev loop.
+- The mock cannot drift from the contract. Its only input is an artifact that is checked for drift, and its examples also serve the developer portal.
 
 ### Negative and Risks
 
 - **We own the dependency resolution that Garden gives for free.** The graph is small, and the trade is fair. But it must not grow into a general-purpose engine by accident. The discipline: each `justfile` stays declarations, and each bash script installs exactly one component. Shell logic that grows in task definitions rebuilds Garden badly.
-- **`svc-*` owns the one long-lived process that the dev loop runs.** A recipe must return for the next one to start, but the callee's port-forward must outlive the recipe. So `tabkit-ops svc-apply` detaches the port-forward and tracks it by pidfile, and `cluster-remove` reaps it. This is the least elegant part of the design and the price of not adopting a process manager. It is limited to one script. If it becomes a source of bugs, mirrord replaces it.
-- **A service's callee list carries weight.** Nothing detects a missing `svc-*` edge. The call fails at runtime.
+- **`svc <name>` owns the one long-lived process that the dev loop runs.** A recipe must return for the next one to start, but the callee's port-forward must outlive the recipe. So `tabkit-ops svc-apply` detaches the port-forward and tracks it by pidfile, and `cluster-remove` reaps it. This is the least elegant part of the design and the price of not adopting a process manager. It is limited to one script. If it becomes a source of bugs, mirrord replaces it.
+- **A service's callee list carries weight.** Nothing detects a missing `svc <name>` edge. The call fails at runtime.
 - **The mock is a pinned third-party image.** Prism is Node software that the repo runs but does not write. It is a local-only container, like every other image. It adds no `package.json` and no lockfile, and no image built from our source holds it.
 - **The mock is stateless.** A read after a create does not show the write. A `WorkflowHandle`'s `result_url` polls nothing. This is the true limit of the tier.
 - **Examples need maintenance.** `response-example-required` enforces an example on every `2xx` response. Nothing checks that the example is still true after a schema change. Each example is reviewed as part of the contract diff, which reduces this risk. A wrong example is a wrong contract, visible in the same PR.
 - **The floor is not free.** Cilium, Traefik, cert-manager, Kratos, Oathkeeper, and Postgres must be up before any service runs. That cost removes every development-only auth branch.
-- **No local tier exercises the machine config.** A deployed environment is the first to apply the mechanism that [ADR-0206](0206-cluster-networking.md) uses to deliver the CNI and disable kube-proxy. A defect in it appears there. This is a known cost of the decision. A local Talos tier validated a container-profile config that no deployed environment applies. So the trade gives up a rehearsal of the mechanism and removes the operating cost measured above. A change to `infra/talos/patches/` is reviewed against a deployed environment, never against a laptop.
 - **The full tier costs laptop RAM and disk.** Its shape is one node that runs the whole platform. kind does not cap its node container, so the tier takes what the platform needs and does not crash against a limit. The failure mode is pressure on the host, not a pod evicted from a node that had room on paper. Disk fails first. The node's image store holds every platform image. A laptop that is almost full gets a `disk-pressure` taint, which evicts the platform that it started. Declarations for each service exist so that daily work runs only its slice on the smaller tier.
-- **One node is not a quorum.** The inner loop runs single-member etcd. Leader election, quorum loss, and anything else that needs three members is a question for the full tier.
-- **The full tier's own limit is the node.** A container-provisioned node does not exercise the distribution, the host kernel, system extensions, the disk layout, the installer, or the upgrade path. So a change to those is validated where those layers are real.
 - **Two mocking mechanisms exist:** MSW at the test layer, and Prism at the dev-loop layer. An explicit layer boundary limits this, and e2e permits neither.
 - **Evaluate this decision again at the ceiling of about 20 services**, or when the graph outgrows a declaration plus one shared installer. Both signals are visible, not gradual.
 
@@ -415,7 +349,7 @@ A short, listed set of manifests has no production equivalent:
 - Cilium is in the floor of both tiers. It comes from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy, and is installed imperatively before Argo CD exists. No Cilium value differs between tiers.
 - `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0113](0113-supply-chain-security.md).
 - Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](0113-supply-chain-security.md). So the local image path is not a second product.
-- What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc-*` for every service it calls over HTTP. `(CI: lint-service-contract, lint-service-deps)`
+- What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc <name>` for every service it calls over HTTP. `(CI: lint-service-contract, lint-service-deps)`
 - A `justfile` carries declarations only. Component logic lives in one idempotent installer script for each component, and each script exits fast when its component is already ready.
 - Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. `(CI: lint-ports)`
 - Every service ships a values file for each environment, or declares `# platform/not-deployed: <env>`. Absence is never inferred. `(CI: lint-service-contract)`

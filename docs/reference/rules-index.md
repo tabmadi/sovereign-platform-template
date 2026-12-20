@@ -919,7 +919,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Cilium is in the floor of both tiers. It comes from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy, and is installed imperatively before Argo CD exists. No Cilium value differs between tiers. | review |
 | `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0113](../adr/0113-supply-chain-security.md). | review |
 | Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](../adr/0113-supply-chain-security.md). So the local image path is not a second product. | review |
-| What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc-*` for every service it calls over HTTP. | `lint-service-contract, lint-service-deps` in CI |
+| What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc <name>` for every service it calls over HTTP. | `lint-service-contract, lint-service-deps` in CI |
 | A `justfile` carries declarations only. Component logic lives in one idempotent installer script for each component, and each script exits fast when its component is already ready. | review |
 | Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. | `lint-ports` in CI |
 | Every service ships a values file for each environment, or declares `# platform/not-deployed: <env>`. Absence is never inferred. | `lint-service-contract` in CI |
