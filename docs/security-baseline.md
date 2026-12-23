@@ -93,8 +93,8 @@ These are the security controls that every instance of this platform holds. Each
 | CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance. | review |
 | Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. | admission: Kyverno |
 | Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](adr/0701-product-design-and-discovery.md). | review |
-| Every repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. | `lint-prose` in CI |
-| A repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR. | review |
+| The repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. | `lint-prose` in CI |
+| The repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR. | review |
 
 ## Network isolation
 

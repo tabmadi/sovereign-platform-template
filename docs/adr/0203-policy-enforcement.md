@@ -85,16 +85,16 @@ Review enforces an unannotated rule. This is a stated position, not an omission.
 
 ### The security standing shows what holds
 
-**Every repo states its security standing in `docs/reference/security-standing.md`.** The rows are the same in every repo: the 17 chapters of OWASP ASVS 5.0, then the areas outside it. Each row states whether the area applies, the target that an ADR claims, the status, the evidence, and the date of the last check. A gap shows in that one table.
+**The repo states its security standing in `docs/reference/security-standing.md`.** It has a fixed row for each area: the 17 chapters of OWASP ASVS 5.0, then the areas outside it. Each row states whether the area applies, the target that an ADR claims, the status, the evidence, and the date of the last check. A gap shows in that one table.
 
-**A repo claims no security bar unless an ADR claims one.** The Target of a row cites that ADR. A repo that claims none writes `not claimed`, so a smaller bar reads as a decision and not as an omission.
+**The repo claims no security bar unless an ADR claims one.** The Target of a row cites that ADR. With no claim, the Target says `not claimed`, so the lack of a bar reads as a decision and not as an omission.
 
 | Option | Verdict |
 | --- | --- |
-| **One table with the same rows in every repo** | **Chosen.** A reader compares repos row by row, and a repo adopts more security one row at a time *(reasoned)* |
+| **One table with a fixed row for each area** | **Chosen.** No area goes unstated, and the repo adopts more security one row at a time *(reasoned)* |
 | The standing as prose in `SECURITY.md` | Rejected. Prose holds no status for each area, so a gap hides in a sentence *(reasoned)* |
 | The OpenSSF `SECURITY-INSIGHTS.yml` | Rejected. It records facts for tools, not a status for each area, and it would be a second copy *(reasoned)* |
-| A set of rows for each kind of repo | Rejected. Two repos then do not compare, and a repo that adds a web surface changes the shape and not a row *(reasoned)* |
+| Rows only for the areas that apply | Rejected. An area left out reads the same as an area never considered, and a new web surface changes the shape and not a row *(reasoned)* |
 
 ## Consequences
 
@@ -122,5 +122,5 @@ Review enforces an unannotated rule. This is a stated position, not an omission.
 - CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance.
 - Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. `(enforced: Kyverno)`
 - Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](0701-product-design-and-discovery.md).
-- Every repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. `(CI: lint-prose)`
-- A repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR.
+- The repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. `(CI: lint-prose)`
+- The repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR.
