@@ -165,4 +165,4 @@ The encrypted files live in git, so they have git's distribution. The private ke
 - Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read.
 - The ops-recovery private key is never online and never on a single machine, and it is rotated every year.
 - The sops-operator produces every cluster Secret from an encrypted file in the repo. `kubectl create secret` is not used.
-- A change to a Secret's data rolls every Deployment, StatefulSet, and Temporal WorkerDeployment that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. `(enforced: Kyverno)`
+- A change to a Secret's data rolls every Deployment and StatefulSet that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. `(enforced: Kyverno)`

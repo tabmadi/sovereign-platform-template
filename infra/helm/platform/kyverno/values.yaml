@@ -36,9 +36,6 @@ kyverno:
           - apiGroups: [apps]
             resources: [deployments, statefulsets]
             verbs: [get, list, watch, update, patch]
-          - apiGroups: [temporal.io]
-            resources: [workerdeployments]
-            verbs: [get, list, watch, update, patch]
           # `templates/design-images.yaml` copies the registry pull credential into each design namespace, per ADR-0203.
           - apiGroups: [""]
             resources: [secrets]

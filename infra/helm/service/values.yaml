@@ -30,20 +30,6 @@ worker:
   stopTimeoutSeconds: 25
   terminationGraceBufferSeconds: 10
 
-  # Worker Deployment Versioning, per ADR-0302. It pins each Workflow Execution to the Deployment Version that started
-  # it. So a deploy cannot break work in flight, and `workflow.GetVersion` patching is not needed.
-  versioning:
-    enabled: true
-    # Promote a new version when its pods are ready. The template says why this,
-    # and not a Progressive ramp, is the platform default.
-    rollout:
-      strategy: AllAtOnce
-    # Keep a drained version's pods for an hour, and the Deployment itself for a
-    # day, before they are removed.
-    sunset:
-      scaledownDelay: 1h
-      deleteDelay: 24h
-
 server:
   # Off for a deployable that owns processes and not an API. The platform worker is the first one, per ADR-0302.
   enabled: true
@@ -67,11 +53,6 @@ server:
 # image itself, which contains the static dbmate binary and `/db/migrations`.
 migrations:
   enabled: true
-
-# Temporal wiring for a versioned worker.
-temporal:
-  connectionRef: "platform-temporal"
-  namespace: "default"
 
 # Standard observability env, per ADR-0500. The shared library reads these.
 otel:

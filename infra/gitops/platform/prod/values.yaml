@@ -159,3 +159,12 @@ policies:
 # The private address of each etcd member, from `infra/talos/inventory/prod/nodes.yml`, per ADR-0500.
 etcdMetrics:
   addresses: ["10.0.3.11", "10.0.3.12", "10.0.3.13"]
+
+temporal:
+  server:
+    config:
+      namespaces:
+        namespace:
+          # History retention, per ADR-0302. A values file replaces a list, so the whole entry is here.
+          - name: default
+            retention: 30d

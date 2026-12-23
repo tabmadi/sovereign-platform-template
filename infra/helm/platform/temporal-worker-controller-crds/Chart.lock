@@ -1,6 +1,0 @@
-dependencies:
-- name: temporal-worker-controller-crds
-  repository: oci://docker.io/temporalio
-  version: 0.33.0
-digest: sha256:35b41531c8d3674ee266d7394ef9a8d031ca6d058c5ebb43f91b0f275a74e2b8
-generated: "2026-11-20T07:14:04.159662063+04:00"

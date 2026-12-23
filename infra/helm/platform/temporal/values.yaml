@@ -90,8 +90,9 @@ temporal:
       namespaces:
         create: true
         namespace:
+          # History retention outside production, per ADR-0302. Production sets 30d in its own values.
           - name: default
-            retention: 3d
+            retention: 7d
   web:
     image:
       repository: temporalio/ui

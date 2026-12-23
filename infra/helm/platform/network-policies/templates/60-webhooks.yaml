@@ -26,18 +26,3 @@ spec:
     - fromEntities: [kube-apiserver, host, remote-node]
       toPorts:
         - ports: [{ port: "9443", protocol: TCP }]
----
-## Temporal Worker Controller, per ADR-0302. Its WorkerResourceTemplate validating webhook is always on. It is not
-## optional like the WorkerDeployment one. So the apiserver must reach 9443, or every WorkerResourceTemplate write hangs.
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: temporal-worker-controller-webhook
-spec:
-  endpointSelector:
-    matchLabels:
-      app.kubernetes.io/name: temporal-worker-controller
-  ingress:
-    - fromEntities: [kube-apiserver, host, remote-node]
-      toPorts:
-        - ports: [{ port: "9443", protocol: TCP }]

@@ -40,9 +40,6 @@ spec:
                 - { path: "infra/helm/platform/cert-manager" }
                 - { path: "infra/helm/platform/network-policies" }
                 - { path: "infra/helm/platform/resource-governance" }
-                - {
-                    path: "infra/helm/platform/temporal-worker-controller-crds",
-                  }
                 # CILIUM AND ARGO CD ARE NOT HERE, in any tier, on purpose. Neither can be installed by the thing that needs it
                 # first. No pod schedules before the CNI exists, and Argo CD cannot apply its own first install.
   template:
@@ -281,7 +278,6 @@ spec:
                 # enables it. Only production enables it.
                 - { path: "infra/helm/platform/maddy" }
                 - { path: "infra/helm/platform/temporal" }
-                - { path: "infra/helm/platform/temporal-worker-controller" }
                 - { path: "infra/helm/platform/openfga" }
   template:
     metadata:

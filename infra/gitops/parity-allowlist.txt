@@ -24,3 +24,4 @@ cluster.recovery                 # the bootstrap of a restore, set only while a 
 oauth2Proxy                      # the design-preview gate runs only where design previews run, which is dev, per ADR-0701
 etcdMetrics.addresses            # the private address of each Talos member. kind keeps etcd metrics on loopback
 hostMetrics.addresses            # the site machines outside the cluster. kind has none
+temporal.server.config.namespaces   # production keeps 30 days of workflow history, per ADR-0302. The chart default is 7

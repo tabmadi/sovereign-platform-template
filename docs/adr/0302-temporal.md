@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0201](0201-gitops.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Temporal is the durable-execution layer and the default async primitive, with five criteria deciding what earns a workflow.
 
 ## Context
@@ -120,7 +120,7 @@ services/<service>/
 └── migrations/
 ```
 
-**Process-owner rule.** A workflow lives in the service that owns the *business process*, not the one that owns the most data. Register-user lives in identity, even though it writes to orgs and the authz store. Checkout lives in checkout, even though it calls payment, inventory, and orders. A service whose main job is to orchestrate others is a legitimate shape.
+**Process-owner rule.** A workflow lives in the service that owns the *business process*, not the one that owns the most data. Register-user lives in identity, even though it writes to orgs and the authz store. Checkout lives in checkout, even though it calls payment, inventory, and orders. A service whose main job is to orchestrate others is a valid shape.
 
 **Cross-service invocation is HTTP only:**
 
@@ -172,19 +172,17 @@ The failure mode: a worker that runs after a deploy resumes a workflow that star
 | Versioning driven from CI, not a reconciler | pinned | none | none | Version registration and promotion happen once, at deploy time. Draining is a state that changes long after the pipeline exits |
 | **No versioning. Keep workflows short, and patch what can diverge** | exposed for the duration of a workflow | a wall-clock budget per workflow, and a guard on a divergent change | none | **Chosen as the floor.** It makes the window smaller but does not close it. The remaining risk is weighed against a component that every deploy would depend on *(reasoned)* |
 
-**The floor is the honest baseline, and the controller is deferred.** Workers run as plain Deployments. The wall-clock rule already keeps a workflow inside one deploy cycle. So the exposure window is a rollout, not a workflow lifetime. A workflow change that could diverge in flight is guarded with `workflow.GetVersion`.
+**The floor is chosen, and the controller is deferred.** Workers run as plain Deployments. The wall-clock rule already keeps a workflow inside one deploy cycle. So the exposure window is a rollout, not a workflow lifetime. A workflow change that could diverge in flight is guarded with `workflow.GetVersion`.
 
 This is the last row of the table plus the second row. For the executions this platform runs, it buys the same reliability as the first row. It does so without a young controller and an admission webhook in the path of every deploy.
 
-Versioning is the better mechanism, but it has a cost: it is a reconciler on the deploy path. The Build-ID row shows why a reconciler is required as soon as versioning is on.
-
 | Field | Value |
 | --- | --- |
-| **Trigger** | a workflow's wall-clock legitimately exceeds a deploy cycle, which is the first entry in `docs/reference/long-running-workflows.md`. Or a non-determinism failure reaches production twice |
-| **Seam** | ✓ the worker is a chart value. Adoption installs the controller and renders `WorkerDeployment` CRs, not Deployments. Workflow code does not change, because Pinned executions need no patching |
+| **Trigger** | a workflow's wall-clock must exceed a deploy cycle, which is the first entry in `docs/reference/long-running-workflows.md`. Or a non-determinism failure reaches production twice |
+| **Seam** | ✓ the worker is one template of the service chart. Adoption installs the controller and renders a `WorkerDeployment` in place of the `Deployment`. Workflow code does not change, because Pinned executions need no patching |
 | **Cost if adopted late** | the `GetVersion` branches written before adoption stay until no event history references them. The wall-clock rule bounds this: a history that no longer exists cannot pin a branch |
 
-This is a **deferral, not a bet.** The seam is a chart value. The versioning APIs belong to the server, and they are present whether or not anything drives them.
+This is a **deferral, not a bet.** The seam is one template, and the versioning APIs belong to the server, whether or not anything drives them.
 
 ### What adopting versioning brings with it
 
@@ -197,13 +195,9 @@ When the trigger fires, the controller drives versioning, not a chart. Four prop
 | **Promotion belongs to the controller** | It registers each version and promotes per `rollout.strategy`. It injects the deployment and build-ID environment variables itself, and upstream states that nobody sets them by hand. Rollback sets the current version to the previous Build ID. Its pods still exist because sunset is delayed |
 | **Sessions and versioning exclude each other** | The SDK refuses `EnableSessionWorker` together with versioning. So a service that needs sessions opts out explicitly and owes a patching plan instead |
 
-**Deleting a `WorkerDeployment` blocks while its workers still poll.** The CR carries a delete-protection finalizer. On delete, the controller asks Temporal to remove each version. Temporal refuses while pods of that version exist, and for one more poller-expiry window after they are gone. The controller retries without limit, so the CR stays `Terminating` and Argo CD cannot recreate it.
-
-So removing a worker means first scaling the versioned Deployments to zero, and then waiting for pollers to expire. The break-glass is to patch the finalizer away. The version records on the Temporal side then age out.
-
 ### Draining a worker on rollout
 
-This is separate from replay safety, and people often confuse the two. When a worker pod rolls, **in-flight activities are lost unless the worker is told to wait**. The Go SDK's `WorkerStopTimeout` defaults to no wait, so the platform sets it explicitly. The chart derives `terminationGracePeriodSeconds` from it, so kubelet always waits strictly longer than the worker. A grace period configured on its own causes a silent regression.
+This is separate from replay safety. When a worker pod rolls, **in-flight activities are lost unless the worker is told to wait**. The Go SDK's `WorkerStopTimeout` defaults to no wait, so the platform sets it explicitly. The chart derives `terminationGracePeriodSeconds` from it, so kubelet always waits strictly longer than the worker. A grace period configured on its own causes a silent regression.
 
 This takes [12-Factor IX](https://12factor.net/disposability) further than the factor goes. The factor asks a process to shut down gracefully on `SIGTERM`. It leaves the length of *gracefully* to the platform. For a worker with an in-flight activity, that length is the stop timeout, and the grace period follows from it.
 
@@ -214,7 +208,7 @@ This takes [12-Factor IX](https://12factor.net/disposability) further than the f
 | Multi-step or cross-service outbox machinery | Workflows. The database write and the downstream effect are activities in one workflow. The transactional outbox stays only for the trivial best-effort case |
 | Event bus, such as NATS or Kafka | **Not adopted.** HTTP plus signals through webhook callbacks cover cross-service notification. The deferral below covers the case they do not |
 | Kubernetes `CronJob` for business-meaningful work | Temporal `Schedule`. `CronJob` stays for pure infrastructure |
-| Background queues | Workflows on a `background-tq` queue, except trivial best-effort jobs on the outbox seam |
+| Background queues | Workflows on the task queue of their service, except trivial best-effort jobs on the outbox seam |
 
 **A publish-subscribe bus is deferred.**
 
@@ -229,8 +223,8 @@ This takes [12-Factor IX](https://12factor.net/disposability) further than the f
 | Element | Value |
 | --- | --- |
 | Server | the Temporal monolith binary, with all four roles in one process, installed with Helm. A separate database on the platform Postgres cluster backs it |
-| Workers | one deployment per service. It registers only that service's workflows and activities, and ships with its service |
-| Task queues | named per service, plus a shared `background-tq` |
+| Workers | one unversioned Deployment per service. It registers only that service's workflows and activities, and ships with its service |
+| Task queues | named per service |
 | Namespaces | one per environment |
 | History retention | 30 days in production, 7 days outside production |
 | Local | the inner loop uses `temporal server start-dev` for speed. The full tier runs this same chart at one replica, backed by CNPG, per [ADR-0600](0600-local-development-loop.md) |
@@ -245,7 +239,7 @@ This takes [12-Factor IX](https://12factor.net/disposability) further than the f
 | Timeouts | explicit. The default activity `StartToCloseTimeout` is 30s, and the default `WorkflowExecutionTimeout` is 1h. An override carries a justification in the workflow file |
 | Errors | typed through `temporal.NewApplicationError` with stable types. Retry policy keys off those types |
 | Workflow IDs | encode business intent: `payment-{order_id}`, not `payment-{uuid}`. Idempotency is a property of the business operation |
-| SDK call sites | only in `internal/workflows/` and `internal/activities/` |
+| SDK call sites | workflow and activity code only in `internal/workflows/` and `internal/activities/`. A handler only starts or queries a workflow through the client |
 
 ### Cross-cutting integrations
 
@@ -260,7 +254,7 @@ Other ADRs own these concerns, and nothing here overrides them:
 
 ### Positive
 
-- One reliability primitive answers four problems. Engineers learn it once, and no second runtime needs operation.
+- One reliability primitive answers the problems of *Context*. Engineers learn it once, and no second runtime needs operation.
 - Saga compensation becomes routine, not custom work.
 - Multi-step outbox machinery has no place to live. The outbox stays only as the deliberate lighter path.
 - The structure solves the authz dual-write risk, so review does not have to police it.
@@ -279,17 +273,16 @@ Other ADRs own these concerns, and nothing here overrides them:
 
 - Temporal is the platform's durable-execution mechanism and the default async primitive. No DLQs, ad-hoc retry loops, or cron jobs are used for business-meaningful periodic work.
 - A workflow exists if the operation matches at least one of the five scope criteria. A trivial best-effort job that matches none can use the outbox seam.
-- A service's workflows, activities, and worker live under `services/<service>/`. No top-level workflow directory exists. `(CI: ci-lint)`
-- Cross-service workflow invocation is HTTP through the generated client. Direct Temporal-client calls across service boundaries are not used. `(CI: ci-lint)`
+- A service's workflows, activities, and worker live under `services/<service>/`. No top-level workflow directory exists.
+- Cross-service workflow invocation is HTTP through the generated client. Direct Temporal-client calls across service boundaries are not used.
 - Waiting on a cross-service result is polling, a webhook callback, or fire-and-forget. Direct cross-service signals are not used.
 - Activities are placed by ownership. They are never shared across services as a domain wrapper.
 - A workflow's wall-clock fits one production deploy cycle. A longer one requires an entry in `docs/reference/long-running-workflows.md` with replay tests.
-- Workers run unversioned. Replay safety across a deploy rests on the wall-clock rule, and on `workflow.GetVersion` guarding any change that a running history can reach.
+- Workers run unversioned, as plain Deployments. Replay safety across a deploy rests on the wall-clock rule, and on `workflow.GetVersion` guarding any change that a running history can reach.
 - A change that alters a workflow's command sequence is guarded, or the workflow is drained before the change ships. An unguarded divergent change is a non-determinism error in production.
 - Worker Deployment Versioning is adopted only on its recorded trigger, and adoption brings the controller with it. A versioned worker is then a `WorkerDeployment` reconciled by the controller, never a plain `Deployment`. Only the controller sets Build IDs and the deployment and build-ID environment variables.
-- Where versioning is adopted, sunset delays are only made longer, never shorter toward zero.
 - Worker graceful stop is configured. `terminationGracePeriodSeconds` is derived from the worker stop timeout, never set on its own.
-- Workflow code is deterministic, and side effects go through activities. `(CI: ci-lint)`
+- Workflow code is deterministic, and side effects go through activities. `(CI: lint-determinism)`
 - Activities are idempotent and accept retries.
 - Every activity that a workflow executes by name is registered on that service's worker. `(CI: lint-activity-register)`
 - Workflow IDs encode business intent, not opaque UUIDs.

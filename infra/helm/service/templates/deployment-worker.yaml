@@ -1,37 +1,5 @@
 {{- if .Values.worker.enabled }}
-{{- /*
-Two shapes, one pod spec. With versioning on, the default, the worker is a
-`WorkerDeployment`. The Temporal Worker Controller owns one Deployment per Build ID.
-So a version's pods survive the rollout that replaced it, and Pinned Workflows
-always have a worker. With versioning off, the worker is an ordinary Deployment,
-and the operator is not involved. A service that needs Temporal sessions turns
-versioning off, because the SDK does not combine sessions with versioning.
-
-Both modes share the pod template below exactly, so they cannot drift.
-*/ -}}
-{{- if .Values.worker.versioning.enabled }}
-apiVersion: temporal.io/v1alpha1
-kind: WorkerDeployment
-metadata:
-  name: {{ include "service.fullname" . }}-worker
-  labels: {{- include "service.labels" . | nindent 4 }}
-    component: worker
-spec:
-  replicas: {{ .Values.worker.replicas }}
-  # Set explicitly, even though these ARE the CRD's schema defaults.
-  minReadySeconds: 0
-  progressDeadlineSeconds: 600
-  workerOptions:
-    connectionRef:
-      name: {{ .Values.temporal.connectionRef | quote }}
-    temporalNamespace: {{ .Values.temporal.namespace | quote }}
-  # How new versions take traffic.
-  rollout: {{- toYaml .Values.worker.versioning.rollout | nindent 4 }}
-  # How drained versions go away. Scaling a version down is safe only after Temporal reports it Drained. Deleting it
-  # early creates again the gap that this controller exists to close.
-  sunset: {{- toYaml .Values.worker.versioning.sunset | nindent 4 }}
-  template:
-{{- else }}
+# An unversioned Deployment, per ADR-0302.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -44,7 +12,6 @@ spec:
     matchLabels: {{- include "service.selector" . | nindent 6 }}
       component: worker
   template:
-{{- end }}
     metadata:
       labels: {{- include "service.selector" . | nindent 8 }}
         component: worker
@@ -69,21 +36,10 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext: {{- toYaml .Values.containerSecurityContext | nindent 12 }}
           ports:
-            # The API server also sets a default `protocol`. Writing it out keeps the WorkerDeployment manifest
-            # byte-comparable with the live object. See `minReadySeconds` above.
             - { name: admin, containerPort: {{ .Values.server.adminPort }}, protocol: TCP }
           env:
             {{- include "service.otelEnv" . | nindent 12 }}
             - { name: TEMPORAL_WORKER_STOP_TIMEOUT, value: "{{ .Values.worker.stopTimeoutSeconds }}s" }
-            {{- /*
-            No TEMPORAL_DEPLOYMENT_NAME or TEMPORAL_WORKER_BUILD_ID here, on
-            purpose. In versioned mode, the controller injects both. Its Build ID
-            is the image tag plus a hash of this pod template. So a change to
-            config alone is also a new version, which is better than any value
-            the chart could compute. Upstream says that they must not be set by
-            hand. In unversioned mode, their absence makes libs/go/temporalmw
-            poll unversioned.
-            */ -}}
             {{- range $k, $v := .Values.env }}
             - { name: {{ $k }}, value: {{ $v | quote }} }
             {{- end }}

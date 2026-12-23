@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 235 |
-| Review-enforced | 480 |
-| **Total** | **715** |
+| Machine-enforced | 233 |
+| Review-enforced | 481 |
+| **Total** | **714** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -471,7 +471,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read. | review |
 | The ops-recovery private key is never online and never on a single machine, and it is rotated every year. | review |
 | The sops-operator produces every cluster Secret from an encrypted file in the repo. `kubectl create secret` is not used. | review |
-| A change to a Secret's data rolls every Deployment, StatefulSet, and Temporal WorkerDeployment that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. | admission: Kyverno |
+| A change to a Secret's data rolls every Deployment and StatefulSet that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. | admission: Kyverno |
 
 ## ADR-0203: Policy Enforcement Strategy
 
@@ -631,17 +631,16 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | Temporal is the platform's durable-execution mechanism and the default async primitive. No DLQs, ad-hoc retry loops, or cron jobs are used for business-meaningful periodic work. | review |
 | A workflow exists if the operation matches at least one of the five scope criteria. A trivial best-effort job that matches none can use the outbox seam. | review |
-| A service's workflows, activities, and worker live under `services/<service>/`. No top-level workflow directory exists. | `ci-lint` in CI |
-| Cross-service workflow invocation is HTTP through the generated client. Direct Temporal-client calls across service boundaries are not used. | `ci-lint` in CI |
+| A service's workflows, activities, and worker live under `services/<service>/`. No top-level workflow directory exists. | review |
+| Cross-service workflow invocation is HTTP through the generated client. Direct Temporal-client calls across service boundaries are not used. | review |
 | Waiting on a cross-service result is polling, a webhook callback, or fire-and-forget. Direct cross-service signals are not used. | review |
 | Activities are placed by ownership. They are never shared across services as a domain wrapper. | review |
 | A workflow's wall-clock fits one production deploy cycle. A longer one requires an entry in `docs/reference/long-running-workflows.md` with replay tests. | review |
-| Workers run unversioned. Replay safety across a deploy rests on the wall-clock rule, and on `workflow.GetVersion` guarding any change that a running history can reach. | review |
+| Workers run unversioned, as plain Deployments. Replay safety across a deploy rests on the wall-clock rule, and on `workflow.GetVersion` guarding any change that a running history can reach. | review |
 | A change that alters a workflow's command sequence is guarded, or the workflow is drained before the change ships. An unguarded divergent change is a non-determinism error in production. | review |
 | Worker Deployment Versioning is adopted only on its recorded trigger, and adoption brings the controller with it. A versioned worker is then a `WorkerDeployment` reconciled by the controller, never a plain `Deployment`. Only the controller sets Build IDs and the deployment and build-ID environment variables. | review |
-| Where versioning is adopted, sunset delays are only made longer, never shorter toward zero. | review |
 | Worker graceful stop is configured. `terminationGracePeriodSeconds` is derived from the worker stop timeout, never set on its own. | review |
-| Workflow code is deterministic, and side effects go through activities. | `ci-lint` in CI |
+| Workflow code is deterministic, and side effects go through activities. | `lint-determinism` in CI |
 | Activities are idempotent and accept retries. | review |
 | Every activity that a workflow executes by name is registered on that service's worker. | `lint-activity-register` in CI |
 | Workflow IDs encode business intent, not opaque UUIDs. | review |

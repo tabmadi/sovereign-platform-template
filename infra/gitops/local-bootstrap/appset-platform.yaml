@@ -36,9 +36,6 @@ spec:
                 - { path: "infra/helm/platform/network-policies" }
                 # The ADR-0204 guardrails: PriorityClass, LimitRange, ResourceQuota, and PDB.
                 - { path: "infra/helm/platform/resource-governance" }
-                - {
-                    path: "infra/helm/platform/temporal-worker-controller-crds",
-                  }
   template:
     metadata:
       name: "{{ .env }}-platform-{{ .path.basename }}"
@@ -249,7 +246,6 @@ spec:
                 - { path: "infra/helm/platform/mailpit" }
                 - { path: "infra/helm/platform/maddy" }
                 - { path: "infra/helm/platform/temporal" }
-                - { path: "infra/helm/platform/temporal-worker-controller" }
                 - { path: "infra/helm/platform/openfga" }
   template:
     metadata:

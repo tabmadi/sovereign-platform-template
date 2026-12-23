@@ -45,12 +45,6 @@
       "enabled": false
     },
     {
-      "description": "The chart and the controller image share one registry path. Chart tags have no v prefix, and image tags have one. So the chart ignores every image tag.",
-      "matchManagers": ["helmv3"],
-      "matchPackageNames": ["temporal-worker-controller", "docker.io/temporalio/temporal-worker-controller"],
-      "allowedVersions": "/^[0-9]/"
-    },
-    {
       "description": "The Codeberg registry refuses an anonymous tag list. data.forgejo.org serves the same images and digests, so Renovate reads the tags there.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["codeberg.org/forgejo/forgejo"],

@@ -74,5 +74,4 @@ policies:
     - temporalio/admin-tools
     - temporalio/server
     - temporalio/temporal
-    - temporalio/temporal-worker-controller
     - temporalio/ui

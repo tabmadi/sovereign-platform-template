@@ -14,7 +14,6 @@ import (
 	"go.temporal.io/sdk/interceptor"
 	tlog "go.temporal.io/sdk/log"
 	"go.temporal.io/sdk/worker"
-	"go.temporal.io/sdk/workflow"
 
 	"github.com/tabmadi/sovereign-platform-template/libs/go/observability"
 )
@@ -118,26 +117,7 @@ func stopTimeout() time.Duration {
 	return d
 }
 
-// Versioning is on when $TEMPORAL_DEPLOYMENT_NAME and $TEMPORAL_WORKER_BUILD_ID are both set, per ADR-0302.
-// DefaultVersioningBehavior is Pinned, so a deploy cannot break a running Workflow. A workflow that must follow
-// the newest code returns AutoUpgrade and needs a versioning plan and replay tests.
-func deploymentOptions() worker.DeploymentOptions {
-	name, buildID := os.Getenv("TEMPORAL_DEPLOYMENT_NAME"), os.Getenv("TEMPORAL_WORKER_BUILD_ID")
-	if name == "" || buildID == "" {
-		return worker.DeploymentOptions{}
-	}
-	return worker.DeploymentOptions{
-		UseVersioning: true,
-		Version: worker.WorkerDeploymentVersion{
-			DeploymentName: name,
-			BuildID:        buildID,
-		},
-		DefaultVersioningBehavior: workflow.VersioningBehaviorPinned,
-	}
-}
-
-// NewWorker leaves EnableSessionWorker unset on purpose. The SDK forbids it together with Worker Deployment
-// Versioning. A service that needs sessions turns off versioning explicitly and does not inherit both.
+// NewWorker polls unversioned, per ADR-0302.
 func NewWorker(c client.Client, taskQueue string) worker.Worker {
 	return worker.New(
 		c,
@@ -145,7 +125,6 @@ func NewWorker(c client.Client, taskQueue string) worker.Worker {
 		worker.Options{
 			MaxConcurrentActivityExecutionSize: 50,
 			WorkerStopTimeout:                  stopTimeout(),
-			DeploymentOptions:                  deploymentOptions(),
 		},
 	)
 }

@@ -63,7 +63,6 @@ full reg.kyverno.io/kyverno/reports-controller:v1.20.0
 full sosedoff/pgweb:0.17.0
 full temporalio/admin-tools:1.32.2
 full temporalio/server:1.32.2
-full temporalio/temporal-worker-controller:v1.14.0
 full temporalio/ui:2.58.1
 deployed foxcpp/maddy:0.9.8
 deployed quay.io/oauth2-proxy/oauth2-proxy:v7.15.5
