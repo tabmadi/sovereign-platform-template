@@ -45,7 +45,7 @@ spec:
             - --redirect-url=https://oauth2-proxy.ops.{{ required "host is required" $v.host }}/oauth2/callback
             - --cookie-domain=.ops.{{ $v.host }}
             - --whitelist-domain=.ops.{{ $v.host }}
-            - --cookie-name=_hatra_design
+            - --cookie-name=_design_preview
             - --cookie-secure=true
             - --cookie-samesite=lax
             # A page and its favicon start two sign-ins at once. One CSRF cookie for each keeps them from overwriting each

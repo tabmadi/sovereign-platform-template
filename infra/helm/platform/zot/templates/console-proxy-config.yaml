@@ -1,4 +1,4 @@
-{{- if and .Values.zot.enabled .Values.zot.console.enabled .Values.zot.consoleAuth.enabled }}
+{{- if and .Values.zot.enabled .Values.zot.console.enabled }}
 {{- /*
 The console proxy's nginx config, per ADR-0306 and ADR-0113. It fronts zot's
 console on a second port. It adds the one thing that the browser cannot: the pull

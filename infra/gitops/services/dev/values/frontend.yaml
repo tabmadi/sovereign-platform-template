@@ -34,6 +34,8 @@ env:
   # render. A page carries no injected identity header. The note in the
   # shared chart's ingressroute template gives the reason.
   KRATOS_PUBLIC_URL: http://ory-kratos-public.platform.svc.cluster.local
+  # The address for vulnerability reports in `/.well-known/security.txt`, per ADR-0306.
+  SECURITY_CONTACT: mailto:security@example.com
   EDGE_PUBLIC_ORIGIN: https://dev.example.com
   # In the cluster, the pod dials the edge directly. It uses the same host, because the
   # IngressRoutes match on it and the cert is for it. It uses no browser-facing port.

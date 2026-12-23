@@ -31,7 +31,6 @@ spec:
       stringData:
         AWS_ACCESS_KEY_ID: ""
         AWS_SECRET_ACCESS_KEY: ""
-        ADMIN_PASSWORD: ""
     # The registry's own logins, per ADR-0113. `htpasswd` has one BCRYPT line per
     # identity: a push identity and a pull identity. `consoleAuthorization` is the
     # `Basic` header that the console proxy sends for the browser.

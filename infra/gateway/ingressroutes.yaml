@@ -1,5 +1,5 @@
 # Shared Traefik IngressRoutes, per ADR-0305 and ADR-0306. The service Helm chart emits the per-service
-# `/api/<svc>` routes on the product apex, in `infra/helm/service/templates/ingressroute.yaml`.
+# `/api/<resource>` routes on the product apex, in `infra/helm/service/templates/ingressroute.yaml`.
 ---
 # Hubble UI, per ADR-0206 and ADR-0500: Cilium network-flow visibility and the service map. The service is in
 # `kube-system`, so this is a cross-namespace reference, like the Argo CD route.

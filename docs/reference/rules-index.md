@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 236 |
-| Review-enforced | 479 |
-| **Total** | **715** |
+| Review-enforced | 481 |
+| **Total** | **717** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -745,11 +745,11 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
-| A project that ships a public API adds a deferred external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain. | review |
+| A project that ships a public API adds an external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain. | review |
 | Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public. | review |
 | The public API docs portal is anonymous. Only credential management is authenticated. | review |
-| The service API is a flat resource namespace at `<host>/api/<resource>`, never per-service. | `lint-service-contract` in CI |
-| `/.well-known/` on the apex is reserved for web conventions, and no product route claims it. The apex serves `security.txt` with a contact address and a disclosure policy. | standard: RFC 9116, RFC 8615 |
+| The service API is a flat resource namespace at `<host>/api/<resource>`, never per-service, and each resource belongs to one service. | `lint-prose` in CI |
+| `/.well-known/` on the apex is reserved for web conventions, and no product route claims it. The apex serves `security.txt` with the contact of `SECURITY_CONTACT` and an `Expires` time computed on each request. | standard: RFC 9116, RFC 8615 |
 | The path holds for the public API too. A distinct origin is used only for hard credential isolation, or for separate edge infrastructure at scale. Hard credential isolation needs a separate registrable domain, because a parent-scoped cookie reaches a subdomain. | review |
 | Ops-tier hostnames are `{tool}.ops.<host>`, named after the **upstream project**, lowercase, and in the naming charset of [ADR-0003](../adr/0003-naming-and-identifiers.md). The name is not the concept the tool serves, not its binary, and not an abbreviation of either. The one exception is the design preview, `design-pr-<n>.ops.<host>`. | review |
 | The route to a design preview strips the `Cookie` header and sets a Content Security Policy that allows only the preview's own origin. | review |
@@ -758,6 +758,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A split of the cookie is the optional token-isolation upgrade. It is mandatory if any non-first-party origin is hosted under `<host>`. | review |
 | Each environment provisions both wildcard certificates. | review |
 | A bare authenticated session never grants ops-tool access. | review |
+| A tool behind the ops gate runs with its own login off, and its port admits only the edge. Where its login cannot be switched off, a proxy in its pod presents the credential. | review |
+| `registry.<host>` is outside the `ops.` label, and no forward-auth sits in front of it. | review |
 
 ## ADR-0307: Outbound Email
 

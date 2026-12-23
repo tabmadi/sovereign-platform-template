@@ -30,7 +30,7 @@ spec:
         # is a ConfigMap update that the running registry never reads. The
         # cluster then reports Synced while it serves the old rules.
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        {{- if and .Values.zot.console.enabled .Values.zot.consoleAuth.enabled }}
+        {{- if .Values.zot.console.enabled }}
         checksum/console-proxy: {{ include (print $.Template.BasePath "/console-proxy-config.yaml") . | sha256sum }}
         {{- end }}
     spec:
@@ -82,11 +82,11 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 30
           resources: {{ toYaml .Values.zot.resources | nindent 12 }}
-        {{- if and .Values.zot.console.enabled .Values.zot.consoleAuth.enabled }}
+        {{- if .Values.zot.console.enabled }}
         # The console proxy, per ADR-0306.
         - name: console-proxy
-          image: "{{ .Values.zot.consoleAuth.image.repository }}:{{ .Values.zot.consoleAuth.image.tag }}"
-          imagePullPolicy: {{ .Values.zot.consoleAuth.image.pullPolicy }}
+          image: "{{ .Values.zot.consoleProxy.image.repository }}:{{ .Values.zot.consoleProxy.image.tag }}"
+          imagePullPolicy: {{ .Values.zot.consoleProxy.image.pullPolicy }}
           env:
             # The pre-encoded `Authorization` header. The envsubst step of nginx's entrypoint
             # reads it into the config. It is the pull user's credential, so it never
@@ -113,12 +113,12 @@ spec:
             - { name: console-proxy-conf, mountPath: /etc/nginx/conf.d }
             - { name: console-proxy-cache, mountPath: /var/cache/nginx }
             - { name: console-proxy-run, mountPath: /var/run }
-          resources: {{ toYaml .Values.zot.consoleAuth.resources | nindent 12 }}
+          resources: {{ toYaml .Values.zot.consoleProxy.resources | nindent 12 }}
         {{- end }}
       volumes:
         - name: config
           configMap: { name: zot }
-        {{- if and .Values.zot.console.enabled .Values.zot.consoleAuth.enabled }}
+        {{- if .Values.zot.console.enabled }}
         - name: console-proxy-template
           configMap: { name: zot-console-proxy }
         - { name: console-proxy-conf, emptyDir: {} }

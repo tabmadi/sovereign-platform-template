@@ -64,9 +64,8 @@ zot:
   console:
     enabled: true
 
-  # A login-free path to the console, on top of the ops gate, per ADR-0306.
-  consoleAuth:
-    enabled: true
+  # The proxy that presents the pull credential for the console, behind the ops gate, per ADR-0306.
+  consoleProxy:
     image:
       # Fully qualified. The allow-list generator collects only references that name
       # a registry path, and the local warm set pulls by the same reference.
@@ -81,8 +80,8 @@ zot:
 
   service:
     port: 5000
-    # The console proxy's port, the target of the `zot.ops` IngressRoute when
-    # `consoleAuth` is on. It is different from `port`, so the registry origin and the
+    # The console proxy's port, the target of the `zot.ops` IngressRoute. It is
+    # different from `port`, so the registry origin and the
     # console origin reach different containers in the one pod.
     consolePort: 5001
 

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0115](0115-work-tracking.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Product is served from the apex and operator tooling from one origin per tool under `*.ops.<host>`.
 
 ## Context
@@ -15,7 +15,7 @@ Every environment exposes several kinds of HTTP surface behind one Traefik edge:
 | **Product** | the Next.js app, the service APIs, browser telemetry ingest | first-party |
 | **Operations console** | the admin console of [ADR-0401](0401-internal-admin.md) | first-party, on its own ops origin |
 | **Team tool** | desk, per [ADR-0115](0115-work-tracking.md#desk) | first-party, on its own origin, with the forge sign-in |
-| **Operations tooling** | Hubble UI, Grafana, Argo CD, the Temporal UI, Headlamp, pgweb, the Mailpit viewer, the SeaweedFS admin UI | **third-party: deployed, not authored** |
+| **Operations tooling** | the operator dashboards of the hostname table below | **third-party: deployed, not authored** |
 
 This ADR fixes three things:
 
@@ -100,8 +100,8 @@ The grammar is `{tool}.{tier}.{env-host}`. The product tier carries no tier labe
 | --- | --- | --- |
 | Hubble UI | `hubble.ops.<host>` | served at root. Its SPA cannot run under a path |
 | Grafana | `grafana.ops.<host>` | sub-path serving off |
-| Argo CD | `argocd.ops.<host>` | replaces port-forward access |
-| Temporal UI | `temporal.ops.<host>` | replaces port-forward access |
+| Argo CD | `argocd.ops.<host>` | anonymous behind the ops gate |
+| Temporal UI | `temporal.ops.<host>` | served at root |
 | Admin console | `admin.ops.<host>` | the only admin surface, per [ADR-0401](0401-internal-admin.md) |
 | Headlamp | `headlamp.ops.<host>` | read-only by default, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards) |
 | pgweb | `pgweb.ops.<host>` | read-only break-glass |
@@ -120,7 +120,7 @@ The design preview is the one ops origin that serves the product frontend and is
 | Why not a forge login in Kratos | one Kratos serves the customers and the operators. A Forgejo login method would show in the customer login and registration flows, and it would create staff identities in the customer store |
 | Why oauth2-proxy here | [ADR-0305](0305-edge-auth-and-traffic-policy.md) rejected it for the ops gate, because Kratos does not speak OIDC. The forge does, so that reason does not hold for this gate |
 | Sign-in origin | `oauth2-proxy.ops.<host>`, named after the upstream project like every ops host. The forge returns the reviewer there, because an OAuth2 client needs a fixed redirect address |
-| Cookie | `_hatra_design`, `HttpOnly`, `Secure`, and `SameSite=Lax`, for `.ops.<host>`, so one sign-in covers every preview host. The other ops origins receive it and ignore it. The preview route removes it before the pod |
+| Cookie | `_design_preview`, `HttpOnly`, `Secure`, and `SameSite=Lax`, for `.ops.<host>`, so one sign-in covers every preview host. The other ops origins receive it and ignore it. The preview route removes it before the pod |
 | Who passes | a member of the forge organization, read from the `groups` claim |
 
 Its code comes from a pull request, which can come from a fork. A maintainer reads that code before the label, and CI builds and signs it, so the origin is first-party. The edge still treats it as less trusted than the other ops tools. It strips the session cookie before the request reaches the pod. It also replaces the page's Content Security Policy with one that allows only the preview's own origin. So code on that origin cannot read the operator session or call another origin under `<host>`.
@@ -135,7 +135,7 @@ A registry client is not a browser. `docker login`, containerd, and BuildKit spe
 
 ### The local environment's host name
 
-A local tier fills the `envHost` slot like any other environment, per [ADR-0205](0205-environment-parity.md). So the grammar above holds unchanged, and only the domain differs. That domain is **`dev.localtest.me`**, and the label is load-bearing. It is the environment slot, not a local marker. This keeps the local values file in the same shape as a deployed one. The label also scopes the operator session cookie. A cookie on a bare shared domain goes to every other project that uses that domain.
+A local tier fills the `envHost` slot like any other environment, per [ADR-0205](0205-environment-parity.md). So the grammar above holds unchanged, and only the domain differs. That domain is **`dev.localtest.me`**. Its `dev` label is the environment slot, not a local marker. This keeps the local values file in the same shape as a deployed one. The label also scopes the operator session cookie. A cookie on a bare shared domain goes to every other project that uses that domain.
 
 The field splits into two families, and each buys the same property at a different price.
 
@@ -147,15 +147,13 @@ The field splits into two families, and each buys the same property at a differe
 | `nip.io`, `sslip.io` | none | Encodes an IP in the name. That answers a question that a loopback edge does not ask. It is the right answer if the tier moves to a routable address |
 | `.internal` | reserved by ICANN and never delegated. No IETF standard | The same resolver requirement as `.test`, with less precedent |
 
-**The property being bought is zero setup.** A name that resolves everywhere makes the domain invisible to a newcomer. An invisible domain is the best onboarding property available. The standing risk is that the domain is a registration, not a reservation. That risk is real. `xip.io` was the most widely adopted member of this family. It was withdrawn after its whole domain was classified as social-engineering content. That is a hazard of the redirect pattern, not of one operator.
+**The property being bought is zero setup.** A name that resolves everywhere makes the domain invisible to a newcomer. The standing risk is that the domain is a registration, not a reservation. That risk is real. `xip.io` was the most widely adopted member of this family. It was withdrawn after its whole domain was classified as social-engineering content. That is a hazard of the redirect pattern, not of one operator.
 
 **The trigger to move is that class of loss, and the destination is `.test`**, which keeps the grammar. `.localhost` is not a destination. It has the same migration cost and keeps a resolution problem.
 
 **The registry is the exception, and it is not on this surface at all.** `registry.localhost:5000` is a docker container name that the embedded DNS of the container runtime resolves. It is not a host name that a browser resolves. The client makes the difference. Inside a node, `127.0.0.1` is the node. So any name that resolves to loopback sends an image pull to the wrong place. The registry also cannot sit behind the edge, because the edge's own image has to be pulled before the edge exists, per [ADR-0113](0113-supply-chain-security.md#image-registry). A `.localhost` name is right here for the same reason that it is wrong above. Nothing browses it, and only the resolver of the container runtime has to agree.
 
 **The console is the same backend on the other side of that line.** `zot.ops.<host>` serves the catalogue to a browser and takes the full ops chain. `registry.<host>` serves the distribution API to a client that cannot pass that chain. It is one process with two origins. The kind of client that arrives chooses the gate, not the port that answers.
-
-The browser is not asked for zot's own htpasswd on top of the ops chain. A small reverse proxy in the zot pod presents the pull credential for the browser and serves the console origin. `registry.<host>` reaches zot directly, and its clients authenticate themselves. The alternative is an anonymous read policy. It opens every pull on `registry.<host>` only to make a console page load.
 
 The cluster's own pulls do not use `registry.<host>` at all. A kubelet reaches the Service directly. The origin exists for the pipeline that pushes, and for a person who inspects what was pushed.
 
@@ -171,7 +169,7 @@ So a small reverse proxy runs in the zot pod. It adds the `Authorization` header
 
 **A component that exposes several UIs gets one origin, not several.** SeaweedFS ships a master UI, a filer UI, and an admin UI. Only the admin UI is routed. The others are diagnostic surfaces, reached in the same way as any unrouted surface. An origin per internal view multiplies CSP, rate-limit, and session surface, and it adds no operator capability that the admin UI lacks. The production instance runs outside the cluster, per [ADR-0200](0200-cluster-topology.md). So it has no `ops.<host>` origin at all, and its administration is not an edge concern.
 
-### Why the `ops.` label is load-bearing
+### Why the `ops.` label exists
 
 The browser sends cookies to a domain and its **descendants** only. It never sends them to siblings, or to the other children of a parent.
 
@@ -186,13 +184,13 @@ The `ops.` segment is the mechanism that makes `one operator login, isolated fro
 
 **The property traded away deliberately is token-level isolation.** The browser sends the session token across the whole subtree. So an XSS on the high-surface product origin can ride the session of an *operator* into the ops tools. The product-origin CSP of [ADR-0400](0400-frontend.md) is the compensating control.
 
-**This is the highest-severity accepted risk in the set, and this ADR records it as one.** Its properties:
+**This is the highest-severity accepted risk of the platform.** Its properties:
 
 - The impact is every ops tool that an operator can reach, which is the control surface of the cluster.
 - The likelihood is the XSS posture of the product origin.
 - The compensating control is a header, not a boundary.
 
-[`docs/reference/risk-register.md`](../reference/risk-register.md) carries its severity, not only this list. A risk of this size that a reader sees once in a Consequences section is a risk nobody reads again.
+[`docs/reference/risk-register.md`](../reference/risk-register.md) carries its severity.
 
 **Isolation of the token too is a deferred hardening.** The product cookie stays host-only on the apex. The ops tier mints its own scoped session through OIDC, behind one ops-tier auth proxy. The proxy is per tier, not per tool. One Kratos instance cannot issue two cookies with different scopes, and the apex cannot set a cookie on the sibling subtree. So OIDC is the mechanism.
 
@@ -249,37 +247,35 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 
 **East-west endpoints are not on this surface.** They bypass the edge, NetworkPolicy gates them, and they appear in neither docs portal.
 
-**One reserved path sits outside both tiers.** `/.well-known/` on the apex is neither product nor ops surface. The conventions of the web live there, so nothing else claims that prefix. The apex publishes [`security.txt`](https://www.rfc-editor.org/rfc/rfc9116) there, with a contact address and a disclosure policy. A researcher who finds something looks in exactly this one place. Without the file, the report goes to whatever public inbox the researcher can find.
+**One reserved path sits outside both tiers.** `/.well-known/` on the apex is neither product nor ops surface. The conventions of the web live there, so nothing else claims that prefix. The apex publishes [`security.txt`](https://www.rfc-editor.org/rfc/rfc9116) there, with the contact address of `SECURITY_CONTACT`. A researcher looks there first. Without the file, the report goes to whatever public inbox the researcher can find. RFC 9116 requires an `Expires` time, so the frontend computes it on each request, and the file never goes stale.
 
-**The path holds for a public or partner API too.** Its `x-audience: public` contract and its JWT auth set it apart, not its origin. Versioning never enters the URL. The default is a single live version, and online versioning uses a header, per [ADR-0303](0303-api-contracts-and-lifecycle.md). This is exactly why the flat resource URL stays stable across versions.
+**The path holds for a public or partner API too.** Its `x-audience: public` contract and its JWT auth set it apart, not its origin. Versioning never enters the URL. The default is a single live version, and online versioning uses a header, per [ADR-0303](0303-api-contracts-and-lifecycle.md). So the flat resource URL stays stable across versions.
 
 ## Single sign-on for the operator consoles
 
-Self-hosting multiplies consoles: Forgejo, zot, Grafana, Argo CD, Headlamp, Hubble, the Temporal UI, and pgweb. The cost lands on offboarding. When someone leaves, the question is whether anyone remembers all eight.
+**Offboarding is one action for every console behind the ops gate.** Each one is reached only through the gate, so it signs people in with their Kratos identity, per *A tool behind the ops gate* above. When one Kratos identity is deactivated, access to all of them ends at once.
 
-**The answer is the identity stack in the tree, not a ninth component.** Kratos is the identity source, and the login UI exists at `/auth/login`. Ory Hydra is the OIDC provider that a console consumes, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). When one Kratos identity is deactivated, access to every console that consumes it ends at once.
+**The forge is the exception.** It runs outside the cluster and outside the ops gate, per [ADR-0116](0116-forge-and-pipelines.md). So it keeps one local account for each person, and offboarding is two actions: the Kratos identity and the forge account.
 
-**Hydra is Opt-in**, behind the `hydra.enabled` flag, per [`operational-surface.md`](../operational-surface.md). Until the flag is on, no console signs in over OIDC. Consoles behind the ops gate need no login of their own, as described above. Forgejo is not behind that gate, so it keeps one local account for each person.
+**The deferred fix is OIDC from the identity stack in the tree, not a new component.** Kratos is the identity source, and Ory Hydra is the OIDC provider that the forge consumes. Hydra is Opt-in, behind the `hydra.enabled` flag, per [`operational-surface.md`](../operational-surface.md).
 
 | Option | Verdict |
 | --- | --- |
-| **Hydra and Kratos, already in the tree** | **Chosen.** No new component, no second identity source, and one offboarding action. Consent is auto-granted for first-party console clients. This keeps a third-party consent screen from appearing in front of an internal tool *(reasoned)* |
+| **Hydra and Kratos, already in the tree** | **Chosen.** No new component, no second identity source, and one offboarding action *(reasoned)* |
 | Authentik | The best admin experience in the field, and the wrong shape here. It is a second identity system beside Kratos. So every person exists twice, and offboarding becomes two actions: the problem stated again, not solved. It also brings its own PostgreSQL and Redis |
 | Zitadel | A live candidate for this slot. The objections to it are about custom login UIs and config-as-code for *application* identity, and neither applies to hosted-login OIDC. It still loses on the same count as Authentik: a second source of people |
 | Keycloak | The same duplication, on a JVM, with realms and mappers to learn |
-| Authelia | A tiny footprint, and a forward-auth model that this platform already has in Oathkeeper. It replaces a component and does not add SSO |
+| Authelia | A tiny footprint, and a forward-auth model that this platform already has in Oathkeeper. It replaces a component and does not add single sign-on |
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | the `hydra.enabled` flag is on for another reason, or an offboarding leaves a forge account active |
-| **Seam** | ✓ Hydra is a chart flag. Forgejo adds an OIDC auth source with no data change, and an existing account links to its Kratos identity at its next login |
+| **Seam** | ✓ Hydra is a chart flag. Its consent URL `/auth/consent` needs a page in the frontend first. Forgejo adds an OIDC auth source with no data change, and an existing account links to its Kratos identity at its next login |
 | **Cost if adopted late** | each person keeps a separate forge password, and offboarding is two actions: the Kratos identity and the forge account |
 
-**OIDC moves the forge's web login into the cluster's failure domain.** Hydra and Kratos run in the cluster, and the forge runs outside it, per [ADR-0116](0116-forge-and-pipelines.md). After a cluster loss, only the forge's break-glass admin signs in to its web UI. Git over SSH does not change.
+**OIDC moves the forge's web login into the cluster's failure domain.** Hydra and Kratos run in the cluster, and the forge runs outside it. After a cluster loss, only the forge's break-glass admin signs in to its web UI. Git over SSH does not change.
 
-**Consoles that do not speak OIDC stay edge-gated**, as they are now. Oathkeeper's forward-auth in front of `{tool}.ops.<host>` already requires a Kratos session. So access is single sign-on even where the console does not know it. pgweb, the Hubble UI, and the Temporal UI are in this group.
-
-**The remaining risk is local accounts, and it is the one worth naming.** Grafana, Forgejo, and Argo CD each keep an internal admin that bypasses OIDC entirely. So an offboarding that only deactivates the Kratos identity leaves those admins in place. So the local admin of each console is a **break-glass credential in the secret store**, per [ADR-0202](0202-secrets.md), not a per-person account. It is one credential to rotate, and nobody's personal login.
+**A local admin account is a break-glass credential.** Grafana, Argo CD, and the forge each keep an internal admin that a Kratos deactivation does not reach. So the local admin of each is a **break-glass credential in the secret store**, per [ADR-0202](0202-secrets.md), not a per-person account. It is one credential to rotate, and nobody's personal login.
 
 ## Consequences
 
@@ -289,7 +285,7 @@ Self-hosting multiplies consoles: Forgejo, zot, Grafana, Argo CD, Headlamp, Hubb
 - Each ops tool is also isolated from the others: CSP, headers, rate limits, and storage are per origin.
 - Tools that resist path hosting are each served at a clean root, with no base-path fights.
 - A logged-in session does not imply tool access.
-- Argo CD, Temporal, and the SeaweedFS admin UI get auth-gated URLs instead of port-forwarding.
+- Argo CD, Temporal, and the SeaweedFS admin UI each have an auth-gated URL.
 
 ### Negative and Risks
 
@@ -301,11 +297,11 @@ Self-hosting multiplies consoles: Forgejo, zot, Grafana, Argo CD, Headlamp, Hubb
 ## Rules
 
 - Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](0701-product-design-and-discovery.md).
-- A project that ships a public API adds a deferred external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain.
+- A project that ships a public API adds an external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain.
 - Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public.
 - The public API docs portal is anonymous. Only credential management is authenticated.
-- The service API is a flat resource namespace at `<host>/api/<resource>`, never per-service. `(CI: lint-service-contract)`
-- `/.well-known/` on the apex is reserved for web conventions, and no product route claims it. The apex serves `security.txt` with a contact address and a disclosure policy. `(ref: RFC 9116, RFC 8615)`
+- The service API is a flat resource namespace at `<host>/api/<resource>`, never per-service, and each resource belongs to one service. `(CI: lint-prose)`
+- `/.well-known/` on the apex is reserved for web conventions, and no product route claims it. The apex serves `security.txt` with the contact of `SECURITY_CONTACT` and an `Expires` time computed on each request. `(ref: RFC 9116, RFC 8615)`
 - The path holds for the public API too. A distinct origin is used only for hard credential isolation, or for separate edge infrastructure at scale. Hard credential isolation needs a separate registrable domain, because a parent-scoped cookie reaches a subdomain.
 - Ops-tier hostnames are `{tool}.ops.<host>`, named after the **upstream project**, lowercase, and in the naming charset of [ADR-0003](0003-naming-and-identifiers.md). The name is not the concept the tool serves, not its binary, and not an abbreviation of either. The one exception is the design preview, `design-pr-<n>.ops.<host>`.
 - The route to a design preview strips the `Cookie` header and sets a Content Security Policy that allows only the preview's own origin.
@@ -314,3 +310,5 @@ Self-hosting multiplies consoles: Forgejo, zot, Grafana, Argo CD, Headlamp, Hubb
 - A split of the cookie is the optional token-isolation upgrade. It is mandatory if any non-first-party origin is hosted under `<host>`.
 - Each environment provisions both wildcard certificates.
 - A bare authenticated session never grants ops-tool access.
+- A tool behind the ops gate runs with its own login off, and its port admits only the edge. Where its login cannot be switched off, a proxy in its pod presents the credential.
+- `registry.<host>` is outside the `ops.` label, and no forward-auth sits in front of it.

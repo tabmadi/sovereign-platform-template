@@ -12,7 +12,7 @@ spec:
     app: zot
   ports:
     - { name: http, port: {{ .Values.zot.service.port }}, targetPort: http }
-    {{- if and .Values.zot.console.enabled .Values.zot.consoleAuth.enabled }}
+    {{- if .Values.zot.console.enabled }}
     # The console origin, per ADR-0306. A second Service port to the login-free proxy
     # container. The `zot.ops` IngressRoute targets it. `registry.<host>` stays on
     # `http` above and reaches the registry directly.

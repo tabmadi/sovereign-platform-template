@@ -29,10 +29,6 @@ seaweedfs:
   # The S3 root credential, as `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in a Secret that this chart only names.
   credentialsSecret: object-storage-root
 
-  # NO second login in front of the admin UI.
-  adminAuth:
-    enabled: false
-
   persistence:
     size: 5Gi
     # Unset means the cluster's default StorageClass. Every tier that runs this chart
@@ -51,5 +47,4 @@ seaweedfs:
   service:
     s3Port: 8333
     # The admin UI, and the only surface that ADR-0306 routes. The ops gate in front of this origin is its only gate.
-    # See `adminAuth` above.
     adminPort: 23646
