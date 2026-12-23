@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0300](0300-data.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
 - **Decides:** Every named resource derives from one dash-joined `{project}-{env}-{role}` slug, and every entity identifier is a UUIDv7 carried on the wire with a type prefix.
 
 ## Context
@@ -130,7 +130,7 @@ The slug rests on **[RFC 1123](https://www.rfc-editor.org/rfc/rfc1123) DNS label
 | Property | Rule | Derivation |
 | --- | --- | --- |
 | Charset | `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` | An RFC 1123 DNS label: lowercase alphanumerics and interior hyphens. It is narrowed to a leading letter, which [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035) surfaces such as a Kubernetes Service require. The pattern admits no trailing hyphen and no doubled hyphen, and a DNS label rejects both |
-| Full slug length | at most 63 characters | Four independent standards land on the same number: an RFC 1123 DNS label, a [Kubernetes object name and label value](https://kubernetes.io/docs/concepts/overview/working-with-objects/names/), and a PostgreSQL identifier at `NAMEDATALEN - 1`, per the [Postgres lexical structure](https://www.postgresql.org/docs/current/sql-syntax-lexical.html) |
+| Full slug length | at most 63 characters | Three independent standards land on the same number: an RFC 1123 DNS label, a [Kubernetes object name and label value](https://kubernetes.io/docs/concepts/overview/working-with-objects/names/), and a PostgreSQL identifier at `NAMEDATALEN - 1`, per the [Postgres lexical structure](https://www.postgresql.org/docs/current/sql-syntax-lexical.html) |
 | Project slug length | 5 to 11 characters, including any collision token | The compact-form budget below sets the upper bound: `24 - len("staging") - 6`, where 6 is the `role` cap. The lower bound of RFC 1123 is one character. The floor here comes from legibility, not from any namespace. A namespace with a higher floor is a per-provider constraint, priced in *Negative and Risks* |
 
 A slug that passes this rule is reused verbatim in every provider and every file.
@@ -239,7 +239,7 @@ The prefix gives three benefits:
 
 ### Identifiers that are not entity identifiers
 
-People often confuse three values with an entity ID. Each one has one owner and one standard.
+Three values are not entity IDs. Each one has one owner and one standard.
 
 | Value | Form | Owner |
 | --- | --- | --- |
@@ -267,7 +267,8 @@ One table covers every surface, so no surface depends on precedent. Where anothe
 | Go and TypeScript identifiers | the language's own convention | [ADR-0001](0001-documentation-conventions.md) |
 | `just` recipes | `group-member` | [ADR-0111](0111-monorepo.md) |
 | Metrics | OTel semantic conventions, else `<service>_<noun>_<unit>_<type>` | [ADR-0500](0500-observability.md) |
-| Git tags, image tags, commit scopes | CalVer and the component path slug | [ADR-0112](0112-release-and-versioning.md) |
+| Git tags and commit scopes | CalVer and the component path slug | [ADR-0112](0112-release-and-versioning.md) |
+| Image tags | `<service>-server` or `<service>-worker`, tagged with the git SHA | [ADR-0111](0111-monorepo.md) |
 
 ## Consequences
 
@@ -318,5 +319,5 @@ One table covers every surface, so no surface depends on precedent. Where anothe
 
 - Every surface uses the casing in the *Casing by surface* table. A surface that is absent from that table is added to it before it is used.
 - JSON request and response fields are `snake_case` nouns, plural where repeated.
-- SQL tables are plural `snake_case`, columns are singular `snake_case`, and every identifier stays under 63 bytes. `(CI: lint-sql)`
+- SQL tables are plural `snake_case`, columns are singular `snake_case`, and every identifier stays under 63 bytes.
 - Environment variables are `SCREAMING_SNAKE_CASE`.

@@ -52,6 +52,10 @@ for f in infra/talos/inventory/*/nodes.yml; do
 done
 detail "Talos inventory → ${slug}-<env>-<role>"
 
+# The production backup bucket sits off-cluster, so it carries the full slug, per ADR-0003.
+sed -i "s|s3://example-prod-backup/|s3://${slug}-prod-backup/|" infra/gitops/platform/prod/values.yaml
+detail "production backup bucket → ${slug}-prod-backup"
+
 # The allow-list is generated in byte order, and the registry namespace is one of its sort keys. So the rename sorts it again.
 allowlist="infra/gitops/platform/image-allowlist.yaml"
 if [ -f "$allowlist" ]; then

@@ -44,7 +44,7 @@ cluster:
   storage: { size: 200Gi }
   backup:
     retentionPolicy: "30d"
-    s3: { destinationPath: "s3://platform-prod-backups/postgres" }
+    s3: { destinationPath: "s3://example-prod-backup/postgres" }
 
 # Observability backends run 2 replicas in prod for availability, per ADR-0500.
 # Dev and staging keep the single-replica chart defaults.

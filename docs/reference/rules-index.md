@@ -8,8 +8,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 232 |
-| Review-enforced | 478 |
+| Machine-enforced | 231 |
+| Review-enforced | 479 |
 | **Total** | **710** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
@@ -141,7 +141,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Client retry deduplication uses the `Idempotency-Key` request header. It is not reused as a Temporal Workflow ID. | review |
 | Every surface uses the casing in the *Casing by surface* table. A surface that is absent from that table is added to it before it is used. | review |
 | JSON request and response fields are `snake_case` nouns, plural where repeated. | review |
-| SQL tables are plural `snake_case`, columns are singular `snake_case`, and every identifier stays under 63 bytes. | `lint-sql` in CI |
+| SQL tables are plural `snake_case`, columns are singular `snake_case`, and every identifier stays under 63 bytes. | review |
 | Environment variables are `SCREAMING_SNAKE_CASE`. | review |
 
 ## ADR-0004: Periodic Review
