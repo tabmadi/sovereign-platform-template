@@ -10,7 +10,7 @@ Every ADR has a **Decides** line in its header. It is one declarative sentence t
 
 Numbers come in **blocks of a hundred, one block per layer**. Inside a block, numbers are sequential. The first two digits give the layer, so a new ADR goes into its block without renumbering the set. The gaps are deliberate.
 
-**A number names one topic in every repo.** [`adr-numbers.md`](../reference/adr-numbers.md) gives each number below 1000 one slug and one topic. A number from 1000 up is local to one repo.
+**A number names one topic.** [`adr-numbers.md`](../reference/adr-numbers.md) gives each number below 1000 one slug and one topic. A number from 1000 up is local to this repo.
 
 | Block | Layer |
 | --- | --- |
@@ -39,7 +39,7 @@ Each layer has a hundred slots, not ten, so a layer can grow without renumbering
 
 ### 01xx: Repository and delivery
 
-The shared toolchain is 0100 to 0109, with the same number for the same topic in every repo that uses the convention. This repo adds its own toolchain from 0110.
+The shared toolchain is 0100 to 0109. This repo adds its own toolchain from 0110.
 
 | ADR | Title | Decides |
 | --- | --- | --- |

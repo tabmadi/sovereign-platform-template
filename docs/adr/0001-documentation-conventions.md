@@ -375,7 +375,7 @@ A setting that one environment needs is not a default. A slow host, a NAT that c
 
 ADR numbers come in blocks of a hundred, one block per layer, in sequence inside the block. The first two digits carry the layer, so a new ADR enters its block without renumbering the set. [`README.md`](README.md) holds the block map.
 
-0100 to 0109 are the shared toolchain, with the same number for the same topic in every repo that uses the convention. The own toolchain of this platform starts at 0110.
+0100 to 0109 are the shared toolchain. The own toolchain of this platform starts at 0110.
 
 ### Enforcement annotations
 
