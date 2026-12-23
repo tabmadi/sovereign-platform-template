@@ -143,13 +143,13 @@ These are the security controls that every instance of this platform holds. Each
 | The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. | standard: RFC 6265bis |
 | `services/orgs/` owns B2B organisations. Other services consult its HTTP API. | `ci-lint` in CI |
 | Every protected resource belongs to an `org`, and a user acts only through a role in an org. Every identity gets a personal org at registration through the `RegisterUser` dual write. A single shared default org is not used. | review |
-| A change to the tenancy model is confined to the registration webhook path. It is a deliberate decision per project. | review |
+| A change to the tenancy model edits the registration webhook path, and in the B2C case also the ownership relations of the model. It is a deliberate decision per project. | review |
 | Directory provisioning ships only after the documented contract trigger fires. Until then, membership changes go through invitations. | review |
 | Authorization is OpenFGA, accessed only through the `Checker` interface. Direct SDK use elsewhere is not permitted. | `ci-lint` in CI |
 | The OpenFGA schema is one global file. Per-service schemas are not used. | `lint-authz` in CI |
 | Authz-relevant mutations run inside a Temporal workflow, with the database write and the OpenFGA write as separate activities. | `lint-authz-dual-write` in CI |
 | Inline role checks in handlers are not used. Every permission decision goes through `Checker`. | `lint-authz` in CI |
-| The edge gates operator dashboards by the coarse claim plus AAL2, with no OpenFGA call. Optional refinement per tool adds the `remote_json` authorizer. | review |
+| The edge gates operator dashboards through `services/authz`, by the coarse claim plus AAL2, with no OpenFGA call. `OPS_FINE_GRAINED=true` adds a check per tool through `Checker`. | review |
 | The coarse operator claim is `metadata_public.operator`, written only through the Kratos admin API. It is never an identity trait. Self-service registration and settings write traits, so any visitor can grant a trait claim to themselves. | review |
 | An operator is a registered user promoted in the admin console. The console toggle runs one workflow that writes the claim and the `group:operator` grant together. The platform has no operator-creation endpoint. Two paths exist outside the console: the first-operator Job and `just ops-grant`. `ops-grant` needs cluster credentials, and it exists for a console outage. | review |
 | Each environment seeds one first operator from the `first-operator` entry of its SOPS bundle. The Job seeds only while the environment has no operator. No chart carries a default password. | review |

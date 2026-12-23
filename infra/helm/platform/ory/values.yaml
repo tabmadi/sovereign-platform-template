@@ -52,6 +52,12 @@ hydra:
         login: https://dev.example.com/auth/login
         consent: https://dev.example.com/auth/consent
         logout: https://dev.example.com/auth/logout
+      # JWT access tokens, so the edge validates them with no call to Hydra, and PKCE for every client, per ADR-0304.
+      strategies:
+        access_token: jwt
+      oauth2:
+        pkce:
+          enforced: true
   # The system and cookie secrets and the dsn come from a SOPS-managed Secret, never inline values, per ADR-0202.
   # Kratos uses the same wiring.
   secret:

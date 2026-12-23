@@ -37,8 +37,8 @@ oathkeeper:
           config: { subject: guest }
       authorizers:
         # `allow` is for the product `/api` edge. Services authorize in-process with
-        # `libs/go/authz`. Ops dashboards use `remote_json` to call the authz service. It checks
-        # `group:operator`, `dashboard:<tool>#view`, and AAL2, per ADR-0306.
+        # `libs/go/authz`. Ops dashboards use `remote_json` to call the authz service. It checks the
+        # operator flag and AAL2, and `dashboard:<tool>#view` when OPS_FINE_GRAINED is on, per ADR-0304.
         allow: { enabled: true }
         remote_json:
           enabled: true

@@ -69,21 +69,19 @@ To keep your installation secure:
 5. Use correct access controls and authentication mechanisms.
 6. Use secure communication protocols, such as HTTPS and SSH.
 
-## Security-Related Configuration
+## Security standing
 
-Change this section to match the security configuration of your project:
+This repo claims **OWASP ASVS 5.0 Level 2** for its first-party surfaces, per [ADR-0304](../docs/adr/0304-identity-and-authorization.md). The claim holds only as far as [the ASVS verification](../docs/reference/asvs-verification.md) records a check of each area.
 
-- the recommended security settings
-- the configuration options that make the project more secure
-- examples of a secure configuration
-
-## Known Security Gaps and Future Enhancements
-
-We state the known limits of our security measures openly:
-
-- the known security limits
-- the planned security enhancements
-- the areas that need extra care
+| Area | Where it is stated |
+| --- | --- |
+| Every security control, and what enforces it | [the security baseline](../docs/security-baseline.md), generated from the Rules of the ADRs |
+| The adversaries that each control acts against | [the threat model](../docs/reference/threat-model.md) |
+| The controls that a project adds for its own risk or a compliance framework | [the per-instance hardening](../docs/reference/per-instance-hardening.md) |
+| Where every credential is kept | [the credential register](../docs/reference/credential-register.md) |
+| Access when sign-in is down | [the break-glass guide](../docs/guide/break-glass.md) |
+| What happens during an incident | [the incident guide](../docs/guide/incident-management.md) |
+| Reporting a vulnerability | this file |
 
 ## Security Contacts
 

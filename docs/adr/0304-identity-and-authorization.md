@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards)
 - **Decides:** Ory Kratos authenticates, OpenFGA authorizes every protected call through `Checker`, and organisations are relationships, not roles.
 
 ## Context
@@ -17,7 +17,7 @@ The platform serves four kinds of principal:
 | Services calling services | identity forwarded as headers and trusted by network policy, per [ADR-0206](0206-cluster-networking.md). No per-call token |
 | Third-party API consumers | tokens to call public APIs |
 
-Earlier ADRs set these constraints:
+Other ADRs set these constraints:
 
 - The platform is self-hosted only.
 - The footprint of each service matters, per [ADR-0110](0110-language-and-runtime.md).
@@ -64,10 +64,10 @@ The platform needs this server only when a third-party client gets its own crede
 | Keycloak | a JVM, and its own store | it *is* the IdP, so the question goes away, and so does Kratos | realm import, with drift to the database | To adopt it here decides the row above again, and [ADR-0110](0110-language-and-runtime.md) bars the runtime |
 | Zitadel | its own event-sourced store | as above, it replaces Kratos | its own database | Same: it is an IdP that also does OAuth2. It is not an OAuth2 server for an IdP it does not own |
 | Authentik | Python, Django, Celery, Redis | as above | database | Same shape, heavier |
-| Dex | none: Go, and it can run with no storage | **no**. Dex federates *upstream* identity providers. It issues tokens for users it does not own | committed YAML, the best of the field on driver 1 | By far the thinnest. It is a federating proxy, not an authorization server with its own consent and client management |
+| Dex | none: Go, and it can run with no storage | **no**. Dex federates *upstream* identity providers. It issues tokens for users it does not own | committed YAML, the best of the field on driver 1 | The thinnest. It is a federating proxy, not an authorization server with its own consent and client management |
 | Authelia | Go, plus a session store | no: it has its own identity model | committed YAML | An access-control portal that gained an OIDC provider. Its user model is not the Kratos model |
 | Build our own | none | does not apply | ours | Excluded by [ADR-0000](0000-foundations.md): the platform does not hand-roll security-critical infrastructure |
-| Ship no OAuth2 server, the honest baseline | none | does not apply | does not apply | Correct until a third party needs credentials. This is why Hydra is flag-gated Opt-in and not Core, per [`operational-surface.md`](../operational-surface.md) |
+| Ship no OAuth2 server, the baseline | none | does not apply | does not apply | Correct until a third party needs credentials. This is why Hydra is flag-gated Opt-in and not Core, per [`operational-surface.md`](../operational-surface.md) |
 
 Sources:
 
@@ -102,7 +102,7 @@ Many products run on this platform, and only some need ReBAC. So the obvious alt
 | --- | --- | --- |
 | **Check sites** | almost free | `Checker.Allowed(ctx, action, resource)` is already the only authz seam, and inline role checks are already forbidden. The platform pays this cost with any engine |
 | **Data model** | hard, and it grows as data accumulates | RBAC stores `subject → role`. ReBAC stores `subject → relation → object`. A switch needs a backfill of one tuple per existing relationship. This is trivial while the store holds only `alice is org-admin`. It is costly once per-resource ACL tables exist |
-| **Dual-write discipline** | hard and invasive | RBAC in one database is one transaction. ReBAC keeps two stores in sync. To add that late to every authz-relevant mutation path is the truly difficult part |
+| **Dual-write discipline** | hard and invasive | RBAC in one database is one transaction. ReBAC keeps two stores in sync. To add that late to every authz-relevant mutation path is the difficult part |
 
 The deciding difference is the **shape of the question**. RBAC answers a *subject-shaped* question: what role does this user have. ReBAC also answers an *object-shaped* question: may this user act on *this specific* resource. That question covers sharing, per-resource roles, and cross-org ownership. So:
 
@@ -110,7 +110,7 @@ The deciding difference is the **shape of the question**. RBAC answers a *subjec
 - RBAC **cannot serve a per-resource product at all**. That product needed ReBAC from the start, not later.
 - So `start with RBAC, migrate later` serves only products that never migrate, or that should never have started on RBAC. The rare true middle case pays the **maximum** accumulated cost of both hard rows. The approach optimises for the worst path.
 
-**The honest tax:** even at L1 below, this adds the dual-write habit. It also adds one extra Postgres-backed binary that RBAC in the database does not need. The platform accepts this for one tool, one mental model, and no worst-path migration.
+**The cost:** even at L1 below, this adds the dual-write habit. It also adds one extra Postgres-backed binary that RBAC in the database does not need. The platform accepts this for one tool, one mental model, and no worst-path migration.
 
 ## Decision
 
@@ -118,7 +118,7 @@ The deciding difference is the **shape of the question**. RBAC answers a *subjec
 
 Kratos handles registration, login, MFA, recovery, settings, and social login. Identity schemas are JSON Schema files at `infra/auth/kratos/identity-schemas/`. All other configuration is YAML at `infra/auth/kratos/`.
 
-The Next.js login UI lives at `apps/frontend/src/app/(landing)/auth/` and drives Kratos self-service flows directly.
+The Next.js login UI lives at `apps/frontend/src/app/[locale]/(landing)/auth/` and drives Kratos self-service flows directly.
 
 The session cookie is `SameSite=Lax`, `Secure`, and `HttpOnly`, with the meaning that [RFC 6265bis](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis) gives those attributes. This is the first line of CSRF defence. The built-in anti-CSRF token of Kratos covers the self-service flows. The edge Origin check backs up other cookie-authenticated mutations, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). Browser-side CSP and Server-Actions handling belong to [ADR-0400](0400-frontend.md).
 
@@ -142,15 +142,11 @@ That document also defines the **AAL** levels that this ADR uses.
 - **It needs world egress on every password operation.** Each registration, password login, and password change does a k-anonymity range lookup over HTTPS. Some deployments run on a closed network with no route to the internet. There, the control cannot work, whatever the manifest says.
 - **It fails open, silently.** `ignore_network_errors` defaults to true. So an unreachable endpoint does not fail the flow and does not log an error. Measured on a default-deny cluster, each registration had about 160 dropped SYNs over 20 seconds of retries. This added 20 seconds of latency, and Kratos accepted the breached password anyway.
 
-A control that looks enabled in the manifest but does nothing on the wire is worse than a control that is honestly off. It invites the reviewer to stop looking.
+A control that looks enabled in the manifest but does nothing on the wire is worse than a control that is off and says so. It invites the reviewer to stop looking.
 
 The check is most useful in the B2C tier, whose users are AAL1 with no forced second factor. Operators carry [TOTP](https://www.rfc-editor.org/rfc/rfc6238) or [WebAuthn](https://www.w3.org/TR/webauthn-3/) in any case.
 
-An environment with the egress enables the check in three steps:
-
-- It sets `haveibeenpwned_enabled` with `max_breaches: 0`.
-- It restores the `toFQDNs` allow rule.
-- It restores the companion L7 DNS rule. The network policy keeps both rules as a comment.
+An environment with the egress turns the check on, by the comment beside `haveibeenpwned_enabled` in `infra/auth/kratos/values.yaml`. It also needs a network rule that lets Kratos reach the breach API.
 
 A closed network can instead point `haveibeenpwned_host` at a self-hosted k-anonymity API. Kratos has no setting for a custom CA chain. So that host must serve a certificate that the container already trusts.
 
@@ -227,11 +223,12 @@ The `Checker` interface is identical at every level. So **L1 is the first-class 
 ```fga
 type user
 
-type organization
+type org
   relations
-    define admin: [user]
     define member: [user]
-    define view: admin or member
+    define admin: [user]
+    define read: member or admin
+    define write: admin
     define manage: admin
 ```
 
@@ -263,7 +260,7 @@ This is not a day-one concern. It matters only at large, heavily replicated scal
 
 Every authz-relevant mutation runs in a Temporal workflow, per [ADR-0302](0302-temporal.md). These mutations are create, share, transfer, and delete on a protected resource. The workflow holds the database write and the OpenFGA write as activities, so the pair cannot half-apply.
 
-A direct database write to an authz-relevant table outside a workflow blocks review. A depguard-style rule against the relevant store methods enforces this.
+A direct database write to an authz-relevant table outside a workflow blocks review. `just lint-authz-dual-write` enforces this.
 
 ### Identity is validated at the edge and carried as headers
 
@@ -271,7 +268,7 @@ The edge validates tokens once. **Past the edge there are no tokens.** Identity 
 
 | Stage | Behaviour |
 | --- | --- |
-| Edge validation | Oathkeeper validates the Kratos session cookie or the Hydra-issued JWT. JWTs are RS256, with keys at a JWKS endpoint. Validation requires issuer, audience, expiry, signature, and `nbf` with a 30s skew tolerance. `docs/reference/jwt-validation.md` defines these rules once |
+| Edge validation | Oathkeeper validates the Kratos session cookie, or the Hydra-issued JWT by the rules of [`jwt-validation.md`](../reference/jwt-validation.md) |
 | Header injection | Oathkeeper **strips any identity headers that the client supplies** and injects authoritative `X-User-Id`, `X-Org-Id`, and `X-Roles` |
 | Service read | `libs/go/authmw/` reads the headers into a typed principal. Services never fetch JWKS or parse a JWT |
 | Service to service | no token. The same headers are forwarded, gated by Cilium NetworkPolicy. This is network identity, not a machine token per call |
@@ -282,8 +279,8 @@ The rule `the edge validates, services decide` assumes that a first-party servic
 
 | Layer | Mechanism |
 | --- | --- |
-| **Coarse gate, mandatory** | The ops-tier Oathkeeper requires `X-Roles` to contain `operator`, plus an **AAL2** session. It reads only the session and its claims, and makes **no OpenFGA call**. This is deliberate: the debugging surface does not share fate with the product authorization plane. An OpenFGA outage must not lock every operator out of the dashboards they need to diagnose it. See [`docs/guide/break-glass.md`](../guide/break-glass.md) |
-| **Fine gate, optional** | The route adds the `remote_json` authorizer, which calls `Checker` and models each tool as a `dashboard` resource. It is deferred until an operator should reach some tools and not others. Until then, the coarse gate expresses the same policy. The seam is the authorizer field on one route. The cost of the wait: until that point, every operator has access to every tool |
+| **Coarse gate, mandatory** | Every ops route sends the session to `services/authz` through the `remote_json` authorizer. The coarse check needs the `metadata_public.operator` flag and an **AAL2** session, and makes **no OpenFGA call**. This is deliberate: the debugging surface does not share fate with the product authorization plane. An OpenFGA outage must not lock every operator out of the dashboards they need to diagnose it. See [`docs/guide/break-glass.md`](../guide/break-glass.md) |
+| **Fine gate, optional** | `OPS_FINE_GRAINED=true` in `services/authz` adds a check of `view` on `dashboard:<tool>` through `Checker`. It is off until an operator should reach some tools and not others. Until then, the coarse gate expresses the same policy. The cost of the wait: every operator has access to every tool |
 
 This is the only sanctioned permission decision at the edge. Product surfaces decide inside the service through `Checker`.
 
@@ -342,18 +339,6 @@ The version is pinned, so an upstream revision is a reviewed bump and not a goal
 | Artefact | a verdict per row in [`docs/reference/asvs-verification.md`](../reference/asvs-verification.md): met, met with a stated exception, or unmet. The file is live state and carries the date of the last examination of each row |
 | Failure | a row that stays unexamined for a full cadence is stated as unverified, not as met. The bar stays the target and stops being a claim |
 
-### Day-one component cost
-
-| Component | Role |
-| --- | --- |
-| Kratos | human login |
-| Oathkeeper | edge validation and identity-header injection, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) |
-| OpenFGA | authorization |
-| `services/orgs/` | organisations and memberships |
-| `libs/go/authmw/` and `libs/go/authz/` | header reader and `Checker` |
-
-Hydra is deployed only when a project exposes a public API. There is no service-to-service token. All components share the platform Postgres and the observability stack.
-
 ## Consequences
 
 ### Positive
@@ -367,10 +352,10 @@ Hydra is deployed only when a project exposes a public API. There is no service-
 
 ### Negative and Risks
 
-- **Three platform components on day one** for internal-only projects, plus the `orgs` service. Accepted. The constraints are headless login and ReBAC, both from day one, and they make consolidation impossible without compromise. NetworkPolicy replaces the service-to-service token, and this removes a validation path from every service.
+- **Kratos, Oathkeeper, and OpenFGA run on day one** for internal-only projects, plus the `orgs` service. Accepted. The constraints are headless login and ReBAC, both from day one, and they make consolidation impossible without compromise. NetworkPolicy replaces the service-to-service token, and this removes a validation path from every service.
 - **To build B2B organisations on Kratos is real work.** Accepted. The alternative costs the UI requirement.
 - **Dual-write discipline must be enforced.** A direct write that skips the workflow is a silent authz bug. Lint, a review checklist, and integration tests mitigate it. The tests assert the OpenFGA state after every workflow.
-- **ASVS L2 is a design claim, not a test result.** No job proves it. It holds by construction, and review checks it. Its value: a reviewer has a named checklist instead of a private sense of what secure means. Its risk: a claim that nobody examines becomes false over time. The quarterly review schedule assigns the examination. A row with no examination for a full cadence is marked unverified.
+- **ASVS L2 is a design claim, not a test result.** No job proves it, so it holds only as far as the verification table records an examination. Its value: a reviewer has a named checklist instead of a private sense of what secure means.
 - **L2 is not the bar that every deployment needs.** A regulated project raises it and records the delta in its own ADR. It does not edit this one.
 - **The first operator is a shared credential until someone retires it.** Every holder of an age key for the environment can read its password. Before the first login, that reader can also enrol the second factor. So the first login happens directly after bootstrap, and the account is retired when named operators exist.
 - **The coarse ops gate is a claim, not a policy check.** An operator whose access should end keeps it until their session expires or someone removes the flag. This is accepted deliberately, so the dashboards survive an authz outage.
@@ -385,13 +370,13 @@ Hydra is deployed only when a project exposes a public API. There is no service-
 - The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. `(ref: RFC 6265bis)`
 - `services/orgs/` owns B2B organisations. Other services consult its HTTP API. `(CI: ci-lint)`
 - Every protected resource belongs to an `org`, and a user acts only through a role in an org. Every identity gets a personal org at registration through the `RegisterUser` dual write. A single shared default org is not used.
-- A change to the tenancy model is confined to the registration webhook path. It is a deliberate decision per project.
+- A change to the tenancy model edits the registration webhook path, and in the B2C case also the ownership relations of the model. It is a deliberate decision per project.
 - Directory provisioning ships only after the documented contract trigger fires. Until then, membership changes go through invitations.
 - Authorization is OpenFGA, accessed only through the `Checker` interface. Direct SDK use elsewhere is not permitted. `(CI: ci-lint)`
 - The OpenFGA schema is one global file. Per-service schemas are not used. `(CI: lint-authz)`
 - Authz-relevant mutations run inside a Temporal workflow, with the database write and the OpenFGA write as separate activities. `(CI: lint-authz-dual-write)`
 - Inline role checks in handlers are not used. Every permission decision goes through `Checker`. `(CI: lint-authz)`
-- The edge gates operator dashboards by the coarse claim plus AAL2, with no OpenFGA call. Optional refinement per tool adds the `remote_json` authorizer.
+- The edge gates operator dashboards through `services/authz`, by the coarse claim plus AAL2, with no OpenFGA call. `OPS_FINE_GRAINED=true` adds a check per tool through `Checker`.
 - The coarse operator claim is `metadata_public.operator`, written only through the Kratos admin API. It is never an identity trait. Self-service registration and settings write traits, so any visitor can grant a trait claim to themselves.
 - An operator is a registered user promoted in the admin console. The console toggle runs one workflow that writes the claim and the `group:operator` grant together. The platform has no operator-creation endpoint. Two paths exist outside the console: the first-operator Job and `just ops-grant`. `ops-grant` needs cluster credentials, and it exists for a console outage.
 - Each environment seeds one first operator from the `first-operator` entry of its SOPS bundle. The Job seeds only while the environment has no operator. No chart carries a default password.

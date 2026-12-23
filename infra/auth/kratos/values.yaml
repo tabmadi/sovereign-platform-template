@@ -53,6 +53,8 @@ kratos:
           password:
             enabled: true
             config:
+              # The breach check is off, per ADR-0304. An environment that reaches the internet sets it to true with
+              # `max_breaches: 0`, and adds a network rule that lets Kratos reach api.pwnedpasswords.com on 443.
               haveibeenpwned_enabled: false
               min_password_length: 12
               identifier_similarity_check_enabled: true
