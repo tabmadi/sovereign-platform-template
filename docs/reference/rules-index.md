@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 231 |
-| Review-enforced | 479 |
-| **Total** | **710** |
+| Machine-enforced | 229 |
+| Review-enforced | 480 |
+| **Total** | **709** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -656,18 +656,18 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The contract source of truth is OpenAPI 3.1, one file per HTTP service at `services/<service>/openapi.yaml`. Every HTTP service generates its server with ogen. East-west control-plane services are included. Only a service with no HTTP surface ships no spec. | `lint-openapi` in CI, standard: OpenAPI 3.1 |
 | Each spec is self-contained: cross-service shapes are declared inline in `components` and kept identical across services. Cross-file `$ref` is not used. | `lint-openapi` in CI |
 | Cross-service shapes come from `.config/shared-components.yaml`, and a spec's copy is checked against it. The fragment changes first. A spec's copy is never edited on its own. | `lint-openapi` in CI |
-| Errors are RFC 9457 problem details served as `application/problem+json`, by services and by the edge alike. `type` is `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a `urn:problem-type:` URN. Every error carries `trace_id`. `detail` contains no stack trace, query, or internal hostname. | `lint-openapi` in CI, standard: RFC 9457 |
+| Errors are RFC 9457 problem details served as `application/problem+json`, by services and by the edge alike. `type` is `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a `urn:problem-type:` URN. Every service error carries `trace_id`. `detail` contains no stack trace, query, or internal hostname. | `lint-openapi` in CI, standard: RFC 9457 |
 | Timestamps on the wire are RFC 3339 in UTC with a literal `Z`, and a non-`Z` offset is rejected. A duration is an integer field named for its unit. Entity identifiers are the type-prefixed UUIDv7 of [ADR-0003](../adr/0003-naming-and-identifiers.md), and a bare UUID is a lint failure. | `lint-openapi` in CI, standard: RFC 3339, RFC 9562 |
-| An edge-exposed spec's `servers` url is `/api`, and its paths are globally unique resource nouns. The exposed URL carries no service segment and no version segment. A service with only `cluster` operations uses `servers: /`. | `lint-service-contract` in CI |
+| An edge-exposed spec's `servers` url is `/api`, and its paths are globally unique resource nouns. The exposed URL carries no service segment and no version segment. A service with only `cluster` operations uses `servers: /`. | review |
 | Every spec declares `info.x-audience` on the ladder `cluster`, `internal`, `public`, with `cluster` as the default. An operation can override it. It scopes documentation and is not access control. | `lint-api-audience` in CI |
 | A service is edge-exposed if it has an `internal` or `public` operation, and only then. A service with only `cluster` operations has no `/api` route. | `lint-api-audience` in CI |
 | All clients and server stubs are generated from the spec and committed. | `ci-gen` in CI |
-| Hand-written code imports generated types. Parallel hand-written request and response types are not declared. | `lint-authz` in CI |
+| Hand-written code imports generated types. Parallel hand-written request and response types are not declared. | review |
 | The service validates request schemas through the generated ogen server. The edge performs no schema validation and no business-rule validation. | review |
 | Server-Sent Events is the default streaming mechanism. A WebSocket endpoint carries a justification in the service README. | review |
 | gRPC, Connect-RPC, GraphQL, and tRPC are not used. | review |
 | OpenAPI YAML is hand-written. TypeSpec and equal authoring layers are not used. | review |
-| A spec change is a PR. Merge is blocked until vacuum passes and `just gen` produces no diff. | `ci-lint, ci-gen` in CI |
+| A spec change is a PR. Merge is blocked until vacuum passes and `just gen` produces no diff. | `lint-openapi, ci-gen` in CI |
 | The API serves a single live version: the current production release. There is no version in the path or in a header, and no support window. | review |
 | A breaking contract change ships in one PR with its co-shipped caller, fixtures included. The previous shape is not kept alive. | review |
 | Expand and contract is allowed only when one PR would be too large to review. The old shape then goes in a later release. | review |
@@ -712,12 +712,11 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Ingress is Traefik with TLS from cert-manager over ACME DNS-01. Oathkeeper sits behind it as the edge identity filter. There is no API-management gateway. | standard: RFC 8555 |
-| The edge is Traefik fronting Ory Oathkeeper. No full API-management gateway is deployed by default. | review |
 | Oathkeeper validates the Kratos session or Hydra JWT, strips client-supplied identity headers, and injects the authoritative ones. It does not call the authz engine. | `lint-authz` in CI |
 | Every request carries identity in the same header shape. Services read identity from headers and never parse a token. | `lint-auth-inline` in CI |
 | Service-to-service calls bypass the edge and forward the identity headers. NetworkPolicy gates them. No token is on the internal path. | review |
 | Request-schema validation is service-side. There is no edge schema validation. | review |
-| Edge denials return `application/problem+json` in the shape that [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md) fixes, and carry `trace_id`. The default error body of Oathkeeper is not shipped. | standard: RFC 9457 |
+| Edge denials return `application/problem+json` in the shape that [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md) fixes, from the static documents of the `edge-errors` chart. The default error body of Oathkeeper is not shipped. | standard: RFC 9457 |
 | Rate limiting on auth-sensitive routes is Traefik middleware in `infra/gateway/`. | review |
 | The rate limit keys on the peer address that Traefik sees, or on `ipStrategy.excludedIPs` behind a trusted layer 7 proxy. It never sets an `ipStrategy.depth`. | review |
 | Traefik runs as a DaemonSet behind a Service with `externalTrafficPolicy: Local`. No hop in front of it replaces the client address with SNAT alone. | review |
@@ -725,7 +724,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Services do not parse `X-Forwarded-For`. A control that keys on the client address runs at the edge. | review |
 | Static browser-security headers are a Traefik middleware on all responses. The per-request CSP nonce belongs to the frontend. | review |
 | An Oathkeeper rule checks the Origin of every cookie-authenticated state-changing request. Bearer-token traffic is exempt. | review |
-| The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. | `lint-service-contract` in CI |
+| The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. | `lint-prose` in CI |
 | Hydra is deployed only for projects that expose a public API or external machine clients. | review |
 | A project that needs tiered per-API-key quotas adds a full gateway for its own routes by its own decision. It is not the platform default. | review |
 | A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. | `lint-l7-routes` in CI |

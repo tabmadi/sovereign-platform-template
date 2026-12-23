@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
 - **Decides:** maddy submits outbound mail and signs DKIM from a dedicated static IP, with no inbound listener and no mailboxes.
 
 ## Context
@@ -25,7 +25,7 @@ Two constraints shape every option:
 - `SPF` lists both senders.
 - Each sender signs with its own `DKIM` selector.
 
-So a need for mailboxes never changes this decision. The choice of system for them is a separate choice, outlined under [If mailboxes are self-hosted](#if-mailboxes-are-self-hosted).
+So a need for mailboxes never changes this decision. The choice of system for them is a separate choice.
 
 ## Decision drivers
 
@@ -46,12 +46,12 @@ So a need for mailboxes never changes this decision. The choice of system for th
 | Exim | yes | one daemon | the same reputation work, plus an expansion syntax of its own | It is built around an inbound routing and filtering surface, and this platform does not use that part |
 | Haraka | yes | one Node.js service, plus the plugin set that makes it a mail server | the same reputation work. DKIM signing is a plugin, not a core path | A JavaScript runtime on the floor for a component that only sends, against [ADR-0110](0110-language-and-runtime.md) |
 | A relay-only client: msmtp, nullmailer, or Postfix as a null client | **no**. It relays through another sender | none worth counting | none of the reputation work, because it does none of the sending | Not an alternative but a shape: it assumes the managed row below. The row matters because `self-host the SMTP endpoint` and `own the deliverability` are separate. Only the second is expensive |
-| Stalwart | yes | one binary, broader scope | an inbound, JMAP, and mailbox surface that we do not use | Capable and young. Rejected because it carries the inbound half that this ADR puts out of scope. For exactly this reason, it is the preferred option [if mailboxes are self-hosted](#if-mailboxes-are-self-hosted) |
+| Stalwart | yes | one binary, broader scope | an inbound, JMAP, and mailbox surface that we do not use | Capable and young. Rejected because it carries the inbound half that this ADR puts out of scope |
 | Mailu or Mailcow | yes | a suite: several containers, a datastore, webmail, antispam | a full mail platform | Rejected by principle 2. These solve *running an email provider*, and that is not the problem |
 | poste.io | yes | a suite in one container: Postfix, Dovecot, Rspamd, webmail, admin UI | a full mail platform, inbound included | Rejected by principle 2, together with Mailu and Mailcow. A suite in a single container lowers the operational count but not the surface. Mailboxes, IMAP, and antispam are still deployed and still out of scope |
 | Postal | yes | Ruby, MariaDB, RabbitMQ | a second datastore and a second message broker | Rejected by principles 2 and 5 |
 | Managed transactional provider, such as Postmark, SES, or Mailgun | yes | none | deliverability becomes the problem of someone else, and recipient metadata leaves our control | **The sanctioned exit**, ranked first on the swap list of [ADR-0000](0000-foundations.md). Not the default, because principle 3 is a constraint, not a preference |
-| Do nothing, the honest baseline | does not apply | none | nothing | Account verification and recovery have no delivery path, so identity is unusable |
+| Do nothing | does not apply | none | nothing | Account verification and recovery have no delivery path, so identity is unusable |
 
 Sources:
 
@@ -84,10 +84,10 @@ Sources:
 | Signing key | the DKIM private key is SOPS-encrypted, per [ADR-0202](0202-secrets.md) |
 | Transport security | delivery honours [DANE](https://www.rfc-editor.org/rfc/rfc7672) `TLSA` records and [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461) policies where a receiver publishes either. It falls back to opportunistic STARTTLS where the receiver publishes neither. If the published policy of a receiver fails to validate, the delivery is deferred, never sent in cleartext |
 | Senders | Kratos, per [ADR-0304](0304-identity-and-authorization.md), and services, both through SMTP submission. No service embeds a provider SDK. Mail that a recipient did not trigger individually carries one-click [`List-Unsubscribe`](https://www.rfc-editor.org/rfc/rfc8058). Transactional mail does not, and the bulk-sender rules of the major receivers exempt it |
-| Retries | delivery is a Temporal activity where it must be tracked. It is the outbox where fire-and-forget is honest, per [ADR-0302](0302-temporal.md) |
+| Retries | delivery is a Temporal activity where it must be tracked. It is the outbox where fire-and-forget is enough, per [ADR-0302](0302-temporal.md) |
 | Human mailboxes | not a platform concern, and never the same sender as platform mail. Bought or self-hosted, they serve the `MX` of the domain from their own egress IP and `DKIM` selector, independent of maddy |
 | Local and non-prod | **Mailpit** as a sink. It has no outbound delivery path. So the never-deliver rule of non-production is a property of the component, not a setting on it. Its viewer is an ops origin, per [ADR-0306](0306-trust-tiers-and-urls.md), gated on the same operator session as every other one |
-| Delivery observability | every send is a Temporal activity or an outbox row. So a submission failure is a failed activity with a retry history. Rejections after submission arrive as DMARC aggregate reports. The logs of the agent are scraped like the logs of any other component, per [ADR-0500](0500-observability.md). The signal that matters is the completion rate of the identity flow. A verification mail that never lands shows up as a drop there, before a support ticket |
+| Delivery observability | every service send is a Temporal activity or an outbox row. So a submission failure is a failed activity with a retry history. Kratos submits its own mail, and its courier retries it. Rejections after submission arrive as DMARC aggregate reports. The logs of the agent are scraped like the logs of any other component, per [ADR-0500](0500-observability.md). The signal that matters is the completion rate of the identity flow. A verification mail that never lands shows up as a drop there, before a support ticket |
 
 **Every sender speaks SMTP.** This single rule makes the exit below a configuration change. No service imports a provider client, so the relay target is a host, a port, and a credential. Parity also holds here, per [ADR-0205](0205-environment-parity.md). The submission seam is identical in every environment. Only deliverability differs, and it has no local equivalent.
 
@@ -110,17 +110,6 @@ The separation counts only if it is physical:
 | `MX` | none: it only sends | points here |
 
 A shared egress IP or signing domain loses the whole reputation argument. Some deployments cannot give platform mail its own IP. There, maddy beside a suite buys nothing. The suite sends, and the coupling is recorded as accepted, not discovered later.
-
-### If mailboxes are self-hosted
-
-This is out of scope as a platform component. But the choice interacts enough with [ADR-0200](0200-cluster-topology.md) to be worth a ranking. The options table above rejects these suites as *platform senders*. This table ranks them for a different job: to host correspondence.
-
-| Suite | Shape | Runs in-cluster | Verdict |
-| --- | --- | --- | --- |
-| **Stalwart** | one Rust binary: SMTP, IMAP, JMAP, spam filtering, admin UI. No external datastore required | yes, one deployment and a volume | **Preferred.** The only candidate whose operational shape matches the rest of the platform. It is young against the Dovecot lineage, and that is the price |
-| **Mailu** | a container suite: Postfix, Dovecot, Rspamd, Roundcube, admin. It has an official Helm chart | yes | The conservative pick: proven components that deploy in-cluster. It costs several workloads and a datastore, where Stalwart costs one |
-| **Mailcow** | about 15 containers, Docker Compose only. Upstream explicitly does not support Kubernetes | no | The best admin experience and the deepest community of the four, but it wants a dedicated VM. Choose it only if that machine is accepted as infrastructure outside the cluster |
-| **poste.io** | one container, with a proprietary core and the useful features behind a paid tier | yes | Rejected. To self-host a closed-source blob defeats the reason for self-hosting |
 
 ### The exit is pre-built, not deferred
 

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0111](0111-monorepo.md), [ADR-0200](0200-cluster-topology.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0111](0111-monorepo.md), [ADR-0200](0200-cluster-topology.md), [ADR-0206](0206-cluster-networking.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md)
 - **Decides:** Traefik fronting Ory Oathkeeper validates identity once at the edge and injects the headers that every service downstream trusts.
 
 ## Context
@@ -61,13 +61,13 @@ TLS terminates at the ingress above. So this section decides what issues and ren
 | **[cert-manager](https://cert-manager.io/docs/)** | a controller reconciles `Certificate` resources and renews them before expiry | CRDs in the repository | one controller | **Chosen.** The certificate is a Kubernetes object. So a renewal failure is a resource condition that an alert already reads, not a log line in a cron job *(reasoned)* |
 | certbot in a `CronJob` | the schedule, and what it writes | a shell script and a mounted secret | one Job and a script to own | A renewal failure is silent until TLS breaks. That is the slowest-arriving failure on the floor. Nothing about this option is cheaper |
 | A private CA | we issue it, on our own schedule | ours | a CA to run, plus trust-anchor distribution to every client | The exit if the public ACME dependency becomes unacceptable, per [ADR-0000](0000-foundations.md). It costs a trust anchor on every browser and every client |
-| Manual issuance | a person, once a year | none | none | The honest baseline. It fails on the wildcard-per-environment shape: a certificate whose renewal is a calendar entry of one person expires in the end |
+| Manual issuance | a person, once a year | none | none | It fails on the wildcard-per-environment shape: a certificate whose renewal is a calendar entry of one person expires in the end |
 
 Sources:
 
 - [cert-manager](https://cert-manager.io/docs/), [Traefik ACME](https://doc.traefik.io/traefik/https/acme/).
 
-Each environment has one wildcard certificate, issued over ACME DNS-01. [ADR-0206](0206-cluster-networking.md) holds the record shape and the provider requirement that it implies.
+Each environment has two wildcard certificates, issued over ACME DNS-01, per [ADR-0306](0306-trust-tiers-and-urls.md). [ADR-0206](0206-cluster-networking.md) holds the record shape and the provider requirement that it implies.
 
 ### The forward-auth mechanism
 
@@ -108,7 +108,7 @@ Oathkeeper **strips any client-supplied identity headers** before it sets the au
 
 This is the single request shape: every service, edge-origin or internal, reads identity in the same way.
 
-**A denial at the edge looks like a denial from a service.** Oathkeeper rejects a request before any handler runs, so it is the other error producer of the platform. Its `401` and `403` responses carry `application/problem+json` in the shape that [ADR-0303](0303-api-contracts-and-lifecycle.md) fixes. They have the same members and the same `trace_id` extension. So a generated client has one error branch, not one per producer. The error handlers of Oathkeeper are configured for this and are not left at their default body.
+**A denial at the edge looks like a denial from a service.** Oathkeeper rejects a request before any handler runs, so it is the other error producer of the platform. Its `401` and `403` responses carry `application/problem+json` in the shape that [ADR-0303](0303-api-contracts-and-lifecycle.md) fixes, with `type`, `title`, and `status`. So a generated client has one error branch, not one per producer. Oathkeeper cannot template its error body. So the `errors` middleware of Traefik replaces it with a static document from the `edge-errors` chart, and keeps the status. A static document carries no `trace_id`.
 
 ### Where this sits against zero trust
 
@@ -118,7 +118,7 @@ A reader who knows [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final
 | --- | --- |
 | Access is granted per request and per resource, and evaluated dynamically | **held.** Every protected call goes through `Checker` against OpenFGA, per [ADR-0304](0304-identity-and-authorization.md). Nothing is authorised only because it reached the service |
 | All communication is secured, whatever the network location | **held.** WireGuard encrypts all east-west pod traffic, per [ADR-0206](0206-cluster-networking.md) |
-| No implicit trust comes from network position | **declined.** A service trusts `X-User-Id` for two reasons. Cilium default-deny guarantees that only sanctioned callers reach its port. Oathkeeper strips client-supplied headers at the edge. That is positional trust, and it is exactly the assumption that 800-207 removes |
+| No implicit trust comes from network position | **declined.** A service trusts `X-User-Id` for two reasons. Cilium default-deny guarantees that only sanctioned callers reach its port. Oathkeeper strips client-supplied headers at the edge. That is positional trust, and it is the assumption that 800-207 removes |
 
 The concession buys these properties:
 
@@ -145,7 +145,7 @@ This platform can observe the first two conditions in its own repository. So its
 
 ### Rate limiting
 
-From day one, Traefik's middleware throttles auth-sensitive routes per source: login, signup, and password reset. This is a security control, independent of any public API.
+Traefik's middleware throttles auth-sensitive routes per source: login, signup, and password reset. This is a security control, independent of any public API.
 
 **The source is the peer address of the connection to Traefik.** Traefik deletes `X-Forwarded-For` from a peer that it does not trust. An `ipStrategy` with a `depth` then resolves to an empty string, and every client shares one bucket. So the middleware keeps the default source criterion.
 
@@ -184,13 +184,13 @@ The Origin check backs up the `SameSite=Lax` cookie of [ADR-0304](0304-identity-
 
 **Flat resource routing.** The API is a flat namespace, per [ADR-0306](0306-trust-tiers-and-urls.md). So the edge routes each resource prefix to its backing service through a `PathPrefix` rule per resource. Service topology stays hidden, and a resource can move between services with no URL change.
 
-**The route table is the single registry of resource ownership.** A CI lint fails if two edge-exposed specs claim the same prefix, per [ADR-0303](0303-api-contracts-and-lifecycle.md). Oathkeeper matches one rule on the whole `/api/` prefix and does not list services.
+**The route table is the single registry of resource ownership.** A CI lint fails if two edge-exposed specs claim the same prefix, per [ADR-0303](0303-api-contracts-and-lifecycle.md). The Oathkeeper rule lists the resources under `/api/` and names no service.
 
 There is no gateway-specific API-definition codegen. The spec drives service codegen, and the edge does not consume it.
 
 ### Hydra is a public-API flag
 
-Hydra issues OAuth2 tokens for third-party and external machine clients. **Internal-only projects do not deploy it.** Kratos, Oathkeeper, and OpenFGA are the internal stack. A project that exposes a public API sets `hydra_thirdparty: on`. Oathkeeper then validates those JWTs and converts them to the same identity headers. So **the internal request shape does not change**.
+Hydra issues OAuth2 tokens for third-party and external machine clients. **Internal-only projects do not deploy it.** Kratos, Oathkeeper, and OpenFGA are the internal stack. A project that exposes a public API sets `hydra.enabled`. Oathkeeper then validates those JWTs and converts them to the same identity headers. So **the internal request shape does not change**.
 
 ### Authz boundary
 
@@ -202,7 +202,7 @@ The one sanctioned exception is operator tooling, which is third-party and canno
 
 ### Developer portals
 
-Both portals serve the specs as **filtered projections on the `x-audience` ladder**, never as separately maintained documents. Both render the edge `/api` surface. East-west operations appear in neither, and service READMEs document them.
+The developer portal, and the public portal when it exists, serve the specs as **filtered projections on the `x-audience` ladder**, never as separately maintained documents. They render the edge `/api` surface. East-west operations appear in no portal, and service READMEs document them.
 
 [ADR-0400](0400-frontend.md) owns the route group. [ADR-0303](0303-api-contracts-and-lifecycle.md) owns the projections.
 
@@ -212,25 +212,24 @@ Both portals serve the specs as **filtered projections on the `x-audience` ladde
 
 - One identity shape across the platform, and service handlers are auth-free.
 - The edge validator is one Go binary from a family that the team already operates. There is no Redis, no plugin runtime, and no gateway codegen.
-- JWT validation lives at exactly one hardened chokepoint. It is not duplicated into every service.
+- JWT validation lives at one hardened chokepoint. It is not duplicated into every service.
 
 ### Negative and Risks
 
 - **Internal header trust rests on NetworkPolicy.** A misconfigured policy lets a pod spoof `X-User-Id`. Default-deny in the service template mitigates this, and Hubble flows are the audit surface, per [ADR-0200](0200-cluster-topology.md). This is the recorded deviation from NIST SP 800-207 above, not an unexamined gap. The SPIFFE seam exists to convert this one property.
 - **A route allowlist puts Cilium's Envoy on the path of a limited caller.** A restart of `cilium-envoy` on a node fails the calls that cross it for a short time.
 - **No edge schema validation.** Generated in-service validation from the same spec mitigates this. Internal calls bypass the edge anyway, so the service is the only point that sees every request.
-- **Per-API-key quotas are not available on day one.** Accepted. A project adds them when a monetised public API is real.
+- **Per-API-key quotas are not available by default.** Accepted. A project adds them when a monetised public API is real.
 - **Oathkeeper is one more component to operate.** Accepted. It shares the Ory operational model.
 
 ## Rules
 
 - Ingress is Traefik with TLS from cert-manager over ACME DNS-01. Oathkeeper sits behind it as the edge identity filter. There is no API-management gateway. `(ref: RFC 8555)`
-- The edge is Traefik fronting Ory Oathkeeper. No full API-management gateway is deployed by default.
 - Oathkeeper validates the Kratos session or Hydra JWT, strips client-supplied identity headers, and injects the authoritative ones. It does not call the authz engine. `(CI: lint-authz)`
 - Every request carries identity in the same header shape. Services read identity from headers and never parse a token. `(CI: lint-auth-inline)`
 - Service-to-service calls bypass the edge and forward the identity headers. NetworkPolicy gates them. No token is on the internal path.
 - Request-schema validation is service-side. There is no edge schema validation.
-- Edge denials return `application/problem+json` in the shape that [ADR-0303](0303-api-contracts-and-lifecycle.md) fixes, and carry `trace_id`. The default error body of Oathkeeper is not shipped. `(ref: RFC 9457)`
+- Edge denials return `application/problem+json` in the shape that [ADR-0303](0303-api-contracts-and-lifecycle.md) fixes, from the static documents of the `edge-errors` chart. The default error body of Oathkeeper is not shipped. `(ref: RFC 9457)`
 - Rate limiting on auth-sensitive routes is Traefik middleware in `infra/gateway/`.
 - The rate limit keys on the peer address that Traefik sees, or on `ipStrategy.excludedIPs` behind a trusted layer 7 proxy. It never sets an `ipStrategy.depth`.
 - Traefik runs as a DaemonSet behind a Service with `externalTrafficPolicy: Local`. No hop in front of it replaces the client address with SNAT alone.
@@ -238,7 +237,7 @@ Both portals serve the specs as **filtered projections on the `x-audience` ladde
 - Services do not parse `X-Forwarded-For`. A control that keys on the client address runs at the edge.
 - Static browser-security headers are a Traefik middleware on all responses. The per-request CSP nonce belongs to the frontend.
 - An Oathkeeper rule checks the Origin of every cookie-authenticated state-changing request. Bearer-token traffic is exempt.
-- The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. `(CI: lint-service-contract)`
+- The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. `(CI: lint-prose)`
 - Hydra is deployed only for projects that expose a public API or external machine clients.
 - A project that needs tiered per-API-key quotas adds a full gateway for its own routes by its own decision. It is not the platform default.
 - A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. `(CI: lint-l7-routes)`

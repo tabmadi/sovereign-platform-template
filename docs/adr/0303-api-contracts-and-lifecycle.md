@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0302](0302-temporal.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Hand-written OpenAPI 3.1 is the contract source of truth, and every HTTP service implements the handler generated from it.
 
 ## Context
@@ -120,10 +120,10 @@ Each of these appears in every spec, so this ADR fixes it once. No service decid
 | `status` | the HTTP status, repeated in the body |
 | `detail` | specific to the instance, and safe to show a user. Never a stack trace, a query, or an internal hostname |
 | `instance` | omitted. `trace_id` identifies the occurrence |
-| `trace_id`, an extension | the [Trace Context](https://www.w3.org/TR/trace-context/) trace-id of the failing request, per [ADR-0500](0500-observability.md). So an error that a user reports leads to its trace |
+| `trace_id`, an extension | the [Trace Context](https://www.w3.org/TR/trace-context/) trace-id of the failing request, per [ADR-0500](0500-observability.md). So an error that a user reports leads to its trace. An edge denial does not carry it |
 | `errors`, an extension | field-level validation failures, each a JSON Pointer and a message. The ogen-generated validator fills it |
 
-The edge also produces errors: Oathkeeper denies a request before a handler runs, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). The edge emits the same media type and the same members. So a generated client has one error branch, not two.
+The edge also produces errors: Oathkeeper denies a request before a handler runs, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). The edge emits the same media type and the members `type`, `title`, and `status`, from static documents. So a generated client has one error branch, not two.
 
 **Timestamps are [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) with a literal `Z`.** The wire uses `format: date-time`, always in UTC. An offset other than `Z` is rejected, not converted. Columns are Postgres `timestamptz`. A duration is an integer field named for its unit, such as `timeout_seconds`. It is not an ISO 8601 duration string, because no generator maps that string to a useful type.
 
@@ -141,7 +141,7 @@ The canonical fragment that keeps these identical is `.config/shared-components.
 | Exposed URL | `<host>/api/<resource>`, with no service segment, per [ADR-0306](0306-trust-tiers-and-urls.md) |
 | Version segment | none |
 
-The service that owns a resource is a hidden edge-routing detail. All specs share one `/api` namespace. So two edge-exposed specs must not claim the same top-level resource prefix, and vacuum lint fails on a collision.
+The service that owns a resource is a hidden edge-routing detail. All specs share one `/api` namespace. So two edge-exposed specs must not claim the same top-level resource prefix, and the `api/prefixes` rule of tabkit fails on a collision.
 
 ### Codegen
 
@@ -158,7 +158,7 @@ OpenAPI YAML is hand-written. TypeSpec and equal authoring layers are not used. 
 ### Workflow
 
 1. An API change is a PR to `services/<service>/openapi.yaml`.
-2. CI runs **vacuum** with the repo ruleset at `.config/openapi-ruleset.yaml`. It holds style and structural rules, including the resource-prefix collision check below.
+2. CI runs **vacuum** with the repo ruleset at `.config/openapi-ruleset.yaml`. It holds style and structural rules. `just lint-prose` checks the resource prefixes.
 3. `just gen` regenerates the Go server, Go client, and TS client.
 4. CI fails if generated files are stale, through `git diff --exit-code`.
 5. Hand-written code imports generated types and declares no parallel ones.
@@ -248,18 +248,18 @@ Nothing below is built or operated until then.
 - The contract source of truth is OpenAPI 3.1, one file per HTTP service at `services/<service>/openapi.yaml`. Every HTTP service generates its server with ogen. East-west control-plane services are included. Only a service with no HTTP surface ships no spec. `(CI: lint-openapi; ref: OpenAPI 3.1)`
 - Each spec is self-contained: cross-service shapes are declared inline in `components` and kept identical across services. Cross-file `$ref` is not used. `(CI: lint-openapi)`
 - Cross-service shapes come from `.config/shared-components.yaml`, and a spec's copy is checked against it. The fragment changes first. A spec's copy is never edited on its own. `(CI: lint-openapi)`
-- Errors are RFC 9457 problem details served as `application/problem+json`, by services and by the edge alike. `type` is `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a `urn:problem-type:` URN. Every error carries `trace_id`. `detail` contains no stack trace, query, or internal hostname. `(CI: lint-openapi; ref: RFC 9457)`
+- Errors are RFC 9457 problem details served as `application/problem+json`, by services and by the edge alike. `type` is `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a `urn:problem-type:` URN. Every service error carries `trace_id`. `detail` contains no stack trace, query, or internal hostname. `(CI: lint-openapi; ref: RFC 9457)`
 - Timestamps on the wire are RFC 3339 in UTC with a literal `Z`, and a non-`Z` offset is rejected. A duration is an integer field named for its unit. Entity identifiers are the type-prefixed UUIDv7 of [ADR-0003](0003-naming-and-identifiers.md), and a bare UUID is a lint failure. `(CI: lint-openapi; ref: RFC 3339, RFC 9562)`
-- An edge-exposed spec's `servers` url is `/api`, and its paths are globally unique resource nouns. The exposed URL carries no service segment and no version segment. A service with only `cluster` operations uses `servers: /`. `(CI: lint-service-contract)`
+- An edge-exposed spec's `servers` url is `/api`, and its paths are globally unique resource nouns. The exposed URL carries no service segment and no version segment. A service with only `cluster` operations uses `servers: /`.
 - Every spec declares `info.x-audience` on the ladder `cluster`, `internal`, `public`, with `cluster` as the default. An operation can override it. It scopes documentation and is not access control. `(CI: lint-api-audience)`
 - A service is edge-exposed if it has an `internal` or `public` operation, and only then. A service with only `cluster` operations has no `/api` route. `(CI: lint-api-audience)`
 - All clients and server stubs are generated from the spec and committed. `(CI: ci-gen)`
-- Hand-written code imports generated types. Parallel hand-written request and response types are not declared. `(CI: lint-authz)`
+- Hand-written code imports generated types. Parallel hand-written request and response types are not declared.
 - The service validates request schemas through the generated ogen server. The edge performs no schema validation and no business-rule validation.
 - Server-Sent Events is the default streaming mechanism. A WebSocket endpoint carries a justification in the service README.
 - gRPC, Connect-RPC, GraphQL, and tRPC are not used.
 - OpenAPI YAML is hand-written. TypeSpec and equal authoring layers are not used.
-- A spec change is a PR. Merge is blocked until vacuum passes and `just gen` produces no diff. `(CI: ci-lint, ci-gen)`
+- A spec change is a PR. Merge is blocked until vacuum passes and `just gen` produces no diff. `(CI: lint-openapi, ci-gen)`
 - The API serves a single live version: the current production release. There is no version in the path or in a header, and no support window.
 - A breaking contract change ships in one PR with its co-shipped caller, fixtures included. The previous shape is not kept alive.
 - Expand and contract is allowed only when one PR would be too large to review. The old shape then goes in a later release.

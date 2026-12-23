@@ -166,12 +166,11 @@ These are the security controls that every instance of this platform holds. Each
 | Control | Enforced by |
 | --- | --- |
 | Ingress is Traefik with TLS from cert-manager over ACME DNS-01. Oathkeeper sits behind it as the edge identity filter. There is no API-management gateway. | standard: RFC 8555 |
-| The edge is Traefik fronting Ory Oathkeeper. No full API-management gateway is deployed by default. | review |
 | Oathkeeper validates the Kratos session or Hydra JWT, strips client-supplied identity headers, and injects the authoritative ones. It does not call the authz engine. | `lint-authz` in CI |
 | Every request carries identity in the same header shape. Services read identity from headers and never parse a token. | `lint-auth-inline` in CI |
 | Service-to-service calls bypass the edge and forward the identity headers. NetworkPolicy gates them. No token is on the internal path. | review |
 | Request-schema validation is service-side. There is no edge schema validation. | review |
-| Edge denials return `application/problem+json` in the shape that [ADR-0303](adr/0303-api-contracts-and-lifecycle.md) fixes, and carry `trace_id`. The default error body of Oathkeeper is not shipped. | standard: RFC 9457 |
+| Edge denials return `application/problem+json` in the shape that [ADR-0303](adr/0303-api-contracts-and-lifecycle.md) fixes, from the static documents of the `edge-errors` chart. The default error body of Oathkeeper is not shipped. | standard: RFC 9457 |
 | Rate limiting on auth-sensitive routes is Traefik middleware in `infra/gateway/`. | review |
 | The rate limit keys on the peer address that Traefik sees, or on `ipStrategy.excludedIPs` behind a trusted layer 7 proxy. It never sets an `ipStrategy.depth`. | review |
 | Traefik runs as a DaemonSet behind a Service with `externalTrafficPolicy: Local`. No hop in front of it replaces the client address with SNAT alone. | review |
@@ -179,7 +178,7 @@ These are the security controls that every instance of this platform holds. Each
 | Services do not parse `X-Forwarded-For`. A control that keys on the client address runs at the edge. | review |
 | Static browser-security headers are a Traefik middleware on all responses. The per-request CSP nonce belongs to the frontend. | review |
 | An Oathkeeper rule checks the Origin of every cookie-authenticated state-changing request. Bearer-token traffic is exempt. | review |
-| The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. | `lint-service-contract` in CI |
+| The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. | `lint-prose` in CI |
 | Hydra is deployed only for projects that expose a public API or external machine clients. | review |
 | A project that needs tiered per-API-key quotas adds a full gateway for its own routes by its own decision. It is not the platform default. | review |
 | A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. | `lint-l7-routes` in CI |
