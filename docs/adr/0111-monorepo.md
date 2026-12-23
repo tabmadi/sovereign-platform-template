@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0100](0100-toolchain.md), [ADR-0103](0103-tasks.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0401](0401-internal-admin.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0103](0103-tasks.md), [ADR-0104](0104-formatters-and-linters.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0115](0115-work-tracking.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0206](0206-cluster-networking.md), [ADR-0208](0208-hypervisor-host.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md), [ADR-0602](0602-behaviour-requirements.md), [ADR-0700](0700-analytics.md)
 - **Decides:** One repository, one Go module, the recipe names of the platform, and affected-detection deciding what the image jobs build.
 
 ## Context
@@ -19,7 +19,7 @@ These parts need a home:
 
 This ADR decides whether that home is one repository or many. Everything after it follows from that answer.
 
-This ADR answers seven questions in one place: repository topology, layout, recipe names, workspace tooling, CI, codegen, and frontend topology. [ADR-0100](0100-toolchain.md) pins every tool through Nix, and [ADR-0103](0103-tasks.md) makes `just` the task runner. This ADR builds on both.
+This ADR answers these questions in one place: repository topology, layout, recipe names, workspace tooling, CI, codegen, and frontend topology. [ADR-0100](0100-toolchain.md) pins every tool through Nix, and [ADR-0103](0103-tasks.md) makes `just` the task runner. This ADR builds on both.
 
 ## Decision drivers
 
@@ -95,7 +95,7 @@ There is one tool per language. Each is a single binary from the dev shell of [A
 
 Sources:
 
-- [golangci-lint linters](https://golangci-lint.run/docs/linters/), [Biome](https://biomejs.dev/), [oxc, oxlint and oxfmt](https://oxc.rs/), [ESLint](https://eslint.org/), [shellcheck](https://www.shellcheck.net/), [shfmt](https://github.com/mvdan/sh), [sqruff](https://github.com/quarylabs/sqruff), [sqlfluff](https://sqlfluff.com/), [Vale](https://vale.sh/). `tablint rules` in the dev shell lists the rules of tablint.
+- [golangci-lint linters](https://golangci-lint.run/docs/linters/), [Biome](https://biomejs.dev/), [oxc, oxlint and oxfmt](https://oxc.rs/), [ESLint](https://eslint.org/), [shellcheck](https://www.shellcheck.net/), [shfmt](https://github.com/mvdan/sh), [sqruff](https://github.com/quarylabs/sqruff), [sqlfluff](https://sqlfluff.com/), [Vale](https://vale.sh/). `tabkit rules` lists the rules of tabkit.
 
 **The pattern is one property, repeated.** Every row picks a single static binary over a runtime plus a dependency tree, and accepts a narrower rule set for it. That trade lost for shell. There the ADR pays for two binaries and does not pretend that one covers it.
 
@@ -118,7 +118,7 @@ services/<name>/              # one backend service (package, not a module)
 
 apps/
 ├── frontend/                 # one frontend app, route groups inside (ADR-0400)
-│   └── src/app/(landing|panel|devportal|analytics)/
+│   └── src/app/[locale]/(landing|panel|devportal|analytics)/
 ├── admin/                    # the admin console (ADR-0401)
 │   ├── _generated/           # the page manifest from OpenAPI, drift-checked
 │   └── src/app/              # the generic pages, and the hand-written ones
@@ -169,7 +169,7 @@ docs/                         # genre decides the directory (ADR-0001)
 | `tools.go` is one file at the root | It keeps the ruleguard DSL in `go.mod`, because golangci-lint type-checks the rules of tabkit through this module. The `tools` build tag keeps it out of every binary. Custom rules and generators come from tabkit, per [ADR-0104](0104-formatters-and-linters.md) |
 | `scripts/` holds shell, and shell only | The split is a language boundary, not a habit. When the work of a script is a program, it is not a script: the recipe calls the program directly. A wrapper that only changes directory and shells out puts one name in two trees |
 | `test/` holds external harnesses, and is singular for that reason | Each suite drives an assembled, running system from outside it, so no suite belongs to one service, per [ADR-0601](0601-testing-strategy.md). It is not where the tests live. A Go test of an `internal/` package **cannot** move here. Only the subtree under the parent of `internal/` can import it, so the compiler rejects the import. Unit tests sit beside their code. This also lets `ci-affected` map a changed package to the tests that cover it |
-| Every JS package is a member of the root Bun workspace | `apps/admin/`, `apps/desk/`, `apps/frontend/`, `libs/ts/`, and `test/e2e/` share one `bun.lock`, per [ADR-0110](0110-language-and-runtime.md). `test/` itself has no `package.json`. `(CI: lint-node-scope)` |
+| Every JS package is a member of the root Bun workspace | `apps/admin/`, `apps/desk/`, `apps/frontend/`, `libs/ts/`, and `test/e2e/` share one `bun.lock`, per [ADR-0110](0110-language-and-runtime.md). `test/` itself has no `package.json` |
 
 ### Recipe names
 
@@ -193,12 +193,7 @@ A service recipe brings up the root recipes it needs with `just --justfile ../..
 | `activity-target` | one activity fans out across many targets, with an umbrella recipe | `lint-go`, `lint-ts`, `lint-md` under `lint`. `format-*`. `gen-openapi`, `gen-sqlc` under `gen` |
 | `resource-operation` | a stateful thing has a lifecycle worth grouping | `cluster-up`, `cluster-stop`, `cluster-down`, `cluster-add`, `cluster-remove`, `db-migrate`, `ops-grant` |
 
-**A recipe name spells its command.** The two shapes map onto the commands of `tabkit-ops`, or onto `scripts/` for the shell of this project. So a developer finds the implementation of a recipe without reading `justfile`:
-
-- `activity-target` is `tabkit-ops activity-target`. Examples are `gen-openapi`, `lint-ports`, and `promote-prod`.
-- `resource-operation` is `tabkit-ops resource operation`: one entrypoint that takes the verb as an argument. Examples are `cluster-up`, `argo-pause`, and `mock-start`.
-
-When all members of a family share one implementation, the script is named for the family, not for a member. `dep-*` and `svc-*` enter `dep-apply.sh` and `tabkit-ops svc-apply`.
+**A recipe body is one call.** It calls `tabkit`, `tabkit-ops`, a tool of the dev shell, or a script of `scripts/`. When all members of a family share one implementation, the script is named for the family, not for a member: every `dep-*` recipe enters `dep-apply.sh`.
 
 One shape for both cases scatters a family. `stop-cluster` and `delete-cluster` split the cluster lifecycle, and `ts-format` breaks the `format` umbrella. Use `activity-` only where a real umbrella exists. A recipe that exists only as a dependency is `[private]`.
 
@@ -210,7 +205,7 @@ A recipe validates each operand against a closed set, and an unknown operand is 
 
 | Kind | Pinned in |
 | --- | --- |
-| Developer and CI tools: Go, Bun, `sqlc`, `sqruff`, `vacuum`, `helm`, `kubectl`, `age`, and `sops` | the dev shell of `flake.nix` and `flake.lock`, per [ADR-0100](0100-toolchain.md) |
+| Developer and CI tools | the dev shell of `flake.nix` and `flake.lock`, per [ADR-0100](0100-toolchain.md) |
 | Go tools that generate or check code: `ogen` and `workflowcheck` | a `tool` line in `go.mod`, so the generator and its runtime library share one version |
 | Runtime services: Postgres, Temporal, Kratos, Oathkeeper, OpenFGA, SeaweedFS, the observability stack, Argo CD, and the CNPG operator | the Helm chart `appVersion`, plus an explicit `image.tag` in `infra/helm/.../values.yaml` |
 
@@ -242,22 +237,17 @@ Here, dependency **consistency** is worth more than dependency **isolation**:
 
 ### One frontend app
 
-The frontend is one application, with route groups for `(landing)`, `(panel)`, and `(devportal)`. [ADR-0400](0400-frontend.md) sets its framework. This ADR sets the count.
+The frontend is one application, with route groups for `(landing)`, `(panel)`, `(devportal)`, and `(analytics)`. [ADR-0400](0400-frontend.md) sets its framework. This ADR sets the count.
 
 | Reason | Detail |
 | --- | --- |
-| Cross-subdomain auth is hostile | Sharing cookies and session across subdomains often causes subtle production bugs, with Safari ITP most of all |
+| Cross-subdomain auth breaks | Sharing cookies and session across subdomains often causes subtle production bugs, with Safari ITP most of all |
 | Bundle size is not the constraint | Route-level code splitting weakens the argument for separate apps |
 | One deploy unit | One Traefik routing surface: `/panel/*` as a path, not a hostname |
 
-A truly independent frontend gets its own ADR. Examples are a partner-branded experience and an embedded SDK. Such a frontend is not a reason to split the primary app in advance.
+An independent frontend gets its own ADR. Examples are a partner-branded experience and an embedded SDK. Such a frontend is not a reason to split the primary app in advance.
 
-Bun workspaces join the app and the TS libraries:
-
-```jsonc
-// package.json (root)
-{ "workspaces": ["apps/frontend", "libs/ts/*", "libs/ts/sdks/*"] }
-```
+The root `package.json` lists every member of the Bun workspace.
 
 ### CI
 
@@ -265,11 +255,10 @@ Bun workspaces join the app and the TS libraries:
 | --- | --- |
 | `check.yml` | the merge gate of [ADR-0101](0101-source-control-and-ci.md): `just ci`, which builds every check of `flake.nix` in the Nix sandbox. The checks build, test, lint, and regenerate the whole repo |
 | `history.yml` | the checks that need the git history or the network: `just ci-lint`, `ci-affected-adversarial`, and `ci-scan` |
-| `publish.yml` | builds and pushes images on merges to `master` |
-| `e2e.yml` | the full suite nightly and before a release, plus a label-gated smoke job, per [ADR-0601](0601-testing-strategy.md) |
-| `image-audit.yml` | nightly, compares the images that a deployed environment runs with the site image list, per [ADR-0208](0208-hypervisor-host.md) |
 
-Lint, test, and build run over **the whole repo and both modules**. They are not affected-scoped. The linters have no per-service subset to take, and the Go build cache keeps the repeat cost small. `ci-affected` scopes what is built and promoted, not what is analysed.
+Every other workflow is one recipe call on its own trigger, such as a merge to `master` or a nightly schedule.
+
+Lint, test, and build run over **the whole repo**. They are not affected-scoped. The linters have no per-service subset to take, and the Go build cache keeps the repeat cost small. `ci-affected` scopes what is built and promoted, not what is analysed.
 
 Every workflow but the shared gate takes its toolchain from the `./.github/actions/setup` composite action, which installs Nix. Each step then runs `nix develop --command just <recipe>`. [ADR-0116](0116-forge-and-pipelines.md) decides which forge runs these workflows, and on whose runners. Its thin-YAML rule keeps that choice reversible.
 
@@ -283,9 +272,9 @@ Every workflow but the shared gate takes its toolchain from the `./.github/actio
 | `libs/go/<L>/` | every Go consumer of `<L>`, through `go list -deps` |
 | `libs/go/sdks/<S>/` | every Go consumer of the client of service `<S>` |
 | `apps/frontend/` | the frontend |
-| `infra/`, `go.mod`, `go.sum`, `package.json` | **global**: everything runs |
+| `infra/`, `.github/`, `go.mod`, `go.sum`, `package.json`, `bun.lock`, `bun.nix`, `flake.nix`, `flake.lock` | **global**: everything runs |
 
-`just ci-affected` produces a JSON manifest that the workflows consume. As the fleet grows, this is the most load-bearing part of the tooling, and tabkit tests it.
+`just ci-affected` produces a JSON manifest that the workflows consume, and tabkit tests it.
 
 ### Codegen is committed and drift-checked
 
@@ -326,7 +315,7 @@ Sources:
 
 **Server and worker are separate images from the same Dockerfile.** A `CMD` build arg selects which `cmd/` binary the build stage compiles. The result is `<service>-server:<sha>` and `<service>-worker:<sha>`. They scale independently and have different resource profiles. Neither should carry the code surface of the other. One Dockerfile keeps the build stage and base layers shared and cache-friendly.
 
-Images are tagged `<service>:<git-sha>`, and the same SHA goes through every environment, per [ADR-0201](0201-gitops.md).
+Images are tagged `<service>-server:<git-sha>` and `<service>-worker:<git-sha>`, and the same SHA goes through every environment, per [ADR-0201](0201-gitops.md) and [ADR-0112](0112-release-and-versioning.md).
 
 ### Upgrade path
 
@@ -336,7 +325,7 @@ Each step is its own ADR when its trigger fires.
 | --- | --- | --- | --- |
 | Split the Go module | a service or library needs its own dependency line: external publication, a different upgrade cadence, or isolated security review | present. Packages already sit at import paths that become module paths with no change | grows with the number of cross-package imports that must become versioned dependencies. The later it happens, the more of the repository it touches |
 | Adopt Nx or moon as a task orchestrator with caching and a project graph | the recipe graph outgrows `just`, or hand-written affected detection is no longer trustworthy | present. Recipes are declarative and already named `group-member`. Both tools wrap them and do not replace them | low. It is proportional to package count and does not compound. Each wrap is mechanical, and nothing builds up that makes the next one harder |
-| Adopt Pants, Bazel, or Nix | hermetic reproducible builds become a compliance requirement. The ADR written at that time picks one of the three | **none. This is a bet**, per [ADR-0000](0000-foundations.md). Each tool replaces the build and does not wrap it. So every Dockerfile, task, and codegen step is rewritten | **grows with the fleet.** Every build target, Dockerfile, and codegen step must be described to the new system. So the migration is proportional to a repository that is expected to grow. The trigger is a compliance requirement, and those come with dates. The risk of waiting is a fleet-sized migration to the deadline of someone else. The delay buys this: the platform never pays for a build system that the trigger may never demand |
+| Adopt Pants or Bazel, or build the images with Nix | hermetic reproducible builds become a compliance requirement. The ADR written at that time picks one of the three | **none. This is a bet**, per [ADR-0000](0000-foundations.md). Each tool replaces the build and does not wrap it. So every Dockerfile, task, and codegen step is rewritten | **grows with the fleet.** Every build target, Dockerfile, and codegen step must be described to the new system. So the migration is proportional to a repository that is expected to grow. The trigger is a compliance requirement, and those come with dates. The risk of waiting is a fleet-sized migration to the deadline of someone else. The delay buys this: the platform never pays for a build system that the trigger may never demand |
 
 ## Consequences
 
@@ -346,7 +335,7 @@ Each step is its own ADR when its trigger fires.
 - Cross-package Go changes land in one PR, with no `replace` directive and no workspace ceremony.
 - The structure forces every service onto the same dependency versions. There is no drift and no per-service upgrade backlog. Renovate opens one PR per dependency, not N.
 - One frontend app removes the whole class of cross-subdomain auth bugs.
-- Committed codegen keeps PR review honest and CI simple.
+- Committed codegen shows each generated change in review and keeps CI simple.
 - Affected detection ties CI runtime to PR size, not repo size.
 
 ### Negative and Risks
@@ -355,27 +344,27 @@ Each step is its own ADR when its trigger fires.
 - **A single `go.mod` means a service cannot pin its own version of a shared dependency.** A risky upgrade lands across the repo or not at all. `depguard` rules on sensitive packages and the documented module-split path mitigate this.
 - **A single `go.mod` couples the vulnerability blast radius.** A CVE in any transitive dependency flags the whole repo. Treating Go upgrades as routine repo-wide work mitigates this.
 - **Extracting a service to its own repo is a real migration**, not a directory move. This is accepted, because this is an internal product, not a library ecosystem.
-- **One frontend app risks becoming a god-app.** Lint-enforced route-group boundaries mitigate this, together with the ADR-required path for truly independent frontends.
+- **One frontend app risks becoming a god-app.** Lint-enforced route-group boundaries mitigate this, together with the ADR-required path for independent frontends.
 - **Committed generated code makes the repo larger.** Routine `git gc` and `git repack` mitigate this.
 - **A single `go build ./...` compiles more than one service needs.** The native build cache absorbs this, and affected detection keeps CI proportional to PR size.
 
 ## Rules
 
 - The fleet lives in one repository. Moving any part of it to a second repository requires its own ADR.
-- The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. The pins of the Go tools are `tool` lines in it. `(CI: ci-lint)`
+- The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. The pins of the Go tools are `tool` lines in it. `(CI: lint-prose)`
 - A service image build copies only `go.mod`, `go.sum`, `libs/go`, and its own service directory.
 - Every backend service lives at `services/<name>/`. Every shared Go package lives under `libs/go/<name>/`. Every shared TypeScript library lives under `libs/ts/<name>/`. `(CI: lint-service-contract)`
 - Generated API clients live at `libs/{go,ts}/sdks/<service>/` and are committed. `(CI: ci-gen)`
 - The frontend is one application at `apps/frontend/`. A new frontend or a new entry under `apps/` requires an ADR.
 - A task is a `just` recipe, per [ADR-0103](0103-tasks.md). Every service exposes `build`, `test`, `lint`, `generate`, `migrate`, `server`, and `worker`. `(CI: lint-service-contract)`
-- A recipe name is `group-member`, grouped by the axis worth listing together, and it spells its script. `activity-target` is `tabkit-ops activity-target`, and `resource-operation` is `tabkit-ops resource operation`.
+- A recipe name is `group-member`, grouped by the axis worth listing together. Its body is one call.
 - What a recipe acts on is an argument, never an environment variable: `just cluster-down full`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. `(ref: clig.dev, POSIX Utility Conventions)`
 - A recipe validates its operand against a closed set and fails on an unknown operand. It never falls back to a default.
 - Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. `(CI: lint-floating-tags)`
 - The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. `(CI: lint-app-versions)`
 - A PR that changes a spec, a SQL query, or any codegen input includes the regenerated artifacts. `(CI: ci-gen)`
-- A change to `go.mod`, `go.sum`, root `package.json`, or `infra/` triggers a full-repo CI run. `(CI: ci-affected)`
-- Container images are tagged `<service>:<git-sha>`, and the same SHA goes through every environment. `(CI: lint-floating-tags)`
+- A change to `infra/`, `.github/`, `go.mod`, `go.sum`, the root `package.json`, `bun.lock`, `bun.nix`, `flake.nix`, or `flake.lock` triggers a full-repo CI run. `(CI: ci-affected)`
+- Container images are tagged `<service>-server:<git-sha>` and `<service>-worker:<git-sha>`, and the same SHA goes through every environment.
 - `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. `(CI: lint-go, lint-service-contract)`
 - Route groups inside `apps/frontend/` do not import from each other. `(CI: lint-ts)`
 - Every TypeScript project has a `tsconfig.json` that sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, and `verbatimModuleSyntax`, and the tests are inside it. `(CI: lint-ts)`
@@ -384,4 +373,4 @@ Each step is its own ADR when its trigger fires.
 - `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written.
 - `test/` holds the external harnesses that drive an assembled system: `test/e2e/` and `test/perf/`. A test of the code in one package lives beside that package.
 - Every JS package is a member of the root Bun workspace. `test/` itself has no package manifest or lockfile. `(CI: lint-node-scope)`
-- Build-graph tools are not used on day one. These are Nx, moon, Pants, and Bazel. Adoption requires its own ADR.
+- Build-graph tools are not used: Nx, moon, Pants, and Bazel. Adoption requires its own ADR.

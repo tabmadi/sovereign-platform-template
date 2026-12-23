@@ -198,7 +198,7 @@
       // Route-group isolation, per ADR-0111: a route group does not import from another.
       // The groups are separate surfaces with separate trust tiers, per ADR-0306.
       // A component that two groups share goes in components/ or lib/, where the sharing is visible.
-      "includes": ["**/app/(landing)/**"],
+      "includes": ["**/(landing)/**"],
       "linter": {
         "rules": {
           "style": {
@@ -215,7 +215,7 @@
                     "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
                   },
                   {
-                    "group": ["**/app/(panel)/**", "**/app/(devportal)/**"],
+                    "group": ["**/(panel)/**", "**/(devportal)/**", "**/(analytics)/**"],
                     "message": "route groups do not import from each other, per ADR-0111. Share through components/ or lib/",
                   },
                 ],
@@ -229,7 +229,7 @@
       // Route-group isolation, per ADR-0111: a route group does not import from another.
       // The groups are separate surfaces with separate trust tiers, per ADR-0306.
       // A component that two groups share goes in components/ or lib/, where the sharing is visible.
-      "includes": ["**/app/(panel)/**"],
+      "includes": ["**/(panel)/**"],
       "linter": {
         "rules": {
           "style": {
@@ -246,7 +246,7 @@
                     "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
                   },
                   {
-                    "group": ["**/app/(landing)/**", "**/app/(devportal)/**"],
+                    "group": ["**/(landing)/**", "**/(devportal)/**", "**/(analytics)/**"],
                     "message": "route groups do not import from each other, per ADR-0111. Share through components/ or lib/",
                   },
                 ],
@@ -260,7 +260,7 @@
       // Route-group isolation, per ADR-0111: a route group does not import from another.
       // The groups are separate surfaces with separate trust tiers, per ADR-0306.
       // A component that two groups share goes in components/ or lib/, where the sharing is visible.
-      "includes": ["**/app/(devportal)/**"],
+      "includes": ["**/(devportal)/**"],
       "linter": {
         "rules": {
           "style": {
@@ -277,7 +277,38 @@
                     "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
                   },
                   {
-                    "group": ["**/app/(landing)/**", "**/app/(panel)/**"],
+                    "group": ["**/(landing)/**", "**/(panel)/**", "**/(analytics)/**"],
+                    "message": "route groups do not import from each other, per ADR-0111. Share through components/ or lib/",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+    {
+      // Route-group isolation, per ADR-0111: a route group does not import from another.
+      // The groups are separate surfaces with separate trust tiers, per ADR-0306.
+      // A component that two groups share goes in components/ or lib/, where the sharing is visible.
+      "includes": ["**/(analytics)/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["zustand", "jotai", "valtio", "redux", "@reduxjs/*", "mobx", "mobx-*"],
+                    "message": "no client-state library is used, per ADR-0400. URL state uses nuqs",
+                  },
+                  {
+                    "group": ["@/lib/server-fetch/*", "@/fixtures/*", "@sdks/*"],
+                    "message": "data reaches a screen through @/lib/data/, per ADR-0701. A page must not choose between the generated SDK and a fixture",
+                  },
+                  {
+                    "group": ["**/(landing)/**", "**/(panel)/**", "**/(devportal)/**"],
                     "message": "route groups do not import from each other, per ADR-0111. Share through components/ or lib/",
                   },
                 ],

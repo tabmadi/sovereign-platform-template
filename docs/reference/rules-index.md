@@ -8,8 +8,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 236 |
-| Review-enforced | 479 |
+| Machine-enforced | 235 |
+| Review-enforced | 480 |
 | **Total** | **715** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
@@ -261,20 +261,20 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | The fleet lives in one repository. Moving any part of it to a second repository requires its own ADR. | review |
-| The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. The pins of the Go tools are `tool` lines in it. | `ci-lint` in CI |
+| The product is a single Go module rooted at `go.mod`, with no per-service or per-library `go.mod`. The pins of the Go tools are `tool` lines in it. | `lint-prose` in CI |
 | A service image build copies only `go.mod`, `go.sum`, `libs/go`, and its own service directory. | review |
 | Every backend service lives at `services/<name>/`. Every shared Go package lives under `libs/go/<name>/`. Every shared TypeScript library lives under `libs/ts/<name>/`. | `lint-service-contract` in CI |
 | Generated API clients live at `libs/{go,ts}/sdks/<service>/` and are committed. | `ci-gen` in CI |
 | The frontend is one application at `apps/frontend/`. A new frontend or a new entry under `apps/` requires an ADR. | review |
 | A task is a `just` recipe, per [ADR-0103](../adr/0103-tasks.md). Every service exposes `build`, `test`, `lint`, `generate`, `migrate`, `server`, and `worker`. | `lint-service-contract` in CI |
-| A recipe name is `group-member`, grouped by the axis worth listing together, and it spells its script. `activity-target` is `tabkit-ops activity-target`, and `resource-operation` is `tabkit-ops resource operation`. | review |
+| A recipe name is `group-member`, grouped by the axis worth listing together. Its body is one call. | review |
 | What a recipe acts on is an argument, never an environment variable: `just cluster-down full`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. | standard: clig.dev, POSIX Utility Conventions |
 | A recipe validates its operand against a closed set and fails on an unknown operand. It never falls back to a default. | review |
 | Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. | `lint-floating-tags` in CI |
 | The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. | `lint-app-versions` in CI |
 | A PR that changes a spec, a SQL query, or any codegen input includes the regenerated artifacts. | `ci-gen` in CI |
-| A change to `go.mod`, `go.sum`, root `package.json`, or `infra/` triggers a full-repo CI run. | `ci-affected` in CI |
-| Container images are tagged `<service>:<git-sha>`, and the same SHA goes through every environment. | `lint-floating-tags` in CI |
+| A change to `infra/`, `.github/`, `go.mod`, `go.sum`, the root `package.json`, `bun.lock`, `bun.nix`, `flake.nix`, or `flake.lock` triggers a full-repo CI run. | `ci-affected` in CI |
+| Container images are tagged `<service>-server:<git-sha>` and `<service>-worker:<git-sha>`, and the same SHA goes through every environment. | review |
 | `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. | `lint-go, lint-service-contract` in CI |
 | Route groups inside `apps/frontend/` do not import from each other. | `lint-ts` in CI |
 | Every TypeScript project has a `tsconfig.json` that sets `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, and `verbatimModuleSyntax`, and the tests are inside it. | `lint-ts` in CI |
@@ -283,7 +283,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | `scripts/` holds shell. A recipe calls a program directly. A shell script that only shells out to one is not written. | review |
 | `test/` holds the external harnesses that drive an assembled system: `test/e2e/` and `test/perf/`. A test of the code in one package lives beside that package. | review |
 | Every JS package is a member of the root Bun workspace. `test/` itself has no package manifest or lockfile. | `lint-node-scope` in CI |
-| Build-graph tools are not used on day one. These are Nx, moon, Pants, and Bazel. Adoption requires its own ADR. | review |
+| Build-graph tools are not used: Nx, moon, Pants, and Bazel. Adoption requires its own ADR. | review |
 
 ## ADR-0112: Release, Tagging and Versioning
 
