@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Correctness is tested in layers from unit tests to e2e on the full local platform, and load testing sits beside the layers without gating them.
 
 ## Context
@@ -26,7 +26,7 @@ Testing answers two separate questions. A suite that mixes them answers neither:
 Three accepted decisions depend on the second answer:
 
 - [ADR-0204](0204-resource-management.md) requires CPU and memory requests for each container. It makes HPA opt-in, based on `a documented sustained-load signal`. Both rules exist because nothing produces the number.
-- [ADR-0500](0500-observability.md) and [ADR-0500](0500-observability.md#operator-uis-and-dashboards) define the tools that observe saturation: the capacity row, and the `ClusterCPURequestsCommitted` and `NodeMemoryPressure` alerts. Nobody knows the shape of an alert that nobody has seen fire.
+- [ADR-0500](0500-observability.md) defines the tools that observe saturation: the capacity row, and the `ClusterCPURequestsCommitted` and `NodeMemoryPressure` alerts. Nobody knows the shape of an alert that nobody has seen fire.
 - [ADR-0000](0000-foundations.md) claims that **fixed platform cost dominates variable application cost**. The claim is quantitative, and load testing measures it.
 
 A measurement on `cluster-up full` with one node, during the e2e suite, gave this result: **no business service is among the top consumers of memory or CPU.** The observability stack alone uses more than all services together. At about one user, all of the cost is platform cost. The `load-test` dashboard can reproduce this measurement.
@@ -75,11 +75,11 @@ Sources:
 
 - [k6, OpenTelemetry output](https://grafana.com/docs/k6/latest/results-output/real-time/opentelemetry/), [Gatling](https://docs.gatling.io/), [Locust](https://docs.locust.io/).
 
-### Where a service integration test gets its dependencies
+### Where a test gets its dependencies
 
 | Option | Source of Postgres, Temporal, OpenFGA | 4 Fidelity to production | 5 Cost per run | Verdict |
 | --- | --- | --- | --- | --- |
-| **`cluster-up` plus the service's declared components** | the same charts that production runs, per [ADR-0205](0205-environment-parity.md) | **the operators, the CRDs, and the network policy** | one cluster, shared by every test in the run | **Chosen.** Each service already declares its dependencies for deployment. So the test environment comes from the deploy manifest, and nobody describes it twice *(reasoned)* |
+| **A PostgreSQL that lives for one run for SQL, and `cluster-up full` for anything that crosses services** | for SQL, the production major version. For the rest, the same charts that production runs, per [ADR-0205](0205-environment-parity.md) | **the operators, the CRDs, and the network policy** on `cluster-up full` | one database per run, and one cluster shared by the e2e suite | **Chosen.** A test that needs Temporal, OpenFGA, or Kratos crosses services, so the e2e suite holds it. The cluster comes from the deploy manifest, and nobody describes it twice *(reasoned)* |
 | testcontainers-go | one container for each dependency, started by the test process | plain images: no CNPG, no operator behaviour, no NetworkPolicy | one container set for each package, removed afterwards | The industry default for Go service tests. Each service then declares its dependencies a second time, in Go. It also cannot exercise the operator-managed behaviour of this platform's data tier: failover, the pooler, the seeded authz model |
 | A shared long-lived test database | a persistent environment | high | none per run, but tests interfere with each other permanently | State leaks between runs. A failing test becomes a question about who else was running |
 | Mocks at the repository boundary | nothing | none. The SQL never runs | fastest | It tests the code against its own assumptions about Postgres. That layer is exactly what these tests exist to check |
@@ -90,7 +90,7 @@ Sources:
 
 **testcontainers is the strongest rejected option**, for one specific reason. This platform's dependencies are operator-managed, so a plain `postgres:19` container is not what production runs. For a platform built on plain images, that verdict reverses.
 
-**A database test is the exception.** It checks SQL, not operator behaviour, so the reason above does not apply to it. It runs against a PostgreSQL of the production major version, which `just test-integration` starts for one run, inside the Nix sandbox of CI. So it runs on every PR, and needs no cluster. A test that needs Temporal, OpenFGA, or Kratos is a service integration test, and runs on `cluster-up`.
+**A database test checks SQL, not operator behaviour**, so the reason above does not apply to it. It runs against a PostgreSQL of the production major version, which `just test-integration` starts for one run, inside the Nix sandbox of CI. So it runs on every PR, and needs no cluster. A behaviour that needs Temporal, OpenFGA, or Kratos is tested end to end, on `cluster-up full`.
 
 ### Contract testing
 
@@ -117,7 +117,6 @@ So the runner never runs on Bun. It has its own workspace and dev shell, so its 
 | --- | --- | --- | --- |
 | Unit and component | `go test`, Vitest | none, or `happy-dom` | logic and component shape in isolation |
 | Database | `go test -tags integration`, through `just test-integration` | a PostgreSQL that lives for one run, migrated from `services/<name>/migrations` | the SQL and the transactions of one service against its real schema |
-| Service integration | `go test` with generated SDK clients, per [ADR-0303](0303-api-contracts-and-lifecycle.md) | `cluster-up` plus the service's declared components | one service against real Postgres, Temporal, and OpenFGA |
 | Preflight readiness | Go or shell | `cluster-up full` | failure **localiser**: pods ready, ports open, Postgres and Oathkeeper reachable |
 | **Browser acceptance** | **Playwright** | `cluster-up full` | **the gauge**: product journeys and operator dashboards behind a real AAL2 session |
 | Visual regression | Playwright `toHaveScreenshot` | `cluster-up full`, or a static render | component shape against committed baselines |
@@ -139,7 +138,8 @@ Load testing sits beside these layers, not on top of them. A red load run means 
 | Workspace | Contents |
 | --- | --- |
 | `test/e2e/platform/` | cross-service product journeys, from register through catalog and order to pay, and operator-dashboard journeys behind an AAL2 session |
-| `test/e2e/frontend/(landing\|panel\|devportal)/` | frontend suites for each route group |
+| `test/e2e/preflight/` | the readiness checks that run before the browser suite |
+| `test/e2e/lighthouse/` | the Lighthouse budgets of [ADR-0400](0400-frontend.md) |
 | `test/e2e/visual/` | component visual regression against committed baselines |
 | `test/perf/lib/` | shared configuration, target resolution, thresholds, response checks |
 | `test/perf/scenarios/` | one runnable k6 script for each load shape |
@@ -191,7 +191,7 @@ The default runner is k6 on the developer or CI machine, aimed at the edge. It a
 
 | Suite | Trigger | Contents |
 | --- | --- | --- |
-| Unit, component, and integration | each PR, scoped to affected services, per [ADR-0111](0111-monorepo.md) | `go test`, Vitest, and the database tests of `just test-integration` |
+| Unit, component, and database | each PR, scoped to affected services, per [ADR-0111](0111-monorepo.md) | `go test`, Vitest, and the database tests of `just test-integration` |
 | `e2e-smoke` | each PR, **behind a label** | one golden product path plus the render of a key dashboard |
 | `perf-smoke` | each PR, behind a label, together with `e2e-smoke` | a check that the scenarios still run, about 30s |
 | `e2e` | nightly when there was activity, and before a release, per [ADR-0112](0112-release-and-versioning.md) | every journey, every operator dashboard, all visual baselines |
@@ -221,7 +221,7 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 ### Positive
 
 - One acceptance gauge, a rendered and authenticated UI, and one tool drives it.
-- Operator dashboards are first-class tests. A green run proves the edge, auth, services, and data from end to end.
+- Operator dashboards are tested like product pages. A green run proves the edge, auth, services, and data from end to end.
 - One bring-up is shared across every full-platform suite. This keeps the heavy tier affordable.
 - The requests, limits, and HPA triggers of [ADR-0204](0204-resource-management.md) are no longer judgement calls.
 - The capacity alerts and the Overview capacity row become testable before an incident tests them.
@@ -246,7 +246,6 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests.
 - E2e runs against `cluster-up full` with real services. MSW and all mocking are forbidden in e2e, including the development API mock and the `edge` profile of [ADR-0600](0600-local-development-loop.md).
 - The hand-written Go code keeps a statement coverage floor in `scripts/test-go.sh`. Generated code is not measured. The floor only rises. `(CI: test-go)`
-- Service integration tests run against `cluster-up` plus the service's declared components, and drive services through their generated SDK clients. They do not import the code of another service.
 - A test that needs a database carries the `integration` build tag and runs through `just test-integration`. It fails when its database URL is unset, and never skips. `(CI: test-integration)`
 - No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it.
 - Visual regression gates on committed `toHaveScreenshot` baselines. An intended UI change updates the baseline in the same PR.
@@ -266,4 +265,4 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - Performance suites are not part of `just test`, `ci-affected`, or the e2e suites, and never gate a merge implicitly.
 - Results from a generator on the same host are reported as relative regression signals, never as absolute capacity figures.
 - Load against a shared environment requires an explicit target. The only default target of `test/perf/` is the local edge.
-- The full e2e and perf suites run nightly when there was activity, and before a release. Smoke suites run on a PR only when it has the label. Neither is part of `ci-affected`.
+- The full e2e and perf suites run nightly when there was activity, and before a release. Smoke suites run on a PR only when it has the label.

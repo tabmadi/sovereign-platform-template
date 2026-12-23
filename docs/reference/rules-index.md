@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 233 |
-| Review-enforced | 481 |
-| **Total** | **714** |
+| Review-enforced | 480 |
+| **Total** | **713** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -945,7 +945,6 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests. | review |
 | E2e runs against `cluster-up full` with real services. MSW and all mocking are forbidden in e2e, including the development API mock and the `edge` profile of [ADR-0600](../adr/0600-local-development-loop.md). | review |
 | The hand-written Go code keeps a statement coverage floor in `scripts/test-go.sh`. Generated code is not measured. The floor only rises. | `test-go` in CI |
-| Service integration tests run against `cluster-up` plus the service's declared components, and drive services through their generated SDK clients. They do not import the code of another service. | review |
 | A test that needs a database carries the `integration` build tag and runs through `just test-integration`. It fails when its database URL is unset, and never skips. | `test-integration` in CI |
 | No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it. | review |
 | Visual regression gates on committed `toHaveScreenshot` baselines. An intended UI change updates the baseline in the same PR. | review |
@@ -965,7 +964,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Performance suites are not part of `just test`, `ci-affected`, or the e2e suites, and never gate a merge implicitly. | review |
 | Results from a generator on the same host are reported as relative regression signals, never as absolute capacity figures. | review |
 | Load against a shared environment requires an explicit target. The only default target of `test/perf/` is the local edge. | review |
-| The full e2e and perf suites run nightly when there was activity, and before a release. Smoke suites run on a PR only when it has the label. Neither is part of `ci-affected`. | review |
+| The full e2e and perf suites run nightly when there was activity, and before a release. Smoke suites run on a PR only when it has the label. | review |
 
 ## ADR-0602: Behaviour Requirements
 
