@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 233 |
-| Review-enforced | 480 |
-| **Total** | **713** |
+| Machine-enforced | 232 |
+| Review-enforced | 478 |
+| **Total** | **710** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -604,24 +604,21 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | Every service uses Postgres. Another engine requires its own ADR. | review |
 | Each service owns exactly one logical database, with credentials scoped to it. Cross-database queries are not used. | review |
-| Cross-service data access is HTTP through the generated OpenAPI client. | `ci-lint` in CI |
+| Cross-service data access is HTTP through the generated OpenAPI client. | `lint-go` in CI |
 | CloudNativePG operates the cluster, and pooling goes through a transaction-mode `Pooler`. | review |
-| Application code is safe for transaction mode: no advisory locks, no `SET LOCAL`, no cross-statement `LISTEN/NOTIFY`, and no server-side prepared statements without compatibility flags. | `lint-sql` in CI |
-| SQL access is sqlc plus pgx. ORMs are not used. | `ci-lint` in CI |
+| Application code is safe for transaction mode: no advisory locks, no session-level `SET`, no cross-statement `LISTEN/NOTIFY`, and no server-side prepared statements without compatibility flags. | review |
+| SQL access is sqlc plus pgx. ORMs are not used. | `lint-go` in CI |
 | Migration files live at `services/<service>/migrations/`, and dbmate manages them. | `lint-service-contract` in CI |
 | Migrations run as the service's init container in production, and the same binary runs locally. | review |
 | Down migrations are local-only. Production rollback is a forward fix. | review |
 | Schema changes follow expand, then migrate as a Temporal workflow, then contract. At least one production deploy boundary separates expand from the code switch. | review |
-| A multi-tenant service's tenant tables carry `org_id` and have RLS enabled, keyed on `app.org_id`. | review |
-| Sanctioned extensions are PostGIS, TimescaleDB, and pgvector, plus the cluster default set. Others require an ADR. | review |
+| A multi-tenant service's tenant tables carry `org_id` and have RLS enabled, keyed on `app.org_id`. Each transaction sets `app.org_id` with `set_config(..., true)`. | review |
+| Sanctioned extensions are PostGIS, TimescaleDB, pgvector, `pgcrypto`, `uuid-ossp`, and `pg_stat_statements`. A service installs one in a migration. Others require an ADR. | review |
 | Database credentials reach pods through the sops-operator from encrypted files. | review |
 | Every stored data category has a declared class and retention period. | review |
-| A field with personal data carries a tag where its schema is defined, in the change that adds it. | review |
-| Erasure, export, and retention run as repeatable mechanisms that leave a record, never as one-off scripts. | review |
 | The choice between anonymise and delete is recorded for each data class, never decided for each request. | review |
-| A Temporal `Schedule` enforces the retention of each data class. | review |
 | A column with personal data carries a `pii:<class>` column comment in the migration that creates it. So erasure, export, and redaction find their targets by query. | `lint-sql` in CI |
-| Right to erasure and DSAR run as Temporal workflows that act across every owning service **and** OpenFGA. A raw multi-store delete script is not used. | review |
+| Right to erasure and DSAR run as Temporal workflows that act across every owning service **and** OpenFGA. A Temporal `Schedule` enforces the retention of each data class. A one-off script or a raw multi-store delete is not used. | review |
 
 ## ADR-0302: Durable Execution with Temporal
 

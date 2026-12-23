@@ -62,6 +62,20 @@ linters:
           deny:
             - pkg: github.com/jackc/pgx/v5/stdlib
               desc: Use *pgxpool.Pool, not the stdlib database/sql, per ADR-0300.
+        no-orm:
+          list-mode: lax
+          files:
+            - "**/services/**"
+            - "**/libs/go/**"
+          deny:
+            - pkg: gorm.io/gorm
+              desc: SQL access is sqlc plus pgx, per ADR-0300. ORMs are not used.
+            - pkg: entgo.io/ent
+              desc: SQL access is sqlc plus pgx, per ADR-0300. ORMs are not used.
+            - pkg: github.com/uptrace/bun
+              desc: SQL access is sqlc plus pgx, per ADR-0300. ORMs are not used.
+            - pkg: github.com/jmoiron/sqlx
+              desc: SQL access is sqlc plus pgx, per ADR-0300.
         # One rule for each service, because services/X must not import services/Y. A depguard rule is one file pattern with a deny list.
         # A new service adds its own block. `lint-service-contract` fails when one is missing.
         # Services that share a Go package share a deploy and a failure. The boundary is the generated HTTP client, per ADR-0111.
