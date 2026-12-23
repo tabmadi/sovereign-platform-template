@@ -147,6 +147,7 @@ Diátaxis organises the tree, not only the prose. A reader learns a document's g
 | `docs/guide/` | how-to | a procedure someone executes |
 | `docs/reference/` | reference | a lookup, a registry, or live state |
 | `docs/requirements/` | reference | what a journey across services must do, per [ADR-0602](0602-behaviour-requirements.md) |
+| `docs/research/` | evidence | dated observations of the outside world, with sources. It binds nothing, per [ADR-0701](0701-product-design-and-discovery.md) |
 | `docs/*.md` | entry, and canonical registries | the ordered way in, and the documents this set cites by name as the only record of a fact |
 
 **The root is not a genre and not a default.** A file sits at `docs/` only as the set's entry point or as a registry an ADR names as canonical. The registries are [`operational-surface.md`](../operational-surface.md) for components, [`adoption-path.md`](../adoption-path.md) for the reduction order, and [`tool-register.md`](../reference/tool-register.md) for tools, per [ADR-0002](0002-tool-adoption.md). Every other file takes a genre directory.
@@ -301,7 +302,7 @@ Scripts use a fixed vocabulary of four symbols:
 
 Sub-detail under a step has a two-space indent.
 
-No written standard fixes these symbols. The checkmark and arrow style copies npm, cargo, and kubectl. clig.dev is cited for the principle, and this ADR fixes the vocabulary. `the `log` library of tabkit-ops` implements it with `step`, `ok`, `fail`, and `warn`. It only formats and never swallows an error.
+No written standard fixes these symbols. The checkmark and arrow style copies npm, cargo, and kubectl. clig.dev is cited for the principle, and this ADR fixes the vocabulary. tabkit-ops implements it with `step`, `ok`, `fail`, and `warn`. It only formats and never swallows an error.
 
 The text after a symbol follows the Simple English profile.
 
@@ -311,7 +312,7 @@ The Simple English profile, the density rules, and the banned constructs all app
 
 **The reader is an expert with an LLM at hand.** The code shows what it does, how it is structured, and why a shape is idiomatic. A comment carries only what neither the code nor the ADR set shows. Depth is the job of the docs and of the reader.
 
-The first step is always to change the code instead. Fowler states it in the Comments smell of [*Refactoring*](https://martinfowler.com/books/refactoring.html): *whenever we feel the need to comment something, we write a method instead*. A name carries the explanation to every call site and cannot fall out of step with what it names.
+The first step is always to change the code instead. Fowler states it in the Comments smell of [*Refactoring*](https://martinfowler.com/books/refactoring.html): *whenever we feel the need to comment something, we write a method instead*. In Go and TypeScript that is a named function. A name carries the explanation to every call site and cannot fall out of step with what it names.
 
 Three tests decide every comment that survives that step. A comment that fails one test is deleted.
 
@@ -397,8 +398,7 @@ The named mechanism is one the ADR set decides on. A recipe or policy that no de
 - A reader with B1 English reads every text in the repository, and an LLM gets closed lists and limits, not taste.
 - Technical terms stay exact, because the profile limits general words and not technical ones.
 - A linter checks the punctuation, length, and word rules, so the style does not drift.
-- The conventions are mostly links, so they are short and hard to argue with.
-- `Follow OTel semconv, clig.dev, and Google` is one instruction an LLM acts on without a custom rulebook.
+- The conventions are mostly links, so they are short and hard to argue with. `Follow OTel semconv, clig.dev, and Google` is one instruction an LLM acts on without a custom rulebook.
 - The banned-constructs table gives a reviewer a mechanical reason to reject prose. A citation replaces taste.
 - The density rules limit ADR length, which limits the cost for every later reader.
 
@@ -413,7 +413,7 @@ The named mechanism is one the ADR set decides on. A recipe or policy that no de
 ## Rules
 
 - Prose follows the Google developer-docs voice, present tense and active, and ISO 24495-1 plain language, organised by Diátaxis genre. An ADR is explanation plus reference, never a tutorial. `(ref: Google dev-docs, ISO 24495-1, Diátaxis)`
-- Every text in the repository uses the Simple English profile: docs, ADRs, comments, task descriptions, CLI and linter output, API and dashboard descriptions, and UI copy. `(ref: ASD-STE100)`
+- Every text in the repository uses the Simple English profile: docs, ADRs, comments, commit titles, task descriptions, CLI and linter output, API and dashboard descriptions, and UI copy. `(ref: ASD-STE100)`
 - General words are at CEFR B1, with the most common word for the meaning. Technical names and technical verbs are always allowed, and are never replaced with a general word that changes the meaning.
 - A word from the complex-word list is replaced with its simple form: `utilize` and `leverage` become `use`, `facilitate` becomes `help`, `prior to` becomes `before`, `in order to` becomes `to`, `hence` and `thus` become `so`. `(CI: lint-prose)`
 - One term names one concept across the set, and a word keeps one meaning. [ADR-0000](0000-foundations.md) holds the vocabulary.
@@ -440,11 +440,11 @@ The named mechanism is one the ADR set decides on. A recipe or policy that no de
 - Planned work belongs in the forge's issues, never in a committed document. No committed file links to an untracked one. `(CI: lint-md, lint-prose)`
 - ADR numbers come in blocks of a hundred by layer, per [`docs/adr/README.md`](README.md).
 - A `(CI: <task>)` annotation names a `just` recipe that exists, never the workflow file that calls it. `(CI: lint-prose)`
-- A document's genre decides its directory: `docs/adr/` for decisions, `docs/guide/` for procedures, `docs/reference/` for lookups, `docs/requirements/` for journey requirements. The `docs/` root holds the set's entry documents and the registries an ADR names as canonical, and nothing else. `(CI: lint-prose)`
+- A document's genre decides its directory: `docs/adr/` for decisions, `docs/guide/` for procedures, `docs/reference/` for lookups, `docs/requirements/` for journey requirements, `docs/research/` for evidence. The `docs/` root holds the set's entry documents and the registries an ADR names as canonical, and nothing else. `(CI: lint-prose)`
 - The filename carries the topic, never a directory that holds a single file. No two documents in `docs/` share a filename. `(CI: lint-prose)`
 - Structured logs carry a lowercase message with no final punctuation and no symbols. Context is in OTel-conventioned attributes, never interpolated into the string. `(ref: OTel semconv)`
 - Human CLI output uses `→` for a step, `✓` for success, `✗` for a fatal error, and `⚠` for a warning. Sub-detail has a two-space indent. Bare `WARN` or `ERROR` text and other symbols are not used. `(ref: clig.dev)`
-- The first answer to the need for a comment is to extract a named method. `(ref: Fowler, Refactoring)`
+- The first answer to the need for a comment is to extract a named function. `(ref: Fowler, Refactoring)`
 - A comment carries only what an expert reader cannot derive from the code and the ADR set. Doubt resolves to deletion. `(CI: lint-prose)`
 - A comment does not state a measurement of this platform's own workload. The ADR that decides states it. The code states the shape the value was chosen for.
 - A comment is one paragraph of at most three lines. One line is the norm. `(CI: lint-prose)`

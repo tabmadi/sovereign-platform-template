@@ -118,7 +118,7 @@ Screenshots attached to the pull request were rejected. A picture cannot be clic
 
 ### Product research is evidence
 
-Research lives in `docs/product/`, and it is a genre of its own: dated observations of the outside world, with sources. It is not a decision, and it has no authority. A research document is never the reason for a change. A finding becomes binding when an ADR cites it in its Context. From then on, the decision is the law, not the evidence, per [ADR-0001](0001-documentation-conventions.md).
+Research lives in `docs/research/`, and it is a genre of its own: dated observations of the outside world, with sources. It is not a decision, and it has no authority. A research document is never the reason for a change. A finding becomes binding when an ADR cites it in its Context. From then on, the decision is the law, not the evidence, per [ADR-0001](0001-documentation-conventions.md).
 
 The repo holds only that directory's README and a starting file. A product adds the files it needs, and no file is required. Examples are:
 
@@ -135,6 +135,16 @@ Research that nobody needed is not a gap.
 
 ## Consequences
 
+### What the product is to be is an ADR
+
+Who the product serves, the problem, the outcome, the scope, the positioning, and the price are decisions. So each one is an ADR in the Product block, numbered `17xx` in a project, and it cites the research behind it. Research, product decisions, requirements, and architecture then form one chain: each layer cites the one before it.
+
+| Layer | Holds | Standard |
+| --- | --- | --- |
+| Research | dated, sourced observations in `docs/research/` | the discovery cadence of Teresa Torres, *Continuous Discovery Habits* |
+| Product decision | an ADR in `17xx`. The first one follows the business requirements outline | [ISO/IEC/IEEE 29148](https://www.iso.org/standard/72089.html), clause 8.2, and [MADR](https://adr.github.io/madr/), which records any decision, not only an architectural one |
+| Requirement | an EARS row in `requirements.md`, per [ADR-0602](0602-behaviour-requirements.md) | EARS |
+
 ### Positive
 
 - There is one description of the product: the code that ships.
@@ -150,7 +160,7 @@ Research that nobody needed is not a gap.
 - **A fixture looks exactly like real data.** That makes it useful, and it also makes a shipped fixture invisible. The build-time guard mitigates this, not discipline.
 - **A design preview runs a fork's code under the parent host.** The sandbox removes its network, the session cookie, and its calls to other origins. Its script can still set a cookie for the parent host. The maintainer's reading of the code before the label is the control for that, and for every push after it.
 - **Research goes stale without a signal.** A competitor's UI changes without notice. The only mitigation is the `as-of` line on every research document. This is a convention, and nothing enforces it.
-- **`docs/product/` can stay empty for the life of a project.** This is accepted. An empty optional directory costs one line in an index. The alternative is six files about someone else's product.
+- **`docs/research/` can stay empty for the life of a project.** This is accepted. An empty optional directory costs one line in an index. The alternative is six files about someone else's product.
 
 ## Rules
 
@@ -171,6 +181,7 @@ Research that nobody needed is not a gap.
 - Two candidate designs are compared as two design previews, not as a committed menu of alternatives.
 - A design preview is the frontend alone in fixture mode, in the namespace `design-pr-<n>` of the dev cluster, built from `refs/pull/<n>/head`. It exists only while the pull request is open and carries the `run/design-preview` label.
 - A design-preview pod reaches nothing but DNS. `(enforced: NetworkPolicy design-preview)`
-- Product research lives in `docs/product/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it.
+- Product research lives in `docs/research/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it.
+- A product decision is an ADR in the `17xx` block: who the product serves, the problem, the outcome, the scope, and the price. It cites the research behind it.
 - No research document is mandatory, and none is generated into a repo that did not ask for it.
 - Third-party screenshots and copy kept as research are not reachable from any public surface.

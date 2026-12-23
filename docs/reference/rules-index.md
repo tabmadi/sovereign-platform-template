@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 235 |
-| Review-enforced | 477 |
-| **Total** | **712** |
+| Review-enforced | 478 |
+| **Total** | **713** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -48,7 +48,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Prose follows the Google developer-docs voice, present tense and active, and ISO 24495-1 plain language, organised by Diátaxis genre. An ADR is explanation plus reference, never a tutorial. | standard: Google dev-docs, ISO 24495-1, Diátaxis |
-| Every text in the repository uses the Simple English profile: docs, ADRs, comments, task descriptions, CLI and linter output, API and dashboard descriptions, and UI copy. | standard: ASD-STE100 |
+| Every text in the repository uses the Simple English profile: docs, ADRs, comments, commit titles, task descriptions, CLI and linter output, API and dashboard descriptions, and UI copy. | standard: ASD-STE100 |
 | General words are at CEFR B1, with the most common word for the meaning. Technical names and technical verbs are always allowed, and are never replaced with a general word that changes the meaning. | review |
 | A word from the complex-word list is replaced with its simple form: `utilize` and `leverage` become `use`, `facilitate` becomes `help`, `prior to` becomes `before`, `in order to` becomes `to`, `hence` and `thus` become `so`. | `lint-prose` in CI |
 | One term names one concept across the set, and a word keeps one meaning. [ADR-0000](../adr/0000-foundations.md) holds the vocabulary. | review |
@@ -75,11 +75,11 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Planned work belongs in the forge's issues, never in a committed document. No committed file links to an untracked one. | `lint-md, lint-prose` in CI |
 | ADR numbers come in blocks of a hundred by layer, per [`docs/adr/README.md`](../adr/README.md). | review |
 | A  annotation names a `just` recipe that exists, never the workflow file that calls it. | `<task>` in CI |
-| A document's genre decides its directory: `docs/adr/` for decisions, `docs/guide/` for procedures, `docs/reference/` for lookups, `docs/requirements/` for journey requirements. The `docs/` root holds the set's entry documents and the registries an ADR names as canonical, and nothing else. | `lint-prose` in CI |
+| A document's genre decides its directory: `docs/adr/` for decisions, `docs/guide/` for procedures, `docs/reference/` for lookups, `docs/requirements/` for journey requirements, `docs/research/` for evidence. The `docs/` root holds the set's entry documents and the registries an ADR names as canonical, and nothing else. | `lint-prose` in CI |
 | The filename carries the topic, never a directory that holds a single file. No two documents in `docs/` share a filename. | `lint-prose` in CI |
 | Structured logs carry a lowercase message with no final punctuation and no symbols. Context is in OTel-conventioned attributes, never interpolated into the string. | standard: OTel semconv |
 | Human CLI output uses `→` for a step, `✓` for success, `✗` for a fatal error, and `⚠` for a warning. Sub-detail has a two-space indent. Bare `WARN` or `ERROR` text and other symbols are not used. | standard: clig.dev |
-| The first answer to the need for a comment is to extract a named method. | standard: Fowler, Refactoring |
+| The first answer to the need for a comment is to extract a named function. | standard: Fowler, Refactoring |
 | A comment carries only what an expert reader cannot derive from the code and the ADR set. Doubt resolves to deletion. | `lint-prose` in CI |
 | A comment does not state a measurement of this platform's own workload. The ADR that decides states it. The code states the shape the value was chosen for. | review |
 | A comment is one paragraph of at most three lines. One line is the norm. | `lint-prose` in CI |
@@ -1030,6 +1030,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Two candidate designs are compared as two design previews, not as a committed menu of alternatives. | review |
 | A design preview is the frontend alone in fixture mode, in the namespace `design-pr-<n>` of the dev cluster, built from `refs/pull/<n>/head`. It exists only while the pull request is open and carries the `run/design-preview` label. | review |
 | A design-preview pod reaches nothing but DNS. | admission: NetworkPolicy design-preview |
-| Product research lives in `docs/product/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it. | review |
+| Product research lives in `docs/research/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it. | review |
+| A product decision is an ADR in the `17xx` block: who the product serves, the problem, the outcome, the scope, and the price. It cites the research behind it. | review |
 | No research document is mandatory, and none is generated into a repo that did not ask for it. | review |
 | Third-party screenshots and copy kept as research are not reachable from any public surface. | review |

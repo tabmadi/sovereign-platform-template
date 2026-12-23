@@ -25,7 +25,7 @@ skip-regions = [[">>> shared-components:", "<<< shared-components"]]
 index-matches-decides = false
 
 [docs]
-genre-dirs = ["adr", "guide", "reference", "requirements", "product"]
+genre-dirs = ["adr", "guide", "reference", "requirements", "research"]
 root-files = [
   "README.md",
   "reading-path.md",

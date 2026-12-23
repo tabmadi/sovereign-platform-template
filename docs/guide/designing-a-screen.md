@@ -9,7 +9,7 @@ Answer two questions, in one sentence each:
 - **The audience.** Name a role, not `the user`.
 - **The proof.** Name the one thing a person must be able to do or see. A screen with three answers is three screens.
 
-If the answers need research, put it in [`docs/product/`](../product/README.md) first. If they do not, skip this step.
+If the answers need research, put it in [`docs/research/`](../research/README.md) first. If they do not, skip this step.
 
 ## Build it
 

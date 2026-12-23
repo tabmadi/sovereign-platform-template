@@ -18,7 +18,7 @@ The genre decides the directory. So a path tells the reader the kind of document
 | `guide/` | how-to | a procedure someone executes |
 | `reference/` | reference | a lookup, a registry, or live state |
 | `requirements/` | reference | what a journey across services must do. A service's own requirements are in `services/<name>/requirements.md`, per [ADR-0602](adr/0602-behaviour-requirements.md) |
-| `product/` | evidence | dated observations of the outside world, with sources. It is optional and binds nothing, per [ADR-0701](adr/0701-product-design-and-discovery.md) |
+| `research/` | evidence | dated observations of the outside world, with sources. It is optional and binds nothing. A product decision is an ADR that cites it, per [ADR-0701](adr/0701-product-design-and-discovery.md) |
 | `docs/*.md` | entry and canonical registries | the way in, and the documents that the ADR set names as the only record of a thing |
 
 The root holds few files, and this is intentional. It holds two kinds of file:

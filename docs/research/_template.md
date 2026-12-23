@@ -5,7 +5,7 @@
 - **Confidence:** what this rests on. One of: observed in the product, read in their docs, or inferred
 
 <!--
-Evidence, not law, per ADR-0701. It follows the prose rules of ADR-0001, like every
+Evidence, not law, per ADR-0701. It lives in docs/research/. It follows the prose rules of ADR-0001, like every
 file in docs/. Before merging, check:
   - The as-of date is the date of the observation, not the date of typing.
   - Every claim about the product of someone else has a source next to it.
