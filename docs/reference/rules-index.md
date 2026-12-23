@@ -612,7 +612,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Migrations run as the service's init container in production, and the same binary runs locally. | review |
 | Down migrations are local-only. Production rollback is a forward fix. | review |
 | Schema changes follow expand, then migrate as a Temporal workflow, then contract. At least one production deploy boundary separates expand from the code switch. | review |
-| A multi-tenant service's tenant tables carry `org_id` and have RLS enabled, keyed on `app.org_id`. Each transaction sets `app.org_id` with `set_config(..., true)`. | review |
+| A row that belongs to an org carries `org_id`. Isolation of tenants below the application is a decision of the project, in its own ADR. | review |
 | Sanctioned extensions are PostGIS, TimescaleDB, pgvector, `pgcrypto`, `uuid-ossp`, and `pg_stat_statements`. A service installs one in a migration. Others require an ADR. | review |
 | Database credentials reach pods through the sops-operator from encrypted files. | review |
 | Every stored data category has a declared class and retention period. | review |

@@ -20,7 +20,6 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | Deferred | Trigger | Watched by | Owner |
 | --- | --- | --- | --- |
 | PgBouncer in session mode | a service needs `LISTEN/NOTIFY` across statements, an advisory lock, or a session-scoped `SET` | **event** | [ADR-0300](../adr/0300-data.md) |
-| Postgres row-level security | a service's tables start to hold rows that belong to more than one organisation | **query**: a schema walk can see the tenant column arrive | [ADR-0300](../adr/0300-data.md) |
 | A publish-subscribe bus | one event has three or more independent consumers that the producer should not know, or a consumer needs to replay a stream | **event**. Labelled a **bet**: adoption rewrites the producers | [ADR-0302](../adr/0302-temporal.md) |
 | A cluster segment in the slug grammar | a second cluster is provisioned inside one environment | **query**: the inventory of clusters is committed | [ADR-0003](../adr/0003-naming-and-identifiers.md) |
 | Per-consumer rate limiting | a project bills for API access, so a caller's quota depends on the contract and not on the route | **event** | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
