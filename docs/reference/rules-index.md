@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 235 |
-| Review-enforced | 481 |
-| **Total** | **716** |
+| Review-enforced | 478 |
+| **Total** | **713** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -347,17 +347,14 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A tracker gives no person a new credential. Sign-in goes through an identity that the person already has. | review |
 | A task is an issue in the main repository, or in the repository where its change lands. Work with no code change lives in the main repository. | review |
 | A request enters through an issue form and follows [ADR-0101](../adr/0101-source-control-and-ci.md). The forms and the label set are committed files, per principle 1 of [ADR-0000](../adr/0000-foundations.md). | review |
-| The planning labels are `kind/feature`, `kind/bug`, `kind/chore`, and `status/triage`, `status/todo`, `status/doing`, `status/review`, `status/blocked`. No other `kind/` or `status/` label exists. | review |
 | No label names a team or a priority. The team of a task is the forge team of its assignee. | review |
-| `just labels` is the one command that writes labels to the forge, in each forge mode. | review |
 | An open issue with no milestone is in the backlog. A closed issue is done. | review |
 | Every hour of tracked time sits on the task of the work. No issue stays open to collect time. | review |
 | Each sprint has one meeting task with `kind/chore` in that sprint, and every person at a ritual logs their time on it. A project with release milestones has one for each release. | review |
 | In the `github` mode, each team plans on one organization project. In the `forgejo` mode, a team plans with the `status/` labels and milestones, and desk does not read Forgejo project boards. | review |
-| A pull request closes the issue that it resolves with a closing keyword. | review |
 | In the `github` mode, a sprint is the iteration field of the team's project. | review |
 | In the `forgejo` mode, a sprint is a two-week milestone named `Sprint <year>-W<week>`, due on its last Sunday, in every repository. `just forge-sprint` starts it. | review |
-| `just forge-sprint` only creates the sprint. It moves no issue, closes no sprint, and never refuses. | review |
+| `just forge-sprint` only creates a sprint that does not exist yet. It moves no issue and closes no sprint. | review |
 | An open issue of an ended sprint stays in it until the team decides. The team moves it to the next sprint, sends it back to the backlog, or closes it. A sprint is never extended. | review |
 | A repository uses its milestones either as sprints or as releases and dated goals, never both. | review |
 | The due date of an issue is set only for a hard deadline from outside the team. | review |
@@ -370,7 +367,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Desk calls only the Forgejo API paths on its allow-list. A test covers each entry. | `test-ts` in CI |
 | Desk keeps the forge tokens in a sealed, `HttpOnly` session cookie. No response body carries a token. | review |
 | Desk edits an issue's assignees, milestone, labels, and state, and nothing else of the issue. A test covers the fields that it sends. | `test-ts` in CI |
-| Desk adds no field, state, team, or permission that the forge does not hold. A need that the forge cannot hold is the trigger of [ADR-0115](../adr/0115-work-tracking.md). | review |
+| Desk adds no field, state, team, or permission that the forge does not hold. A need that the forge cannot hold is the trigger of the watched planning features. | review |
 | Desk creates an issue only in the repository that `DESK_TASK_REPO` names. A test covers it. | `test-ts` in CI |
 | Desk is deployed only where `infra/gitops/services/<env>/values/desk.yaml` exists. A new project has no such file. | review |
 | Desk is served on `desk.<host>` with no forward-auth. It signs people in through the forge. | review |

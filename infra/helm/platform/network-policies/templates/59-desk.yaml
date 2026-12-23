@@ -10,7 +10,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: desk
   egress:
-    # The forge runs outside the cluster, per ADR-0102. Cilium counts any address outside the cluster as `world`.
+    # The forge runs outside the cluster, per ADR-0116. Cilium counts any address outside the cluster as `world`.
     - toEntities: [world]
       toPorts:
         - ports: [{ port: "443", protocol: TCP }]
