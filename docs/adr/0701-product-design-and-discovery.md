@@ -125,15 +125,13 @@ The repo holds only that directory's README and a starting file. A product adds 
 - landscape
 - terminology
 - personas
-- positioning
+- market
 - flows
 - surfaces
 
 Research that nobody needed is not a gap.
 
 **Competitor evidence is internal.** Screenshots and copy from another product are that product's marks. They are kept for research and are never reachable from a public surface.
-
-## Consequences
 
 ### What the product is to be is an ADR
 
@@ -142,8 +140,36 @@ Who the product serves, the problem, the outcome, the scope, the positioning, an
 | Layer | Holds | Standard |
 | --- | --- | --- |
 | Research | dated, sourced observations in `docs/research/` | the discovery cadence of Teresa Torres, *Continuous Discovery Habits* |
-| Product decision | an ADR in `17xx`. The first one follows the business requirements outline | [ISO/IEC/IEEE 29148](https://www.iso.org/standard/72089.html), clause 8.2, and [MADR](https://adr.github.io/madr/), which records any decision, not only an architectural one |
+| Source | a document from a client, a regulator, or a provider, word for word in `docs/research/sources/` | none. The original wins over its translation |
+| Product decision | an ADR in `17xx`. `1700-product.md` says what the product is now | [ISO/IEC/IEEE 29148](https://www.iso.org/standard/72089.html) clause 9.3 for the content of `1700-product.md`, and [MADR](https://adr.github.io/madr/), which records any decision, not only an architectural one |
+| Glossary | the words the product adopts, in `docs/reference/glossary.md` | the preferred and deprecated terms of ISO 10241-1 |
 | Requirement | an EARS row in `requirements.md`, per [ADR-0602](0602-behaviour-requirements.md) | EARS |
+
+**`1700-product.md` says what the product is now:** who it serves, the problem, the scope, and the main flow. It holds the content of a business requirements specification, [ISO/IEC/IEEE 29148](https://www.iso.org/standard/72089.html) clause 9.3. A later product ADR that changes one of these updates it in the same change, so one page stays current.
+
+| Option | Verdict |
+| --- | --- |
+| A product overview in `docs/` that binds outside the ADRs | Rejected. It binds without the drivers and the options of an ADR, and a reader then has two kinds of law *(reasoned)* |
+| The `17xx` ADRs alone, with no current page | Rejected. A reader puts the product together from many ADRs *(reasoned)* |
+| **`1700-product.md`, updated by each later product ADR** | **Chosen.** One current page, and each change still has its own ADR *(reasoned)* |
+
+**A document from a client, a regulator, or a provider lives in `docs/research/sources/`, word for word.** Each original sits beside its translation, and the original wins when they differ. A change corrects only a translation error or removes a credential. The linters skip this folder and no other. A summary in `docs/research/` gives each requirement of a source an ID and the section it came from, so an ADR can cite it.
+
+| Option | Verdict |
+| --- | --- |
+| Rewrite each translation in Simple English | Rejected. The rewrite changes the words of the source, and a reader cannot trust it as a copy *(reasoned)* |
+| Keep only the originals | Rejected. Coding agents and most readers need a translation of a source in another language *(reasoned)* |
+| Keep the sources outside the repo | Rejected. [ADR-0001](0001-documentation-conventions.md) bans a link to an untracked file *(reasoned)* |
+| **Keep each original and its translation word for word, and the linters skip the folder** | **Chosen.** ADR-0001 exempts a text adopted word for word from a third party *(reasoned)* |
+
+**The words the product adopts live in `docs/reference/glossary.md`.** Each row holds a term, its meaning, and the words not to use for it, like the preferred and deprecated terms of ISO 10241-1. Research records the words of a domain as it finds them. Only the glossary adopts one.
+
+| Option | Verdict |
+| --- | --- |
+| `terminology.md` in research adopts the words | Rejected. Research binds nothing, so a word adopted there binds nothing *(reasoned)* |
+| **`docs/reference/glossary.md`, with the words not to use** | **Chosen.** A reference states the current fact, and the column of words not to use catches a synonym in review *(reasoned)* |
+
+## Consequences
 
 ### Positive
 
@@ -157,6 +183,8 @@ Who the product serves, the problem, the outcome, the scope, the positioning, an
 
 - **Sketching is slower than in a throwaway.** Strict types, Biome, and the axe scan all apply. This is accepted, and the options table states the trade: the port step disappears completely.
 - **The seam decays as soon as a screen bypasses it.** A screen wired straight to the SDK can never be designed against a fixture again. The import restriction mitigates this: it fails `lint-ts`, so review does not have to catch it.
+- **`1700-product.md` changes after it is accepted,** unlike other ADRs in the MADR practice. The gain is one current page of the product. Git keeps each earlier version.
+- **The linters do not check a source,** so a style fault in a translation stays.
 - **A fixture looks exactly like real data.** That makes it useful, and it also makes a shipped fixture invisible. The build-time guard mitigates this, not discipline.
 - **A design preview runs a fork's code under the parent host.** The sandbox removes its network, the session cookie, and its calls to other origins. Its script can still set a cookie for the parent host. The maintainer's reading of the code before the label is the control for that, and for every push after it.
 - **Research goes stale without a signal.** A competitor's UI changes without notice. The only mitigation is the `as-of` line on every research document. This is a convention, and nothing enforces it.
@@ -183,5 +211,8 @@ Who the product serves, the problem, the outcome, the scope, the positioning, an
 - A design-preview pod reaches nothing but DNS. `(enforced: NetworkPolicy design-preview)`
 - Product research lives in `docs/research/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it.
 - A product decision is an ADR in the `17xx` block: who the product serves, the problem, the outcome, the scope, and the price. It cites the research behind it.
+- `1700-product.md` states who the product serves, the problem, the scope, and the main flow. A product ADR that changes one of them updates it in the same change.
+- A document from a client, a regulator, or a provider lives word for word in `docs/research/sources/`, beside its translation, and the original wins. The linters skip that folder and no other.
+- The words the product adopts live in `docs/reference/glossary.md`, each with its meaning and the words not to use.
 - No research document is mandatory, and none is generated into a repo that did not ask for it.
 - Third-party screenshots and copy kept as research are not reachable from any public surface.

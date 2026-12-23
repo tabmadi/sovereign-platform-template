@@ -10,7 +10,7 @@ The whole convention is three rules:
 
 **What the product is to be lives in ADRs, not here.** Who it serves, the problem, the outcome, the scope, the positioning, and the price are product decisions. A project numbers them in the Product block, `17xx`, per [ADR-0701](../adr/0701-product-design-and-discovery.md). Each one cites the research behind it.
 
-**Standards:** the chain from research to decision follows Teresa Torres, *Continuous Discovery Habits*. The first product ADR follows the outline of a business requirements specification, [ISO/IEC/IEEE 29148](https://www.iso.org/standard/72089.html) clause 8.2. A product ADR uses the same [MADR](https://adr.github.io/madr/) form as every decision.
+**Standards:** the chain from research to decision follows Teresa Torres, *Continuous Discovery Habits*. `1700-product.md` holds the content of a business requirements specification, [ISO/IEC/IEEE 29148](https://www.iso.org/standard/72089.html) clause 9.3. A product ADR uses the same [MADR](https://adr.github.io/madr/) form as every decision. The glossary follows the preferred and deprecated terms of ISO 10241-1.
 
 ## Files a product may add
 
@@ -19,11 +19,12 @@ These names exist so that a second author picks the same filename. No file is ex
 | File | Answers |
 | --- | --- |
 | `landscape.md` | what else exists, and what each product optimises for |
-| `terminology.md` | the words this domain uses, and which of them we adopt |
+| `terminology.md` | the words this domain uses, as found. The words we adopt go in `docs/reference/glossary.md` |
 | `personas.md` | who the product is for, what their job is, and what they use today |
 | `market.md` | how other products position themselves, and what they claim |
 | `flows.md` | the journeys, in words, before they become screens |
 | `surfaces.md` | the screens, who each screen is for, and what each must prove |
+| `sources/` | documents from a client, a regulator, or a provider, word for word, each beside its translation |
 
 ## Competitor evidence
 

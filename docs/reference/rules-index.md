@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 235 |
-| Review-enforced | 478 |
-| **Total** | **713** |
+| Review-enforced | 481 |
+| **Total** | **716** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -1032,5 +1032,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A design-preview pod reaches nothing but DNS. | admission: NetworkPolicy design-preview |
 | Product research lives in `docs/research/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it. | review |
 | A product decision is an ADR in the `17xx` block: who the product serves, the problem, the outcome, the scope, and the price. It cites the research behind it. | review |
+| `1700-product.md` states who the product serves, the problem, the scope, and the main flow. A product ADR that changes one of them updates it in the same change. | review |
+| A document from a client, a regulator, or a provider lives word for word in `docs/research/sources/`, beside its translation, and the original wins. The linters skip that folder and no other. | review |
+| The words the product adopts live in `docs/reference/glossary.md`, each with its meaning and the words not to use. | review |
 | No research document is mandatory, and none is generated into a repo that did not ask for it. | review |
 | Third-party screenshots and copy kept as research are not reachable from any public surface. | review |

@@ -3,6 +3,9 @@
 # The description of each alert is its runbook, per ADR-0502, so no alert names a runbook file.
 disable = ["alert/runbook"]
 
+# Sources are kept word for word, per ADR-0701.
+exclude = ["docs/research/sources/**"]
+
 [prose]
 status-exempt = ["docs/operational-surface.md", "README.md"]
 slash-terms = ["ci/cd", "i/o", "tcp/ip", "shadcn/ui"]
