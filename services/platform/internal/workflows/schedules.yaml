@@ -14,7 +14,7 @@ schedules:
     workflow: TriggerReview
     taskQueue: platform-queue
     cron: "0 9 1 1,4,7,10 *"
-    note: ADR-0000. The deferral register's `query` rows and the ASVS cadence. Both go stale with no warning, so the reminder is automatic.
+    note: ADR-0000. The deferral register's `query` rows, the upstream facts, and the security standing. They go stale with no warning, so the reminder is automatic.
 
   - id: cardinality-audit
     workflow: CardinalityAudit

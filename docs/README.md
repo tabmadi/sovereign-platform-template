@@ -82,7 +82,7 @@ The topic is in the filename, not in a directory. A directory with one file adds
 | [operator-panels](reference/operator-panels.md) | Every web panel an operator can open, its URL, and what gates it |
 | [rules-index](reference/rules-index.md) | Every rule in the set with its enforcement. **Generated** |
 | [per-instance-hardening](reference/per-instance-hardening.md) | What a project turns on for its own risk profile or compliance framework |
-| [asvs-verification](reference/asvs-verification.md) | The ASVS L2 claim for each concern, with the date of the last check |
+| [security-standing](reference/security-standing.md) | Each area of security: what applies, the target, the status, the evidence, and the date of the last check |
 | [upstream-status](reference/upstream-status.md) | Third-party facts that the decisions rest on, with the date of each check |
 | [jwt-validation](reference/jwt-validation.md) | The JWT validation rules, defined once |
 | [long-running-workflows](reference/long-running-workflows.md) | The registry of workflows whose wall-clock time is longer than one deploy cycle |

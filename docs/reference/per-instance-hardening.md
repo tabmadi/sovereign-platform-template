@@ -39,4 +39,4 @@ A project reaches a framework by adding layers on top of the baseline, with no f
 
 ## The verification obligation
 
-A control that is claimed and never examined becomes, over time, a control that people only believe in. [ADR-0304](../adr/0304-identity-and-authorization.md) sets the ASVS bar and the cadence. [`asvs-verification.md`](asvs-verification.md) holds the per-row verdicts and the date of each last examination. A row in this document that a project turns on joins that table. Hardening that nobody verifies is the same claim as a baseline control that nobody verifies.
+A project that turns on a row here also updates the row of its area in [`security-standing.md`](security-standing.md). It adds the evidence and the date of the check.

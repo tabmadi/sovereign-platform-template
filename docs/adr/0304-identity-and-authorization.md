@@ -315,18 +315,7 @@ The neighbouring levels do not fit:
 
 The version is pinned, so an upstream revision is a reviewed bump and not a goal that moves silently. [ADR-0200](0200-cluster-topology.md) applies the same discipline to the Pod Security Standards version.
 
-**Many ADRs meet the claim together, not this ADR alone.** ASVS is much broader than identity. So this ADR states the bar and names the owner of each part:
-
-| Concern | Owner |
-| --- | --- |
-| Authentication, session management | this ADR: Kratos sessions, the NIST 800-63B password policy, AAL levels |
-| Access control | this ADR: OpenFGA through `Checker`, never inline |
-| Input validation and encoding | [ADR-0303](0303-api-contracts-and-lifecycle.md): validators are generated from the spec, so coverage does not depend on diligence |
-| Error handling and logging | the error envelope of [ADR-0303](0303-api-contracts-and-lifecycle.md), and the structured logs and PII rule of [ADR-0500](0500-observability.md) |
-| Data protection and privacy | [ADR-0300](0300-data.md#data-lifecycle-and-privacy) |
-| Communications security | WireGuard east-west, per [ADR-0206](0206-cluster-networking.md), and verified TLS everywhere, per [ADR-0205](0205-environment-parity.md) |
-| Configuration and secrets | [ADR-0202](0202-secrets.md) |
-| Malicious-code and supply chain | [ADR-0113](0113-supply-chain-security.md) |
+**Many ADRs meet the claim together, not this ADR alone.** ASVS is much broader than identity. So this ADR states the bar, and [the security standing](../reference/security-standing.md) names the ADR behind each ASVS chapter in its Evidence column.
 
 **The bar covers first-party surfaces**, and the admin console of [ADR-0401](0401-internal-admin.md) is one. Vendored operator tooling is outside it: Grafana and pgweb, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards). [ADR-0400](0400-frontend.md) draws the same boundary for accessibility, for the same reason. A claim over software we do not write is a claim we cannot keep.
 
@@ -334,10 +323,17 @@ The version is pinned, so an upstream revision is a reviewed bump and not a goal
 
 | Field | Value |
 | --- | --- |
-| Owner | the platform team, as a whole. For each row of the table above, the owner of the ADR that the row names verifies it |
-| Cadence | once per ASVS release, and on any change to the ADR that owns a row |
-| Artefact | a verdict per row in [`docs/reference/asvs-verification.md`](../reference/asvs-verification.md): met, met with a stated exception, or unmet. The file is live state and carries the date of the last examination of each row |
-| Failure | a row that stays unexamined for a full cadence is stated as unverified, not as met. The bar stays the target and stops being a claim |
+| Owner | the platform team, as a whole. For each row of the security standing, the owner of the ADR that its Evidence names verifies it |
+| Cadence | once per ASVS release, and on any change to the ADR that a row names. The quarterly review issue of [`upstream-status.md`](../reference/upstream-status.md) is the reminder |
+| Artefact | the Status and the Checked date of each row in the security standing |
+| Failure | a row that stays unexamined for a full cadence goes back to `not checked`. The bar stays the target and stops being a claim |
+
+**The first check is a full pass.** It is different work from the cadence that follows, and a project chooses how to do it:
+
+| Way | Cost | Result |
+| --- | --- | --- |
+| Read the ASVS requirements against the implementation in-house | the reader's time | verdicts that a maintainer can act on directly |
+| Commission a third-party assessment | money | verdicts with an auditor's name on them. It pays only where an outside party must believe the result |
 
 ## Consequences
 
@@ -355,7 +351,7 @@ The version is pinned, so an upstream revision is a reviewed bump and not a goal
 - **Kratos, Oathkeeper, and OpenFGA run on day one** for internal-only projects, plus the `orgs` service. Accepted. The constraints are headless login and ReBAC, both from day one, and they make consolidation impossible without compromise. NetworkPolicy replaces the service-to-service token, and this removes a validation path from every service.
 - **To build B2B organisations on Kratos is real work.** Accepted. The alternative costs the UI requirement.
 - **Dual-write discipline must be enforced.** A direct write that skips the workflow is a silent authz bug. Lint, a review checklist, and integration tests mitigate it. The tests assert the OpenFGA state after every workflow.
-- **ASVS L2 is a design claim, not a test result.** No job proves it, so it holds only as far as the verification table records an examination. Its value: a reviewer has a named checklist instead of a private sense of what secure means.
+- **ASVS L2 is a design claim, not a test result.** No job proves it, so it holds only as far as the security standing records an examination. Its value: a reviewer has a named checklist instead of a private sense of what secure means.
 - **L2 is not the bar that every deployment needs.** A regulated project raises it and records the delta in its own ADR. It does not edit this one.
 - **The first operator is a shared credential until someone retires it.** Every holder of an age key for the environment can read its password. Before the first login, that reader can also enrol the second factor. So the first login happens directly after bootstrap, and the account is retired when named operators exist.
 - **The coarse ops gate is a claim, not a policy check.** An operator whose access should end keeps it until their session expires or someone removes the flag. This is accepted deliberately, so the dashboards survive an authz outage.

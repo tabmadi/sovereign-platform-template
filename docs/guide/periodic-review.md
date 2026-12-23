@@ -67,7 +67,7 @@ Check for overlap:
 1. Read the state of each upstream issue that the repo cites.
 2. Test each workaround again, with a render or a lint run.
 3. Compare `deferral-register.md` and `operational-surface.md` with what the repo deploys.
-4. Walk the rows of `upstream-status.md` and `asvs-verification.md`. Set the verified dates.
+4. Walk the rows of `upstream-status.md` and `security-standing.md`. Set the verified dates and the Checked dates.
 5. For each pair of hand-written lists of the same facts, ask if one can be generated.
 6. Check that each path in each Rules section exists.
 7. Run the gap list: vulnerabilities, licences, action pins, security headers, privacy, logs, accessibility, backups, upgrades.

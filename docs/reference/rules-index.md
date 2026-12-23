@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 235 |
-| Review-enforced | 478 |
-| **Total** | **713** |
+| Machine-enforced | 236 |
+| Review-enforced | 479 |
+| **Total** | **715** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -489,6 +489,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance. | review |
 | Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. | admission: Kyverno |
 | Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
+| Every repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. | `lint-prose` in CI |
+| A repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR. | review |
 
 ## ADR-0204: Resource Management and Scheduling
 

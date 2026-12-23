@@ -4,7 +4,7 @@
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0204](0204-resource-management.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0701](0701-product-design-and-discovery.md)
-- **Decides:** Each invariant is enforced at the earliest layer that the constrained party cannot bypass, with one layer per class of invariant.
+- **Decides:** Each invariant is enforced at one layer, the earliest that its party cannot bypass, and one table states the security standing.
 
 ## Context
 
@@ -83,6 +83,19 @@ The Rules annotations from [ADR-0001](0001-documentation-conventions.md) name th
 
 Review enforces an unannotated rule. This is a stated position, not an omission. A rule may name a layer that the table above does not assign to its class. That mismatch is a defect in the rule or in the table.
 
+### The security standing shows what holds
+
+**Every repo states its security standing in `docs/reference/security-standing.md`.** The rows are the same in every repo: the 17 chapters of OWASP ASVS 5.0, then the areas outside it. Each row states whether the area applies, the target that an ADR claims, the status, the evidence, and the date of the last check. A gap shows in that one table.
+
+**A repo claims no security bar unless an ADR claims one.** The Target of a row cites that ADR. A repo that claims none writes `not claimed`, so a smaller bar reads as a decision and not as an omission.
+
+| Option | Verdict |
+| --- | --- |
+| **One table with the same rows in every repo** | **Chosen.** A reader compares repos row by row, and a repo adopts more security one row at a time *(reasoned)* |
+| The standing as prose in `SECURITY.md` | Rejected. Prose holds no status for each area, so a gap hides in a sentence *(reasoned)* |
+| The OpenSSF `SECURITY-INSIGHTS.yml` | Rejected. It records facts for tools, not a status for each area, and it would be a second copy *(reasoned)* |
+| A set of rows for each kind of repo | Rejected. Two repos then do not compare, and a repo that adds a web surface changes the shape and not a row *(reasoned)* |
+
 ## Consequences
 
 ### Positive
@@ -97,6 +110,7 @@ Review enforces an unannotated rule. This is a stated position, not an omission.
 - **Review enforces the layer assignment.** A rule can sit at the wrong layer, and nothing rejects it. The annotation makes the mistake visible in a diff, but it does not prevent it.
 - **The rule of earliest and unbypassable has a real conflict in it**, and unbypassable wins every time. This delays feedback for the image-provenance class: a violation shows at deploy, not at merge.
 - **CI lints fail open by design.** Nothing here changes that. The class assigned to them is the class where failing open is acceptable, because the subject never reaches the cluster.
+- **The table is only as true as its last check.** A row that nobody examined says `never`, and review keeps the Checked column honest.
 
 ## Rules
 
@@ -108,3 +122,5 @@ Review enforces an unannotated rule. This is a stated position, not an omission.
 - CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance.
 - Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. `(enforced: Kyverno)`
 - Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](0701-product-design-and-discovery.md).
+- Every repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. `(CI: lint-prose)`
+- A repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR.

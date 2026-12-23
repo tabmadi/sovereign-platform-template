@@ -71,17 +71,7 @@ To keep your installation secure:
 
 ## Security standing
 
-This repo claims **OWASP ASVS 5.0 Level 2** for its first-party surfaces, per [ADR-0304](../docs/adr/0304-identity-and-authorization.md). The claim holds only as far as [the ASVS verification](../docs/reference/asvs-verification.md) records a check of each area.
-
-| Area | Where it is stated |
-| --- | --- |
-| Every security control, and what enforces it | [the security baseline](../docs/security-baseline.md), generated from the Rules of the ADRs |
-| The adversaries that each control acts against | [the threat model](../docs/reference/threat-model.md) |
-| The controls that a project adds for its own risk or a compliance framework | [the per-instance hardening](../docs/reference/per-instance-hardening.md) |
-| Where every credential is kept | [the credential register](../docs/reference/credential-register.md) |
-| Access when sign-in is down | [the break-glass guide](../docs/guide/break-glass.md) |
-| What happens during an incident | [the incident guide](../docs/guide/incident-management.md) |
-| Reporting a vulnerability | this file |
+This repo claims **OWASP ASVS 5.0 Level 2** for its first-party surfaces, per [ADR-0304](../docs/adr/0304-identity-and-authorization.md). [The security standing](../docs/reference/security-standing.md) shows each area of security, its status, and its evidence.
 
 ## Security Contacts
 

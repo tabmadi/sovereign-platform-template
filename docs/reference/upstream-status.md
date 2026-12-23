@@ -6,7 +6,7 @@ The ADR set rests on third-party facts that can become false with no change in t
 
 **The cadence has an owner, because a cadence without an owner is a signal with no reader,** per [ADR-0000](../adr/0000-foundations.md). A quarterly Temporal `Schedule` opens a tracking issue in the forge. The issue goes to the platform component owner of the ADR that the row is load-bearing for. [`../operational-surface.md`](../operational-surface.md) names that owner. The same `Schedule` also carries two other sets of rows, where this set asks someone to go and look:
 
-- the rows of [`asvs-verification.md`](asvs-verification.md)
+- the rows of [`security-standing.md`](security-standing.md)
 - the **query** rows of [`deferral-register.md`](deferral-register.md)
 
 So there is one issue, three tables, and one owner per row.

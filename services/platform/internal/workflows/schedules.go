@@ -56,14 +56,15 @@ func DisasterRecoveryDrill(ctx workflow.Context) error {
 	return nil
 }
 
-// TriggerReview covers the deferral register's `query` rows and the ASVS cadence, per ADR-0000. Both go stale with no
-// signal, because nothing breaks when a review is skipped. So the reminder is mechanical.
+// TriggerReview covers the deferral register's `query` rows, the upstream facts, and the security standing, per
+// ADR-0000. They go stale with no signal, because nothing breaks when a review is skipped. So the reminder is
+// mechanical.
 func TriggerReview(ctx workflow.Context) error {
 	ctx = activityOptions(ctx)
 	title := "Quarterly deferral and verification review, per ADR-0000 and ADR-0203"
-	body := "Review the `query` rows in docs/reference/deferral-register.md and the " +
-		"cadence rows in docs/reference/asvs-verification.md. A query row counts as " +
-		"reviewed only when its answer is recorded."
+	body := "Review the `query` rows in docs/reference/deferral-register.md, the rows of " +
+		"docs/reference/upstream-status.md, and the rows of docs/reference/security-standing.md. " +
+		"A row counts as reviewed only when its answer or its date is recorded."
 	err := workflow.ExecuteActivity(ctx, "OpenTrackingIssueActivity", title, body).Get(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("trigger review: open issue: %w", err)

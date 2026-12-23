@@ -72,7 +72,7 @@ A deferral whose trigger could have an alert and has none looks the same as a de
 
 **No row is `uncollected`.** The last one was the ClickHouse row. First something collected its signal, then a rule named it. The analytics service emits the current month's row count as a gauge, and `AnalyticsStorageGrowthTrigger` reads it. A rule added before the series would never fire. That is the same blindness with a green tick on it.
 
-**Query rows**: the data exists, and something has to ask. They use the quarterly `Schedule` that [`upstream-status.md`](upstream-status.md) describes. It opens one tracking issue that covers these rows, the upstream facts in that document, and the concerns in [`asvs-verification.md`](asvs-verification.md). A row's owner is the owner of its owning ADR. A query row is not walked until its answer is recorded.
+**Query rows**: the data exists, and something has to ask. They use the quarterly `Schedule` that [`upstream-status.md`](upstream-status.md) describes. It opens one tracking issue that covers these rows, the upstream facts in that document, and the rows of [`security-standing.md`](security-standing.md). A row's owner is the owner of its owning ADR. A query row is not walked until its answer is recorded.
 
 **The other rows are events**, and each one is commercial, organisational, or an incident. Whoever reads this register watches them. This is why the register is one document and not twenty.
 
