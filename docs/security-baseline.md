@@ -16,13 +16,13 @@ These are the security controls that every instance of this platform holds. Each
 | --- | --- |
 | CI cosign-signs every first-party image with the platform key pair. Every first-party image carries an SBOM and a provenance attestation. | `ci-sign` in CI |
 | Commits are signed by a different mechanism. [ADR-0116](adr/0116-forge-and-pipelines.md) holds the rule. The cosign key signs images only. | review |
-| Vulnerability scanning is a merge gate in CI. Neither the registry nor the cluster scans. | review |
+| A fixable HIGH or CRITICAL vulnerability fails the required `scan` check of a pull request, and `ci-sign` refuses to sign an image that has one. Neither the registry nor the cluster scans. | `ci-scan, ci-sign` in CI |
 | The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment. | review |
-| Kyverno rejects at admission any image that lacks a valid signature or is referenced by a floating tag. | admission: Kyverno |
-| All images are digest-pinned. | `lint-floating-tags` in CI, admission: Kyverno |
+| Kyverno rejects at admission any first-party image that lacks a valid signature, SBOM attestation, or provenance attestation, and any image referenced by a floating tag. | admission: Kyverno |
+| All images are digest-pinned, per [ADR-0112](adr/0112-release-and-versioning.md). | `lint-floating-tags` in CI, admission: Kyverno |
 | The one exception is the design image of [ADR-0701](adr/0701-product-design-and-discovery.md). Its manifest names the commit tag `pr-<n>-<sha>`, and admission verifies its signature and pins the pod to that digest. | admission: Kyverno |
 | A `design/` image runs only in a `design-pr-<n>` namespace. | admission: Kyverno |
-| Third-party images are pinned by digest and allow-listed. Upstream signatures are verified where the publisher provides them. | `lint-image-allowlist` in CI, admission: Kyverno |
+| Third-party images are pinned by digest and allow-listed. Their upstream signatures are not verified. | `lint-image-allowlist` in CI, admission: Kyverno |
 | Admission policy is committed YAML that Argo CD reconciles, never applied by hand. | review |
 | Images are stored in a self-hosted zot registry backed by object storage. | review |
 | Registry configuration is a committed file. Projects, quotas, and retention are never set through an API call or a UI. | review |
@@ -33,11 +33,9 @@ These are the security controls that every instance of this platform holds. Each
 | The local nodes pull from that registry and from nowhere else. No upstream is configured as a fallback endpoint, and `cluster-up` warms the registry before it creates the cluster. | review |
 | The warm set is generated from the charts together with the allow-list of Kyverno, never written by hand. | `lint-image-allowlist` in CI |
 | The image list holds every third-party image that any environment renders. The site bundle reads it, so a closed site needs no image copied by hand. | `lint-image-allowlist` in CI |
-| CI starts each local cluster in strict mode, which syncs only the repositories of the image list. A local cluster stays open, and `cluster-up` warns about each repository that the list misses. `(review)` | review |
-| Signatures, SBOMs, and provenance are OCI referrers on the image they describe, per [ADR-0113](adr/0113-supply-chain-security.md). | standard: OCI 1.1 |
-| Vulnerability scanning runs in CI, not in the registry. | review |
+| CI starts each local cluster in strict mode, which syncs only the repositories of the image list. A local cluster stays open, and `cluster-up` warns about each repository that the list misses. | review |
+| Signatures, SBOMs, and provenance are OCI referrers on the image they describe. | standard: OCI 1.1 |
 | Forge variables set the registry that the pipeline pushes to. It is never written into a workflow. | review |
-| Deployments reference images by digest, per [ADR-0112](adr/0112-release-and-versioning.md). | admission: Kyverno |
 
 ## Node and workload isolation
 

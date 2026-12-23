@@ -1,4 +1,4 @@
-# Findings that `just ci-scan` does not fail on, each with the reason it cannot be fixed here, per ADR-0113.
+# Findings that `just ci-scan` and `just ci-sign` do not fail on, each with the reason it cannot be fixed here, per ADR-0113.
 #
 # An entry here means the manifest is already correct and the checker cannot see why.
 # A fix that is only hard or not scheduled goes in the plan, not here.

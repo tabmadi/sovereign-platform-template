@@ -17,10 +17,6 @@ Each row is a values change or a policy change that a project makes when the con
 | **B2C MFA, social login, SCIM** | Each is a product decision and not a platform decision, per [ADR-0304](../adr/0304-identity-and-authorization.md) | The product requires it. Operator AAL2 is baseline in both cases |
 | **Per-workload certificate identity** | Positional trust is the recorded deviation from NIST SP 800-207. Default-deny and the `restricted` profile limit it, per [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) | A service performs a monetary mutation, a second team owns a service, or an auditor requires a CA chain |
 
-## Which scanner an instance runs
-
-[ADR-0113](../adr/0113-supply-chain-security.md) makes vulnerability scanning a merge gate and leaves the choice of scanner to the instance. This document records the choice, with its ignore policy and its failure threshold. A reviewer needs these parts, and neither is a property of the baseline.
-
 ## Reaching a named compliance framework
 
 A project reaches a framework by adding layers on top of the baseline, with no fork of the platform. Each row is a values overlay, a policy change, or a CI addition.
@@ -32,7 +28,7 @@ A project reaches a framework by adding layers on top of the baseline, with no f
 | Encryption at rest | the storage class and the database values in the per-environment infrastructure. The platform is provider-agnostic and states no default |
 | Stronger authentication | required MFA, shorter session lifetimes, and the ops-tier token isolation above |
 | Periodic access review | a scheduled review of the operator group and the dashboard relations. OpenFGA holds them as the source of truth, per [ADR-0304](../adr/0304-identity-and-authorization.md) |
-| Vulnerability management with provable continuity | a scanner's findings are a merge gate. Continuous triage across the fleet against images already built needs a component that this platform does not run, per [`operational-surface.md`](../operational-surface.md) |
+| Vulnerability management with provable continuity | the findings of Trivy gate the merge and the signature. Continuous triage across the fleet against images already built needs a component that this platform does not run, per [`operational-surface.md`](../operational-surface.md) |
 | Penetration-test attestation | a CI artefact and a schedule. Nothing in the platform changes |
 
 **PCI DSS depends on scope. It is not a layer.** The platform stores no cardholder data, and a payment integration hands off to a provider. A project that takes card data directly brings the scope with it. That changes [ADR-0300](../adr/0300-data.md) and [ADR-0300](../adr/0300-data.md#data-lifecycle-and-privacy), not this document, per [ADR-0000](../adr/0000-foundations.md).

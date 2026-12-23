@@ -32,6 +32,7 @@ protection:
   status_check_contexts:
     - check / check (pull_request)
     - history / history (pull_request)
+    - history / scan (pull_request)
 
 # Repository settings. A pull request merges by squash only. So each commit on master is one reviewed pull request, and the
 # forge signs it with its own key, per ADR-0116. A contributor needs no key.

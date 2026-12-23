@@ -52,8 +52,8 @@ jobs:
       - name: Test affected detection against each service
         run: nix develop --command just ci-affected-adversarial
 
-  # Separate from the gate, because it fails for a different reason, per ADR-0113.
-  # A dependency that gets a published fix turns a green pull request red with no code change.
+  # A required check, per ADR-0113. A newly published fix turns a pull request red with no code change. The answer is the
+  # update, or an entry with its reason in `.config/trivyignore.yaml`.
   scan:
     runs-on: ubuntu-26.04
     steps:

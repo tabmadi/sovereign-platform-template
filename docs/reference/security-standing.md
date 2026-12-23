@@ -33,7 +33,7 @@ The first 17 rows are the chapters of [OWASP ASVS 5.0](https://owasp.org/www-pro
 | V15 Secure Coding and Architecture | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0113](../adr/0113-supply-chain-security.md), [ADR-0110](../adr/0110-language-and-runtime.md) | never |
 | V16 Security Logging and Error Handling | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md), [ADR-0500](../adr/0500-observability.md) | never |
 | V17 WebRTC | no. The platform has no WebRTC | not claimed | does not apply | none | never |
-| Supply chain | yes | signed images with an SBOM and SLSA provenance, per [ADR-0113](../adr/0113-supply-chain-security.md) | met | `ci-sign` in CI, and the Kyverno signature check at admission | continuous |
+| Supply chain | yes | scanned and signed images with an SBOM and SLSA provenance, per [ADR-0113](../adr/0113-supply-chain-security.md) | met | the required `scan` check, `ci-sign` in CI, and the Kyverno signature and attestation checks at admission | continuous |
 | Repository secrets | yes | the rules of [ADR-0202](../adr/0202-secrets.md) | met with a stated exception | `lint-secrets` in CI. The scan can miss a secret in an unknown format, per ADR-0202 | continuous |
 | Platform and runtime hardening | yes | the `restricted` Pod Security Standards, per [ADR-0200](../adr/0200-cluster-topology.md) | met with a stated exception | Pod Security Admission on every namespace. A namespace at a lower level records its reason in its manifest | continuous |
 | Threat model | yes | not claimed | not checked | [the threat model](threat-model.md) | never |

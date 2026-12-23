@@ -13,7 +13,7 @@
 {{ trimSuffix "*" .Values.policies.imagePrefix | toJson }}
 {{- end }}
 
-{{/* The signature check that both image policies share, per ADR-0113. */}}
+{{/* The signature and attestation checks that both image policies share, per ADR-0113. */}}
 {{- define "policies.signature" -}}
 {{- with .Values.policies.registrySecret }}
 # The signature is a referrer in the same private registry that the image comes from. Kyverno reads it with the same
@@ -38,6 +38,14 @@ attestors:
       ctlog:
         insecureIgnoreTlog: true
         insecureIgnoreSCT: true
+# The predicate types that `cosign attest --type spdxjson` and `--type slsaprovenance1` write.
+attestations:
+  - name: sbom
+    intoto:
+      type: https://spdx.dev/Document
+  - name: provenance
+    intoto:
+      type: https://slsa.dev/provenance/v1
 variables:
   - name: prefix
     expression: {{ include "policies.prefix" . | quote }}
@@ -48,4 +56,12 @@ validations:
         .all(image, verifyImageSignatures(image, [attestors.platform]) > 0)
     message: >-
       A first-party image must carry the signature of the platform key, per ADR-0113.
+  - expression: >-
+      (images.containers + images.?initContainers.orValue([]) + images.?ephemeralContainers.orValue([]))
+        .filter(image, image.startsWith(variables.prefix))
+        .all(image,
+          verifyAttestationSignatures(image, attestations.sbom, [attestors.platform]) > 0 &&
+          verifyAttestationSignatures(image, attestations.provenance, [attestors.platform]) > 0)
+    message: >-
+      A first-party image must carry an SBOM and a provenance attestation signed with the platform key, per ADR-0113.
 {{- end }}
