@@ -358,7 +358,7 @@ Each step is its own ADR when its trigger fires.
 - The frontend is one application at `apps/frontend/`. A new frontend or a new entry under `apps/` requires an ADR.
 - A task is a `just` recipe, per [ADR-0103](0103-tasks.md). Every service exposes `build`, `test`, `lint`, `generate`, `migrate`, `server`, and `worker`. `(CI: lint-service-contract)`
 - A recipe name is `group-member`, grouped by the axis worth listing together. Its body is one call.
-- What a recipe acts on is an argument, never an environment variable: `just cluster-down full`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. `(ref: clig.dev, POSIX Utility Conventions)`
+- What a recipe acts on is an argument, never an environment variable: `just cluster-add catalog`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. `(ref: clig.dev, POSIX Utility Conventions)`
 - A recipe validates its operand against a closed set and fails on an unknown operand. It never falls back to a default.
 - Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. `(CI: lint-floating-tags)`
 - The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. `(CI: lint-app-versions)`

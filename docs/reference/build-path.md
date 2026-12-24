@@ -82,8 +82,8 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-release-publish` | Publish the forge release for $VER, per ADR-0112 | promote-on-release.yml |
 | `ci-renovate` | Run Renovate over this repository, per ADR-0117 | renovate.yml |
 | `ci-scan` | The vulnerability gate, per ADR-0113 | history.yml |
-| `cluster-down` | Delete the cluster of the tier and its image cache | e2e.yml, perf.yml |
-| `cluster-up` | Create, resume, or repair a local tier. The argument `full` selects the full tier | e2e.yml, perf.yml |
+| `cluster-down` | Delete the cluster and its image cache | e2e.yml, perf.yml |
+| `cluster-up` | Create or resume the local cluster, which runs the platform charts, per ADR-0600 | e2e.yml, perf.yml |
 | `desk-build` | Build desk for production, per ADR-0115 | flake.nix |
 | `desk-lint` | Type-check desk, per ADR-0115 | flake.nix |
 | `dns-apply` | Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0206 | dns.yml |
@@ -123,6 +123,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-log-vocab` | Scripts use the log vocabulary of ADR-0001 | flake.nix |
 | `lint-money` | A money value is the shared Money component and never a float, per ADR-0110 and ADR-0300 | flake.nix |
 | `lint-naming` | The resource name grammar of ADR-0003 | flake.nix |
+| `lint-native-versions` | The inner loop runs the Kratos, Oathkeeper, and Traefik that the charts pin, per ADR-0600 | flake.nix |
 | `lint-node-scope` | Bun installs every workspace, and no other package manager leaves a lockfile, per ADR-0110 | flake.nix |
 | `lint-openapi` | Every spec against the platform ruleset, and the owner of each resource prefix, per ADR-0303 | flake.nix |
 | `lint-parity` | Every key of a deployed environment exists in the local overlay, per ADR-0205 | flake.nix |

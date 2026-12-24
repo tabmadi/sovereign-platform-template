@@ -53,14 +53,14 @@ A network that blocks WireGuard needs the `internal` or `airgap` level.
 nix develop
 just egress-setup proxy http://proxy.example.net:3128
 just egress-setup --check
-just cluster-up full
+just cluster-up
 ```
 
 Without a level, `just egress-setup` checks the egress file that the machine has. With a loopback proxy, it checks that the proxy answers at the Docker bridge address.
 
 `just egress-setup` writes the Docker build settings. It also writes the drop-ins of the Nix daemon and Docker, and prints the commands that install them as root.
 
-Each cluster command reads the egress file. kind gets the proxy, and the Argo CD repo-server gets the address that the kind network reaches. Run `just cluster-up full` after a change of the file.
+Each cluster command reads the egress file. kind gets the proxy, and the Argo CD repo-server gets the address that the kind network reaches. Run `just cluster-up` after a change of the file.
 
 Use a proxy address that Docker and Kubernetes reach. `127.0.0.1` inside a container points to the container. tabkit-ops replaces a loopback proxy with the gateway of each Docker network.
 
@@ -176,7 +176,7 @@ Use this path if the proxy cannot reach upstream sources. Use an import job with
 | Trivy scan | The vulnerability database and checks bundle. Refresh both on a schedule. Set `TRIVY_SKIP_DB_UPDATE`, `TRIVY_SKIP_CHECK_UPDATE`, and `TRIVY_OFFLINE_SCAN` to `true` for `just ci-scan`. |
 | Scheduled jobs | Give `tabkit-ops ci-nightly-gate` a Forgejo endpoint. Run upstream discovery and public DNS checks on a network with access. |
 
-Seed runner-local Zot from the internal registry before `cluster-up full`. Keep fonts in the frontend and load them with `next/font/local`. Record the source revision, lockfiles, image digests, and scanner snapshot for each import. Import new pins before jobs use them. A cache that fetches on a miss needs upstream access during the job. Test cache reads with public substituters disabled.
+Seed runner-local Zot from the internal registry before `cluster-up`. Keep fonts in the frontend and load them with `next/font/local`. Record the source revision, lockfiles, image digests, and scanner snapshot for each import. Import new pins before jobs use them. A cache that fetches on a miss needs upstream access during the job. Test cache reads with public substituters disabled.
 
 When measuring job time, use the same commit and equivalent runners. Record setup, dependency preparation, builds, cluster startup, and tests. Measure the import job and warm runs as well.
 
@@ -185,7 +185,7 @@ When measuring job time, use the same commit and equivalent runners. Record setu
 1. Start with a fresh worker or VM. Block direct public egress and keep the proxy and internal services reachable.
 2. Run `just check` or `just ci`. Include a cold Nix build so cached dependency outputs cannot hide network failures.
 3. Build and push a service, the frontend, and the admin image. Verify the image signatures and attestations.
-4. Run `just cluster-up full`, `just verify`, `just e2e-install`, and `just e2e-smoke`. Run the full test and Lighthouse jobs for the roles you use.
+4. Run `just cluster-up`, `just verify`, `just e2e-install`, and `just e2e-smoke`. Run the full test and Lighthouse jobs for the roles you use.
 5. Verify Argo CD sync, image pulls, and each enabled external service on the deployed cluster. Run the Trivy scan.
 6. Check proxy and firewall logs. Confirm the public requests use the proxy and internal requests take their direct routes.
 

@@ -50,6 +50,6 @@ The offline run skips the fill step and blocks the internet of the lab VM. The n
 | Memory of the lab VM | 14 GiB | `memory` of `tabkit.fullTier.lab` in `infra/hypervisor/flake-module.nix` |
 | Free memory at which the lab stops | 2 GiB | `LAB_MEMORY_FLOOR_MB` |
 
-The lab VM needs about 14 GB. On a workstation with 32 GB of memory, stop `platform-full` before a run.
+The lab VM needs about 14 GB. On a workstation with 32 GB of memory, stop the local cluster with `just cluster-stop` before a run.
 
 The lab VM is the `lab` tier of the tabkit full-tier module, so `full-tier-lab` boots, installs, and stops it. Its disk is in `tier/` under the cache folder.

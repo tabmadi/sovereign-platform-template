@@ -16,7 +16,7 @@ k() { kubectl --context "$(cluster_ctx)" -n "$NS" "$@"; }
 # and with a fixed name the seed writes nothing and reports no error.
 primary="$(k get pods -l 'cnpg.io/instanceRole=primary' -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)"
 if [ -z "$primary" ]; then
-  fail "no CNPG primary found in namespace ${NS}. Check that the full tier is up: just cluster-up full"
+  fail "no CNPG primary found in namespace ${NS}. Check that the full tier is up: just cluster-up"
 fi
 
 # psql over the pod's local socket as the superuser: no port-forward, no credentials to pass, and it works the same on every tier.

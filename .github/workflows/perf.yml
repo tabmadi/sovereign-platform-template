@@ -77,8 +77,8 @@ jobs:
           path: ~/.cache/zot/registry.localhost
           key: zot-all-${{ runner.os }}-${{ hashFiles('infra/local/image-refs.txt') }}
 
-      - name: Bring up cluster-up full
-        run: nix develop --command just cluster-up full
+      - name: Bring up the cluster
+        run: nix develop --command just cluster-up
         env:
           # Strict mode syncs only infra/local/image-refs.txt, so an unlisted image fails here as on a closed site, per ADR-0113.
           TABKIT_CLUSTER_STRICT: "1"
@@ -101,7 +101,7 @@ jobs:
           retention-days: 30
       - name: Tear down
         if: always()
-        run: nix develop --command just cluster-down full
+        run: nix develop --command just cluster-down
 
   smoke:
     # A label gates each PR, like run/e2e-smoke. A PR with no label never starts a full cluster.
@@ -128,8 +128,8 @@ jobs:
           path: ~/.cache/zot/registry.localhost
           key: zot-all-${{ runner.os }}-${{ hashFiles('infra/local/image-refs.txt') }}
 
-      - name: Bring up cluster-up full
-        run: nix develop --command just cluster-up full
+      - name: Bring up the cluster
+        run: nix develop --command just cluster-up
         env:
           # Strict mode syncs only infra/local/image-refs.txt, so an unlisted image fails here as on a closed site, per ADR-0113.
           TABKIT_CLUSTER_STRICT: "1"
@@ -151,4 +151,4 @@ jobs:
           retention-days: 7
       - name: Tear down
         if: always()
-        run: nix develop --command just cluster-down full
+        run: nix develop --command just cluster-down

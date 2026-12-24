@@ -82,10 +82,11 @@ An authz-relevant change belongs in a Temporal workflow, not in a bare store met
 ## 5. Run it
 
 ```sh
-just db-migrate
-just server                     # terminal 1
-just service-dev catalog     # terminal 2, once
+just migrate
+just server
 ```
+
+`just server` starts the inner loop and the dependencies of the service first. The edge routes `/api/products` to your process.
 
 Then call it through `https://dev.localtest.me:8443/api/products`, not through the port directly. **A curl to the port sends your service forged identity headers.** A request that works on the port and fails through the edge is the most common local surprise, per [`../dev-loop.md`](dev-loop.md).
 

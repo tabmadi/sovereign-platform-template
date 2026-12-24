@@ -29,7 +29,7 @@ Three accepted decisions depend on the second answer:
 - [ADR-0500](0500-observability.md) defines the tools that observe saturation: the capacity row, and the `ClusterCPURequestsCommitted` and `NodeMemoryPressure` alerts. Nobody knows the shape of an alert that nobody has seen fire.
 - [ADR-0000](0000-foundations.md) claims that **fixed platform cost dominates variable application cost**. The claim is quantitative, and load testing measures it.
 
-A measurement on `cluster-up full` with one node, during the e2e suite, gave this result: **no business service is among the top consumers of memory or CPU.** The observability stack alone uses more than all services together. At about one user, all of the cost is platform cost. The `load-test` dashboard can reproduce this measurement.
+A measurement on `cluster-up` with one node, during the e2e suite, gave this result: **no business service is among the top consumers of memory or CPU.** The observability stack alone uses more than all services together. At about one user, all of the cost is platform cost. The `load-test` dashboard can reproduce this measurement.
 
 The absolute footprint grows with the fleet and with log volume. The shape does not grow, and the tiers below depend on that.
 
@@ -79,7 +79,7 @@ Sources:
 
 | Option | Source of Postgres, Temporal, OpenFGA | 4 Fidelity to production | 5 Cost per run | Verdict |
 | --- | --- | --- | --- | --- |
-| **A PostgreSQL that lives for one run for SQL, and `cluster-up full` for anything that crosses services** | for SQL, the production major version. For the rest, the same charts that production runs, per [ADR-0205](0205-environment-parity.md) | **the operators, the CRDs, and the network policy** on `cluster-up full` | one database per run, and one cluster shared by the e2e suite | **Chosen.** A test that needs Temporal, OpenFGA, or Kratos crosses services, so the e2e suite holds it. The cluster comes from the deploy manifest, and nobody describes it twice *(reasoned)* |
+| **A PostgreSQL that lives for one run for SQL, and `cluster-up` for anything that crosses services** | for SQL, the production major version. For the rest, the same charts that production runs, per [ADR-0205](0205-environment-parity.md) | **the operators, the CRDs, and the network policy** on `cluster-up` | one database per run, and one cluster shared by the e2e suite | **Chosen.** A test that needs Temporal, OpenFGA, or Kratos crosses services, so the e2e suite holds it. The cluster comes from the deploy manifest, and nobody describes it twice *(reasoned)* |
 | testcontainers-go | one container for each dependency, started by the test process | plain images: no CNPG, no operator behaviour, no NetworkPolicy | one container set for each package, removed afterwards | The industry default for Go service tests. Each service then declares its dependencies a second time, in Go. It also cannot exercise the operator-managed behaviour of this platform's data tier: failover, the pooler, the seeded authz model |
 | A shared long-lived test database | a persistent environment | high | none per run, but tests interfere with each other permanently | State leaks between runs. A failing test becomes a question about who else was running |
 | Mocks at the repository boundary | nothing | none. The SQL never runs | fastest | It tests the code against its own assumptions about Postgres. That layer is exactly what these tests exist to check |
@@ -90,7 +90,7 @@ Sources:
 
 **testcontainers is the strongest rejected option**, for one specific reason. This platform's dependencies are operator-managed, so a plain `postgres:19` container is not what production runs. For a platform built on plain images, that verdict reverses.
 
-**A database test checks SQL, not operator behaviour**, so the reason above does not apply to it. It runs against a PostgreSQL of the production major version, which `just test-integration` starts for one run, inside the Nix sandbox of CI. So it runs on every PR, and needs no cluster. A behaviour that needs Temporal, OpenFGA, or Kratos is tested end to end, on `cluster-up full`.
+**A database test checks SQL, not operator behaviour**, so the reason above does not apply to it. It runs against a PostgreSQL of the production major version, which `just test-integration` starts for one run, inside the Nix sandbox of CI. So it runs on every PR, and needs no cluster. A behaviour that needs Temporal, OpenFGA, or Kratos is tested end to end, on `cluster-up`.
 
 ### Contract testing
 
@@ -117,9 +117,9 @@ So the runner never runs on Bun. It has its own workspace and dev shell, so its 
 | --- | --- | --- | --- |
 | Unit and component | `go test`, Vitest | none, or `happy-dom` | logic and component shape in isolation |
 | Database | `go test -tags integration`, through `just test-integration` | a PostgreSQL that lives for one run, migrated from `services/<name>/migrations` | the SQL and the transactions of one service against its real schema |
-| Preflight readiness | Go or shell | `cluster-up full` | failure **localiser**: pods ready, ports open, Postgres and Oathkeeper reachable |
-| **Browser acceptance** | **Playwright** | `cluster-up full` | **the gauge**: product journeys and operator dashboards behind a real AAL2 session |
-| Visual regression | Playwright `toHaveScreenshot` | `cluster-up full`, or a static render | component shape against committed baselines |
+| Preflight readiness | Go or shell | `cluster-up` | failure **localiser**: pods ready, ports open, Postgres and Oathkeeper reachable |
+| **Browser acceptance** | **Playwright** | `cluster-up` | **the gauge**: product journeys and operator dashboards behind a real AAL2 session |
+| Visual regression | Playwright `toHaveScreenshot` | `cluster-up`, or a static render | component shape against committed baselines |
 
 Preflight runs before the browser suite. So a red e2e result reads at once as `infra down`, not as `app broken`. Preflight is triage, not a second acceptance test. The browser test gives the final verdict.
 
@@ -127,7 +127,7 @@ Preflight runs before the browser suite. So a red e2e result reads at once as `i
 
 - **The mock-heavy integration tier of a pyramid has little left to catch.** Clients and validators are generated from the spec and checked for drift, per [ADR-0303](0303-api-contracts-and-lifecycle.md).
 - **The costly failures on this platform cross services and involve auth.** Examples are a header injected at the edge, an AAL2 session, and an OpenFGA tuple. None of these is visible below the browser layer.
-- **The usual objection to a heavy top does not apply here.** `cluster-up full` runs the same charts as production, per [ADR-0205](0205-environment-parity.md). So end-to-end tests do not run against a fiction.
+- **The usual objection to a heavy top does not apply here.** `cluster-up` runs the same charts as production, per [ADR-0205](0205-environment-parity.md). So end-to-end tests do not run against a fiction.
 
 ### Load is a fourth concern, not a fifth layer
 
@@ -244,7 +244,7 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - All e2e and visual tests live in the `test/e2e/` workspace at the repo root, under one Playwright config.
 - The browser acceptance test is the platform's acceptance gauge. Operator dashboards are tested as rendered pages behind a real AAL2 session, not by HTTP status alone.
 - Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests.
-- E2e runs against `cluster-up full` with real services. MSW and all mocking are forbidden in e2e, including the development API mock and the `edge` profile of [ADR-0600](0600-local-development-loop.md).
+- E2e runs against `cluster-up` with real services. MSW and all mocking are forbidden in e2e, including the development API mock of [ADR-0600](0600-local-development-loop.md).
 - The hand-written Go code keeps a statement coverage floor in `scripts/test-go.sh`. Generated code is not measured. The floor only rises. `(CI: test-go)`
 - A test that needs a database carries the `integration` build tag and runs through `just test-integration`. It fails when its database URL is unset, and never skips. `(CI: test-integration)`
 - No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it.

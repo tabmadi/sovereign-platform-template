@@ -91,7 +91,9 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | k6 | load testing | [0601](../adr/0601-testing-strategy.md) | AGPL-3.0 | Grafana Labs | Gatling, Locust, JMeter, Vegeta |
 | Testcontainers | integration test fixtures | [0601](../adr/0601-testing-strategy.md) | MIT | AtomicJar and Docker | a shared test database, `cluster-up`, in-memory fakes |
 | Lighthouse CI | frontend performance budget | [0400](../adr/0400-frontend.md) | Apache-2.0 | Google | WebPageTest, Calibre, bundle-size checks alone |
-| kind | inner-loop local cluster | [0600](../adr/0600-local-development-loop.md) | Apache-2.0 | Kubernetes SIGs | Talos in Docker, k3d, minikube, Docker Desktop and Orbstack Kubernetes, Docker Compose, a remote dev cluster |
+| kind | the local full-tier cluster | [0600](../adr/0600-local-development-loop.md) | Apache-2.0 | Kubernetes SIGs | Talos in Docker, k3d, minikube, Docker Desktop and Orbstack Kubernetes, a remote dev cluster |
+| process-compose | the processes of the inner loop | [0600](../adr/0600-local-development-loop.md) | Apache-2.0 | maintainer-led | a kind cluster with stand-ins, devenv, overmind, hivemind, `just` with pidfiles |
+| mkcert | the local CA of both local tiers | [0600](../adr/0600-local-development-loop.md) | BSD-3-Clause | maintainer-led | a self-signed CA in each cluster, a turned-off TLS check |
 | talosctl | full-tier local cluster, provisioned from the machine config [ADR-0200](../adr/0200-cluster-topology.md) decides | [0600](../adr/0600-local-development-loop.md) | MPL-2.0 | Sidero Labs, single-vendor | k3d, kind, minikube, Docker Desktop and Orbstack Kubernetes for the full tier |
 | Nix with flakes | tool pinning, dev shells, and the checks of CI | [0100](../adr/0100-toolchain.md) | LGPL-2.1 | NixOS Foundation | asdf, Dev Containers, devbox, Flox, devenv, pixi, Guix |
 | `just` | task runner | [0103](../adr/0103-tasks.md) | CC0-1.0 | maintainer-led | Make, Task, npm scripts, flake apps, Earthly |

@@ -4,7 +4,7 @@
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md)
-- **Decides:** Two local tiers run on kind, `cluster-up` for the inner loop and `cluster-up full` for the platform, with a vendored mock and no second system definition.
+- **Decides:** The inner loop runs as host processes on configuration that the charts render, and the full tier runs the charts on kind.
 
 ## Context
 
@@ -20,7 +20,7 @@ Three jobs need different tiers, and one tier cannot serve all three:
 
 By default, the second job has no cheap answer. A single panel screen calls `/products`, `/orders`, `/orgs`, and `/charges`. These are four services that the engineer does not change.
 
-The full-platform tier serves them, but the platform dominates its footprint completely. The observability stack alone uses more than every service, per [ADR-0601](0601-testing-strategy.md). None of that cost renders a table. The gap grows with the fleet: the services behind a screen increase, but the service under change stays at one.
+The full-platform tier serves them, but the platform dominates its footprint completely. The observability stack alone uses more than every service, per [ADR-0601](0601-testing-strategy.md). None of that cost renders a table. A cluster also costs before any platform component runs: Docker, a node container, a CNI, and an image path stand between an engineer and the first page. The gap grows with the fleet: the services behind a screen increase, but the service under change stays at one.
 
 Two properties make the missing tier cheap:
 
@@ -53,9 +53,35 @@ Sources:
 
 - Remote dev environments and request routing: [Signadot](https://www.signadot.com/docs), [Uber, SLATE](https://www.uber.com/blog/simplifying-developer-testing-through-slate/).
 
+### Inner-loop substrate
+
+The inner loop needs the auth stack, the edge, Postgres, and the stand-ins. This section chooses what runs them.
+
+| Option | How it runs | 3 Cost | Parity of the auth stack and the edge | Verdict |
+| --- | --- | --- | --- | --- |
+| **Host processes from the flake** | Kratos, Oathkeeper, Traefik, Postgres, the Temporal CLI, OpenFGA, Mailpit, and the mock, as host processes under a process manager | no Docker and no cluster. A warm start takes seconds | the same binaries, on configuration rendered from the charts. The edge routes are generated from the committed objects | **Chosen.** The parity that a page depends on stays, and the cost of a cluster goes *(measured)* |
+| A kind cluster with stand-ins | the floor charts and stand-in manifests in a second kind cluster | Docker, a second cluster, image pulls, and minutes to start | the same charts | Rejected. It enforced NetworkPolicy in the inner loop, and the full tier and CI enforce it |
+| devenv | the first option, inside the module system of devenv | a second module system beside the flake | the same as the first option | Rejected on driver 5. It is a parallel configuration system |
+| A NixOS VM or container | the stack as systemd units in one NixOS machine | a VM. nixos-container is Linux only | the same binaries. NixOS has no Kratos or Oathkeeper module, so the units are written here | Rejected. It adds a machine and gains nothing for a page |
+| One cluster, with the heavy charts off | the full tier with observability and other components off | a cluster and the real operators | the same charts | Rejected. A reduced full tier is still a cluster, and it makes the full tier a profile |
+
+Sources:
+
+- [process-compose](https://f1bonacc1.github.io/process-compose/), [devenv](https://devenv.sh/), [mkcert](https://github.com/FiloSottile/mkcert).
+
+**A measurement backs the chosen option.** The Kratos and Oathkeeper configuration came from `helm template` with the values files of Argo CD. Only addresses, the port, and file paths changed. A browser-flow login set the same cookies as the cluster. The backend received the same identity headers, and the edge sent the same security headers. To take it again, start both tiers in turn and compare one logged-in request at the backend.
+
+### Process manager
+
+| Tool | Readiness and order | 5 Parallel config system | Verdict |
+| --- | --- | --- | --- |
+| **process-compose** | yes: probes and `depends_on` | one generated file, never written by hand | **Chosen.** It orders the migrations before the servers, and it keeps the logs of each process *(reasoned)* |
+| overmind or hivemind | no. A `Procfile` starts everything at once | a `Procfile` | Rejected. Kratos needs its migrations first, and a service needs its database first |
+| `just` with pidfiles | written by hand | none | Rejected. A recipe must return, so each long-lived process needs its own tracking |
+
 ### Local Kubernetes distribution
 
-The approach above chooses a cluster on the laptop. This section chooses which one. Every option runs the same charts, per [ADR-0205](0205-environment-parity.md). So the comparison covers what the distribution changes under the charts.
+The full tier is a cluster on the laptop. This section chooses which one. Every option runs the same charts, per [ADR-0205](0205-environment-parity.md). So the comparison covers what the distribution changes under the charts.
 
 Conformance makes a chart apply. It does not make the cluster behave the same. A distribution can differ from [ADR-0200](0200-cluster-topology.md) and [ADR-0206](0206-cluster-networking.md) at four layers. A chart that applies cleanly shows none of them:
 
@@ -68,7 +94,7 @@ Conformance makes a chart apply. It does not make the cluster behave the same. A
 
 | Option | Node shape | Getting an image in | 6 Differs at | Verdict |
 | --- | --- | --- | --- | --- |
-| **kind** | upstream Kubernetes in Docker, provisioned by kubeadm | `kind load docker-image`, or a local registry | node count and the machine config, in both tiers | **Chosen for both tiers.** It runs upstream Kubernetes on etcd, declines kube-proxy at create time, and bundles no edge. So Cilium runs its eBPF dataplane against the committed chart. There is one provisioner, one image path, and one bring-up to debug *(reasoned)* |
+| **kind** | upstream Kubernetes in Docker, provisioned by kubeadm | `kind load docker-image`, or a local registry | node count and the machine config | **Chosen.** It runs upstream Kubernetes on etcd, declines kube-proxy at create time, and bundles no edge. So Cilium runs its eBPF dataplane against the committed chart. There is one provisioner, one image path, and one bring-up to debug *(reasoned)* |
 | Talos in Docker | Talos nodes as containers, driven by `talosctl` and a machine config | a local registry only. A Talos node holds no image that the cluster did not pull | the host kernel and the installer path: no system extensions, no disk layout, no upgrade path. Container mode lacks the `upgrade` and `reset` APIs | **Rejected after a real run.** Its case was to exercise the machine config, and that case is weaker than it looks. The local patch is not the deployed one, so the tier validates a config that exists nowhere else. Its cost was measured: see the operating cost below *(measured)* |
 | k3d | k3s in Docker containers | `k3d image import`, or the built-in registry | all four | Its bundles are the loss that [ADR-0200](0200-cluster-topology.md) already names, and kine and kube-proxy add two more. Its case was speed and footprint, and a measurement removes both: equal on create and destroy, and slightly heavier at idle |
 | minikube | a VM or a container, with many drivers | `minikube image load`, or its Docker daemon | the datapath and the edge, plus its addon layer | The most portable across host operating systems, and the heaviest cluster. Its addons are a second source of cluster configuration, which works against parity |
@@ -93,11 +119,11 @@ None of these are properties of the platform under test. They are properties of 
 
 **That cost bought less fidelity than it seems.** `talosctl cluster create docker` is a supported path, and its own documentation names CI pipelines and local testing. But container mode does not offer the `upgrade` and `reset` APIs, and those are the Talos lifecycle worth rehearsing. The local machine config is also not the deployed one, on purpose. So the tier showed that *a* machine config delivers a CNI and disables kube-proxy, with content that no deployed environment applies. The deployed machine config is exercised where its disks, extensions, and installer are real.
 
-**The parity ladder stays the same. Only the node under it changes.** [ADR-0205](0205-environment-parity.md) permits implementation differences in the inner loop and forbids them in the full tier. That rule forbids differences in *the platform*: the charts, the operators, the sync order, and the datapath. Every one of those is identical on kind. CI, label-gated previews, and pre-merge validation run the full tier. It exercises production's implementation of everything above the node.
+**The node under the full tier changes nothing above it.** [ADR-0205](0205-environment-parity.md) permits implementation differences in the inner loop and forbids them in the full tier. That rule forbids differences in *the platform*: the charts, the operators, the sync order, and the datapath. Every one of those is identical on kind. CI, label-gated previews, and pre-merge validation run the full tier. It exercises production's implementation of everything above the node.
 
-**Storage comes from kind in both tiers.** kind ships a provisioner and a default StorageClass, so the `local-path` chart stays off locally. If it were on, two provisioners would share one default annotation, and the second would win with no warning. A deployed environment runs the chart, because Talos ships no provisioner, per [ADR-0207](0207-cluster-storage.md). This is the one component whose local source differs from the deployed one. The difference is a StorageClass, not a behaviour: kind's provisioner is the same `local-path-provisioner` that the chart installs.
+**Storage comes from kind.** kind ships a provisioner and a default StorageClass, so the `local-path` chart stays off locally. If it were on, two provisioners would share one default annotation, and the second would win with no warning. A deployed environment runs the chart, because Talos ships no provisioner, per [ADR-0207](0207-cluster-storage.md). This is the one component whose local source differs from the deployed one. The difference is a StorageClass, not a behaviour: kind's provisioner is the same `local-path-provisioner` that the chart installs.
 
-**Both local tiers have a single node, and this ADR states the cost in advance.** A local tier never existed to test quorum. Nothing here kills two of three members. The datastore semantics above, watch, compaction, MVCC, and compare-and-swap, are single-member properties of etcd. The three-node deployed environments exercise Raft consensus, leader election, and partition behaviour, per [ADR-0200](0200-cluster-topology.md).
+**The local cluster has a single node, and this ADR states the cost in advance.** A local tier never existed to test quorum. Nothing here kills two of three members. The datastore semantics above, watch, compaction, MVCC, and compare-and-swap, are single-member properties of etcd. The three-node deployed environments exercise Raft consensus, leader election, and partition behaviour, per [ADR-0200](0200-cluster-topology.md).
 
 A second node would not add quorum either, and its benefits are fewer than they seem:
 
@@ -147,22 +173,22 @@ Garden does **not** win on graph resolution, the property that first made it att
 | mirrord | a temporary agent pod | no | **yes** | yes |
 | Telepresence | Traffic Manager plus a sidecar | yes | yes | yes, but needs local root |
 | Gefyra | none | no | no | **no**. Docker only, and that is the whole inner loop |
-| **Edge glue plus port-forward** | none | no | no. A `.env` copied by hand | yes |
+| **The inner loop's own edge** | none | no | no. A `.env` copied by hand | yes |
 
 Sources:
 
 - [mirrord](https://metalbear.co/mirrord/docs/), [Telepresence](https://telepresence.io/docs/).
 
-**mirrord closes the one remaining weak cell:** it gives a natively run process the pod's environment and files. Its design has no cluster component, which fits the constraints. This ADR compares it and does not adopt it, because the local-process seam works without it.
+**mirrord closes the one remaining weak cell:** it gives a natively run process the pod's environment and files. This ADR compares it and does not adopt it, because the inner loop runs no pod.
 
 ### API mock
 
 | Tool | 3.1 support | 1 Source of truth | 4 Runtime added | Verdict |
 | --- | --- | --- | --- | --- |
-| **Prism, from Stoplight** | full | the spec. It serves committed `examples`, and otherwise generates from schemas | a container, with no tool in the dev shell and no `package.json` | **Chosen.** Request validation gives free feedback: an unknown route gets 404, and a bad body gets 422 *(documented)* |
+| **Prism, from Stoplight** | full | the spec. It serves committed `examples`, and otherwise generates from schemas | a Nix derivation of tabkit, with no `package.json` in the repo | **Chosen.** Request validation gives free feedback: an unknown route gets 404, and a bad body gets 422 *(documented)* |
 | MSW | not applicable | typed handlers | in-process | An in-process double, not a running API. Nothing outside the Next server can reach it. It owns the test layer, and that separate concern is the justification that driver 5 requires |
 | Microcks | full | the spec, native to GitOps | **MongoDB** | The best GitOps fit, and the only one that also does contract testing. But a datastore that joins the floor for a development mock fails the budget rule |
-| `muonsoft/openapi-mock` | **3.0 core, through kin-openapi** | the spec | none, it is a Go binary | The best language fit. It is rejected as the primary mock on a correctness risk: the specs are 3.1. It is the documented fallback if the vendored container becomes unacceptable, on the condition that it proves 3.1 support |
+| `muonsoft/openapi-mock` | **3.0 core, through kin-openapi** | the spec | none, it is a Go binary | The best language fit. It is rejected as the primary mock on a correctness risk: the specs are 3.1. It is the documented fallback if Prism becomes unacceptable, on the condition that it proves 3.1 support |
 | WireMock or Imposter | good | their own DSL | **JVM** | Excluded by [ADR-0110](0110-language-and-runtime.md) |
 | Mockoon | import only | **its own JSON file**. The import is a fork | GUI | The spec stops being the source of truth on the second day |
 | Hoverfly | not applicable | recorded traffic | none, it is Go | It needs real traffic to capture first. It adds to a real environment and does not replace one |
@@ -185,71 +211,77 @@ Sources:
 
 ### Two tiers
 
-| Tier | Command | Distribution | Parity | What runs | For |
+| Tier | Command | Runs on | Parity | What runs | For |
 | --- | --- | --- | --- | --- | --- |
-| **Inner loop** | `cluster-up` plus a service's own tasks | kind | **interface** | the local floor. The service under change runs natively on the host | daily coding, UI work |
-| **Full platform** | `cluster-up full` | kind | **implementation** | the real platform charts at `instances=1`: CNPG, the Temporal chart, OpenFGA, SeaweedFS, observability, edge, and auth | e2e per [ADR-0601](0601-testing-strategy.md), pre-merge validation, CI, label-gated PR previews |
+| **Inner loop** | `just up`, plus a service's own tasks | host processes | **interface**. The auth stack and the edge run production's configuration | Postgres, Kratos, Oathkeeper, Mailpit, the edge, and the declared stand-ins and services | daily coding, UI work |
+| **Full platform** | `just cluster-up` | kind | **implementation** | the real platform charts at `instances=1`: CNPG, the Temporal chart, OpenFGA, SeaweedFS, observability, edge, and auth | e2e per [ADR-0601](0601-testing-strategy.md), pre-merge validation, CI, label-gated PR previews |
 
-The inner loop runs the service natively against lightweight stand-ins: a plain Postgres, `temporal server start-dev`, and in-memory OpenFGA. `dev-forward` makes them reachable. The stand-ins honour the same wire contract, so a bug that appears against them also appears in production. The hot path has no image build, no new deploy, and no file watch.
+The inner loop runs each service from source against stand-ins: Postgres, `temporal server start-dev`, and in-memory OpenFGA. The stand-ins honour the same wire contract, so a bug that appears against them also appears in production. The hot path has no image build, no deploy, and no file watch.
+
+**The inner loop has no second system definition.** `tabkit-ops native` renders the charts with `helm template` and the values files that the local ApplicationSets name. It takes the Kratos configuration, the identity schema, the Oathkeeper configuration, and the access rules from the rendered objects. It takes the OpenFGA seed from the seed Job of its chart. It rewrites only addresses and file paths. It copies the Traefik `Middleware` objects as they are into a file configuration. Each `IngressRoute` becomes a router whose upstream is a local port.
+
+**What the inner loop does not show, by design:**
+
+- NetworkPolicy and the Cilium datapath. The full tier and CI enforce them.
+- Operators, sync order, and chart wiring. The full tier shows them.
 
 The full platform runs the same charts on the same distribution as a deployed environment. The `local` values overlay scales them to one replica. Cilium is installed from the committed chart, and the cluster declines kube-proxy at create time. etcd is the datastore, per [ADR-0200](0200-cluster-topology.md) and [ADR-0206](0206-cluster-networking.md). This tier catches operator behaviour, sync order, and chart wiring. It is the exact configuration that CI and PR previews use.
 
-**The two tiers are two clusters, not two states of one cluster.** The inner loop survives a full-tier teardown, and neither bring-up disturbs the other. Each has its own `kubectl` context. A service's local port is the same in both, per `scripts/lib/ports.sh`.
+**Only one tier serves at a time.** Both bind the edge port 8443. `just up` fails with a clear message while the cluster holds it. A service's local port is the same in both tiers, per `scripts/lib/ports.sh`.
 
-**Only the entrypoint names a tier.** `tabkit-ops cluster` takes the tier as an argument, because it creates the tier, per [ADR-0111](0111-monorepo.md). Every other script acts on a cluster that it did not create, and reads the tier from the machine. The tiers share the edge's host ports, so at most one tier serves at a time, and the answer is always clear. The argument exists to remove a hardcoded default. A tool that assumes the inner loop while the full tier serves resolves to a context that does not exist. Every call inside it then fails as if the platform were down.
+**One local CA signs both tiers.** `mkcert` creates it once on each machine. The inner loop's edge takes its certificate from it, and `cluster-up` loads it into cert-manager as the local issuer. So `mkcert -install` once makes a browser trust both tiers, and Node trusts them through `NODE_EXTRA_CA_CERTS`, with no TLS check turned off.
 
 ### Native and in-cluster are chosen for each service
 
 | Mode | What runs | Cost | Limits |
 | --- | --- | --- | --- |
-| **Native**, with `service-dev` and `just server` | the service on the host, behind the real edge | the lightest | no pod env or files, and no NetworkPolicy enforcement |
+| **Native**, with `just server` or `just svc <name>` | the service from source, behind the inner loop's edge | the lightest | no pod env or files, and no NetworkPolicy enforcement |
 | **In-cluster**, with `cluster-add` | the service from the working tree, in the cluster | an image build for each change | no debugger attach |
 
-**Any number of services can run natively at the same time**, each on its own registered port. To debug a flow across three services, run all three natively with breakpoints in all three. Everything they call stays in the cluster.
+**Any number of services can run natively at the same time**, each on its own registered port. To debug a flow across three services, run all three natively with breakpoints in all three.
 
-That needs a **committed port registry** in `scripts/lib/ports.sh`, not a convention. Every server binds `:8080` in the cluster, and that collides as soon as a second server runs on the host.
+That needs a **committed port registry** in `scripts/lib/ports.sh`, not a convention. Every server binds `:8080` in the cluster, and that collides as soon as a second server runs on the host. The admin server collides the same way, so a native service binds it on its registered port plus 1000, through `ADMIN_ADDR`.
 
 Ad-hoc ports would live in each engineer's gitignored `.env`. Nobody could share them or give them defaults. One stable port for each service on every machine lets a caller's `CATALOG_URL` ship a working default. `lint-ports` enforces two things: each port is unique, and each service binds the port that the registry assigns. `:8080` stays unassigned, because the host maps it to the edge.
 
 ### Composition: a floor, plus declarations by each service
 
-There are no named profiles. **The floor** is always present. `cluster-up` brings up Cilium, Traefik, cert-manager, Postgres, Kratos, and Oathkeeper. It also brings up the host edge glue and the seeded test identities.
-
-Cilium is in the floor for two reasons. A CNI must exist before any pod. It is also the mechanism that [ADR-0206](0206-cluster-networking.md) makes the trust boundary between services. So a service's NetworkPolicy is enforced from the first tier up. A missing allow rule fails where someone wrote it, not in a deployed environment.
+There are no named profiles. **The floor** is always present. `just up` starts Postgres, Kratos, Oathkeeper, Mailpit, and the edge, and seeds the committed test identities.
 
 The identity stack is in the floor on purpose. Kratos and Oathkeeper are cheap. Their behaviour **is** the contract that every service consumes: cookies, CSRF, session expiry, AAL, and `401` and `403` responses.
 
-A service reached through this edge gets real Oathkeeper identity headers. A service called with curl directly on `:8080` gets forged ones. A backend engineer who wants only Postgres still pays for the edge. This ADR accepts that trade in advance.
+A service reached through the edge gets real Oathkeeper identity headers. A service called with curl directly on its port gets forged ones. A backend engineer who wants only Postgres still pays for the edge. This ADR accepts that trade in advance.
 
 **Everything else is opt-in. The service that needs a component declares it** in its own `justfile`:
 
 | Family | Declares | Satisfied by | Guard |
 | --- | --- | --- | --- |
-| `dep-*` | infrastructure that the service reads: Postgres, Temporal, OpenFGA | a label slice of `infra/local/deps.yaml` | Ready or not |
-| `svc <name>` | other services that it calls over HTTP | the callee, deployed and forwarded to its registered port | **answered or not** |
+| `dep-*` | infrastructure that the service reads: Postgres, Temporal, OpenFGA | a process of the inner loop | the port answers |
+| `svc <name>` | other services that it calls over HTTP | the callee from source, migrated, on its registered port | **answered or not** |
 
-What runs is **the base plus the declared dependencies of every running service**. No table needs maintenance, because a service knows its own dependencies, and a named profile never can.
+What runs is **the floor plus the declared dependencies of every running service**. No table needs maintenance, because a service knows its own dependencies, and a named profile never can.
 
 `svc <name>` exists because a microservices repo cannot leave out the second family. The orders checkout saga calls catalog and payment, per [ADR-0302](0302-temporal.md). Without them, a worker starts cleanly and fails on the first checkout. That failure comes later than a missing database, so its cause is harder to find.
 
-**The default is to deploy the callee. The override is to run it natively.** The usual case is work on the caller, and the callees then need no attention. `svc catalog` checks that *the port answers*, not that a deployment exists. So a native catalog also satisfies the graph. The cross-service debugging case is the single-service case with more callees started by hand.
+`svc catalog` checks that *the port answers*, not how the callee runs. So a catalog that an engineer started by hand also satisfies the graph. A callee runs its migrations before its server, as the init container does in the cluster.
 
-On purpose, `cluster-add` does **not** address dependency components. `postgres` is both a platform chart and a `deps.yaml` slice. As names that users type, components would be ambiguous. They stay internal to the graph. So `cluster-add` resolves names over two disjoint namespaces: services and platform charts. A name in both is a repo bug, not a user error.
+`cluster-add` resolves names over two disjoint namespaces: services and platform charts. A name in both is a repo bug, not a user error.
 
 ### `just` supplies the graph
 
-A recipe of a service brings up the root recipes it needs in one call: `just --justfile ../../justfile dep-postgres dep-temporal`. In one invocation, `just` runs a shared dependency such as `cluster-up` once. These are the graph semantics that the inner loop needs from Garden, in a tool that the dev shell already holds, per [ADR-0103](0103-tasks.md).
+A recipe of a service brings up the root recipes it needs in one call: `just --justfile ../../justfile dep-postgres dep-temporal`. In one invocation, `just` runs a shared dependency such as `up` once. These are the graph semantics that the inner loop needs from Garden, in a tool that the dev shell already holds, per [ADR-0103](0103-tasks.md).
 
 | Layer | Owns |
 | --- | --- |
 | `just` | the dependency graph and the recipe vocabulary. Declarations only, with no logic in a `justfile` |
-| bash | one small idempotent installer for each component, `dep-apply.sh`, or each sibling, `tabkit-ops svc-apply` |
-| Helm | the component units: the same charts in every tier |
-| Argo CD | `cluster-up full` only |
+| `tabkit-ops native` | the rendered configuration, the generated process-compose and edge files, and the readiness guard |
+| process-compose | the long-lived processes, their order, and their logs |
+| Helm | the source of the configuration in both tiers |
+| Argo CD | the full tier only |
 
-**One property is not free.** Garden checks status and skips work that is already done. `just` does not, and the readiness of Temporal is not a file. Without a guard, every `just server` pays again for a full apply and a rollout wait.
+**One property is not free.** Garden checks status and skips work that is already done. `just` does not, and the readiness of Temporal is not a file. Without a guard, every `just server` pays again for a start and a readiness wait.
 
-So the guard is **central**, in `dep-apply.sh` and `tabkit-ops svc-apply`, and not written by hand for each component. One shared readiness check of about twenty lines covers everything. A component that forgot its own guard would slow the inner loop with no warning. For this reason, the guard does not live in the components.
+So the guard is **central**, in `tabkit-ops native`, and not written by hand for each component. A component whose port answers is up, and the call returns at once. A component that forgot its own guard would slow the inner loop with no warning. For this reason, the guard does not live in the components.
 
 ### The service contract
 
@@ -265,7 +297,7 @@ The set of values files is this platform's deployment surface. It is stated, not
 
 Argo CD reconciles committed git state, so it is **not** the engine of the inner loop.
 
-The **full tier does run Argo CD**. A local bootstrap in `infra/gitops/local-bootstrap/` applies the same app-of-apps that production uses and syncs committed `master`. So the tier exercises sync order, app discovery, and secret materialisation as production does. The CNI arrives in the machine config. So Argo CD itself is the one component installed imperatively before the root app.
+The **full tier runs Argo CD**. A local bootstrap in `infra/gitops/local-bootstrap/` applies the same app-of-apps that production uses and syncs committed `master`. So the tier exercises sync order, app discovery, and secret materialisation as production does. The CNI arrives in the machine config. So Argo CD itself is the one component installed imperatively before the root app.
 
 Uncommitted infra reaches the full tier through `cluster-add`, a pushed branch, or a fresh cluster. [`docs/guide/gitops-local.md`](../guide/gitops-local.md) gives each path.
 
@@ -297,7 +329,7 @@ The application's authentication path is **byte-identical to production**. It ha
 
 ### Identity comes from a seeded real login
 
-`cluster-up` seeds the committed deterministic test identities that [ADR-0601](0601-testing-strategy.md) defines. It does not invent a second, development-only identity. `tabkit-ops auth-token` logs in through the real native flow. Kratos sessions last **7 days**, so a human logs in about once a week. The bootstrap exists so that a fresh cluster is usable at once, and CI never types a password.
+`just up` and `cluster-up` seed the committed deterministic test identities that [ADR-0601](0601-testing-strategy.md) defines. It does not invent a second, development-only identity. `tabkit-ops auth-token` logs in through the real native flow. Kratos sessions last **7 days**, so a human logs in about once a week. The seed exists so that a fresh tier is usable at once, and CI never types a password.
 
 ### The mock is local tooling only
 
@@ -319,41 +351,47 @@ A short set of manifests has no production equivalent. [`docs/reference/local-en
 
 ### Positive
 
-- The inner loop stays fast. Above the floor, a service pays only for what it declares.
-- One provisioner serves both tiers, so a bring-up defect needs one fix. Both run upstream Kubernetes on etcd, with the same Cilium values, so the first tier already shows a routing or NetworkPolicy defect.
-- No development-only code ships in `apps/frontend/`. A screen cannot work locally and return `403` in staging, because the local gates are the real gates.
+- The inner loop starts in seconds, with no Docker and no cluster. Above the floor, a service pays only for what it declares.
+- The auth stack and the edge of the inner loop run production's configuration, rendered from the charts. No development-only code ships in `apps/frontend/`. A screen cannot work locally and return `403` in staging, because the local gates are the real gates.
 - The mock cannot drift from the contract. Its only input is an artifact that is checked for drift, and its examples also serve the developer portal.
 
 ### Negative and Risks
 
-- **We own the dependency resolution that Garden gives for free.** The graph is small, and the trade is fair. But it must not grow into a general-purpose engine by accident. The discipline: each `justfile` stays declarations, and each bash script installs exactly one component. Shell logic that grows in task definitions rebuilds Garden badly.
-- **`svc <name>` owns the one long-lived process that the dev loop runs.** A recipe must return for the next one to start, but the callee's port-forward must outlive the recipe. So `tabkit-ops svc-apply` detaches the port-forward and tracks it by pidfile, and `cluster-remove` reaps it. This is the least elegant part of the design and the price of not adopting a process manager. It is limited to one script. If it becomes a source of bugs, mirrord replaces it.
+- **We own the dependency resolution that Garden gives for free.** The graph is small, and the trade is fair. But it must not grow into a general-purpose engine by accident. The discipline: each `justfile` stays declarations, and `tabkit-ops native` holds the logic.
+- **NetworkPolicy is not enforced in the inner loop.** A missing allow rule fails in the full tier or in CI, not on the laptop.
+- **The edge generator is code that tabkit owns.** It copies the Traefik middlewares that the committed objects use, and it fails on a route that names a middleware it cannot find.
+- **A native version can differ from its chart's.** `lint-native-versions` compares Kratos, Oathkeeper, and Traefik with the `appVersion` of their subcharts. A bump moves both sides together.
 - **A service's callee list carries weight.** Nothing detects a missing `svc <name>` edge. The call fails at runtime.
-- **The mock is a pinned third-party image.** Prism is Node software that the repo runs but does not write. It is a local-only container, like every other image. It adds no `package.json` and no lockfile, and no image built from our source holds it.
+- **The mock is pinned third-party software.** Prism is Node software that the repo runs but does not write. tabkit builds it with Nix, so the repo holds no `package.json` and no lockfile for it, and no image built from our source holds it.
 - **The mock is stateless.** A read after a create does not show the write. A `WorkflowHandle`'s `result_url` polls nothing. This is the true limit of the tier.
 - **Examples need maintenance.** `response-example-required` enforces an example on every `2xx` response. Nothing checks that the example is still true after a schema change. Each example is reviewed as part of the contract diff, which reduces this risk. A wrong example is a wrong contract, visible in the same PR.
-- **The floor is not free.** Cilium, Traefik, cert-manager, Kratos, Oathkeeper, and Postgres must be up before any service runs. That cost removes every development-only auth branch.
-- **The full tier costs laptop RAM and disk.** Its shape is one node that runs the whole platform. kind does not cap its node container, so the tier takes what the platform needs and does not crash against a limit. The failure mode is pressure on the host, not a pod evicted from a node that had room on paper. Disk fails first. The node's image store holds every platform image. A laptop that is almost full gets a `disk-pressure` taint, which evicts the platform that it started. Declarations for each service exist so that daily work runs only its slice on the smaller tier.
+- **The floor is not free.** Postgres, Kratos, Oathkeeper, and the edge must be up before any service runs. That cost removes every development-only auth branch.
+- **The full tier costs laptop RAM and disk.** Its shape is one node that runs the whole platform. kind does not cap its node container, so the tier takes what the platform needs and does not crash against a limit. The failure mode is pressure on the host, not a pod evicted from a node that had room on paper. Disk fails first. The node's image store holds every platform image. A laptop that is almost full gets a `disk-pressure` taint, which evicts the platform that it started. Daily work runs in the inner loop, which holds none of it.
 - **Two mocking mechanisms exist:** MSW at the test layer, and Prism at the dev-loop layer. An explicit layer boundary limits this, and e2e permits neither.
-- **Evaluate this decision again at the ceiling of about 20 services**, or when the graph outgrows a declaration plus one shared installer. Both signals are visible, not gradual.
+- **Evaluate this decision again at the ceiling of about 20 services**, or when the graph outgrows a declaration plus one shared guard. Both signals are visible, not gradual.
 
 ## Rules
 
-- Local development runs two tiers: the `cluster-up` inner loop and `cluster-up full`. There are no named profiles.
-- Both local tiers run on kind, as two clusters with two contexts. The bring-up of one tier never changes the other, and no local tier shares a cluster with another.
-- `tabkit-ops cluster` is the only script that names a tier, and it takes the tier as an argument. Every other script resolves the tier from the running cluster. A tier hardcoded as a consumer's default is a defect.
-- Both local tiers are a single node. They differ in which workloads run, never in how the cluster is built. A difference introduced between them is a defect.
+- Local development runs two tiers: the inner loop, `just up`, and the full tier, `just cluster-up`. There are no named profiles.
+- The inner loop runs as host processes that the flake pins, under process-compose. It runs no container and no cluster.
+- The inner loop takes the configuration of Kratos and Oathkeeper and the OpenFGA seed from the charts. The values files of the local ApplicationSets render them. It rewrites only addresses and file paths. A configuration written by hand for the inner loop is a defect.
+- The inner loop's edge is generated from the committed `Middleware` and `IngressRoute` objects. Middlewares are copied unchanged.
+- Kratos, Oathkeeper, and Traefik in the inner loop run the version of their subchart. `(CI: lint-native-versions)`
+- NetworkPolicy and the Cilium datapath are exercised in the full tier, never in the inner loop.
+- Only one tier serves at a time.
+- One mkcert CA per machine signs both tiers. No local tool turns a TLS check off.
+- The full tier is one single-node kind cluster.
 - No local tier exercises the datapath between nodes. Service routing between nodes and the WireGuard encryption that [ADR-0206](0206-cluster-networking.md) enables are first exercised in a deployed environment.
-- Every local cluster is created without a CNI and without kube-proxy. A distribution that bundles either is not used.
+- The local cluster is created without a CNI and without kube-proxy. A distribution that bundles either is not used.
 - No local tier applies a machine config. The delivery mechanism that [ADR-0206](0206-cluster-networking.md) decides is exercised in a deployed environment, and `infra/talos/` carries no local variant.
-- Cilium is in the floor of both tiers. It comes from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy, and is installed imperatively before Argo CD exists. No Cilium value differs between tiers.
+- Cilium runs in the local cluster from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy. It is installed imperatively before Argo CD exists.
 - `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0113](0113-supply-chain-security.md).
-- Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](0113-supply-chain-security.md). So the local image path is not a second product.
+- Images reach the local cluster through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](0113-supply-chain-security.md). So the local image path is not a second product.
 - What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc <name>` for every service it calls over HTTP. `(CI: lint-service-contract, lint-service-deps)`
-- A `justfile` carries declarations only. Component logic lives in one idempotent installer script for each component, and each script exits fast when its component is already ready.
-- Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. `(CI: lint-ports)`
+- A `justfile` carries declarations only. `tabkit-ops native` holds the component logic, and it returns at once when a component already answers.
+- Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. A native service binds its admin server on its port plus 1000, through `ADMIN_ADDR`. `(CI: lint-ports)`
 - Every service ships a values file for each environment, or declares `# platform/not-deployed: <env>`. Absence is never inferred. `(CI: lint-service-contract)`
-- Argo CD is the engine for `cluster-up full` only. Uncommitted infra changes go through `cluster-add` or a branch `targetRevision`, never through direct edits to cluster state.
+- Argo CD is the engine for the full tier only. Uncommitted infra changes go through `cluster-add` or a branch `targetRevision`, never through direct edits to cluster state.
 - API mocking exists only for the UI development loop. The mock appears in no deployed environment, no chart, and no image built from our own source.
 - The mock's only input is the committed `internal.json` projection. A glob over `services/*/openapi.yaml`, route files written by hand, and standalone fixture bodies are not used.
 - The mock serves no authentication or authorization behaviour: no `401`, no session awareness, and no identity headers.
@@ -362,6 +400,6 @@ A short set of manifests has no production equivalent. [`docs/reference/local-en
 - The mock runs examples first. Schema generation is a fallback behind a flag, for an endpoint without an example.
 - A list in a `GET` response example has eight rows or more. An operation whose list is short by nature names its reason in `x-short-example`. `(CI: lint-openapi)`
 - The mock is forbidden in `just test`, `ci-affected`, and the e2e and visual suites.
-- The mock ships as a vendored container and adds no `package.json`, lockfile, or `node_modules`. `(CI: lint-node-scope)`
+- The mock ships as a Nix derivation of tabkit and adds no `package.json`, lockfile, or `node_modules`. `(CI: lint-node-scope)`
 - The mock is local tooling and joins no tier in [`docs/operational-surface.md`](../operational-surface.md).
 - Statelessness is the limit of the tier. Persistence, workflow progress, and authorization decisions are exercised against real services, never asserted against the mock.

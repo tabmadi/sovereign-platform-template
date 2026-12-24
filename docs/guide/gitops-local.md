@@ -1,6 +1,6 @@
 # The full tier runs through ArgoCD locally, per ADR-0201 and ADR-0600
 
-`just cluster-up full` **is** the ArgoCD path. It does these steps in order:
+`just cluster-up` **is** the ArgoCD path. It does these steps in order:
 
 1. It creates the cluster.
 2. It installs the two components that ArgoCD cannot bootstrap: the CNI and ArgoCD itself.
@@ -37,7 +37,7 @@ just cluster-add catalog     # build → push to the local registry → helm upg
 just cluster-add ory         # working-tree helm upgrade, Argo auto-sync paused on that app
 ```
 
-When you finish, turn GitOps on again for that app. The command prints the exact `kubectl patch`. Or run `cluster-up full` again.
+When you finish, turn GitOps on again for that app. The command prints the exact `kubectl patch`. Or run `cluster-up` again.
 
 ### GitOps wiring: a branch
 
@@ -48,20 +48,20 @@ git switch -c my-gitops-change
 # edit infra/gitops/** ; commit ; push
 git push -u origin my-gitops-change
 
-# Point the local bootstrap at the branch, then bring the full tier up:
+# Point the local bootstrap at the branch, then bring the cluster up:
 just argo-track my-gitops-change
-just cluster-up full
+just cluster-up
 ```
 
 Revert the `sed` before you merge. `master` is the committed default. ArgoCD must be able to clone the repo. A public repo needs no credentials. A private repo needs a read token in the Argo CD repository secret.
 
 ## CNI and CRD-operator changes, for example Cilium
 
-For these changes, prefer a new cluster to an in-place upgrade. Run `just cluster-down full`, then a fresh `cluster-up -- full` **with** the change. A CNI swap on a live cluster interrupts networking for a short time. This comes from the component, not from a gap in the tooling.
+For these changes, prefer a new cluster to an in-place upgrade. Run `just cluster-down`, then a fresh `cluster-up` **with** the change. A CNI swap on a live cluster interrupts networking for a short time. This comes from the component, not from a gap in the tooling.
 
 ## Troubleshooting: `local-root` never converges after `cluster-stop`
 
 `cluster-stop` freezes cluster state. This includes any ArgoCD sync operation that is still `Running`. On resume, the controller attaches again to that operation. It reuses the task plan from the start of the operation, including sync waves. It ignores what the manifests say now. So a sync that started before a fix to a wave annotation never converges, and `argocd app wait` times out.
 
-- `cluster-up full` repairs this itself. After the first wait times out, `tabkit-ops cluster` terminates the stuck operation. It then forces a fresh sync, which computes the plan again against current git. Only after that does the task fail.
+- `cluster-up` repairs this itself. After the first wait times out, `tabkit-ops cluster` terminates the stuck operation. It then forces a fresh sync, which computes the plan again against current git. Only after that does the task fail.
 - Outside that path, run `argocd --core app terminate-op <app>`, then `argocd --core app sync <app>`.

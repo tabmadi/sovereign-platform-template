@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 231 |
-| Review-enforced | 482 |
-| **Total** | **713** |
+| Machine-enforced | 232 |
+| Review-enforced | 486 |
+| **Total** | **718** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -268,7 +268,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The frontend is one application at `apps/frontend/`. A new frontend or a new entry under `apps/` requires an ADR. | review |
 | A task is a `just` recipe, per [ADR-0103](../adr/0103-tasks.md). Every service exposes `build`, `test`, `lint`, `generate`, `migrate`, `server`, and `worker`. | `lint-service-contract` in CI |
 | A recipe name is `group-member`, grouped by the axis worth listing together. Its body is one call. | review |
-| What a recipe acts on is an argument, never an environment variable: `just cluster-down full`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. | standard: clig.dev, POSIX Utility Conventions |
+| What a recipe acts on is an argument, never an environment variable: `just cluster-add catalog`. Environment variables carry the environment of the machine. A variable that a script exports for its own subprocesses is not an interface. | standard: clig.dev, POSIX Utility Conventions |
 | A recipe validates its operand against a closed set and fails on an unknown operand. It never falls back to a default. | review |
 | Every external tool is pinned. Developer and CI tools are pinned in `flake.lock`, Go code tools in `go.mod`, and runtime services as an explicit `image.tag` in Helm values. Floating tags are not used anywhere. | `lint-floating-tags` in CI |
 | The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. | `lint-app-versions` in CI |
@@ -515,9 +515,9 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Every environment deploys the same charts. The only sanctioned divergence is a values overlay per environment, listed in `infra/gitops/parity-allowlist.txt`. A values key that a deployed overlay carries and the local overlay does not carry is a defect, unless the allowlist names the reason. | `lint-parity` in CI |
-| Every tier runs the distribution and datastore that [ADR-0200](../adr/0200-cluster-topology.md) decides. From the full local platform upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop differs in node count alone, per [ADR-0600](../adr/0600-local-development-loop.md). | review |
+| Every tier runs the distribution and datastore that [ADR-0200](../adr/0200-cluster-topology.md) decides. From the full local platform upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop runs no cluster, per [ADR-0600](../adr/0600-local-development-loop.md). | review |
 | Chart templates do not branch on the environment name. Outside the inner-loop tier, a difference that a value cannot express is a defect. | review |
-| The Kubernetes API, service chart, service images, and env contract are identical in every tier. | review |
+| The Kubernetes API, service chart, and service images are identical in every cluster tier. The env contract of a service is identical in every tier. | review |
 | Object storage is one implementation in every environment, per [ADR-0207](../adr/0207-cluster-storage.md). Production runs it outside the cluster, and no store that holds production data runs on the cluster it serves. | review |
 | Outbound mail is one contract in every environment, not one implementation. Production submits through the agent that [ADR-0307](../adr/0307-outbound-email.md) decides. Every environment below production submits to a sink with no outbound path. | review |
 | Backups are off-cluster and mandatory in production, per [ADR-0207](../adr/0207-cluster-storage.md). Non-prod backups are a convenience and are never cited as a recovery guarantee. | review |
@@ -906,21 +906,26 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| Local development runs two tiers: the `cluster-up` inner loop and `cluster-up full`. There are no named profiles. | review |
-| Both local tiers run on kind, as two clusters with two contexts. The bring-up of one tier never changes the other, and no local tier shares a cluster with another. | review |
-| `tabkit-ops cluster` is the only script that names a tier, and it takes the tier as an argument. Every other script resolves the tier from the running cluster. A tier hardcoded as a consumer's default is a defect. | review |
-| Both local tiers are a single node. They differ in which workloads run, never in how the cluster is built. A difference introduced between them is a defect. | review |
+| Local development runs two tiers: the inner loop, `just up`, and the full tier, `just cluster-up`. There are no named profiles. | review |
+| The inner loop runs as host processes that the flake pins, under process-compose. It runs no container and no cluster. | review |
+| The inner loop takes the configuration of Kratos and Oathkeeper and the OpenFGA seed from the charts. The values files of the local ApplicationSets render them. It rewrites only addresses and file paths. A configuration written by hand for the inner loop is a defect. | review |
+| The inner loop's edge is generated from the committed `Middleware` and `IngressRoute` objects. Middlewares are copied unchanged. | review |
+| Kratos, Oathkeeper, and Traefik in the inner loop run the version of their subchart. | `lint-native-versions` in CI |
+| NetworkPolicy and the Cilium datapath are exercised in the full tier, never in the inner loop. | review |
+| Only one tier serves at a time. | review |
+| One mkcert CA per machine signs both tiers. No local tool turns a TLS check off. | review |
+| The full tier is one single-node kind cluster. | review |
 | No local tier exercises the datapath between nodes. Service routing between nodes and the WireGuard encryption that [ADR-0206](../adr/0206-cluster-networking.md) enables are first exercised in a deployed environment. | review |
-| Every local cluster is created without a CNI and without kube-proxy. A distribution that bundles either is not used. | review |
+| The local cluster is created without a CNI and without kube-proxy. A distribution that bundles either is not used. | review |
 | No local tier applies a machine config. The delivery mechanism that [ADR-0206](../adr/0206-cluster-networking.md) decides is exercised in a deployed environment, and `infra/talos/` carries no local variant. | review |
-| Cilium is in the floor of both tiers. It comes from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy, and is installed imperatively before Argo CD exists. No Cilium value differs between tiers. | review |
+| Cilium runs in the local cluster from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy. It is installed imperatively before Argo CD exists. | review |
 | `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0113](../adr/0113-supply-chain-security.md). | review |
-| Images reach a local tier through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](../adr/0113-supply-chain-security.md). So the local image path is not a second product. | review |
+| Images reach the local cluster through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](../adr/0113-supply-chain-security.md). So the local image path is not a second product. | review |
 | What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc <name>` for every service it calls over HTTP. | `lint-service-contract, lint-service-deps` in CI |
-| A `justfile` carries declarations only. Component logic lives in one idempotent installer script for each component, and each script exits fast when its component is already ready. | review |
-| Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. | `lint-ports` in CI |
+| A `justfile` carries declarations only. `tabkit-ops native` holds the component logic, and it returns at once when a component already answers. | review |
+| Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. A native service binds its admin server on its port plus 1000, through `ADMIN_ADDR`. | `lint-ports` in CI |
 | Every service ships a values file for each environment, or declares `# platform/not-deployed: <env>`. Absence is never inferred. | `lint-service-contract` in CI |
-| Argo CD is the engine for `cluster-up full` only. Uncommitted infra changes go through `cluster-add` or a branch `targetRevision`, never through direct edits to cluster state. | review |
+| Argo CD is the engine for the full tier only. Uncommitted infra changes go through `cluster-add` or a branch `targetRevision`, never through direct edits to cluster state. | review |
 | API mocking exists only for the UI development loop. The mock appears in no deployed environment, no chart, and no image built from our own source. | review |
 | The mock's only input is the committed `internal.json` projection. A glob over `services/*/openapi.yaml`, route files written by hand, and standalone fixture bodies are not used. | review |
 | The mock serves no authentication or authorization behaviour: no `401`, no session awareness, and no identity headers. | review |
@@ -929,7 +934,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The mock runs examples first. Schema generation is a fallback behind a flag, for an endpoint without an example. | review |
 | A list in a `GET` response example has eight rows or more. An operation whose list is short by nature names its reason in `x-short-example`. | `lint-openapi` in CI |
 | The mock is forbidden in `just test`, `ci-affected`, and the e2e and visual suites. | review |
-| The mock ships as a vendored container and adds no `package.json`, lockfile, or `node_modules`. | `lint-node-scope` in CI |
+| The mock ships as a Nix derivation of tabkit and adds no `package.json`, lockfile, or `node_modules`. | `lint-node-scope` in CI |
 | The mock is local tooling and joins no tier in [`docs/operational-surface.md`](../operational-surface.md). | review |
 | Statelessness is the limit of the tier. Persistence, workflow progress, and authorization decisions are exercised against real services, never asserted against the mock. | review |
 
@@ -943,7 +948,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | All e2e and visual tests live in the `test/e2e/` workspace at the repo root, under one Playwright config. | review |
 | The browser acceptance test is the platform's acceptance gauge. Operator dashboards are tested as rendered pages behind a real AAL2 session, not by HTTP status alone. | review |
 | Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests. | review |
-| E2e runs against `cluster-up full` with real services. MSW and all mocking are forbidden in e2e, including the development API mock and the `edge` profile of [ADR-0600](../adr/0600-local-development-loop.md). | review |
+| E2e runs against `cluster-up` with real services. MSW and all mocking are forbidden in e2e, including the development API mock of [ADR-0600](../adr/0600-local-development-loop.md). | review |
 | The hand-written Go code keeps a statement coverage floor in `scripts/test-go.sh`. Generated code is not measured. The floor only rises. | `test-go` in CI |
 | A test that needs a database carries the `integration` build tag and runs through `just test-integration`. It fails when its database URL is unset, and never skips. | `test-integration` in CI |
 | No test skips itself because an environment variable is unset. A test that needs a resource that some runs lack carries a build tag, so a run without the resource never compiles it. | review |

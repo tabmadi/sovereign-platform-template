@@ -1,6 +1,6 @@
 # Local environment reference
 
-These are lookup tables for the local cluster: ports, URLs, and the environment contract. [dev-loop](../guide/dev-loop.md) explains how to *use* them. [ADR-0600](../adr/0600-local-development-loop.md) and [ADR-0306](../adr/0306-trust-tiers-and-urls.md) hold the decisions behind them.
+These are lookup tables for the two local tiers: ports, URLs, and the environment contract. [dev-loop](../guide/dev-loop.md) explains how to *use* them. [ADR-0600](../adr/0600-local-development-loop.md) and [ADR-0306](../adr/0306-trust-tiers-and-urls.md) hold the decisions behind them.
 
 ## Service ports on the host
 
@@ -18,16 +18,24 @@ These are lookup tables for the local cluster: ports, URLs, and the environment 
 
 To override the port for a single run, set `PORT=` in that service's `.env`. It wins over the registry. Prefer an edit to the registry, so that the `<SVC>_URL` defaults of callers stay correct.
 
-## Forwarded dependencies
+## The processes of the inner loop
 
-`just dev-forward` exposes the in-cluster dependencies to the host process and to tools such as `psql`.
+`just up` starts the floor, and a service's `dep-*` starts the rest. Each listens on the host only.
 
-| Dependency | Host address |
+| Process | Host address |
 | --- | --- |
-| Postgres | `localhost:5432` |
+| Postgres | `localhost:5432`, user `dev` |
+| Kratos | public `localhost:4433`, admin `localhost:4434` |
+| Oathkeeper | `localhost:4456` |
+| Mailpit | UI `localhost:8025`, SMTP `localhost:1025` |
+| the edge | `https://dev.localtest.me:8443` |
 | Temporal gRPC | `localhost:7233` |
 | Temporal UI | `localhost:8233` |
 | OpenFGA | `localhost:18080` |
+| the mock | `localhost:4010` |
+| a service's admin server | its port plus 1000 |
+
+`tabkit-ops native` writes the rendered configuration and the data of Postgres to `.tabkit/native/`, which git ignores.
 
 OpenFGA is forwarded to `18080` and not to its own `8080`, because the host maps `8080` to the edge. So `OPENFGA_API_URL` in every `.env.example` points at `18080`.
 
@@ -103,27 +111,28 @@ These have no production equivalent, per [ADR-0600](../adr/0600-local-developmen
 
 | File | Why it is local-only |
 | --- | --- |
-| `infra/local/deps.yaml` | the dependency stand-ins of the inner loop. The full tier does not use it |
 | `infra/local/edge-auth.yaml` | routes `/auth` and the landing page to a `next dev` on the host |
-| `infra/local/mock.yaml` | the mock Deployment, Service, and `/api` IngressRoute, with the real edge middleware chain. Every run stamps the spec ConfigMap from the committed projection |
 | The CoreDNS rewrite: the `coredns` stage of `tabkit-ops cluster` | resolves the env host to Traefik from inside the cluster, because `127.0.0.1` in a pod is the pod's own loopback. It is a stage, not a manifest, because kind runs stock CoreDNS without a custom-record mechanism. The stage patches the Corefile and restarts CoreDNS |
-| A local CA that issues the wildcard | the same cert-manager mechanism with a local ClusterIssuer. It is a **CA**, not a self-signed leaf. A leaf cannot be a trust anchor. That would force `NODE_TLS_REJECT_UNAUTHORIZED=0` and stop the frontend from running as its production image locally |
+| A local CA that issues the wildcard | the same cert-manager mechanism with a local ClusterIssuer. `cluster-up` loads the machine's mkcert CA into it, so both tiers share one trust anchor and no TLS check is turned off |
 
 ## Task index
 
 | Task | Does |
 | --- | --- |
 | `just setup` | install the git hooks. Once per clone |
+| `just up`, `just down` | start or stop the inner loop |
+| `just native-status`, `just native-logs <process>` | the processes of the inner loop, and the last lines of one |
 | `just server`, `just worker` | run a service natively. Resolves the floor plus its declared dependencies |
-| `just dev-forward` | port-forward the dependencies to the host. Leave it running |
-| `just dev-frontend` | run the frontend dev server against the edge |
-| `just db-migrate` | apply the migrations of every service to the local database |
-| `just auth-seed` | seed the committed test identities |
-| `just cluster-up` | the local floor |
-| `just cluster-up full` | the real charts at single replica, through Argo CD |
-| `just cluster-add <name>...` | build, import, and deploy services or platform charts, into the tier that is up |
+| `just svc <name>` | start a callee from source on its registered port, after its migrations |
+| `just mock-start`, `just mock-stop` | send `/api` to the mock, or back to the services |
+| `just dev-frontend` | run the frontend dev server behind the edge |
+| `just migrate` | apply the migrations of one service, in its folder |
+| `just db-migrate` | apply the migrations of every service to the cluster's database |
+| `just auth-seed` | seed the committed test identities into the cluster |
+| `just cluster-up` | the real charts at single replica, through Argo CD |
+| `just cluster-add <name>...` | build, import, and deploy services or platform charts into the cluster |
 | `just cluster-remove <name>` | uninstall **and restore Argo auto-sync** |
-| `just cluster-stop`, `just cluster-down` | stop and keep the image cache, or delete. Both take the tier: `-- full` |
+| `just cluster-stop`, `just cluster-down` | stop and keep the image cache, or delete |
 | `just cluster-heal` | recover a cluster that is stuck after a host reboot |
 | `just e2e`, `just e2e-smoke` | browser acceptance suites, per [ADR-0601](../adr/0601-testing-strategy.md) |
 | `just perf`, `perf-smoke`, `perf-stress`, `perf-seed` | load suites, per the [perf runbook](../guide/performance-runbook.md) |

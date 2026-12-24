@@ -1,4 +1,4 @@
-# Local overrides for `cluster-up full`. They are consumed the same way the Argo CD ApplicationSet consumes the
+# Local overrides for `cluster-up`. They are consumed the same way the Argo CD ApplicationSet consumes the
 # dev, staging, and prod values, per ADR-0205. Local differs from prod only through this overlay, which sits on
 # top of each platform chart's own values.
 
@@ -149,14 +149,14 @@ grafana:
       root_url: "https://grafana.ops.dev.localtest.me:8443/"
 
 # Admin console, per ADR-0401. The image is built in this repo and pulled from the local registry, the CI
-# stand-in, at the stable `local` tag. `Always` makes a `cluster-up full` run pick up a
+# stand-in, at the stable `local` tag. `Always` makes a `cluster-up` run pick up a
 # rebuild.
 admin:
   replicas: 1
   image:
     repository: registry.localhost:5000/admin
     tag: local
-    # cluster-up full loads the rebuilt :local into the node.
+    # cluster-up loads the rebuilt :local into the node.
     pullPolicy: IfNotPresent
 
 # Core ops tools, local wiring. Headlamp at `headlamp.ops`, per ADR-0500, and pgweb at `pgweb.ops`, per ADR-0401,

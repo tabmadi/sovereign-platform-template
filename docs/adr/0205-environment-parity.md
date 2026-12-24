@@ -37,7 +37,7 @@ Sources:
 
 Every environment deploys the same charts under `infra/helm/platform/*` and `infra/helm/service`. The environments are **local, dev, staging, and prod**. The only sanctioned divergence is a values overlay per environment, and local is a first-class member.
 
-A divergence that a value cannot express is permitted **only** in the inner-loop tier, per [ADR-0600](0600-local-development-loop.md), and never silently. Examples are a different chart, or a hand-written Deployment in place of an operator-managed component.
+A divergence that a value cannot express is permitted **only** in the inner-loop tier, per [ADR-0600](0600-local-development-loop.md), and never silently. Examples are a host process in place of a chart, or a stand-in in place of an operator-managed component.
 
 **The contract is the same in every tier.** These are identical everywhere:
 
@@ -52,9 +52,10 @@ A divergence that a value cannot express is permitted **only** in the inner-loop
 
 | Concern | May differ | Must not differ |
 | --- | --- | --- |
-| Kubernetes distribution | Ephemeral locally and persistent when deployed. In the inner loop, the node count, and how that node is configured but not what it runs, per [ADR-0600](0600-local-development-loop.md) | the charts and manifests applied, the distribution and its datastore in every tier, and the machine config from the full tier upward |
+| Kubernetes distribution | Ephemeral locally and persistent when deployed. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md) | the charts and manifests applied, the distribution and its datastore in every cluster tier, and the machine config from the full tier upward |
+| Edge and identity | the inner loop runs them as host processes, with local addresses | the Kratos and Oathkeeper configuration, the access rules, and the edge middlewares, which the inner loop renders from the charts |
 | Scale | replicas, storage size, anti-affinity, and HPA | which components the full tier runs |
-| Data-tier implementation | inner-loop stand-ins against the real charts | the wire contract, and the Postgres major version |
+| Data-tier implementation | inner-loop stand-ins in place of the real charts | the wire contract, and the Postgres major version |
 | Object storage placement | in the cluster in non-prod, outside the cluster in prod | the implementation, and the S3 API contract |
 | Outbound mail | the agent in production, and a sink in every environment below it, per [ADR-0307](0307-outbound-email.md) | SMTP submission as the contract that every sender speaks |
 | TLS issuer | a local CA, or `Let's Encrypt` | cert-manager as the mechanism, and certificates that are **verified**, never bypassed |
@@ -67,12 +68,12 @@ The **must not differ** column is [12-Factor X](https://12factor.net/dev-prod-pa
 
 | Tier | Distribution | Lifecycle |
 | --- | --- | --- |
-| local inner loop | upstream Kubernetes on etcd, on one node, per [ADR-0600](0600-local-development-loop.md) | per engineer, recreated freely |
+| local inner loop | no cluster: host processes from the flake, per [ADR-0600](0600-local-development-loop.md) | per engineer, started and stopped freely |
 | local full platform | as [ADR-0200](0200-cluster-topology.md) decides, from the same machine config, provisioned in containers | per engineer, recreated freely |
 | CI e2e and label-gated PR preview | the same as the local full platform | ephemeral, created and destroyed per run |
 | dev, staging, prod | as [ADR-0200](0200-cluster-topology.md) decides, provisioned on hosts | persistent |
 
-**Distribution parity is a floor, and the floor is the full tier.** From the full tier upward, the machine config is fixed, and the choice is about lifecycle, not architecture. The inner loop sits one step below. It runs the same Kubernetes on the same datastore with the same datapath. It differs only in node count, and in reaching that state by configuration, not by machine config. It spends its sanctioned divergence on the stand-ins behind a wire contract, not on the cluster under them.
+**Distribution parity is a floor, and the floor is the full tier.** From the full tier upward, the machine config is fixed, and the choice is about lifecycle, not architecture. The inner loop sits below the floor. It runs no cluster. It runs the auth stack and the edge on the configuration that the charts render. It spends its sanctioned divergence on host processes and on the stand-ins behind a wire contract.
 
 The local full-platform tier and the CI preview tier are the **same configuration**. So work on one is work on the other, and neither is a second chance to catch what the other misses. Deployed environments stay persistent: they survive reboots and hold real storage and backups.
 
@@ -143,9 +144,9 @@ The implementation differs because of production's defining property: it reaches
 ## Rules
 
 - Every environment deploys the same charts. The only sanctioned divergence is a values overlay per environment, listed in `infra/gitops/parity-allowlist.txt`. A values key that a deployed overlay carries and the local overlay does not carry is a defect, unless the allowlist names the reason. `(CI: lint-parity)`
-- Every tier runs the distribution and datastore that [ADR-0200](0200-cluster-topology.md) decides. From the full local platform upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop differs in node count alone, per [ADR-0600](0600-local-development-loop.md).
+- Every tier runs the distribution and datastore that [ADR-0200](0200-cluster-topology.md) decides. From the full local platform upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md).
 - Chart templates do not branch on the environment name. Outside the inner-loop tier, a difference that a value cannot express is a defect.
-- The Kubernetes API, service chart, service images, and env contract are identical in every tier.
+- The Kubernetes API, service chart, and service images are identical in every cluster tier. The env contract of a service is identical in every tier.
 - Object storage is one implementation in every environment, per [ADR-0207](0207-cluster-storage.md). Production runs it outside the cluster, and no store that holds production data runs on the cluster it serves.
 - Outbound mail is one contract in every environment, not one implementation. Production submits through the agent that [ADR-0307](0307-outbound-email.md) decides. Every environment below production submits to a sink with no outbound path.
 - Backups are off-cluster and mandatory in production, per [ADR-0207](0207-cluster-storage.md). Non-prod backups are a convenience and are never cited as a recovery guarantee.

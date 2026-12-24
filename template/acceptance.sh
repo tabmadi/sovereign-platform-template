@@ -93,7 +93,7 @@ if [ "${ACCEPTANCE_PROXY_ONLY:-0}" = 1 ]; then
   just egress-setup --check
 fi
 step "bringing the full tier up"
-just cluster-up full
+just cluster-up
 
 step "verifying the tier serves"
 just verify

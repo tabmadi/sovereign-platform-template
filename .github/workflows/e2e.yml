@@ -1,5 +1,5 @@
-# End-to-end and visual acceptance, per ADR-0601. Every full-platform e2e needs a `cluster-up full`, so these jobs are not part of ci-affected.
-# The nightly run has an activity gate. cluster-up full uses about 16GB, all of a standard runner. A larger runner adds margin only.
+# End-to-end and visual acceptance, per ADR-0601. Every full-platform e2e needs a `cluster-up`, so these jobs are not part of ci-affected.
+# The nightly run has an activity gate. cluster-up uses about 16GB, all of a standard runner. A larger runner adds margin only.
 name: e2e
 
 on:
@@ -80,8 +80,8 @@ jobs:
           path: ~/.cache/zot/registry.localhost
           key: zot-all-${{ runner.os }}-${{ hashFiles('infra/local/image-refs.txt') }}
 
-      - name: Bring up cluster-up full
-        run: nix develop --command just cluster-up full
+      - name: Bring up the cluster
+        run: nix develop --command just cluster-up
         env:
           # Strict mode syncs only infra/local/image-refs.txt, so an unlisted image fails here as on a closed site, per ADR-0113.
           TABKIT_CLUSTER_STRICT: "1"
@@ -117,7 +117,7 @@ jobs:
           retention-days: 7
       - name: Tear down
         if: always()
-        run: nix develop --command just cluster-down full
+        run: nix develop --command just cluster-down
       # A push stores what the job built, so the next job downloads it instead of building it.
       - name: Push to the binary cache
         if: always() && github.event_name != 'pull_request' && vars.NIX_CACHE_URL != ''
@@ -172,8 +172,8 @@ jobs:
           path: ~/.cache/zot/registry.localhost
           key: zot-all-${{ runner.os }}-${{ hashFiles('infra/local/image-refs.txt') }}
 
-      - name: Bring up cluster-up full
-        run: nix develop --command just cluster-up full
+      - name: Bring up the cluster
+        run: nix develop --command just cluster-up
         env:
           # Strict mode syncs only infra/local/image-refs.txt, so an unlisted image fails here as on a closed site, per ADR-0113.
           TABKIT_CLUSTER_STRICT: "1"
@@ -197,4 +197,4 @@ jobs:
           retention-days: 7
       - name: Tear down
         if: always()
-        run: nix develop --command just cluster-down full
+        run: nix develop --command just cluster-down

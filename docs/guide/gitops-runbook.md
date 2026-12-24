@@ -53,7 +53,7 @@ Delete an expired silence from the file. Do not extend it. A second extension sh
 ## Bring up the full platform locally
 
 ```sh
-just cluster-up full     # the real charts at single replica, via Argo CD from master
+just cluster-up     # the real charts at single replica, via Argo CD from master
 ```
 
 The deployed clusters use this same mechanism, per [ADR-0600](../adr/0600-local-development-loop.md). To exercise **uncommitted** GitOps wiring, see [gitops-local](gitops-local.md).

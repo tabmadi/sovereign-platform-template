@@ -1,5 +1,5 @@
 # Every task, per ADR-0103 and ADR-0111. A recipe that calls a tool runs only inside the dev shell of flake.nix.
-# A recipe name is `group-member`. What a recipe acts on is an argument: `just cluster-up full`.
+# A recipe name is `group-member`. What a recipe acts on is an argument: `just cluster-add catalog`.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set positional-arguments
@@ -125,7 +125,7 @@ argo-pause: in-shell
 argo-resume: in-shell
     tabkit-ops argo resume
 
-# Point the local bootstrap at a pushed branch, so cluster-up full deploys from it. Never commit the result
+# Point the local bootstrap at a pushed branch, so cluster-up deploys from it. Never commit the result
 argo-track branch: in-shell
     sed -i -E 's/(revision|targetRevision): master/\1: {{ branch }}/' infra/gitops/local-bootstrap/*.yaml
 

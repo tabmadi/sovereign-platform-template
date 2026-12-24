@@ -11,7 +11,7 @@ This guide shows how to run a load test, read it, and record a baseline. [ADR-06
 
 ## Prerequisites
 
-You need a running full tier: `just cluster-up full`.
+You need a running full tier: `just cluster-up`.
 
 ## Run one
 
@@ -24,7 +24,7 @@ just perf-soak          # ~30min sustained, for leak detection
 just perf-seed --clean   # remove the seeded rows
 ```
 
-`--clean` removes seeded **products** only. A `checkout` run also creates real orders and real Temporal workflow executions. No marker separates those from a human's orders. A `stress` run creates about 1,700 orders. They stay in place on purpose, because a guess by timestamp is unsafe. If the volume starts to matter, recreate the environment: `just cluster-down full && just cluster-up full`.
+`--clean` removes seeded **products** only. A `checkout` run also creates real orders and real Temporal workflow executions. No marker separates those from a human's orders. A `stress` run creates about 1,700 orders. They stay in place on purpose, because a guess by timestamp is unsafe. If the volume starts to matter, recreate the environment: `just cluster-down && just cluster-up`.
 
 All of these settings are optional:
 

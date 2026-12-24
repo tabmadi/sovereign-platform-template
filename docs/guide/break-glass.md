@@ -25,7 +25,7 @@ The ladder fits a small platform team. It has no separate operator IdP or PKI. T
    just ops-forward argocd     # then http://localhost:8081
    ```
 
-   The banner of `just cluster-up full` points to this procedure. It is the approved break-glass path.
+   The banner of `just cluster-up` points to this procedure. It is the approved break-glass path.
 
 ## The first operator
 

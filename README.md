@@ -238,7 +238,7 @@ just secrets-age                # your age key, per ADR-0202
 
 # Local cluster: the same charts as production, on two tiers
 just cluster-up                 # the floor: edge, identity, Postgres, mocks
-just cluster-up full            # the whole platform, driven by Argo CD, with observability
+just cluster-up            # the whole platform, driven by Argo CD, with observability
 
 # Inner loop on one service: a native process, no image build
 cd services/catalog

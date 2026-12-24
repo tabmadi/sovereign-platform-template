@@ -89,7 +89,7 @@ A `LimitRange` sets defaults only for pods created after it. The API server reje
 
 ### Sizings are measured, not estimated
 
-Every number comes from `cluster-up full` under the [ADR-0601](0601-testing-strategy.md) load suite. The `load-test` dashboard can derive each one again. These measurements changed decisions:
+Every number comes from `cluster-up` under the [ADR-0601](0601-testing-strategy.md) load suite. The `load-test` dashboard can derive each one again. These measurements changed decisions:
 
 | Workload | Measured peak | Consequence |
 | --- | --- | --- |
