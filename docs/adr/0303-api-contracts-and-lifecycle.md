@@ -66,6 +66,24 @@ Sources:
 
 - Date-based versions in a header: [Stripe, API versioning](https://docs.stripe.com/api/versioning).
 
+### Serving an older date
+
+| Option | Where it runs | Why not |
+| --- | --- | --- |
+| **Expand and contract** | code | **Chosen first.** The new field joins the old one, the old one is deprecated, and it is removed when no caller reads it. No date is added. It cannot change the meaning of a field |
+| **Step-back changes in one layer** | code | **Chosen for a true break.** Handlers produce only the latest shape. One function per breaking change maps a response back one date, and one middleware applies them. Stripe serves its old versions this way *(documented)* |
+| Old release kept deployed, routed by the date | cluster | It doubles Deployments, workers, and migrations for each live date, against the budget of [ADR-0000](0000-foundations.md). A security fix lands twice |
+| Gateway rewrites the body | edge | The mapping lives in gateway config, far from the code that it mirrors, and no unit test covers it. It is also a new component on the request path |
+| A version check in each handler | code | Business logic and old shapes mix. After a few changes, no handler is readable |
+| A flag for each client | code | It fits a few named partners, not many anonymous clients |
+
+Sources:
+
+- [Stripe, APIs as infrastructure](https://stripe.com/blog/api-versioning), for step-back version change modules.
+- [Introduce Version Mediator](https://interface-refactoring.github.io/refactorings/introduceversionmediator), for the gateway shape.
+- [Google AIP-180](https://google.aip.dev/180), for backward compatible changes.
+- [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745), for `Deprecation`, and [RFC 8594](https://www.rfc-editor.org/rfc/rfc8594), for `Sunset`.
+
 ### Go code generation
 
 | Option | 5 Direction | What it generates | 2 Where request validation lives | Verdict |
@@ -206,7 +224,54 @@ The first-party TypeScript callers send the date of `@libs/api-version`. A machi
 - **One commit is not one moment.** The frontend and the services roll out separately, and an open tab keeps its old bundle. The frontend sets the Next.js `deploymentId` to its build version, so a tab from an older build reloads on its next navigation.
 - **The contract diff is a review signal.** `oasdiff` labels a change as breaking, so the break is intentional and visible in review.
 
-**A breaking change to a `public` operation adds a date.** A machine client cannot be upgraded with the commit. So the change adds the new date to the enum, and a thin response layer maps the new shape back to the previous date. The previous date is sunset on a documented date, with `Deprecation` per RFC 9745, `Sunset` per RFC 8594, and a `Link` to the migration notes. At most two dates are live.
+**A change to a `public` operation tries expand and contract first.** A new field joins the old one, and the old one is marked `deprecated` in the spec. It is removed when the per-date metric shows no caller reads it. This adds no date.
+
+**A breaking change to a `public` operation adds a date.** A machine client cannot be upgraded with the commit. So the change adds the new date to the enum, and a step-back layer serves the previous date. The previous date is sunset on a documented date, with `Deprecation` per RFC 9745, `Sunset` per RFC 8594, and a `Link` to the migration notes. At most two dates are live.
+
+The step-back layer has three parts:
+
+1. **A handler writes only the latest shape.** No handler compares dates.
+2. **Each breaking change is one `Change` value.** It holds the date that introduced it, the operations that it touches, a doc line, and two functions. `Down` maps a response back one date, and `Up` maps an old request forward.
+3. **One middleware compares dates.** It walks the changes from newest to oldest and stops at the date of the caller. It applies `Up` to the request before the handler and `Down` to the response after it.
+
+```go
+type Change struct {
+	Date       string
+	Operations []string
+	Doc        string
+	Down       func(body map[string]any)
+	Up         func(body map[string]any)
+}
+
+var renameTotal = Change{
+	Date:       "2027-03-01",
+	Operations: []string{"getOrder", "listOrders"},
+	Doc:        "`total` is renamed to `amount`.",
+	Down:       func(b map[string]any) { b["total"] = b["amount"]; delete(b, "amount") },
+}
+
+var changes = []Change{renameTotal} // newest first
+
+func down(op, date string, body map[string]any) {
+	for _, c := range changes {
+		if c.Date <= date {
+			break
+		}
+		if slices.Contains(c.Operations, op) {
+			c.Down(body)
+		}
+	}
+}
+```
+
+Each change knows only the date before it. A caller two dates behind gets two steps in order, so no function maps across several dates. Only a request with an older date pays the decode and encode.
+
+- **A change of behavior cannot be mapped.** An example is a delete that now also refunds. The handler then reads the date from the context, and that is the only date check in a handler. Such a change is rare.
+- **The new shape keeps what the old shape needs.** `Down` can only rebuild a field whose data still exists.
+- **Each `Down` and `Up` has a unit test,** and each live date has one end-to-end test.
+- **The `Doc` lines are the migration notes,** so the notes and the code cannot drift apart.
+- **A sunset is a deletion.** The old date leaves the enum, and its `Change` leaves the list.
+- **The layer adds the date of each request as a metric label,** so the team sees who still sends the old date before the sunset.
 
 | Field | Value |
 | --- | --- |
@@ -257,7 +322,7 @@ The anonymous page `/docs/api` renders the public contract with Redoc. The contr
 - A response below 400 echoes `Api-Version`, and every response sends `Vary: Api-Version`.
 - First-party TypeScript callers send the date of `@libs/api-version`.
 - A breaking change to an `internal` operation ships in one PR with its caller, fixtures included. Expand and contract is allowed only when one PR would be too large to review.
-- A breaking change to a `public` operation adds a date, and a response layer maps the new shape back to the previous date. At most two dates are live, and the previous one is sunset with `Deprecation`, `Sunset`, and `Link`. `(ref: RFC 9745, RFC 8594)`
+- A change to a `public` operation uses expand and contract when it can. A breaking change adds a date. One `Change` value maps it back one date, and one middleware applies the changes. No handler compares dates, except for a change of behavior. At most two dates are live, and the previous one is sunset with `Deprecation`, `Sunset`, and `Link`. `(ref: RFC 9745, RFC 8594)`
 - The public contract and its Redoc page are anonymous at `/docs/api`.
 - The frontend sets the Next.js `deploymentId` to its build version, so a tab from an older build reloads on its next navigation.
 - `oasdiff` labels breaking changes for review. It is not a version gate. `(CI: ci-lint)`
