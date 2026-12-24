@@ -121,7 +121,7 @@ These have no production equivalent, per [ADR-0600](../adr/0600-local-developmen
 | `just auth-seed` | seed the committed test identities |
 | `just cluster-up` | the local floor |
 | `just cluster-up full` | the real charts at single replica, through Argo CD |
-| `just cluster-add <name>` | build, import, and deploy one service or platform chart |
+| `just cluster-add <name>...` | build, import, and deploy services or platform charts, into the tier that is up |
 | `just cluster-remove <name>` | uninstall **and restore Argo auto-sync** |
 | `just cluster-stop`, `just cluster-down` | stop and keep the image cache, or delete. Both take the tier: `-- full` |
 | `just cluster-heal` | recover a cluster that is stuck after a host reboot |
