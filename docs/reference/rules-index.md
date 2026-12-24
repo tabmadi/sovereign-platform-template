@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 231 |
-| Review-enforced | 481 |
-| **Total** | **712** |
+| Review-enforced | 482 |
+| **Total** | **713** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -443,6 +443,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | An image is built once and promoted by an update to values files. It is never rebuilt for another environment. | review |
 | Promotion to dev and staging is a commit that the publishing workflow makes when every image it built is in the registry. Sync windows enforce the cadence. Promotion to production is automatic on a release tag, through a pull request that merges when its checks pass. Every deployed environment pins by digest. | review |
 | An environment's bootstrap directory names that environment alone. | `lint-gitops-env-scope` in CI |
+| The repo ships the bootstrap directories of dev and local only. A project adds the directory of staging or prod when that cluster exists. | review |
 | No environment is deployed through a values-bump PR that a person opens by hand. | review |
 | Argo CD Image Updater and similar auto-promoters are not used. | review |
 | Production platform syncs are manual with `selfHeal=false`. Production services sync automatically with `selfHeal=true`. | review |

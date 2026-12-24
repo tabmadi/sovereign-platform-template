@@ -60,6 +60,13 @@ The deployed clusters use this same mechanism, per [ADR-0600](../adr/0600-local-
 
 ## Bootstrap a deployed environment
 
+Only `infra/gitops/dev-bootstrap/` ships. For staging or prod, make the directory first, per [ADR-0201](../adr/0201-gitops.md):
+
+1. Copy `infra/gitops/dev-bootstrap/` to `infra/gitops/<env>-bootstrap/`.
+2. Replace `dev` with `<env>` in the environment names, the AppProject name, the root Application's path, and the preview hosts. Drop the design previews outside dev.
+3. Set the sync policy of the environment's row in ADR-0201. For prod, the platform syncs by hand with `selfHeal=false`.
+4. Run `just lint-gitops-env-scope`.
+
 Set the new cluster as the current kubectl context. Then run:
 
 ```sh

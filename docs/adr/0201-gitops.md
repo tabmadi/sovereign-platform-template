@@ -198,6 +198,8 @@ The sync-window model batches deploys with no ceremony. Engineers merge freely, 
 
 **A cluster reconciles its own environment and no other.** The ApplicationSets under `infra/gitops/<env>-bootstrap/` name one environment. The generator's `server` field is the cluster that Argo runs in. A set that lists three environments against that one address makes three copies of every chart, and they compete for the same objects. Narrowing the set later is worse than the mistake itself. Deleting the extra Applications prunes objects that the remaining one still owns. Where the namespaces chart is among them, this includes the namespace that Argo itself runs in.
 
+**Only `dev-bootstrap` and `local-bootstrap` ship.** A bootstrap directory that no cluster runs is never tested. The values files of staging and prod do ship, so the chart inputs stay checked. A project makes `staging-bootstrap` and `prod-bootstrap` when that cluster exists. Each is a copy of `dev-bootstrap` with the environment name replaced, and the sync policy of its row below.
+
 ### Sync policy
 
 | Environment | Platform sync | Services sync | Sync window | `selfHeal` | `prune` |
@@ -260,6 +262,7 @@ Argo CD is the engine for the full local tier only, and it deploys from committe
 - An image is built once and promoted by an update to values files. It is never rebuilt for another environment.
 - Promotion to dev and staging is a commit that the publishing workflow makes when every image it built is in the registry. Sync windows enforce the cadence. Promotion to production is automatic on a release tag, through a pull request that merges when its checks pass. Every deployed environment pins by digest.
 - An environment's bootstrap directory names that environment alone. `(CI: lint-gitops-env-scope)`
+- The repo ships the bootstrap directories of dev and local only. A project adds the directory of staging or prod when that cluster exists.
 - No environment is deployed through a values-bump PR that a person opens by hand.
 - Argo CD Image Updater and similar auto-promoters are not used.
 - Production platform syncs are manual with `selfHeal=false`. Production services sync automatically with `selfHeal=true`.
