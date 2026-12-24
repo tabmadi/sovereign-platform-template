@@ -5,10 +5,10 @@ import { readFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noNodejsModules: a route handler that reads a file. It runs in Node and never in a browser.
 import path from "node:path";
 
-// The viewer of the public contract, per ADR-0303: the standalone bundle of the pinned `redoc` package, served from
-// this origin, so the page loads no script from a third party. The bundler rewrites `require.resolve` into a module
+// The viewer of the public contract, per ADR-0303: the one file of the pinned `rapidoc` package, served from this
+// origin, so the page loads no script from a third party. The bundler rewrites `require.resolve` into a module
 // id. So the file is found from the working directory, in the dev shell and in the image alike.
-const BUNDLE = "node_modules/redoc/bundles/redoc.standalone.js";
+const BUNDLE = "node_modules/rapidoc/dist/rapidoc-min.js";
 
 function bundlePath(): string {
   for (let dir = process.cwd(); ; dir = path.dirname(dir)) {

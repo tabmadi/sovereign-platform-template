@@ -107,7 +107,7 @@ Four tools read the same OpenAPI files. Each is Tier 2, per [ADR-0002](0002-tool
 | TypeScript client | **`openapi-typescript` with `openapi-fetch`** | Kubb, orval, Hey API, a hand-written `fetch` wrapper | It emits types plus a thin typed `fetch`, and nothing else. The alternatives emit framework-specific hooks. These couple the published SDK to the frontend's data-fetching choice, so a new choice means a new client, per [ADR-0400](0400-frontend.md) *(reasoned)* |
 | Spec linting | **vacuum** | Spectral, Redocly CLI, no spec lint | Spectral's rule model as a Go binary, not a Node program, per [ADR-0110](0110-language-and-runtime.md). Rules are portable between the two, so the exit is one ruleset file |
 | Breaking-change detection | **oasdiff** | openapi-diff, Optic, review alone | The only option that classifies a diff as breaking or not against a rule set. The others render the diff for a human to judge. Optic covers the same ground inside a hosted workflow |
-| Reference rendering | **Redoc, its standalone bundle from the pinned npm package, served from this origin, for the anonymous public contract** | Scalar, Swagger UI, Stoplight Elements, no viewer | A read-only renderer in one MIT bundle. It runs in its own page and brings no framework into the React app. Scalar brings Vue and an AI SDK. Swagger UI adds a try-it console that the CSP must open. With no viewer, an outside party needs a tool of its own to read the contract *(reasoned)* |
+| Reference rendering | **RapiDoc, the one file of the pinned npm package, served from this origin, read-only, for the anonymous public contract** | Redoc, Scalar, Swagger UI, Stoplight Elements, no viewer | The lightest: one 0.74 MB file with no dependencies, under the MIT licence, and try-it and search turn off. In a browser under the strict CSP, it made no request to another origin. Redoc 3 sends telemetry unless told not to, always loads its logo from its own CDN, and ignores its search switch. Scalar is 4.9 MB, with an AI agent and developer tools to turn off. Swagger UI is 1.8 MB plus a stylesheet, and calls its validator by default. Stoplight Elements is 2.1 MB plus a stylesheet. With no viewer, an outside party needs a tool of its own to read the contract *(measured)* |
 
 ## Decision
 
@@ -281,7 +281,7 @@ Each change knows only the date before it. A caller two dates behind gets two st
 
 ### Public docs
 
-The anonymous page `/docs/api` renders the public contract with Redoc. The contract itself is anonymous at `/docs/api/openapi.json`, because an outside party reads it before it has a credential. The internal projection stays behind the devportal gate, per [ADR-0400](0400-frontend.md).
+The anonymous page `/docs/api` renders the public contract with RapiDoc, read-only, with no request console and no search. The contract itself is anonymous at `/docs/api/openapi.json`, because an outside party reads it before it has a credential. The internal projection stays behind the devportal gate, per [ADR-0400](0400-frontend.md).
 
 ## Consequences
 
@@ -323,6 +323,6 @@ The anonymous page `/docs/api` renders the public contract with Redoc. The contr
 - First-party TypeScript callers send the date of `@libs/api-version`.
 - A breaking change to an `internal` operation ships in one PR with its caller, fixtures included. Expand and contract is allowed only when one PR would be too large to review.
 - A change to a `public` operation uses expand and contract when it can. A breaking change adds a date. One `Change` value maps it back one date, and one middleware applies the changes. No handler compares dates, except for a change of behavior. At most two dates are live, and the previous one is sunset with `Deprecation`, `Sunset`, and `Link`. `(ref: RFC 9745, RFC 8594)`
-- The public contract and its Redoc page are anonymous at `/docs/api`.
+- The public contract and its RapiDoc page are anonymous at `/docs/api`.
 - The frontend sets the Next.js `deploymentId` to its build version, so a tab from an older build reloads on its next navigation.
 - `oasdiff` labels breaking changes for review. It is not a version gate. `(CI: ci-lint)`

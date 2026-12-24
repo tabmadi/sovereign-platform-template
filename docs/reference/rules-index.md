@@ -674,7 +674,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | First-party TypeScript callers send the date of `@libs/api-version`. | review |
 | A breaking change to an `internal` operation ships in one PR with its caller, fixtures included. Expand and contract is allowed only when one PR would be too large to review. | review |
 | A change to a `public` operation uses expand and contract when it can. A breaking change adds a date. One `Change` value maps it back one date, and one middleware applies the changes. No handler compares dates, except for a change of behavior. At most two dates are live, and the previous one is sunset with `Deprecation`, `Sunset`, and `Link`. | standard: RFC 9745, RFC 8594 |
-| The public contract and its Redoc page are anonymous at `/docs/api`. | review |
+| The public contract and its RapiDoc page are anonymous at `/docs/api`. | review |
 | The frontend sets the Next.js `deploymentId` to its build version, so a tab from an older build reloads on its next navigation. | review |
 | `oasdiff` labels breaking changes for review. It is not a version gate. | `ci-lint` in CI |
 

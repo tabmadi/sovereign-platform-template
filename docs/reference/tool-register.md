@@ -143,6 +143,7 @@ Removal is a mechanical edit inside the packages that import the library. Each r
 | --- | --- | --- |
 | React 19 | UI runtime | Vue, Svelte, Solid |
 | TanStack Query | server-state cache | SWR, Redux Toolkit Query, `use` with Suspense alone |
+| RapiDoc | the viewer of the public API docs | Redoc, Scalar, Swagger UI, Stoplight Elements, no viewer |
 | `react-hook-form` and `@hookform/resolvers` | form state | Formik, React Final Form, uncontrolled forms |
 | `zod` | runtime schema validation | Yup, Valibot, io-ts, ArkType |
 | `nuqs` | URL-backed state | hand-written `searchParams` parsing |

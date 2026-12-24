@@ -9,15 +9,23 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), description: t("description") };
 }
 
-// The public API reference, per ADR-0303: Redoc renders the anonymous public contract. Its script carries the nonce
-// of the request, so the strict CSP of ADR-0400 admits it. Search needs a worker from a blob, which the CSP refuses,
-// so search is off.
+// The public API reference, per ADR-0303: RapiDoc renders the anonymous public contract, read-only. Its module script
+// carries the nonce of the request, so the strict CSP of ADR-0400 admits it.
 export default async function ApiReference() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <>
-      {createElement("redoc", { "spec-url": "/docs/api/openapi.json", "disable-search": "" })}
-      <Script src="/docs/api/redoc.js" nonce={nonce} strategy="afterInteractive" />
+      {createElement("rapi-doc", {
+        "spec-url": "/docs/api/openapi.json",
+        "render-style": "read",
+        "show-header": "false",
+        "allow-try": "false",
+        "allow-search": "false",
+        "allow-advanced-search": "false",
+        "allow-authentication": "false",
+        "allow-server-selection": "false",
+      })}
+      <Script type="module" src="/docs/api/rapidoc.js" nonce={nonce} strategy="afterInteractive" />
     </>
   );
 }

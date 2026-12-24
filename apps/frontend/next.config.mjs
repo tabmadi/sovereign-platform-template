@@ -24,7 +24,7 @@ const nextConfig = {
   transpilePackages: ["@libs/api-version", "@libs/id"],
   // The route of the API reference reads this file at runtime, so the standalone output must carry it, per ADR-0303.
   outputFileTracingIncludes: {
-    "/docs/api/redoc.js": ["../../node_modules/redoc/bundles/redoc.standalone.js"],
+    "/docs/api/rapidoc.js": ["../../node_modules/rapidoc/dist/rapidoc-min.js"],
   },
   reactStrictMode: true,
   // The repository keeps one AGENTS.md at its root, so `next dev` must not write its own, per AGENTS.md.

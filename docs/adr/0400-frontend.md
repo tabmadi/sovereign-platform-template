@@ -227,7 +227,7 @@ The devportal route group serves a **pre-filtered projection** of the OpenAPI sp
 
 The internal file has no renderer. A reader opens it in a viewer of their own.
 
-The **public API reference** is anonymous, with no login, which is the norm for public API documentation. The `(landing)` page `/docs/api` renders the `public` operations with Redoc, per [ADR-0303](0303-api-contracts-and-lifecycle.md). Its script carries the nonce of the request, so the strict CSP admits it. Reading the docs never requires an account.
+The **public API reference** is anonymous, with no login, which is the norm for public API documentation. The `(landing)` page `/docs/api` renders the `public` operations with RapiDoc, per [ADR-0303](0303-api-contracts-and-lifecycle.md). Its script carries the nonce of the request, so the strict CSP admits it. Reading the docs never requires an account.
 
 ### Forms, state, and auth wiring
 
@@ -304,16 +304,7 @@ This section wires the browser side of [ADR-0500](0500-observability.md).
 | Capability | Trigger | Seam | Cost if adopted late |
 | --- | --- | --- | --- |
 | A concrete feature-flag backend | a change must reach some users before others | ✓ application code already calls flags through the OpenFeature API against a noop provider. So only the provider changes | nothing important. That is why the noop provider is wired on day one, and the API is not added later |
-| A viewer for the public API reference | an outside party needs the docs without an account, per [`offer-the-api.md`](../guide/offer-the-api.md) | ✓ `public.json` is generated and drift-checked, and every viewer reads it unchanged | nothing structural. The viewer is a page next to the app, not part of its bundle |
 | Storybook and a hosted visual review UI | someone who does not run the app edits a component, or a visual regression reaches `master` twice | ⚠ **a bet.** Both use the same committed components, but that is an input format, not a slot. Nothing renders a component in isolation now. So adopting Storybook means writing the stories, not turning on a path | the component set has grown to the size where the kitchen-sink route stops working. Every story is then written at once, against components never designed to render alone |
-
-**The viewer shortlist**, for the ADR that picks one. The viewer is a standalone page that the repo vendors, not a library inside the app. A library inside the app is what put a Vue app and an AI SDK in the bundle before:
-
-- **Scalar, standalone**: MIT, OpenAPI 3.1, and the best free request console. Check first that its AI features can be turned off.
-- **Swagger UI**: Apache-2.0, the most mature, with a request console. It looks dated.
-- **A docs site generator**, such as Docusaurus with an OpenAPI plugin: only when the docs grow guides and tutorials, not for a reference alone.
-
-A hosted docs platform fails principle 3. A renderer of our own rebuilds what the viewers already do, and is worth it only if the docs become a product.
 
 ### Build and local development
 
