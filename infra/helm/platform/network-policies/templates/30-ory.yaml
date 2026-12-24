@@ -62,6 +62,8 @@ spec:
     - fromEndpoints:
         - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: ory-hydra-maester }
         - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: authz }
+        # The hydra-keys Job, which creates the access-token key at sync, per ADR-0304.
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: hydra-keys }
       toPorts:
         - ports: [{ port: "4445", protocol: TCP }]
 ---
