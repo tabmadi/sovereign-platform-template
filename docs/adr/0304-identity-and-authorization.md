@@ -67,7 +67,7 @@ The platform needs this server only when a third-party client gets its own crede
 | Dex | none: Go, and it can run with no storage | **no**. Dex federates *upstream* identity providers. It issues tokens for users it does not own | committed YAML, the best of the field on driver 1 | The thinnest. It is a federating proxy, not an authorization server with its own consent and client management |
 | Authelia | Go, plus a session store | no: it has its own identity model | committed YAML | An access-control portal that gained an OIDC provider. Its user model is not the Kratos model |
 | Build our own | none | does not apply | ours | Excluded by [ADR-0000](0000-foundations.md): the platform does not hand-roll security-critical infrastructure |
-| Ship no OAuth2 server, the baseline | none | does not apply | does not apply | Correct until a third party needs credentials. This is why Hydra is flag-gated Opt-in and not Core, per [`operational-surface.md`](../operational-surface.md) |
+| Ship no OAuth2 server, the baseline | none | does not apply | does not apply | Correct for a project that serves no outside client. That project picks the `internal` api mode of [ADR-0117](0117-updates-and-setup-modes.md), and `just init` removes Hydra |
 
 Sources:
 
@@ -152,19 +152,23 @@ A closed network can instead point `haveibeenpwned_host` at a self-hosted k-anon
 
 This is a per-environment security posture, not a parity violation. The policy is identical in every environment that can enforce it. [ADR-0205](0205-environment-parity.md) forbids the opposite pattern: a control enabled in production and quietly disabled locally. Local then enforces a weaker policy and looks the same.
 
-### OAuth2 server: Ory Hydra, when a public API exists
+### OAuth2 server: Ory Hydra, for machine clients
 
-Hydra is deployed behind the `hydra.enabled` flag when a project exposes a public API or external machine clients. It issues authorization-code and client-credentials tokens for third parties and external machines. The edge validates those tokens and converts them to the standard identity headers. So **the internal request shape is identical whether or not Hydra is deployed**.
+Hydra runs in every environment of the `public` api mode, the default of [ADR-0117](0117-updates-and-setup-modes.md). It issues client-credentials tokens to machine clients: the server of a partner that calls the API. The edge validates those tokens and converts them to the standard identity headers. So **the internal request shape is the same for a browser and for a machine**.
 
-Hydra is not used for internal service-to-service calls, which carry no token. When Hydra is deployed, it is the only issuer of external tokens. No service mints its own. Its values live in the Ory chart, in `infra/helm/platform/ory/values.yaml`. Each third-party client is an entry in the environment values, which hydra-maester applies to Hydra, per [`offer-the-api.md`](../guide/offer-the-api.md).
+**A machine client acts for one org.** Its registration names the org. Before Hydra issues a token, it calls the token hook of `authz`, which reads the registration and puts `org_id` into the token. The edge then injects `X-User-Id` as the client id and `X-Org-Id` as that org. A service decides through `Checker` as for a person, and a client owns the resources that it creates. A client whose registration names no org gets no token.
+
+**Only machine clients exist.** No app acts for a signed-in person, so the authorization-code grant has no login or consent page. A project that needs one builds that page first.
+
+Hydra is not used for internal service-to-service calls, which carry no token. It is the only issuer of external tokens. No service mints its own. Its values live in the Ory chart, in `infra/helm/platform/ory/values.yaml`. Each third-party client is an entry in the environment values, which hydra-maester applies to Hydra, per [`offer-the-api.md`](../guide/offer-the-api.md).
 
 **The specifications decide token shape and validation, not this platform.** A third-party integrator brings a library, not a reading of our documentation. Every local variation here is a bug that someone else has to discover.
 
 | Concern | Decision |
 | --- | --- |
-| Access-token format | JWT per [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068): `typ: at+jwt` and the required claims of the profile. The platform does not use opaque tokens with introspection. With them, the edge calls Hydra on every request |
+| Access-token format | a JWT with the claims of [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068): `iss`, `aud`, `exp`, `sub`, `client_id`, `iat`, and `jti`. Hydra sets `typ: JWT`, not the `at+jwt` of the profile, so the edge does not check `typ`. The platform does not use opaque tokens with introspection. With them, the edge calls Hydra on every request |
 | Validation | [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725) JWT best practice. The edge rule pins the signing algorithm, so `alg: none` and algorithm-confusion attacks fail by construction. The edge checks `iss`, `aud`, and `exp`. A token minted for one audience is not accepted for another |
-| Grants | authorization code with [PKCE](https://www.rfc-editor.org/rfc/rfc7636) for **every** client, public and confidential alike. Client credentials for machine callers. Implicit and resource-owner-password grants are disabled. This is the OAuth 2.1 posture, and Hydra does not impose this configuration on its own |
+| Grants | client credentials for machine clients, the only registered grant. [PKCE](https://www.rfc-editor.org/rfc/rfc7636) is enforced for every client, so an authorization-code client added later already follows the OAuth 2.1 posture. Implicit and resource-owner-password grants are disabled |
 | Discovery | the [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) provider metadata document. A third party configures its client from that endpoint, not from prose that we maintain |
 
 ### B2B organisations: an `orgs` service on top of Kratos
@@ -360,7 +364,8 @@ The version is pinned, so an upstream revision is a reviewed bump and not a goal
 
 - The application security bar is OWASP ASVS 5.0 Level 2 for first-party surfaces. Vendored operator tooling is out of scope, and the exclusion is stated, not assumed. `(ref: OWASP ASVS 5.0 L2)`
 - Ory Kratos owns human identity. There is no alternate user store.
-- Ory Hydra issues external tokens, and it is deployed only for projects that expose a public API. No service issues its own tokens. Access tokens are `at+jwt`. The authorization-code grant requires PKCE for every client. Implicit and resource-owner-password grants are disabled. `(ref: RFC 9068, RFC 7636, OIDC Core)`
+- Ory Hydra issues external tokens in the `public` api mode. No service issues its own tokens. Access tokens are JWTs. Machine clients use the client-credentials grant, and PKCE is enforced for every client. Implicit and resource-owner-password grants are disabled. `(ref: RFC 9068, RFC 7636, OIDC Core)`
+- A machine client acts for the one org that its registration names. The token hook of `authz` puts that org into the token, and a client with no org gets no token.
 - The login UI is the Next.js app that drives Kratos self-service flows. Hosted pages are not used.
 - The password policy is `min_password_length: 12` plus `identifier_similarity_check_enabled: true` in every environment. The breach check is off by default and enabled per environment where the egress exists. It is never enabled where the egress does not exist, because it then fails open silently. `(ref: NIST SP 800-63B)`
 - The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. `(ref: RFC 6265bis)`

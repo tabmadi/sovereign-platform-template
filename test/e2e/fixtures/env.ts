@@ -1,8 +1,12 @@
 // Shared e2e environment constants, per ADR-0306. They do not depend on a host, and an environment variable can override them.
 import path from "node:path";
+import { API_VERSION } from "@libs/api-version";
 
 export const HOST = process.env["E2E_HOST"] ?? "dev.localtest.me:8443";
 export const BASE_URL = `https://${HOST}`;
+
+// Every call to `/api` sends the contract date, per ADR-0303. A call without it is a 400.
+export const API_HEADERS = { "Api-Version": API_VERSION };
 
 // The right-to-left locale, per ADR-0400. Without a spec that visits it, `fa` breaks with no signal: the copy stays translated, and nothing checks the layout.
 export const RTL_LOCALE = "fa";

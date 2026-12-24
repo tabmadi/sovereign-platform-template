@@ -10,7 +10,7 @@ import { sleep } from "k6";
 import http from "k6/http";
 import { Trend } from "k6/metrics";
 import { expectJSON, expectStatus } from "../lib/checks.js";
-import { API, options as buildOptions, summaryTrailer } from "../lib/config.js";
+import { API, API_HEADERS, options as buildOptions, summaryTrailer } from "../lib/config.js";
 
 // The rows that the list endpoint returned at the start of the run, as a metric, so a captured result carries its own context.
 // Because of `limit 100`, it stops at 100 and is NOT the table size. It shows whether the list response was full, from a big sorted table, or short, from an almost empty one.
@@ -27,7 +27,10 @@ export const options = buildOptions("browse", 1, {
 // setup runs once, before any VU. It finds the product ids that the VUs read, and fails the whole run early if the catalog is empty.
 // Otherwise every iteration would get 404, and the run would report a fast error rate.
 export function setup() {
-  const res = http.get(`${API}/products`, { tags: { endpoint: "list_products" } });
+  const res = http.get(`${API}/products`, {
+    headers: API_HEADERS,
+    tags: { endpoint: "list_products" },
+  });
   if (res.status !== 200) {
     throw new Error(`catalog unreachable at ${API}/products: HTTP ${res.status}`);
   }
@@ -43,6 +46,7 @@ export default function browse(data) {
 
   // 1. The list page.
   const list = http.get(`${API}/products`, {
+    headers: API_HEADERS,
     tags: { endpoint: "list_products" },
   });
   expectStatus(list, 200, "list products");
@@ -53,6 +57,7 @@ export default function browse(data) {
   // 2. A detail page for a random product from the list.
   const id = data.ids[Math.floor(Math.random() * data.ids.length)];
   const detail = http.get(`${API}/products/${id}`, {
+    headers: API_HEADERS,
     tags: { endpoint: "get_product" },
   });
   if (expectStatus(detail, 200, "get product")) {

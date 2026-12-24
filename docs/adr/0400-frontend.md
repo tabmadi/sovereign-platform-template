@@ -225,9 +225,9 @@ Radix supplies keyboard behaviour, focus management, and ARIA semantics for the 
 
 The devportal route group serves a **pre-filtered projection** of the OpenAPI specs as one JSON file, behind the session gate. `gen-openapi-public` merges the service specs and filters on the `x-audience` ladder. So a reader sees only what their audience may see. The strip is real, not a UI hide, per [ADR-0303](0303-api-contracts-and-lifecycle.md).
 
-No renderer is bundled. A reader opens the file in a viewer of their own. A project with outside API users adds a viewer then, in its own ADR.
+The internal file has no renderer. A reader opens it in a viewer of their own.
 
-The **public docs portal** is anonymous, with no login, which is the norm for public API documentation. It serves only `public` operations. It ships only when a public API ships. Credential management is a separate authenticated surface, per [ADR-0306](0306-trust-tiers-and-urls.md). Reading docs never requires an account. Only key management does.
+The **public API reference** is anonymous, with no login, which is the norm for public API documentation. The `(landing)` page `/docs/api` renders the `public` operations with Redoc, per [ADR-0303](0303-api-contracts-and-lifecycle.md). Its script carries the nonce of the request, so the strict CSP admits it. Reading the docs never requires an account.
 
 ### Forms, state, and auth wiring
 

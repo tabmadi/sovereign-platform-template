@@ -16,11 +16,20 @@ import (
 
 // DeleteOrgParams is parameters of deleteOrg operation.
 type DeleteOrgParams struct {
+	// The contract date that the caller is written against. The response echoes it.
+	APIVersion ApiVersion
 	// Id of the organization to delete.
 	ID OrgId
 }
 
 func unpackDeleteOrgParams(packed middleware.Parameters) (params DeleteOrgParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "Api-Version",
+			In:   "header",
+		}
+		params.APIVersion = packed[key].(ApiVersion)
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "id",
@@ -32,6 +41,49 @@ func unpackDeleteOrgParams(packed middleware.Parameters) (params DeleteOrgParams
 }
 
 func decodeDeleteOrgParams(args [1]string, argsEscaped bool, r *http.Request) (params DeleteOrgParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: Api-Version.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.APIVersion = ApiVersion(c)
+				return nil
+			}); err != nil {
+				return err
+			}
+			if err := func() error {
+				if err := params.APIVersion.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Api-Version",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	// Decode path: id.
 	if err := func() error {
 		param := args[0]
@@ -269,11 +321,20 @@ func decodeExportOrgsSubjectParams(args [1]string, argsEscaped bool, r *http.Req
 
 // GetOrgParams is parameters of getOrg operation.
 type GetOrgParams struct {
+	// The contract date that the caller is written against. The response echoes it.
+	APIVersion ApiVersion
 	// Organization id.
 	ID OrgId
 }
 
 func unpackGetOrgParams(packed middleware.Parameters) (params GetOrgParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "Api-Version",
+			In:   "header",
+		}
+		params.APIVersion = packed[key].(ApiVersion)
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "id",
@@ -285,6 +346,49 @@ func unpackGetOrgParams(packed middleware.Parameters) (params GetOrgParams) {
 }
 
 func decodeGetOrgParams(args [1]string, argsEscaped bool, r *http.Request) (params GetOrgParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: Api-Version.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.APIVersion = ApiVersion(c)
+				return nil
+			}); err != nil {
+				return err
+			}
+			if err := func() error {
+				if err := params.APIVersion.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Api-Version",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	// Decode path: id.
 	if err := func() error {
 		param := args[0]
@@ -495,13 +599,86 @@ func decodeListMemberSubjectsParams(args [0]string, argsEscaped bool, r *http.Re
 	return params, nil
 }
 
+// ListOrgsParams is parameters of listOrgs operation.
+type ListOrgsParams struct {
+	// The contract date that the caller is written against. The response echoes it.
+	APIVersion ApiVersion
+}
+
+func unpackListOrgsParams(packed middleware.Parameters) (params ListOrgsParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "Api-Version",
+			In:   "header",
+		}
+		params.APIVersion = packed[key].(ApiVersion)
+	}
+	return params
+}
+
+func decodeListOrgsParams(args [0]string, argsEscaped bool, r *http.Request) (params ListOrgsParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: Api-Version.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.APIVersion = ApiVersion(c)
+				return nil
+			}); err != nil {
+				return err
+			}
+			if err := func() error {
+				if err := params.APIVersion.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Api-Version",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // UpdateOrgParams is parameters of updateOrg operation.
 type UpdateOrgParams struct {
+	// The contract date that the caller is written against. The response echoes it.
+	APIVersion ApiVersion
 	// Id of the organization to update.
 	ID OrgId
 }
 
 func unpackUpdateOrgParams(packed middleware.Parameters) (params UpdateOrgParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "Api-Version",
+			In:   "header",
+		}
+		params.APIVersion = packed[key].(ApiVersion)
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "id",
@@ -513,6 +690,49 @@ func unpackUpdateOrgParams(packed middleware.Parameters) (params UpdateOrgParams
 }
 
 func decodeUpdateOrgParams(args [1]string, argsEscaped bool, r *http.Request) (params UpdateOrgParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: Api-Version.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.APIVersion = ApiVersion(c)
+				return nil
+			}); err != nil {
+				return err
+			}
+			if err := func() error {
+				if err := params.APIVersion.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "Api-Version",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	// Decode path: id.
 	if err := func() error {
 		param := args[0]

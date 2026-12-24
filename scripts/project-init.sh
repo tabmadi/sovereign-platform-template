@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turns a copy into a project, per ADR-0117: seven questions, the rename, and the modes. Then it removes itself.
+# Turns a copy into a project, per ADR-0117: eight questions, the rename, and the modes. Then it removes itself.
 # `just init` asks each question. `--answers <file.yml>` reads them from a file, and `--defaults` takes every default.
 set -euo pipefail
 source "$(tabkit-ops lib)/bootstrap.sh"
@@ -50,6 +50,8 @@ forge="$(ask forge "Where the pipelines run, per ADR-0116: github or forgejo" "g
 provisioning="$(ask provisioning "How the nodes come to exist, per ADR-0200: provided or hypervisor" "provided")"
 [[ "$provisioning" =~ ^(provided|hypervisor)$ ]] ||
   fail "the provisioning is provided or hypervisor: ${provisioning}"
+api="$(ask api "Who calls the API, per ADR-0304: public, for outside machine clients too, or internal, for the frontend only" "public")"
+[[ "$api" =~ ^(public|internal)$ ]] || fail "the api is public or internal: ${api}"
 
 step "initialising ${project_name} as ${slug}"
 bash scripts/project-rename.sh "$slug" "$module" "$apex" "$registry"
@@ -68,11 +70,22 @@ drop_mode "$forge" forgejo infra/runner
 drop_mode "$forge" forgejo infra/forge-host
 drop_mode "$forge" forgejo .forgejo
 drop_mode "$provisioning" hypervisor infra/hypervisor
+drop_mode "$api" public test/e2e/platform/external-client.spec.ts
+
+# The `internal` api mode runs no Hydra: no token endpoint and no machine client, per ADR-0304.
+if [ "$api" = internal ]; then
+  yq -i '.hydra.enabled = false' infra/helm/platform/ory/values.yaml
+  for values in infra/gitops/platform/*/values.yaml; do
+    yq -i 'del(.hydra) | del(.apiClients)' "$values"
+  done
+  yq -i 'select(.metadata.name != "hydra-public")' infra/gateway/ingressroutes.yaml
+  detail "removed Hydra, its token route, and the machine clients, the files of the public api mode"
+fi
 
 bash scripts/forge-mode.sh "$forge"
 
 printf '%s\n' "# The identity of the project, per ADR-0003 and ADR-0117. \`just init\` writes it, and the scripts of infra/ read it." \
-  "slug: ${slug}" "apex: ${apex}" "forge: ${forge}" "provisioning: ${provisioning}" >infra/project.yaml
+  "slug: ${slug}" "apex: ${apex}" "forge: ${forge}" "provisioning: ${provisioning}" "api: ${api}" >infra/project.yaml
 
 # The template scope and the scripts that run once. A copy made with `nix flake new` has no template/ folder.
 if [ -d template ]; then

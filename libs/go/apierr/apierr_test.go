@@ -9,9 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ogen-go/ogen/ogenerrors"
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/tabmadi/sovereign-platform-template/libs/go/apierr"
+	"github.com/tabmadi/sovereign-platform-template/libs/go/apiversion"
 )
 
 // The test asserts the marshalled JSON and not the struct. A struct-level assertion cannot see a renamed tag, and a
@@ -159,4 +161,13 @@ func marshal(t *testing.T, e *apierr.Error) map[string]any {
 		t.Fatalf("unmarshal response: %v", err)
 	}
 	return body
+}
+
+func TestAMissingAPIVersionIsItsOwnProblemType(t *testing.T) {
+	t.Parallel()
+	param := &ogenerrors.DecodeParamError{Name: apiversion.Header, In: "header", Err: errors.New("missing")}
+	e, ok := apierr.As(&ogenerrors.DecodeParamsError{Err: param})
+	if !ok || e.Status != http.StatusBadRequest || e.Type != apierr.InvalidAPIVersion {
+		t.Fatalf("got %+v, %v", e, ok)
+	}
 }

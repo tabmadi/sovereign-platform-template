@@ -63,7 +63,7 @@ type Invoker interface {
 	// List all organizations.
 	//
 	// GET /orgs
-	ListOrgs(ctx context.Context) ([]Org, error)
+	ListOrgs(ctx context.Context, params ListOrgsParams) ([]Org, error)
 	// OnIdentityCreated invokes onIdentityCreated operation.
 	//
 	// Kratos post-registration webhook. Creates a personal org for the new identity.
@@ -193,6 +193,20 @@ func (c *Client) sendDeleteOrg(ctx context.Context, params DeleteOrgParams) (res
 	r, err := ht.NewRequest(ctx, "DELETE", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"
@@ -496,6 +510,20 @@ func (c *Client) sendGetOrg(ctx context.Context, params GetOrgParams) (res *Org,
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -642,12 +670,12 @@ func (c *Client) sendListMemberSubjects(ctx context.Context, params ListMemberSu
 // List all organizations.
 //
 // GET /orgs
-func (c *Client) ListOrgs(ctx context.Context) ([]Org, error) {
-	res, err := c.sendListOrgs(ctx)
+func (c *Client) ListOrgs(ctx context.Context, params ListOrgsParams) ([]Org, error) {
+	res, err := c.sendListOrgs(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListOrgs(ctx context.Context) (res []Org, err error) {
+func (c *Client) sendListOrgs(ctx context.Context, params ListOrgsParams) (res []Org, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listOrgs"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -692,6 +720,20 @@ func (c *Client) sendListOrgs(ctx context.Context) (res []Org, err error) {
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"
@@ -879,6 +921,20 @@ func (c *Client) sendUpdateOrg(ctx context.Context, request *OrgInput, params Up
 	}
 	if err := encodeUpdateOrgRequest(request, r); err != nil {
 		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"

@@ -13,7 +13,7 @@ type Handler interface {
 	// Create a product.
 	//
 	// POST /products
-	CreateProduct(ctx context.Context, req *ProductInput) (*Product, error)
+	CreateProduct(ctx context.Context, req *ProductInput, params CreateProductParams) (*Product, error)
 	// DeleteProduct implements deleteProduct operation.
 	//
 	// Delete a product.
@@ -31,7 +31,7 @@ type Handler interface {
 	// List all products.
 	//
 	// GET /products
-	ListProducts(ctx context.Context) ([]Product, error)
+	ListProducts(ctx context.Context, params ListProductsParams) ([]Product, error)
 	// UpdateProduct implements updateProduct operation.
 	//
 	// Update a product.

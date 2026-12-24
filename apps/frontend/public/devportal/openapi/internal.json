@@ -122,7 +122,12 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ]
       },
       "post": {
         "operationId": "createProduct",
@@ -155,7 +160,12 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ]
       }
     },
     "/products/{id}": {
@@ -166,6 +176,9 @@
           "products"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -199,6 +212,9 @@
           "products"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -243,6 +259,9 @@
           "products"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -379,7 +398,12 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ]
       },
       "post": {
         "operationId": "checkout",
@@ -388,6 +412,9 @@
         ],
         "description": "Starts the Checkout Temporal saga, per ADR-0302. It is idempotent on the\nIdempotency-Key header: a retry of the same request returns the order that the\nfirst one created and does not place a second order.\n",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -436,6 +463,9 @@
         ],
         "parameters": [
           {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -470,6 +500,9 @@
           "orders"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -555,7 +588,12 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ]
       }
     },
     "/orgs/{id}": {
@@ -566,6 +604,9 @@
           "orgs"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -599,6 +640,9 @@
           "orgs"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -643,6 +687,9 @@
           "orgs"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -770,7 +817,12 @@
           "default": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          }
+        ]
       },
       "post": {
         "operationId": "createCharge",
@@ -779,6 +831,9 @@
         ],
         "description": "Starts the Charge Temporal workflow. It is idempotent on the Idempotency-Key header.\nReturns a workflow handle, per ADR-0302.\n",
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -826,6 +881,9 @@
         ],
         "parameters": [
           {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -860,6 +918,9 @@
           "charges"
         ],
         "parameters": [
+          {
+            "$ref": "#/components/parameters/ApiVersion"
+          },
           {
             "name": "id",
             "in": "path",
@@ -1394,6 +1455,21 @@
           },
           "status": "settled"
         }
+      }
+    },
+    "parameters": {
+      "ApiVersion": {
+        "name": "Api-Version",
+        "in": "header",
+        "required": true,
+        "description": "The contract date that the caller is written against. The response echoes it.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "2026-12-24"
+          ]
+        },
+        "example": "2026-12-24"
       }
     }
   }

@@ -12,7 +12,14 @@ import (
 
 var (
 	rn4AllowedHeaders = map[string]string{
-		"POST": "Content-Type,Idempotency-Key",
+		"GET":  "Api-Version",
+		"POST": "Api-Version,Content-Type,Idempotency-Key",
+	}
+	rn2AllowedHeaders = map[string]string{
+		"GET": "Api-Version",
+	}
+	rn3AllowedHeaders = map[string]string{
+		"POST": "Api-Version",
 	}
 	rn8AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
@@ -122,7 +129,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						default:
 							s.notAllowed(w, r, notAllowedParams{
 								allowedMethods: "GET",
-								allowedHeaders: nil,
+								allowedHeaders: rn2AllowedHeaders,
 								acceptPost:     "",
 								acceptPatch:    "",
 							})
@@ -149,7 +156,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							default:
 								s.notAllowed(w, r, notAllowedParams{
 									allowedMethods: "POST",
-									allowedHeaders: nil,
+									allowedHeaders: rn3AllowedHeaders,
 									acceptPost:     "",
 									acceptPatch:    "",
 								})

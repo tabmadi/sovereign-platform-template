@@ -26,6 +26,14 @@ OTLP_PORT="${PERF_OTLP_PORT:-14317}"
 
 k6_args=(run "$script")
 
+# The contract date of every /api call, per ADR-0303, from its one source.
+PERF_API_VERSION="$(sed -n 's/^export const API_VERSION = "\(.*\)";$/\1/p' ../../libs/ts/api-version/index.ts)"
+[ -n "$PERF_API_VERSION" ] || {
+  echo "no API_VERSION in ../../libs/ts/api-version/index.ts" >&2
+  exit 1
+}
+export PERF_API_VERSION
+
 # Anonymous usage reporting is off, the same as the phone-home setting for Temporal and MinIO in this repo.
 k6_args+=(--no-usage-report)
 

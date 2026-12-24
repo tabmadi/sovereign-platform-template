@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 229 |
-| Review-enforced | 480 |
-| **Total** | **709** |
+| Machine-enforced | 231 |
+| Review-enforced | 481 |
+| **Total** | **712** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -668,12 +668,14 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | gRPC, Connect-RPC, GraphQL, and tRPC are not used. | review |
 | OpenAPI YAML is hand-written. TypeSpec and equal authoring layers are not used. | review |
 | A spec change is a PR. Merge is blocked until vacuum passes and `just gen` produces no diff. | `lint-openapi, ci-gen` in CI |
-| The API serves a single live version: the current production release. There is no version in the path or in a header, and no support window. | review |
-| A breaking contract change ships in one PR with its co-shipped caller, fixtures included. The previous shape is not kept alive. | review |
-| Expand and contract is allowed only when one PR would be too large to review. The old shape then goes in a later release. | review |
+| Every edge operation declares the shared `ApiVersion` header. A missing or unknown date is a 400 of type `urn:problem-type:api:invalid_api_version`. There is no version in the path. | `lint-prose` in CI |
+| A response below 400 echoes `Api-Version`, and every response sends `Vary: Api-Version`. | review |
+| First-party TypeScript callers send the date of `@libs/api-version`. | review |
+| A breaking change to an `internal` operation ships in one PR with its caller, fixtures included. Expand and contract is allowed only when one PR would be too large to review. | review |
+| A breaking change to a `public` operation adds a date, and a response layer maps the new shape back to the previous date. At most two dates are live, and the previous one is sunset with `Deprecation`, `Sunset`, and `Link`. | standard: RFC 9745, RFC 8594 |
+| The public contract and its Redoc page are anonymous at `/docs/api`. | review |
 | The frontend sets the Next.js `deploymentId` to its build version, so a tab from an older build reloads on its next navigation. | review |
 | `oasdiff` labels breaking changes for review. It is not a version gate. | `ci-lint` in CI |
-| Online versioning is deferred behind the trigger of a consumer outside lockstep, and the default does not operate it. It consists of a date `Api-Version` header, an N-1 window, `Deprecation`, `Sunset`, and `Link` headers, and a response-transformation layer bounded to N-1. | review |
 
 ## ADR-0304: Identity and Authorization
 
@@ -683,7 +685,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | The application security bar is OWASP ASVS 5.0 Level 2 for first-party surfaces. Vendored operator tooling is out of scope, and the exclusion is stated, not assumed. | standard: OWASP ASVS 5.0 L2 |
 | Ory Kratos owns human identity. There is no alternate user store. | review |
-| Ory Hydra issues external tokens, and it is deployed only for projects that expose a public API. No service issues its own tokens. Access tokens are `at+jwt`. The authorization-code grant requires PKCE for every client. Implicit and resource-owner-password grants are disabled. | standard: RFC 9068, RFC 7636, OIDC Core |
+| Ory Hydra issues external tokens in the `public` api mode. No service issues its own tokens. Access tokens are JWTs. Machine clients use the client-credentials grant, and PKCE is enforced for every client. Implicit and resource-owner-password grants are disabled. | standard: RFC 9068, RFC 7636, OIDC Core |
+| A machine client acts for the one org that its registration names. The token hook of `authz` puts that org into the token, and a client with no org gets no token. | review |
 | The login UI is the Next.js app that drives Kratos self-service flows. Hosted pages are not used. | review |
 | The password policy is `min_password_length: 12` plus `identifier_similarity_check_enabled: true` in every environment. The breach check is off by default and enabled per environment where the egress exists. It is never enabled where the egress does not exist, because it then fails open silently. | standard: NIST SP 800-63B |
 | The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. | standard: RFC 6265bis |
@@ -725,7 +728,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Static browser-security headers are a Traefik middleware on all responses. The per-request CSP nonce belongs to the frontend. | review |
 | An Oathkeeper rule checks the Origin of every cookie-authenticated state-changing request. Bearer-token traffic is exempt. | review |
 | The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. | `lint-prose` in CI |
-| Hydra is deployed only for projects that expose a public API or external machine clients. | review |
+| Hydra runs in the `public` api mode, and its token endpoint `/oauth2/token` is on the product host behind the rate limit of the auth routes. | review |
 | A project that needs tiered per-API-key quotas adds a full gateway for its own routes by its own decision. It is not the platform default. | review |
 | A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. | `lint-l7-routes` in CI |
 | A service that performs a monetary mutation limits its east-west callers to routes. | review |
@@ -738,7 +741,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
-| A project that ships a public API adds an external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain. | review |
+| The public API reference is an apex subdirectory, `/docs/api`. A partner credential dashboard, when it exists, is on its own subdomain. | review |
 | Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public. | review |
 | The public API docs portal is anonymous. Only credential management is authenticated. | review |
 | The service API is a flat resource namespace at `<host>/api/<resource>`, never per-service, and each resource belongs to one service. | `lint-prose` in CI |

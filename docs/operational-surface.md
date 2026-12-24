@@ -34,6 +34,7 @@ Together, the columns are the demand side of the capacity question in [ADR-0000]
 | Forgejo | Source control, review, pipelines, and work tracking | **delivery, review, and planning together**, because CI and the task manager also run in the forge, per [0115](adr/0115-work-tracking.md). Running workloads are not touched | upgrades, runner capacity, and the host it runs on. Its Postgres is also on that host, outside the cluster, per [0116](adr/0116-forge-and-pipelines.md) | knowing that CI also runs in the forge. So an outage stops delivery as well as review | [0116](adr/0116-forge-and-pipelines.md) |
 | zot | Image registry, and the store for signatures and attestations | **every pod start for an image that is not cached**: scale-ups, node replacements, and deploys | retention as a committed config file. Upgrades | knowing that pods pull from it. So an outage means that no new workload can start anywhere in the cluster | [0113](adr/0113-supply-chain-security.md) |
 | Kratos | Identity and authentication | **login, registration, and recovery.** Existing sessions stay valid until they expire | config and schema migrations on upgrade. Of all platform data, the identity data is the hardest to migrate | reading the self-service flows, AAL levels, and session semantics under pressure | [0304](adr/0304-identity-and-authorization.md) |
+| Hydra | Tokens of machine clients, in the `public` api mode of [0117](adr/0117-updates-and-setup-modes.md) | **every call of a machine client.** A browser session does not change | client registrations in values, and its token hook in `authz` | the client-credentials grant, the token hook, and the JWT checks of the edge | [0304](adr/0304-identity-and-authorization.md) |
 | Oathkeeper | Edge authorization through forward-auth | **every authenticated request**. It is the only component that mints the identity headers that services read | keeping the rule set in step with routes when services are added | JWKS, session-cookie validation, and the header contract that every service downstream trusts | [0305](adr/0305-edge-auth-and-traffic-policy.md), [0304](adr/0304-identity-and-authorization.md) |
 | sops-operator | Secret decryption | **the deploy path for anything with a new or rotated secret.** Decrypted secrets already in the cluster keep working | recipient changes at every onboarding and offboarding: `sops updatekeys` across every encrypted file, and rotation of every secret that a leaving engineer could read. Cluster-key rotation with an overlap window | the ops-recovery key, kept offline on the hardware tokens of more than one person | [0202](adr/0202-secrets.md) |
 | Kyverno | Admission policy for image signatures and digest pins | **the deploy path, across the cluster.** A failing webhook blocks admission for everything it matches, and this includes the fix, per [ADR-0203](adr/0203-policy-enforcement.md) | policy upkeep. Keeping the current and previous public keys through a signing-key rotation window | seeing that a failing admission webhook blocks deploys across the cluster, and knowing the intended break-glass | [0113](adr/0113-supply-chain-security.md) |
@@ -87,11 +88,10 @@ These components do not ship by default. Each one is a variant that the Core flo
 
 ### Opt-in: behind a flag, off unless a project asks
 
-These are real components that most instances never need. A project flag controls each one, with the same pattern as `hydra.enabled`.
+These are real components that most instances never need. A project flag controls each one.
 
 | Component | Concern | Flag or ADR |
 | --- | --- | --- |
-| Hydra | OAuth2 provider for third-party API clients | [0304](adr/0304-identity-and-authorization.md) |
 | oauth2-proxy | The forge sign-in gate of the design previews. `oauth2Proxy.enabled` turns it on where design previews run | [0306](adr/0306-trust-tiers-and-urls.md) |
 | desk | Planning and time over the forge's issues. The values file `infra/gitops/services/<env>/values/desk.yaml` turns it on in that environment | [0115](adr/0115-work-tracking.md) |
 

@@ -43,6 +43,28 @@ spec:
   # No egress rules. The baseline in `00-baseline.yaml` already grants Kratos everything it needs: DNS, reach inside
   # the namespace to Postgres and the orgs registration webhook, and the API server.
 ---
+## Hydra, per ADR-0304. Traefik reaches the public port for the token endpoint, and Oathkeeper reads the keys there.
+## The admin port has two callers: hydra-maester, which registers the clients, and authz, whose token hook reads one.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ory-hydra
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hydra
+  ingress:
+    - fromEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: kube-system }
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: oathkeeper }
+      toPorts:
+        - ports: [{ port: "4444", protocol: TCP }]
+    - fromEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: ory-hydra-maester }
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: authz }
+      toPorts:
+        - ports: [{ port: "4445", protocol: TCP }]
+---
 ## Oathkeeper, the edge auth gate. Traefik forwards through the proxy on 4455, and
 ## queries the decision API on 4456.
 apiVersion: cilium.io/v2

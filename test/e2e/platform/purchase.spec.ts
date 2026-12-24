@@ -1,6 +1,6 @@
 // The full purchase scenario, end to end through the real UIs, per ADR-0601.
 import { expect, test } from "@playwright/test";
-import { BASE_URL, NO_SESSION, OPERATOR_STATE, opsURL } from "../fixtures/env";
+import { API_HEADERS, BASE_URL, NO_SESSION, OPERATOR_STATE, opsURL } from "../fixtures/env";
 import { portForward } from "../fixtures/kube";
 import { register, passwordLogin } from "../fixtures/kratos";
 import { tempoSearchByOrderId, TEMPO_PORT, tempoTraceServices } from "../fixtures/observability";
@@ -34,7 +34,7 @@ test.describe("full purchase scenario", () => {
       if (productId) {
         await fetch(`http://127.0.0.1:${CATALOG_PORT}/products/${productId}`, {
           method: "DELETE",
-          headers: { "x-user-id": "admin-console" },
+          headers: { ...API_HEADERS, "x-user-id": "admin-console" },
         });
       }
     } catch {
@@ -77,7 +77,7 @@ test.describe("full purchase scenario", () => {
       await expect(page.getByText(PRODUCT_NAME)).toBeVisible({ timeout: 30_000 });
 
       // Find the new product's id from catalog, because the checkout form takes a UUID.
-      const res = await fetch(`http://127.0.0.1:${CATALOG_PORT}/products`);
+      const res = await fetch(`http://127.0.0.1:${CATALOG_PORT}/products`, { headers: API_HEADERS });
       const products = await readJson<Array<{ id: string; name: string }>>(res);
       productId = products.find((p) => p.name === PRODUCT_NAME)?.id ?? "";
       expect(productId, "created product resolvable in catalog").toBeTruthy();
@@ -114,7 +114,7 @@ test.describe("full purchase scenario", () => {
 
     // Only an operator can list every order, per ADR-0304. So this uses the console's service identity, the same way as the console. The call is port-forwarded, so the edge never strips the header.
     const ordersRes = await fetch(`http://127.0.0.1:${ORDERS_PORT}/orders`, {
-      headers: { "x-user-id": "admin-console" },
+      headers: { ...API_HEADERS, "x-user-id": "admin-console" },
     });
     const orders = await readJson<Array<{ id: string; product_id: string; status: string }>>(ordersRes);
     const last = orders.filter((o) => o.product_id === productId).at(-1);

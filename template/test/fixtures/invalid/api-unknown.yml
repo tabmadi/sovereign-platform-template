@@ -1,0 +1,7 @@
+# The api mode is public or internal, and nothing else.
+project_name: Bad
+project_slug: badapi
+module_path: github.com/bad/badapi
+apex_host: badapi.example
+image_registry: ghcr.io/bad/badapi
+api: partner

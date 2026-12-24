@@ -206,7 +206,7 @@ func (h *Handlers) GetOrder(ctx context.Context, params orders.GetOrderParams) (
 	}, nil
 }
 
-func (h *Handlers) ListOrders(ctx context.Context) ([]orders.Order, error) {
+func (h *Handlers) ListOrders(ctx context.Context, _ orders.ListOrdersParams) ([]orders.Order, error) {
 	// Every order, not only the caller's. It is a back-office view with
 	// `x-audience: internal`, so it is operator-gated and not scoped.
 	err := h.requireOperator(ctx, "listing every order")

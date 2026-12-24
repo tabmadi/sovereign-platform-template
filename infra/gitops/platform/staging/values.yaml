@@ -100,6 +100,11 @@ kratos:
 oathkeeper:
   oathkeeper:
     config:
+      # The issuer of this environment's Hydra, per ADR-0304.
+      authenticators:
+        jwt:
+          config:
+            trusted_issuers: ["https://staging.example.com/"]
       errors:
         handlers:
           redirect:
@@ -114,3 +119,11 @@ policies:
 # The private address of each etcd member, from `infra/talos/inventory/staging/nodes.yml`, per ADR-0500.
 etcdMetrics:
   addresses: ["10.0.2.11", "10.0.2.12", "10.0.2.13"]
+
+# The issuer of machine-client tokens, per ADR-0304. Oathkeeper above trusts the same URL.
+hydra:
+  hydra:
+    config:
+      urls:
+        self:
+          issuer: https://staging.example.com/

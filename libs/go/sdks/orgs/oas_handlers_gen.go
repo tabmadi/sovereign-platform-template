@@ -137,6 +137,10 @@ func (s *Server) handleDeleteOrgRequest(args [1]string, argsEscaped bool, w http
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+				{
 					Name: "id",
 					In:   "path",
 				}: params.ID,
@@ -630,6 +634,10 @@ func (s *Server) handleGetOrgRequest(args [1]string, argsEscaped bool, w http.Re
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+				{
 					Name: "id",
 					In:   "path",
 				}: params.ID,
@@ -921,8 +929,23 @@ func (s *Server) handleListOrgsRequest(args [0]string, argsEscaped bool, w http.
 
 			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
 		}
-		err error
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ListOrgsOperation,
+			ID:   "listOrgs",
+		}
 	)
+	params, err := decodeListOrgsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
+		return
+	}
 
 	var rawBody []byte
 
@@ -935,14 +958,19 @@ func (s *Server) handleListOrgsRequest(args [0]string, argsEscaped bool, w http.
 			OperationID:      "listOrgs",
 			Body:             nil,
 			RawBody:          rawBody,
-			Params:           middleware.Parameters{},
-			ParamsStruct:     nil,
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+			},
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = struct{}
+			Params   = ListOrgsParams
 			Response = []Org
 		)
 		response, err = middleware.HookMiddleware[
@@ -952,14 +980,14 @@ func (s *Server) handleListOrgsRequest(args [0]string, argsEscaped bool, w http.
 		](
 			m,
 			mreq,
-			nil,
+			unpackListOrgsParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.ListOrgs(ctx)
+				response, err = s.h.ListOrgs(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.ListOrgs(ctx)
+		response, err = s.h.ListOrgs(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorStatusCode](err); ok {
@@ -1265,6 +1293,10 @@ func (s *Server) handleUpdateOrgRequest(args [1]string, argsEscaped bool, w http
 			Body:             request,
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
 				{
 					Name: "id",
 					In:   "path",

@@ -1,0 +1,11 @@
+{
+  "name": "@libs/api-version",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The contract date that the TypeScript callers send in Api-Version, per ADR-0303.",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "types": "./index.ts"
+}

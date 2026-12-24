@@ -12,6 +12,40 @@ func (s *ErrorStatusCode) Error() string {
 	return fmt.Sprintf("code %d: %+v", s.StatusCode, s.Response)
 }
 
+type ApiVersion string
+
+const (
+	ApiVersion20261224 ApiVersion = "2026-12-24"
+)
+
+// AllValues returns all ApiVersion values.
+func (ApiVersion) AllValues() []ApiVersion {
+	return []ApiVersion{
+		ApiVersion20261224,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s ApiVersion) MarshalText() ([]byte, error) {
+	switch s {
+	case ApiVersion20261224:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *ApiVersion) UnmarshalText(data []byte) error {
+	switch ApiVersion(data) {
+	case ApiVersion20261224:
+		*s = ApiVersion20261224
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
 // A payment charge against an order.
 // Ref: #/components/schemas/Charge
 type Charge struct {

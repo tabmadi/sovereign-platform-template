@@ -21,7 +21,11 @@ const allowedOrigins = edgeOrigin ? [new URL(edgeOrigin).host] : [];
 const nextConfig = {
   output: "standalone",
   // A workspace package of TypeScript source, not a built dependency.
-  transpilePackages: ["@libs/id"],
+  transpilePackages: ["@libs/api-version", "@libs/id"],
+  // The route of the API reference reads this file at runtime, so the standalone output must carry it, per ADR-0303.
+  outputFileTracingIncludes: {
+    "/docs/api/redoc.js": ["../../node_modules/redoc/bundles/redoc.standalone.js"],
+  },
   reactStrictMode: true,
   // The repository keeps one AGENTS.md at its root, so `next dev` must not write its own, per AGENTS.md.
   agentRules: false,

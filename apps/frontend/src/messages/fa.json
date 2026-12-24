@@ -85,6 +85,10 @@
     "description": "مرجع API داخلی برای همهٔ سرویس‌ها.",
     "download": "دانلود سند داخلی OpenAPI"
   },
+  "apiReference": {
+    "title": "مرجع API",
+    "description": "عملیات عمومی API، همراه با سرآیند Api-Version که هر فراخوانی می‌فرستد."
+  },
   "analytics": {
     "title": "تحلیل محصول",
     "description": "رویدادهای {days, plural, one {یک روز} other {# روز}} گذشته. نشست‌ها تعداد افراد است. رخدادها تعداد دفعات است.",

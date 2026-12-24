@@ -5,6 +5,7 @@
     "apps/admin",
     "apps/desk",
     "apps/frontend",
+    "libs/ts/api-version",
     "libs/ts/id",
     "libs/ts/money",
     "libs/ts/schemas",

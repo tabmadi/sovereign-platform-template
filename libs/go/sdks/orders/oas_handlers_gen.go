@@ -137,6 +137,10 @@ func (s *Server) handleCancelOrderRequest(args [1]string, argsEscaped bool, w ht
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+				{
 					Name: "id",
 					In:   "path",
 				}: params.ID,
@@ -313,6 +317,10 @@ func (s *Server) handleCheckoutRequest(args [0]string, argsEscaped bool, w http.
 			Body:             request,
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
 				{
 					Name: "Idempotency-Key",
 					In:   "header",
@@ -808,6 +816,10 @@ func (s *Server) handleGetOrderRequest(args [1]string, argsEscaped bool, w http.
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+				{
 					Name: "id",
 					In:   "path",
 				}: params.ID,
@@ -1099,8 +1111,23 @@ func (s *Server) handleListOrdersRequest(args [0]string, argsEscaped bool, w htt
 
 			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
 		}
-		err error
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ListOrdersOperation,
+			ID:   "listOrders",
+		}
 	)
+	params, err := decodeListOrdersParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
+		return
+	}
 
 	var rawBody []byte
 
@@ -1113,14 +1140,19 @@ func (s *Server) handleListOrdersRequest(args [0]string, argsEscaped bool, w htt
 			OperationID:      "listOrders",
 			Body:             nil,
 			RawBody:          rawBody,
-			Params:           middleware.Parameters{},
-			ParamsStruct:     nil,
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+			},
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = struct{}
+			Params   = ListOrdersParams
 			Response = []Order
 		)
 		response, err = middleware.HookMiddleware[
@@ -1130,14 +1162,14 @@ func (s *Server) handleListOrdersRequest(args [0]string, argsEscaped bool, w htt
 		](
 			m,
 			mreq,
-			nil,
+			unpackListOrdersParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.ListOrders(ctx)
+				response, err = s.h.ListOrders(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.ListOrders(ctx)
+		response, err = s.h.ListOrders(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorStatusCode](err); ok {

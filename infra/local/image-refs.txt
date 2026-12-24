@@ -10,6 +10,8 @@
 # One file, not two, because the set is one decision, and a second list needs upkeep.
 base alpine/k8s:1.37.2
 base docker.io/busybox:stable
+base docker.io/oryd/hydra-maester:v0.0.42
+base docker.io/oryd/hydra:v26.2.0
 base docker.io/oryd/kratos:v26.2.0
 base docker.io/oryd/oathkeeper:v26.2.0
 base docker.io/traefik:v3.7.19

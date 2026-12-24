@@ -164,7 +164,13 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /**
+         * @description The contract date that the caller is written against. The response echoes it.
+         * @example 2026-12-24
+         */
+        ApiVersion: "2026-12-24";
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -174,7 +180,13 @@ export interface operations {
     listProducts: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -195,7 +207,13 @@ export interface operations {
     createProduct: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -221,7 +239,13 @@ export interface operations {
     getProduct: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Product id. */
                 id: components["schemas"]["ProductId"];
@@ -245,7 +269,13 @@ export interface operations {
     updateProduct: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Id of the product to update. */
                 id: components["schemas"]["ProductId"];
@@ -274,7 +304,13 @@ export interface operations {
     deleteProduct: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Id of the product to delete. */
                 id: components["schemas"]["ProductId"];

@@ -137,7 +137,8 @@ These are the security controls that every instance of this platform holds. Each
 | --- | --- |
 | The application security bar is OWASP ASVS 5.0 Level 2 for first-party surfaces. Vendored operator tooling is out of scope, and the exclusion is stated, not assumed. | standard: OWASP ASVS 5.0 L2 |
 | Ory Kratos owns human identity. There is no alternate user store. | review |
-| Ory Hydra issues external tokens, and it is deployed only for projects that expose a public API. No service issues its own tokens. Access tokens are `at+jwt`. The authorization-code grant requires PKCE for every client. Implicit and resource-owner-password grants are disabled. | standard: RFC 9068, RFC 7636, OIDC Core |
+| Ory Hydra issues external tokens in the `public` api mode. No service issues its own tokens. Access tokens are JWTs. Machine clients use the client-credentials grant, and PKCE is enforced for every client. Implicit and resource-owner-password grants are disabled. | standard: RFC 9068, RFC 7636, OIDC Core |
+| A machine client acts for the one org that its registration names. The token hook of `authz` puts that org into the token, and a client with no org gets no token. | review |
 | The login UI is the Next.js app that drives Kratos self-service flows. Hosted pages are not used. | review |
 | The password policy is `min_password_length: 12` plus `identifier_similarity_check_enabled: true` in every environment. The breach check is off by default and enabled per environment where the egress exists. It is never enabled where the egress does not exist, because it then fails open silently. | standard: NIST SP 800-63B |
 | The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. | standard: RFC 6265bis |
@@ -179,7 +180,7 @@ These are the security controls that every instance of this platform holds. Each
 | Static browser-security headers are a Traefik middleware on all responses. The per-request CSP nonce belongs to the frontend. | review |
 | An Oathkeeper rule checks the Origin of every cookie-authenticated state-changing request. Bearer-token traffic is exempt. | review |
 | The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. | `lint-prose` in CI |
-| Hydra is deployed only for projects that expose a public API or external machine clients. | review |
+| Hydra runs in the `public` api mode, and its token endpoint `/oauth2/token` is on the product host behind the rate limit of the auth routes. | review |
 | A project that needs tiered per-API-key quotas adds a full gateway for its own routes by its own decision. It is not the platform default. | review |
 | A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. | `lint-l7-routes` in CI |
 | A service that performs a monetary mutation limits its east-west callers to routes. | review |
@@ -192,7 +193,7 @@ These are the security controls that every instance of this platform holds. Each
 | Control | Enforced by |
 | --- | --- |
 | Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](adr/0701-product-design-and-discovery.md). | review |
-| A project that ships a public API adds an external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain. | review |
+| The public API reference is an apex subdirectory, `/docs/api`. A partner credential dashboard, when it exists, is on its own subdomain. | review |
 | Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public. | review |
 | The public API docs portal is anonymous. Only credential management is authenticated. | review |
 | The service API is a flat resource namespace at `<host>/api/<resource>`, never per-service, and each resource belongs to one service. | `lint-prose` in CI |

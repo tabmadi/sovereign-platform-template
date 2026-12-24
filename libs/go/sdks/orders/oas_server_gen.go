@@ -52,7 +52,7 @@ type Handler interface {
 	// List all orders.
 	//
 	// GET /orders
-	ListOrders(ctx context.Context) ([]Order, error)
+	ListOrders(ctx context.Context, params ListOrdersParams) ([]Order, error)
 	// NewError creates *ErrorStatusCode from error returned by handler.
 	//
 	// Used for common default response.

@@ -86,6 +86,8 @@ paths:
                       currency: EUR
                     status: refunded
         default: { $ref: "#/components/responses/Error" }
+      parameters:
+        - $ref: "#/components/parameters/ApiVersion"
     post:
       operationId: createCharge
       tags: [charges]
@@ -93,6 +95,7 @@ paths:
         Starts the Charge Temporal workflow. It is idempotent on the Idempotency-Key header.
         Returns a workflow handle, per ADR-0302.
       parameters:
+        - $ref: "#/components/parameters/ApiVersion"
         - {
             name: Idempotency-Key,
             in: header,
@@ -119,6 +122,7 @@ paths:
       description: Fetch a charge by id.
       tags: [charges]
       parameters: [
+        { $ref: "#/components/parameters/ApiVersion" },
         {
           name: id,
           in: path,
@@ -146,6 +150,7 @@ paths:
       description: Refund a settled charge. Starts the Refund workflow, per ADR-0302.
       tags: [charges]
       parameters: [
+        { $ref: "#/components/parameters/ApiVersion" },
         {
           name: id,
           in: path,
@@ -170,6 +175,20 @@ paths:
               schema: { $ref: "#/components/schemas/WorkflowHandle" }
         default: { $ref: "#/components/responses/Error" }
 components:
+  parameters:
+    # >>> shared-components: parameters. Generated from .config/shared-components.yaml. Do not edit
+    # The contract date of the caller, per ADR-0303. A missing or unknown date is a 400, so a client never drifts onto a
+    # new shape. The first breaking change adds a date, and a response layer maps the new shape back one version.
+    ApiVersion:
+      name: Api-Version
+      in: header
+      required: true
+      description: The contract date that the caller is written against. The response echoes it.
+      schema:
+        type: string
+        enum: ["2026-12-24"]
+      example: "2026-12-24"
+    # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
     Error:

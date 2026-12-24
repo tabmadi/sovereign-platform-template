@@ -188,9 +188,9 @@ The Origin check backs up the `SameSite=Lax` cookie of [ADR-0304](0304-identity-
 
 There is no gateway-specific API-definition codegen. The spec drives service codegen, and the edge does not consume it.
 
-### Hydra is a public-API flag
+### Hydra issues the tokens of machine clients
 
-Hydra issues OAuth2 tokens for third-party and external machine clients. **Internal-only projects do not deploy it.** Kratos, Oathkeeper, and OpenFGA are the internal stack. A project that exposes a public API sets `hydra.enabled`. Oathkeeper then validates those JWTs and converts them to the same identity headers. So **the internal request shape does not change**.
+Hydra issues client-credentials tokens to machine clients, per [ADR-0304](0304-identity-and-authorization.md). It runs in the `public` api mode, the default of [ADR-0117](0117-updates-and-setup-modes.md). The `internal` mode removes it. Its token endpoint is on the product host at `/oauth2/token`, behind the rate limit of the auth routes. Oathkeeper validates the JWTs and converts them to the same identity headers, with the org of the client from the token. So **the internal request shape does not change**.
 
 ### Authz boundary
 
@@ -238,7 +238,7 @@ The developer portal, and the public portal when it exists, serve the specs as *
 - Static browser-security headers are a Traefik middleware on all responses. The per-request CSP nonce belongs to the frontend.
 - An Oathkeeper rule checks the Origin of every cookie-authenticated state-changing request. Bearer-token traffic is exempt.
 - The edge routes each resource prefix to its backing service, and the route table is the single registry of resource ownership. `(CI: lint-prose)`
-- Hydra is deployed only for projects that expose a public API or external machine clients.
+- Hydra runs in the `public` api mode, and its token endpoint `/oauth2/token` is on the product host behind the rate limit of the auth routes.
 - A project that needs tiered per-API-key quotas adds a full gateway for its own routes by its own decision. It is not the platform default.
 - A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. `(CI: lint-l7-routes)`
 - A service that performs a monetary mutation limits its east-west callers to routes.

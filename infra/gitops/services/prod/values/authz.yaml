@@ -19,7 +19,8 @@ migrations:
 # Not exposed at the edge, so the chart's default rule from Traefik to the server port must be off.
 networkPolicy:
   allowFromGateway: false
-  allowFrom: [oathkeeper, admin, frontend]
+  # Hydra calls the token hook, per ADR-0304.
+  allowFrom: [oathkeeper, admin, frontend, hydra]
 secrets:
   envFrom: [openfga-creds]
 env:

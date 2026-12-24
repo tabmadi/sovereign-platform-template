@@ -75,7 +75,7 @@ func (UnimplementedHandler) ListOrderSubjects(ctx context.Context, params ListOr
 // List all orders.
 //
 // GET /orders
-func (UnimplementedHandler) ListOrders(ctx context.Context) (r []Order, _ error) {
+func (UnimplementedHandler) ListOrders(ctx context.Context, params ListOrdersParams) (r []Order, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

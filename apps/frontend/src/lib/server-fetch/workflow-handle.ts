@@ -1,3 +1,4 @@
+import { API_VERSION } from "@libs/api-version";
 import { raiseForAuthDenial } from "@/lib/auth/denial";
 import { readJson } from "@/lib/json";
 
@@ -39,8 +40,10 @@ export async function pollWorkflow<T extends TerminalResource>(
     if (signal?.aborted === true) {
       throw new Error("aborted");
     }
+    // The result is an `/api` resource, so the poll names the contract date like every other call, per ADR-0303.
     // biome-ignore lint/performance/noAwaitInLoops: workflow polling is intentionally sequential
     const res = await fetch(handle.result_url, {
+      headers: { "Api-Version": API_VERSION },
       cache: "no-store",
       ...(signal ? { signal } : {}),
     });

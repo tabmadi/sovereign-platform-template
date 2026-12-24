@@ -7,6 +7,15 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
+func (s ApiVersion) Validate() error {
+	switch s {
+	case "2026-12-24":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
 func (s *Charge) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer

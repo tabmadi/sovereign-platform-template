@@ -20,6 +20,6 @@ The edge fetches keys from the issuer's JWKS endpoint and caches them. No servic
 
 ## After validation
 
-On success, Oathkeeper removes any identity headers that the client sent. It then injects the authoritative `X-User-Id`, `X-Org-Id`, and `X-Roles` headers from the token claims `sub`, `org_id`, and `roles`. After the edge there are no tokens. Services read identity only from these headers through `libs/go/authmw/`, per [ADR-0304](../adr/0304-identity-and-authorization.md).
+On success, Oathkeeper removes any identity headers that the client sent. It then injects the authoritative `X-User-Id` from `sub`, the id of the machine client. It injects `X-Org-Id` from `ext.org_id`, which the token hook of `authz` adds. A machine client carries no `X-Roles`. After the edge there are no tokens. Services read identity only from these headers through `libs/go/authmw/`, per [ADR-0304](../adr/0304-identity-and-authorization.md).
 
 On failure, the edge rejects the request with `401`. The request never reaches a backend.

@@ -13,6 +13,7 @@ import (
 	"github.com/tabmadi/sovereign-platform-template/libs/go/apierr"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/authz"
 	authzsdk "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/authz"
+	"github.com/tabmadi/sovereign-platform-template/services/authz/internal/hydra"
 	"github.com/tabmadi/sovereign-platform-template/services/authz/internal/kratos"
 	"github.com/tabmadi/sovereign-platform-template/services/authz/internal/workflows"
 )
@@ -32,6 +33,7 @@ type Handlers struct {
 	granter     authz.Granter
 	fineGrained bool // when true, also require dashboard:<tool>#view in OpenFGA
 	identities  *kratos.Admin
+	clients     *hydra.Admin
 	tc          client.Client
 	log         *slog.Logger
 }
@@ -51,6 +53,7 @@ func New(
 		granter:     granter,
 		fineGrained: fineGrained,
 		identities:  kratos.New(log),
+		clients:     hydra.New(),
 		tc:          tc,
 		log:         log,
 	}

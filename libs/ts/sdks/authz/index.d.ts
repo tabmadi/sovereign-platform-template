@@ -73,6 +73,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/token-hook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add the org of a machine client to its access token. */
+        post: operations["tokenHook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -133,6 +150,38 @@ export interface components {
                 /** @example must be a decimal amount */
                 message: string;
             }[];
+        };
+        /**
+         * @description The part of Hydra's token-hook payload that this service reads.
+         * @example {
+         *       "request": {
+         *         "client_id": "0b8f6e2c-5a1d-4c7e-9f3a-2d4b6c8e0f1a"
+         *       }
+         *     }
+         */
+        TokenHookRequest: {
+            request: {
+                /** @description The id of the machine client. */
+                client_id: string;
+            };
+        };
+        /**
+         * @description The claims that Hydra adds to the access token, under `ext`.
+         * @example {
+         *       "session": {
+         *         "access_token": {
+         *           "org_id": "org_01kztmx9e0fq1r13w5d1aerqw6"
+         *         }
+         *       }
+         *     }
+         */
+        TokenHookResponse: {
+            session: {
+                access_token: {
+                    /** @description The org that the client acts for. */
+                    org_id: string;
+                };
+            };
         };
         /** @description The remote_json payload Oathkeeper POSTs per ops-dashboard request. */
         AuthorizeRequest: {
@@ -333,6 +382,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelationDecision"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    tokenHook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The token request that Hydra is about to grant. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenHookRequest"];
+            };
+        };
+        responses: {
+            /** @description The claims to add to the access token. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenHookResponse"];
                 };
             };
             default: components["responses"]["Error"];

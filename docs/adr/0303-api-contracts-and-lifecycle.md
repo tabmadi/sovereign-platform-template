@@ -4,7 +4,7 @@
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0701](0701-product-design-and-discovery.md)
-- **Decides:** Hand-written OpenAPI 3.1 is the contract source of truth, and every HTTP service implements the handler generated from it.
+- **Decides:** Hand-written OpenAPI 3.1 is the contract, every HTTP service implements its generated handler, and every edge call names its contract date.
 
 ## Context
 
@@ -14,7 +14,7 @@ Services expose APIs to three consumer groups:
 | --- | --- | --- |
 | The Next.js frontend, per [ADR-0400](0400-frontend.md) | browser to edge | ships in the same commit and release |
 | Other services | in-cluster HTTP | ships in the same release |
-| Third parties | edge, when a public API is flagged on | cannot be forced to upgrade |
+| Third parties | edge, as machine clients of Hydra, per [ADR-0304](0304-identity-and-authorization.md) | cannot be forced to upgrade |
 
 The platform needs these things:
 
@@ -34,7 +34,7 @@ Wire efficiency for internal calls is not a priority. JSON over HTTP is used eve
 3. **Public API readiness.** Third-party consumers expect OpenAPI docs and SDKs.
 4. **A browser is a first-class client.** It reaches the API without an intermediary that translates the protocol.
 5. **The spec and the running code cannot disagree.** Whatever is generated is derivable, so drift is detected, not discovered by accident.
-6. **Version machinery matches the real consumers.** A co-shipped consumer needs none. A consumer outside the project's control needs it.
+6. **Every caller states the contract it is written against.** A client that never names a version cannot be protected when the shape changes, so the date is required from the first call.
 
 ## Considered options
 
@@ -52,7 +52,7 @@ Sources:
 
 - [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0), [gRPC-Web](https://github.com/grpc/grpc-web), [Connect](https://connectrpc.com/).
 
-### Version scheme, for when online versioning is flagged on
+### Version scheme
 
 | Option | 6 URL stability | Why not |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Four tools read the same OpenAPI files. Each is Tier 2, per [ADR-0002](0002-tool
 | TypeScript client | **`openapi-typescript` with `openapi-fetch`** | Kubb, orval, Hey API, a hand-written `fetch` wrapper | It emits types plus a thin typed `fetch`, and nothing else. The alternatives emit framework-specific hooks. These couple the published SDK to the frontend's data-fetching choice, so a new choice means a new client, per [ADR-0400](0400-frontend.md) *(reasoned)* |
 | Spec linting | **vacuum** | Spectral, Redocly CLI, no spec lint | Spectral's rule model as a Go binary, not a Node program, per [ADR-0110](0110-language-and-runtime.md). Rules are portable between the two, so the exit is one ruleset file |
 | Breaking-change detection | **oasdiff** | openapi-diff, Optic, review alone | The only option that classifies a diff as breaking or not against a rule set. The others render the diff for a human to judge. Optic covers the same ground inside a hosted workflow |
-| Reference rendering | **None. The projection is a file that a reader opens in a viewer of their own** | Scalar, Redoc, Swagger UI, Stoplight Elements | A bundled renderer is a second frontend stack to keep current. Scalar brings Vue and an AI SDK into the React app *(documented)* |
+| Reference rendering | **Redoc, its standalone bundle from the pinned npm package, served from this origin, for the anonymous public contract** | Scalar, Swagger UI, Stoplight Elements, no viewer | A read-only renderer in one MIT bundle. It runs in its own page and brings no framework into the React app. Scalar brings Vue and an AI SDK. Swagger UI adds a try-it console that the CSP must open. With no viewer, an outside party needs a tool of its own to read the contract *(reasoned)* |
 
 ## Decision
 
@@ -195,35 +195,28 @@ The field follows Zalando's `x-audience` convention. The three values simplify Z
 
 **`x-audience` scopes documentation. It is not access control.** The edge route and Oathkeeper decide exposure, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). A service with `ingress.enabled: false` is unreachable, whatever its spec says. A CI check ties the ladder to reality. A service is edge-exposed if it has at least one `internal` or `public` operation, and only then. A service with only `cluster` operations has no `/api` route. That pair defines an east-west endpoint, per [ADR-0306](0306-trust-tiers-and-urls.md). No portal shows such endpoints.
 
-### Lifecycle default: one live version
+### Versioning: a required date, one live shape
 
-The live API is whatever the current production release serves, per [ADR-0112](0112-release-and-versioning.md). There is no version in the path, no version header, and no support window.
+Every edge operation declares the shared `ApiVersion` header parameter of `.config/shared-components.yaml`. Its enum lists the dates that the API serves, and the first is `2026-12-24`. The generated server rejects a missing or unknown date with a 400 of type `urn:problem-type:api:invalid_api_version`. So a client never drifts onto a new shape. A response below 400 echoes the date, and every response sends `Vary: Api-Version`, from `libs/go/httpmw`. East-west `cluster` operations carry no date.
 
-- **A breaking change is a normal PR.** The only consumer is the co-shipped frontend. So a breaking change updates its caller in the same commit, and the two deploy together. The previous shape is not kept alive. A frontend fixture is a caller too, per [ADR-0701](0701-product-design-and-discovery.md).
-- **One commit is not one moment.** The frontend and the services roll out separately, and an open browser tab keeps its old bundle. So a rename or a removal fails some requests during a rollout. This short window is accepted.
-- **A stale tab reloads on its next navigation.** The frontend sets the Next.js `deploymentId` to its build version. A tab from an older build then does a full reload when it navigates, and not hours later. Server Action responses skip this check upstream.
-- **Expand and contract is the exception, not the default.** It is for a PR that would be too large to review as one change. That PR adds the new shape first and moves the callers. The old shape goes in a later release.
-- **The contract diff is a review signal, not a gate.** `oasdiff` labels a change as breaking, so the break is intentional and visible in review. It does not require a version bump or a second live surface.
-- **No `Deprecation` or `Sunset` machinery, no transformation layer, and no N-1.** Those belong to the deferred path.
+The first-party TypeScript callers send the date of `@libs/api-version`. A machine client sends the date that it was written against, per [ADR-0304](0304-identity-and-authorization.md).
 
-Versioning schemes protect consumers who cannot be forced to upgrade. With one in-tree consumer, that cost buys nothing.
+- **One live shape.** The API serves the shape of the current production release, per [ADR-0112](0112-release-and-versioning.md), under the dates of its enum.
+- **A breaking change to an `internal` operation is a normal PR.** Its caller ships in the same commit, fixtures included, per [ADR-0701](0701-product-design-and-discovery.md).
+- **One commit is not one moment.** The frontend and the services roll out separately, and an open tab keeps its old bundle. The frontend sets the Next.js `deploymentId` to its build version, so a tab from an older build reloads on its next navigation.
+- **The contract diff is a review signal.** `oasdiff` labels a change as breaking, so the break is intentional and visible in review.
 
-### Lifecycle upgrade: online versioning, flagged off
+**A breaking change to a `public` operation adds a date.** A machine client cannot be upgraded with the commit. So the change adds the new date to the enum, and a thin response layer maps the new shape back to the previous date. The previous date is sunset on a documented date, with `Deprecation` per RFC 9745, `Sunset` per RFC 8594, and a `Link` to the migration notes. At most two dates are live.
 
-- **Trigger:** a consumer that the project cannot deploy in lockstep. Examples are a third party, a partner, or a first-party mobile app on its own release cycle.
-- **Seam:** the edge reads the header, and the compat layer wraps the handler. So adoption is additive.
-- **Cost if adopted late:** the first consumer outside lockstep is unsupported until the flag flips.
-
-Nothing below is built or operated until then.
-
-| Element | Rule |
+| Field | Value |
 | --- | --- |
-| Version label | a date header, `Api-Version: 2026-07-01` |
-| Where dates come from | the subset of release dates on which the public contract changed visibly, per [ADR-0112](0112-release-and-versioning.md). Most releases create no API version |
-| Missing header | resolves to the latest version, and the response echoes the resolved date. Clients are advised to pin |
-| Support window | N-1. At most two versions are live. The previous one is sunset on a documented date |
-| Deprecation signalling | `Deprecation`, per RFC 9745, plus `Sunset`, per RFC 8594, plus a `Link` to migration notes |
-| Compatibility | by transformation, bounded to N-1. Handlers produce only the latest shape. A thin response layer maps it back one version |
+| **Trigger** | the first breaking change to a `public` operation |
+| **Seam** | ✓ every caller already sends its date, so the layer only reads it. Handlers produce only the latest shape |
+| **Cost if adopted late** | none on the wire: every caller is pinned from its first call |
+
+### Public docs
+
+The anonymous page `/docs/api` renders the public contract with Redoc. The contract itself is anonymous at `/docs/api/openapi.json`, because an outside party reads it before it has a credential. The internal projection stays behind the devportal gate, per [ADR-0400](0400-frontend.md).
 
 ## Consequences
 
@@ -233,7 +226,7 @@ Nothing below is built or operated until then.
 - Every consumer sees the same API shape, with no protocol-translation layer.
 - Schema validation is generated, not written.
 - Public API readiness is a CI artifact, not a project.
-- The default runs no version machinery. The upgrade path is designed in advance, not improvised under pressure.
+- Every caller is pinned to a date from its first call, so the first breaking change of a `public` operation breaks no client.
 
 ### Negative and Risks
 
@@ -241,7 +234,7 @@ Nothing below is built or operated until then.
 - The streaming design is practical, not unified. A justification for each WebSocket reduces this.
 - Cross-service shapes are duplicated across self-contained specs. Their small, stable surface and the equality check against the canonical fragment reduce this. If the duplication outgrows them, a bundler step restores a single source.
 - **A shared fragment is a coupling point.** A change to the error envelope or a common type regenerates every client at once. That is the price of one error branch, not one per service.
-- The default cannot serve a consumer outside lockstep. Accepted: that consumer is the documented trigger.
+- **A caller without the date gets a 400.** A curl or a script must send `Api-Version` too. Accepted: a client that names no contract cannot be protected later.
 
 ## Rules
 
@@ -260,9 +253,11 @@ Nothing below is built or operated until then.
 - gRPC, Connect-RPC, GraphQL, and tRPC are not used.
 - OpenAPI YAML is hand-written. TypeSpec and equal authoring layers are not used.
 - A spec change is a PR. Merge is blocked until vacuum passes and `just gen` produces no diff. `(CI: lint-openapi, ci-gen)`
-- The API serves a single live version: the current production release. There is no version in the path or in a header, and no support window.
-- A breaking contract change ships in one PR with its co-shipped caller, fixtures included. The previous shape is not kept alive.
-- Expand and contract is allowed only when one PR would be too large to review. The old shape then goes in a later release.
+- Every edge operation declares the shared `ApiVersion` header. A missing or unknown date is a 400 of type `urn:problem-type:api:invalid_api_version`. There is no version in the path. `(CI: lint-prose)`
+- A response below 400 echoes `Api-Version`, and every response sends `Vary: Api-Version`.
+- First-party TypeScript callers send the date of `@libs/api-version`.
+- A breaking change to an `internal` operation ships in one PR with its caller, fixtures included. Expand and contract is allowed only when one PR would be too large to review.
+- A breaking change to a `public` operation adds a date, and a response layer maps the new shape back to the previous date. At most two dates are live, and the previous one is sunset with `Deprecation`, `Sunset`, and `Link`. `(ref: RFC 9745, RFC 8594)`
+- The public contract and its Redoc page are anonymous at `/docs/api`.
 - The frontend sets the Next.js `deploymentId` to its build version, so a tab from an older build reloads on its next navigation.
 - `oasdiff` labels breaking changes for review. It is not a version gate. `(CI: ci-lint)`
-- Online versioning is deferred behind the trigger of a consumer outside lockstep, and the default does not operate it. It consists of a date `Api-Version` header, an N-1 window, `Deprecation`, `Sunset`, and `Link` headers, and a response-transformation layer bounded to N-1.

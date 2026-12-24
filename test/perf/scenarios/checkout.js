@@ -11,6 +11,7 @@ import { Rate, Trend } from "k6/metrics";
 import { expectJSON, expectStatus } from "../lib/checks.js";
 import {
   API,
+  API_HEADERS,
   BASE_URL,
   options as buildOptions,
   PERF_PREFIX,
@@ -51,7 +52,10 @@ export function setup() {
   // A session alone cannot buy anything. requireOrg explains why.
   requireOrg(BASE_URL, session, PERF_USER.email);
 
-  const res = http.get(`${API}/products`, { tags: { endpoint: "list_products" } });
+  const res = http.get(`${API}/products`, {
+    headers: API_HEADERS,
+    tags: { endpoint: "list_products" },
+  });
   if (res.status !== 200) {
     throw new Error(`catalog unreachable at ${API}/products: HTTP ${res.status}`);
   }
@@ -75,6 +79,7 @@ function startCheckout(data, auth) {
     JSON.stringify({ product_id: data.productId, quantity: 1 }),
     {
       headers: {
+        ...API_HEADERS,
         "Content-Type": "application/json",
         "Idempotency-Key": `perf-${__VU}-${__ITER}-${Date.now()}`,
         ...auth,
@@ -100,7 +105,7 @@ function pollToTerminal(orderId, auth, started) {
   while (Date.now() - started < SETTLE_TIMEOUT_MS) {
     sleep(POLL_INTERVAL_S);
     const poll = http.get(`${API}/orders/${orderId}`, {
-      headers: auth,
+      headers: { ...API_HEADERS, ...auth },
       tags: { endpoint: "get_order" },
     });
     if (poll.status === 200) {

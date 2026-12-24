@@ -43,7 +43,7 @@ type Handler interface {
 	// List all organizations.
 	//
 	// GET /orgs
-	ListOrgs(ctx context.Context) ([]Org, error)
+	ListOrgs(ctx context.Context, params ListOrgsParams) ([]Org, error)
 	// OnIdentityCreated implements onIdentityCreated operation.
 	//
 	// Kratos post-registration webhook. Creates a personal org for the new identity.

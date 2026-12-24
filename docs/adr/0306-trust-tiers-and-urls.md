@@ -231,11 +231,11 @@ They conflict only for anonymous content, and one rule resolves the conflict: **
 | Dev portal, audience `>= internal` | apex subdirectory | behind the session and `Checker`. Same-origin with `/api` |
 | Partner credential dashboard | its own subdomain, separate auth realm | behind login, so `noindex`. A non-Kratos realm must not share the apex session cookie |
 
-**The external third tier is deferred.** An internal-only project has exactly the product and ops tiers. The rows above describe where the third tier goes when it exists. [`offer-the-api.md`](../guide/offer-the-api.md) gives the steps.
+**The public API reference ships, and the partner credential dashboard is deferred.** The reference is the anonymous page `/docs/api`, per [ADR-0303](0303-api-contracts-and-lifecycle.md). A machine client is registered in git, per [`offer-the-api.md`](../guide/offer-the-api.md), so no partner signs in anywhere yet.
 
 | Field | Value |
 | --- | --- |
-| **Trigger** | a party outside the organisation gets credentials for the API |
+| **Trigger** | a partner must manage its own credentials, because registration in git no longer keeps up |
 | **Seam** | ✓ the tier is a third host under the same wildcard and the same edge. Its auth realm is a second Oathkeeper rule set, not a change to the first, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). Nothing in the product or ops tiers moves |
 | **Cost if adopted late** | partner credentials were already issued through the surface that existed, usually the product origin. So the separation starts with a migration of live credentials and the sessions that hold them |
 
@@ -257,7 +257,7 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 
 **The forge is the exception.** It runs outside the cluster and outside the ops gate, per [ADR-0116](0116-forge-and-pipelines.md). So it keeps one local account for each person, and offboarding is two actions: the Kratos identity and the forge account.
 
-**The deferred fix is OIDC from the identity stack in the tree, not a new component.** Kratos is the identity source, and Ory Hydra is the OIDC provider that the forge consumes. Hydra is Opt-in, behind the `hydra.enabled` flag, per [`operational-surface.md`](../operational-surface.md).
+**The deferred fix is OIDC from the identity stack in the tree, not a new component.** Kratos is the identity source, and Ory Hydra is the OIDC provider that the forge consumes. Hydra runs in the `public` api mode, per [ADR-0304](0304-identity-and-authorization.md).
 
 | Option | Verdict |
 | --- | --- |
@@ -269,8 +269,8 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 
 | Field | Value |
 | --- | --- |
-| **Trigger** | the `hydra.enabled` flag is on for another reason, or an offboarding leaves a forge account active |
-| **Seam** | ✓ Hydra is a chart flag. Its consent URL `/auth/consent` needs a page in the frontend first. Forgejo adds an OIDC auth source with no data change, and an existing account links to its Kratos identity at its next login |
+| **Trigger** | an offboarding leaves a forge account active |
+| **Seam** | ✓ Hydra runs in the `public` api mode. Its consent URL `/auth/consent` needs a page in the frontend first. Forgejo adds an OIDC auth source with no data change, and an existing account links to its Kratos identity at its next login |
 | **Cost if adopted late** | each person keeps a separate forge password, and offboarding is two actions: the Kratos identity and the forge account |
 
 **OIDC moves the forge's web login into the cluster's failure domain.** Hydra and Kratos run in the cluster, and the forge runs outside it. After a cluster loss, only the forge's break-glass admin signs in to its web UI. Git over SSH does not change.
@@ -297,7 +297,7 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 ## Rules
 
 - Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](0701-product-design-and-discovery.md).
-- A project that ships a public API adds an external tier: public docs on an apex subdirectory, and the partner credential dashboard on its own subdomain.
+- The public API reference is an apex subdirectory, `/docs/api`. A partner credential dashboard, when it exists, is on its own subdomain.
 - Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public.
 - The public API docs portal is anonymous. Only credential management is authenticated.
 - The service API is a flat resource namespace at `<host>/api/<resource>`, never per-service, and each resource belongs to one service. `(CI: lint-prose)`

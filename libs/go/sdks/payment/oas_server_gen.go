@@ -26,7 +26,7 @@ type Handler interface {
 	// List all charges.
 	//
 	// GET /charges
-	ListCharges(ctx context.Context) ([]Charge, error)
+	ListCharges(ctx context.Context, params ListChargesParams) ([]Charge, error)
 	// RefundCharge implements refundCharge operation.
 	//
 	// Refund a settled charge. Starts the Refund workflow, per ADR-0302.

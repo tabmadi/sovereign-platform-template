@@ -284,7 +284,7 @@ func TestListCharges(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 			h := &Handlers{q: fakeQ{}, checker: okChecker()}
-			_, err := h.ListCharges(context.Background())
+			_, err := h.ListCharges(context.Background(), payment.ListChargesParams{})
 			assertStatus(t, err, 401)
 		},
 	)
@@ -294,7 +294,7 @@ func TestListCharges(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 			h := &Handlers{q: fakeQ{}, checker: fakeChecker{allowed: false}}
-			_, err := h.ListCharges(opCtx())
+			_, err := h.ListCharges(opCtx(), payment.ListChargesParams{})
 			assertStatus(t, err, 403)
 		},
 	)
@@ -304,7 +304,7 @@ func TestListCharges(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 			h := &Handlers{q: fakeQ{listErr: errors.New("db down")}, checker: okChecker()}
-			_, err := h.ListCharges(opCtx())
+			_, err := h.ListCharges(opCtx(), payment.ListChargesParams{})
 			assertStatus(t, err, 500)
 		},
 	)
@@ -316,7 +316,7 @@ func TestListCharges(t *testing.T) {
 			h := &Handlers{q: fakeQ{list: []store.ListChargesRow{
 				{Amount: numeric(t, "9.99"), Currency: testCurrency, Status: statusSettled},
 			}}, checker: okChecker()}
-			got, err := h.ListCharges(opCtx())
+			got, err := h.ListCharges(opCtx(), payment.ListChargesParams{})
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}

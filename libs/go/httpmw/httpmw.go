@@ -3,6 +3,7 @@
 package httpmw
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -18,8 +19,54 @@ import (
 // histogram owns RED, and the dashboards and the availability alert read it. otelhttp must wrap access, not the
 // reverse: it creates the server span that the access log reads to add trace_id.
 func Chain(h http.Handler, serviceName string) http.Handler {
-	traced := otelhttp.NewHandler(access(h), "http", otelhttp.WithServerName(serviceName))
+	traced := otelhttp.NewHandler(access(apiVersion(h)), "http", otelhttp.WithServerName(serviceName))
 	return version(traced)
+}
+
+// apiVersion echoes the contract date that a request sent, per ADR-0303. The generated server validates the date, so
+// the echo is set only on a response below 400. `Vary` tells a cache that the date selects the response.
+func apiVersion(next http.Handler) http.Handler {
+	return http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Add("Vary", "Api-Version")
+			date := r.Header.Get("Api-Version")
+			if date == "" {
+				next.ServeHTTP(w, r)
+				return
+			}
+			next.ServeHTTP(&echoWriter{ResponseWriter: w, date: date}, r)
+		},
+	)
+}
+
+// echoWriter sets the echo of the date just before the status line, when the status is a success.
+type echoWriter struct {
+	http.ResponseWriter
+
+	date  string
+	wrote bool
+}
+
+func (e *echoWriter) WriteHeader(code int) {
+	if !e.wrote && code < http.StatusBadRequest {
+		e.ResponseWriter.Header().Set("Api-Version", e.date)
+	}
+	e.wrote = true
+	e.ResponseWriter.WriteHeader(code)
+}
+
+// Unwrap lets http.ResponseController reach the writer below, so a server-sent stream can still flush.
+func (e *echoWriter) Unwrap() http.ResponseWriter { return e.ResponseWriter }
+
+func (e *echoWriter) Write(b []byte) (int, error) {
+	if !e.wrote {
+		e.WriteHeader(http.StatusOK)
+	}
+	n, err := e.ResponseWriter.Write(b)
+	if err != nil {
+		return n, fmt.Errorf("write response: %w", err)
+	}
+	return n, nil
 }
 
 // version adds the running binary's identity to every response, per ADR-0112. A client,

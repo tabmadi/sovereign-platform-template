@@ -31,11 +31,25 @@ kratos:
       - name: SQA_OPT_OUT
         value: "true"
 
-# Hydra is a public-API add-on, per ADR-0305. It is off by default. Internal-only
-# projects run Kratos, Oathkeeper, and OpenFGA. An environment turns it on with
-# `hydra.enabled: true` in its GitOps values, per docs/guide/offer-the-api.md.
+# Hydra issues the tokens of machine clients, per ADR-0304. It is on in every environment. The `api` setup mode of
+# ADR-0117 turns it off for a project with no outside client.
 hydra:
-  enabled: false
+  enabled: true
+  deployment:
+    # The chart leaves the context of the migration init container empty, and the `restricted` profile of ADR-0200
+    # rejects the pod. This is the context that the chart gives the server container.
+    initContainerSecurityContext:
+      capabilities: { drop: [ALL] }
+      seccompProfile: { type: RuntimeDefault }
+      readOnlyRootFilesystem: true
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      allowPrivilegeEscalation: false
+    # No usage reports, as for Kratos above.
+    extraEnv:
+      - name: SQA_OPT_OUT
+        value: "true"
   hydra:
     # Migrations run as an init container before the service container, in every environment,
     # as in `docs/guide/database-migrations.md`. This is the same shape as Kratos above.
@@ -48,7 +62,7 @@ hydra:
       dsn: "postgres://hydra@postgres-rw.platform.svc.cluster.local:5432/hydra?sslmode=disable"
       urls:
         self:
-          issuer: https://dev.example.com/oauth2/
+          issuer: https://dev.example.com/
         login: https://dev.example.com/auth/login
         consent: https://dev.example.com/auth/consent
         logout: https://dev.example.com/auth/logout
@@ -58,14 +72,16 @@ hydra:
       oauth2:
         pkce:
           enforced: true
+        # The authz service puts the org of a machine client into its token, per ADR-0304. A client with no org gets no token.
+        token_hook: http://authz-server.platform.svc.cluster.local/token-hook
   # The system and cookie secrets and the dsn come from a SOPS-managed Secret, never inline values, per ADR-0202.
   # Kratos uses the same wiring.
   secret:
     enabled: false
     nameOverride: hydra-secrets
 
-# The machine clients of the public API, per docs/guide/offer-the-api.md. Each entry is `{ name, scope }`. An
-# environment lists its own in its values, and nothing renders while Hydra is off.
+# The machine clients of the API, per docs/guide/offer-the-api.md. Each entry is `{ name, scope, org }`, and `org` is the
+# org that the client acts for, per ADR-0304. An environment lists its own in its values.
 apiClients: []
 
 # The first operator of an environment, per ADR-0304. A Job creates the identity in the `first-operator` Secret

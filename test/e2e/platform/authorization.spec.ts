@@ -1,6 +1,6 @@
 // Who can read an order, per ADR-0003 and ADR-0304. An identifier that nobody can guess is not an access control.
 import { expect, test, type BrowserContext, type Browser } from "@playwright/test";
-import { BASE_URL, NO_SESSION, OPERATOR_STATE } from "../fixtures/env";
+import { API_HEADERS, BASE_URL, NO_SESSION, OPERATOR_STATE } from "../fixtures/env";
 import { passwordLogin, register } from "../fixtures/kratos";
 import { portForward } from "../fixtures/kube";
 import { readJson } from "../fixtures/json";
@@ -28,6 +28,7 @@ async function createProduct(browser: Browser): Promise<string> {
   const ops = await browser.newContext({ ignoreHTTPSErrors: true, storageState: OPERATOR_STATE });
   try {
     const res = await ops.request.post(`${BASE_URL}/api/products`, {
+      headers: API_HEADERS,
       data: { name: `authz-e2e-${stamp}`, price: { amount: "42.00", currency: "EUR" } },
     });
     expect(res.status(), "the operator can create a product to buy").toBe(201);
@@ -46,7 +47,7 @@ async function checkout(ctx: BrowserContext, productId: string): Promise<string>
       data: { product_id: productId, quantity: 1 },
       // Required: a checkout is idempotent on this key, per ADR-0003. One key per attempt,
       // so the retry loop below places one order and does not replay the first.
-      headers: { "Idempotency-Key": `authz-e2e-${Date.now()}-${Math.random()}` },
+      headers: { ...API_HEADERS, "Idempotency-Key": `authz-e2e-${Date.now()}-${Math.random()}` },
     });
     expect(res.status(), "checkout accepted once the buyer's org exists").toBe(202);
     orderId = (await readJson<{ run_id: string }>(res)).run_id;
@@ -86,7 +87,7 @@ test.describe("order read authorization", () => {
     if (productId) {
       const ops = await browser.newContext({ ignoreHTTPSErrors: true, storageState: OPERATOR_STATE });
       try {
-        await ops.request.delete(`${BASE_URL}/api/products/${productId}`);
+        await ops.request.delete(`${BASE_URL}/api/products/${productId}`, { headers: API_HEADERS });
       } finally {
         await ops.close();
       }
@@ -116,25 +117,25 @@ test.describe("order read authorization", () => {
   // The saga's first activity writes the row, so it appears just after the 202 and not with it.
   test("its own buyer reads it", { tag: ["@ORD-011"] }, async () => {
     await expect(async () => {
-      const res = await buyer.request.get(`${BASE_URL}/api/orders/${orderId}`);
+      const res = await buyer.request.get(`${BASE_URL}/api/orders/${orderId}`, { headers: API_HEADERS });
       expect(res.status()).toBe(200);
       expect((await readJson<{ id: string }>(res)).id).toBe(orderId);
     }).toPass({ timeout: 60_000 });
   });
 
   test("another signed-in buyer holding the identifier is refused", { tag: ["@ORD-010"] }, async () => {
-    const res = await other.request.get(`${BASE_URL}/api/orders/${orderId}`);
+    const res = await other.request.get(`${BASE_URL}/api/orders/${orderId}`, { headers: API_HEADERS });
     expect(res.status(), "an order id is not a capability").toBe(403);
   });
 
   test("a caller with no session is refused", { tag: ["@ORD-009"] }, async () => {
-    const res = await anonymous.request.get(`${BASE_URL}/api/orders/${orderId}`);
+    const res = await anonymous.request.get(`${BASE_URL}/api/orders/${orderId}`, { headers: API_HEADERS });
     expect(res.status()).toBe(401);
   });
 
   // The back-office collections are for operators only, and a product user is not an operator.
   test("a buyer cannot list every order", { tag: ["@ORD-014"] }, async () => {
-    const res = await buyer.request.get(`${BASE_URL}/api/orders`);
+    const res = await buyer.request.get(`${BASE_URL}/api/orders`, { headers: API_HEADERS });
     expect(res.status()).toBe(403);
   });
 });

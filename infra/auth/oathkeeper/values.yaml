@@ -22,14 +22,14 @@ oathkeeper:
             # `.Extra` is the whole session body.
             subject_from: identity.id
             extra_from: "@this"
-        # A Hydra token on `/api`, per docs/reference/jwt-validation.md. Each environment that turns Hydra on sets its
-        # own issuer here, the same URL as `hydra.hydra.config.urls.self.issuer`.
+        # A Hydra token on `/api`, per docs/reference/jwt-validation.md. Each environment sets its own issuer here, the
+        # same URL as `hydra.hydra.config.urls.self.issuer`.
         jwt:
           enabled: true
           config:
             jwks_urls:
-              - http://hydra-public.platform.svc.cluster.local/.well-known/jwks.json
-            trusted_issuers: ["https://dev.example.com/oauth2/"]
+              - http://ory-hydra-public.platform.svc.cluster.local:4444/.well-known/jwks.json
+            trusted_issuers: ["https://dev.example.com/"]
             target_audience: ["api"]
             allowed_algorithms: ["RS256"]
         anonymous:
@@ -54,8 +54,8 @@ oathkeeper:
             headers:
               X-User-Id: "{{ print .Subject }}"
               # Guard every hop. The anonymous `guest` authenticator has no `.Extra.identity`. An authenticated identity can
-              # have a null `.metadata_public`.
-              X-Org-Id: "{{ with .Extra.identity }}{{ with .metadata_public }}{{ print .org_id }}{{ end }}{{ end }}"
+              # have a null `.metadata_public`. A machine client's token carries its org in `ext`, from the token hook.
+              X-Org-Id: "{{ with .Extra.identity }}{{ with .metadata_public }}{{ print .org_id }}{{ end }}{{ else }}{{ with .Extra.ext }}{{ print .org_id }}{{ end }}{{ end }}"
               X-Roles: "{{ with .Extra.identity }}{{ with .metadata_public }}{{ print .roles }}{{ end }}{{ end }}"
         noop: { enabled: true }
       errors:

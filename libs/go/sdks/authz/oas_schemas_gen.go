@@ -476,3 +476,79 @@ func (s *RelationDecision) GetAllowed() bool {
 func (s *RelationDecision) SetAllowed(val bool) {
 	s.Allowed = val
 }
+
+// The part of Hydra's token-hook payload that this service reads.
+// Ref: #/components/schemas/TokenHookRequest
+type TokenHookRequest struct {
+	Request TokenHookRequestRequest `json:"request"`
+}
+
+// GetRequest returns the value of Request.
+func (s *TokenHookRequest) GetRequest() TokenHookRequestRequest {
+	return s.Request
+}
+
+// SetRequest sets the value of Request.
+func (s *TokenHookRequest) SetRequest(val TokenHookRequestRequest) {
+	s.Request = val
+}
+
+type TokenHookRequestRequest struct {
+	// The id of the machine client.
+	ClientID string `json:"client_id"`
+}
+
+// GetClientID returns the value of ClientID.
+func (s *TokenHookRequestRequest) GetClientID() string {
+	return s.ClientID
+}
+
+// SetClientID sets the value of ClientID.
+func (s *TokenHookRequestRequest) SetClientID(val string) {
+	s.ClientID = val
+}
+
+// The claims that Hydra adds to the access token, under `ext`.
+// Ref: #/components/schemas/TokenHookResponse
+type TokenHookResponse struct {
+	Session TokenHookResponseSession `json:"session"`
+}
+
+// GetSession returns the value of Session.
+func (s *TokenHookResponse) GetSession() TokenHookResponseSession {
+	return s.Session
+}
+
+// SetSession sets the value of Session.
+func (s *TokenHookResponse) SetSession(val TokenHookResponseSession) {
+	s.Session = val
+}
+
+type TokenHookResponseSession struct {
+	AccessToken TokenHookResponseSessionAccessToken `json:"access_token"`
+}
+
+// GetAccessToken returns the value of AccessToken.
+func (s *TokenHookResponseSession) GetAccessToken() TokenHookResponseSessionAccessToken {
+	return s.AccessToken
+}
+
+// SetAccessToken sets the value of AccessToken.
+func (s *TokenHookResponseSession) SetAccessToken(val TokenHookResponseSessionAccessToken) {
+	s.AccessToken = val
+}
+
+type TokenHookResponseSessionAccessToken struct {
+	// The org that the client acts for.
+	OrgID string `json:"org_id"`
+}
+
+// GetOrgID returns the value of OrgID.
+func (s *TokenHookResponseSessionAccessToken) GetOrgID() string {
+	return s.OrgID
+}
+
+// SetOrgID sets the value of OrgID.
+func (s *TokenHookResponseSessionAccessToken) SetOrgID(val string) {
+	s.OrgID = val
+}

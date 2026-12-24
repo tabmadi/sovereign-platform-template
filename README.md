@@ -98,7 +98,7 @@ A deferral is safe only when a **seam** exists. A seam is a pre-built slot where
 
 | Capability | Trigger | Seam | Tier |
 | --- | --- | --- | --- |
-| Ory Hydra, the OAuth2 server | A public API or an external machine client exists | Full: behind a flag. The internal request shape does not change | Opt-in |
+| Ory Hydra, the OAuth2 server | A machine client outside the organisation calls the API | Full: the `internal` api mode of `just init` removes it. The internal request shape does not change | Core, in the `public` api mode |
 | Mimir, for metrics at scale | Prometheus needs multi-tenancy, HA, or long retention | Full: the same query API. Dashboards and alerts move unchanged | Scale |
 | Tail sampling | Trace volume makes head sampling lose data | Full: services only emit to `localhost:4317` | Scale |
 | Loki and Tempo microservices mode | The ingest volume of a single backend needs it | Full: the same storage and the same API | Scale |
@@ -202,7 +202,7 @@ Every tool here also has a row in [`docs/reference/tool-register.md`](docs/refer
 | Policy enforcement | Kyverno at admission, PSA `restricted`, CiliumNetworkPolicy, CI lints | [0203](docs/adr/0203-policy-enforcement.md) |
 | Resource governance | LimitRange, ResourceQuota, PriorityClass, PDB | [0204](docs/adr/0204-resource-management.md) |
 | Edge | Traefik, Ory Oathkeeper, and cert-manager | [0305](docs/adr/0305-edge-auth-and-traffic-policy.md) |
-| Identity and authz | Ory Kratos and OpenFGA. Hydra when a public API exists | [0304](docs/adr/0304-identity-and-authorization.md) |
+| Identity and authz | Ory Kratos, Hydra for machine clients, and OpenFGA | [0304](docs/adr/0304-identity-and-authorization.md) |
 | Trust tiers | product apex, and `*.ops.<host>` for operator tooling | [0306](docs/adr/0306-trust-tiers-and-urls.md) |
 | Secrets | SOPS and age, decrypted in the cluster by an operator | [0202](docs/adr/0202-secrets.md) |
 | Database | PostgreSQL on CNPG. sqlc, dbmate, sqruff | [0300](docs/adr/0300-data.md) |

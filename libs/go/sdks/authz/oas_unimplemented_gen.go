@@ -49,6 +49,15 @@ func (UnimplementedHandler) ListIdentities(ctx context.Context, params ListIdent
 	return r, ht.ErrNotImplemented
 }
 
+// TokenHook implements tokenHook operation.
+//
+// Add the org of a machine client to its access token.
+//
+// POST /token-hook
+func (UnimplementedHandler) TokenHook(ctx context.Context, req *TokenHookRequest) (r *TokenHookResponse, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UpdateIdentity implements updateIdentity operation.
 //
 // Update an identity's editable traits.

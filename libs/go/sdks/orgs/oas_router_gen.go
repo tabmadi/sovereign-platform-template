@@ -14,8 +14,13 @@ var (
 	rn9AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
 	}
+	rn8AllowedHeaders = map[string]string{
+		"GET": "Api-Version",
+	}
 	rn2AllowedHeaders = map[string]string{
-		"PUT": "Content-Type",
+		"DELETE": "Api-Version",
+		"GET":    "Api-Version",
+		"PUT":    "Api-Version,Content-Type",
 	}
 	rn6AllowedHeaders = map[string]string{
 		"POST": "Content-Type",
@@ -113,7 +118,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					default:
 						s.notAllowed(w, r, notAllowedParams{
 							allowedMethods: "GET",
-							allowedHeaders: nil,
+							allowedHeaders: rn8AllowedHeaders,
 							acceptPost:     "",
 							acceptPatch:    "",
 						})

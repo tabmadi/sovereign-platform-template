@@ -72,7 +72,7 @@ type Invoker interface {
 	// List all orders.
 	//
 	// GET /orders
-	ListOrders(ctx context.Context) ([]Order, error)
+	ListOrders(ctx context.Context, params ListOrdersParams) ([]Order, error)
 }
 
 // Client implements OAS client.
@@ -193,6 +193,20 @@ func (c *Client) sendCancelOrder(ctx context.Context, params CancelOrderParams) 
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -280,6 +294,17 @@ func (c *Client) sendCheckout(ctx context.Context, request *CheckoutInput, param
 
 	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
 			Name:    "Idempotency-Key",
@@ -594,6 +619,20 @@ func (c *Client) sendGetOrder(ctx context.Context, params GetOrderParams) (res *
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -740,12 +779,12 @@ func (c *Client) sendListOrderSubjects(ctx context.Context, params ListOrderSubj
 // List all orders.
 //
 // GET /orders
-func (c *Client) ListOrders(ctx context.Context) ([]Order, error) {
-	res, err := c.sendListOrders(ctx)
+func (c *Client) ListOrders(ctx context.Context, params ListOrdersParams) ([]Order, error) {
+	res, err := c.sendListOrders(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListOrders(ctx context.Context) (res []Order, err error) {
+func (c *Client) sendListOrders(ctx context.Context, params ListOrdersParams) (res []Order, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listOrders"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -790,6 +829,20 @@ func (c *Client) sendListOrders(ctx context.Context) (res []Order, err error) {
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"

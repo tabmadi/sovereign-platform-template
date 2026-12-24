@@ -12,10 +12,13 @@ import (
 
 var (
 	rn1AllowedHeaders = map[string]string{
-		"POST": "Content-Type",
+		"GET":  "Api-Version",
+		"POST": "Api-Version,Content-Type",
 	}
 	rn3AllowedHeaders = map[string]string{
-		"PUT": "Content-Type",
+		"DELETE": "Api-Version",
+		"GET":    "Api-Version",
+		"PUT":    "Api-Version,Content-Type",
 	}
 )
 

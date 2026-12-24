@@ -182,7 +182,7 @@ func (h *Handlers) RefundCharge(
 	return handle("refund-"+cid, cid), nil
 }
 
-func (h *Handlers) ListCharges(ctx context.Context) ([]payment.Charge, error) {
+func (h *Handlers) ListCharges(ctx context.Context, _ payment.ListChargesParams) ([]payment.Charge, error) {
 	// Every charge, not only the caller's. It is a back-office view with
 	// `x-audience: internal`, so it is operator-gated and not scoped.
 	err := h.requireOperator(ctx, "listing every charge")

@@ -215,7 +215,13 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /**
+         * @description The contract date that the caller is written against. The response echoes it.
+         * @example 2026-12-24
+         */
+        ApiVersion: "2026-12-24";
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -225,7 +231,13 @@ export interface operations {
     listCharges: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -247,6 +259,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
                 /** @description Client-generated key that makes the charge request idempotent. */
                 "Idempotency-Key": string;
             };
@@ -275,7 +292,13 @@ export interface operations {
     getCharge: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Charge id. */
                 id: components["schemas"]["ChargeId"];
@@ -299,7 +322,13 @@ export interface operations {
     refundCharge: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Id of the charge to refund. */
                 id: components["schemas"]["ChargeId"];

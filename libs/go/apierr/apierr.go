@@ -10,6 +10,8 @@ import (
 
 	"github.com/ogen-go/ogen/ogenerrors"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/tabmadi/sovereign-platform-template/libs/go/apiversion"
 )
 
 // TypeBlank is the default problem type. RFC 9457 defines it to mean that the status
@@ -107,6 +109,10 @@ func NotFound(resource string) *Error {
 
 func Conflict(detail string) *Error { return New(http.StatusConflict, detail) }
 
+// InvalidAPIVersion is the type of the 400 for a missing or unknown contract date, per ADR-0303. The generated server
+// rejects such a request before any handler runs.
+const InvalidAPIVersion = "urn:problem-type:api:invalid_api_version"
+
 // internal answers an error that no handler raised as an *Error. A driver message often carries a query, a hostname,
 // or a credential. So the error goes to the log, with the trace of the request, and never reaches the body.
 func internal(ctx context.Context, err error) *Error {
@@ -141,6 +147,10 @@ func As(err error) (*Error, bool) {
 	e, ok := errors.AsType[*Error](err)
 	if ok {
 		return e, true
+	}
+	param, ok := errors.AsType[*ogenerrors.DecodeParamError](err)
+	if ok && param.Name == apiversion.Header {
+		return BadRequest("Send the Api-Version header with a date that the API serves.").WithType(InvalidAPIVersion), true
 	}
 	decodeParams, ok := errors.AsType[*ogenerrors.DecodeParamsError](err)
 	if ok {

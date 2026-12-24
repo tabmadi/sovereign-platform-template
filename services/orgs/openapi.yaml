@@ -50,6 +50,8 @@ paths:
                       name: "Woodgrove Bank, research sandbox",
                     }
         default: { $ref: "#/components/responses/Error" }
+      parameters:
+        - $ref: "#/components/parameters/ApiVersion"
     # There is no POST. The registration flow creates an org. Its webhook writes the org, the membership, and the
     # OpenFGA admin tuple as one dual write, per ADR-0304. A bare insert would produce an org with no admin.
   /orgs/{id}:
@@ -58,6 +60,7 @@ paths:
       description: Fetch an organization by id.
       tags: [orgs]
       parameters: [
+        { $ref: "#/components/parameters/ApiVersion" },
         {
           name: id,
           in: path,
@@ -80,6 +83,7 @@ paths:
       description: Rename an organization.
       tags: [orgs]
       parameters: [
+        { $ref: "#/components/parameters/ApiVersion" },
         {
           name: id,
           in: path,
@@ -110,6 +114,7 @@ paths:
       description: Delete an organization.
       tags: [orgs]
       parameters: [
+        { $ref: "#/components/parameters/ApiVersion" },
         {
           name: id,
           in: path,
@@ -234,6 +239,20 @@ paths:
           }
         default: { $ref: "#/components/responses/Error" }
 components:
+  parameters:
+    # >>> shared-components: parameters. Generated from .config/shared-components.yaml. Do not edit
+    # The contract date of the caller, per ADR-0303. A missing or unknown date is a 400, so a client never drifts onto a
+    # new shape. The first breaking change adds a date, and a response layer maps the new shape back one version.
+    ApiVersion:
+      name: Api-Version
+      in: header
+      required: true
+      description: The contract date that the caller is written against. The response echoes it.
+      schema:
+        type: string
+        enum: ["2026-12-24"]
+      example: "2026-12-24"
+    # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
     Error:

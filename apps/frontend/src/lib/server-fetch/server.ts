@@ -1,6 +1,7 @@
 // Server-only fetcher around openapi-fetch, for server components and route handlers, per ADR-0400.
 import "server-only";
 
+import { API_VERSION } from "@libs/api-version";
 import { headers } from "next/headers";
 import createClient, { type Client } from "openapi-fetch";
 import { denialMiddleware } from "@/lib/auth/denial";
@@ -29,6 +30,7 @@ export async function createServerClient<Paths extends object>(): Promise<Client
   const client = createClient<Paths>({
     baseUrl: `${API_BASE}/api`,
     headers: {
+      "api-version": API_VERSION,
       ...(cookie && { cookie }),
       ...(traceparent && { traceparent }),
     },

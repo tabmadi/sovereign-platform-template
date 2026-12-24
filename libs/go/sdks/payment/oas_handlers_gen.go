@@ -154,6 +154,10 @@ func (s *Server) handleCreateChargeRequest(args [0]string, argsEscaped bool, w h
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+				{
 					Name: "Idempotency-Key",
 					In:   "header",
 				}: params.IdempotencyKey,
@@ -313,6 +317,10 @@ func (s *Server) handleGetChargeRequest(args [1]string, argsEscaped bool, w http
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+				{
 					Name: "id",
 					In:   "path",
 				}: params.ID,
@@ -441,8 +449,23 @@ func (s *Server) handleListChargesRequest(args [0]string, argsEscaped bool, w ht
 
 			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
 		}
-		err error
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ListChargesOperation,
+			ID:   "listCharges",
+		}
 	)
+	params, err := decodeListChargesParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
+		return
+	}
 
 	var rawBody []byte
 
@@ -455,14 +478,19 @@ func (s *Server) handleListChargesRequest(args [0]string, argsEscaped bool, w ht
 			OperationID:      "listCharges",
 			Body:             nil,
 			RawBody:          rawBody,
-			Params:           middleware.Parameters{},
-			ParamsStruct:     nil,
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+			},
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = struct{}
+			Params   = ListChargesParams
 			Response = []Charge
 		)
 		response, err = middleware.HookMiddleware[
@@ -472,14 +500,14 @@ func (s *Server) handleListChargesRequest(args [0]string, argsEscaped bool, w ht
 		](
 			m,
 			mreq,
-			nil,
+			unpackListChargesParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.ListCharges(ctx)
+				response, err = s.h.ListCharges(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.ListCharges(ctx)
+		response, err = s.h.ListCharges(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorStatusCode](err); ok {
@@ -626,6 +654,10 @@ func (s *Server) handleRefundChargeRequest(args [1]string, argsEscaped bool, w h
 			Body:             request,
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
 				{
 					Name: "id",
 					In:   "path",

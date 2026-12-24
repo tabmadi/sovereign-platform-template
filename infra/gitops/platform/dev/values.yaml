@@ -98,6 +98,11 @@ kratos:
 oathkeeper:
   oathkeeper:
     config:
+      # The issuer of this environment's Hydra, per ADR-0304.
+      authenticators:
+        jwt:
+          config:
+            trusted_issuers: ["https://dev.example.com/"]
       errors:
         handlers:
           redirect:
@@ -133,3 +138,11 @@ etcdMetrics:
 grafana:
   admin:
     existingSecret: grafana-admin
+
+# The issuer of machine-client tokens, per ADR-0304. Oathkeeper above trusts the same URL.
+hydra:
+  hydra:
+    config:
+      urls:
+        self:
+          issuer: https://dev.example.com/

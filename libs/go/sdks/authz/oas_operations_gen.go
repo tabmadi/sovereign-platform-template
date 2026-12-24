@@ -10,5 +10,6 @@ const (
 	CheckRelationOperation  OperationName = "CheckRelation"
 	GetIdentityOperation    OperationName = "GetIdentity"
 	ListIdentitiesOperation OperationName = "ListIdentities"
+	TokenHookOperation      OperationName = "TokenHook"
 	UpdateIdentityOperation OperationName = "UpdateIdentity"
 )

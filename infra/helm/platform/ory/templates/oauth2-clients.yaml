@@ -13,8 +13,11 @@ metadata:
 spec:
   clientName: {{ .name }}
   grantTypes: [client_credentials]
-  scope: {{ .scope | quote }}
+  scopeArray: [{{ .scope | quote }}]
   audience: [api]
   secretName: api-client-{{ .name }}
+  # The token hook reads this, so the token carries the org, per ADR-0304.
+  metadata:
+    org_id: {{ required "an api client names its org" .org | quote }}
 {{- end }}
 {{- end }}

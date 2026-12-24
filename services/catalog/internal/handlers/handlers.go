@@ -97,7 +97,7 @@ func storedID(v catalog.ProductId) (pgtype.UUID, error) {
 	return pgtype.UUID{Bytes: parsed.UUID(), Valid: true}, nil
 }
 
-func (h *Handlers) ListProducts(ctx context.Context) ([]catalog.Product, error) {
+func (h *Handlers) ListProducts(ctx context.Context, _ catalog.ListProductsParams) ([]catalog.Product, error) {
 	rows, err := h.q.ListProducts(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list products: %w", err)
@@ -132,7 +132,9 @@ func (h *Handlers) GetProduct(ctx context.Context, params catalog.GetProductPara
 	return &catalog.Product{ID: productID(row.ID), Name: row.Name, Price: price}, nil
 }
 
-func (h *Handlers) CreateProduct(ctx context.Context, req *catalog.ProductInput) (*catalog.Product, error) {
+func (h *Handlers) CreateProduct(
+	ctx context.Context, req *catalog.ProductInput, _ catalog.CreateProductParams,
+) (*catalog.Product, error) {
 	ctx, span := observability.StartSpan(ctx, "catalog.CreateProduct")
 	defer span.End()
 

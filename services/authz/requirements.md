@@ -25,3 +25,10 @@ What this service must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirem
 | AUZ-009 | When an identity update changes `operator`, the `SetOperator` workflow writes the Kratos flag, then the OpenFGA grant, and then the service returns the identity. |
 | AUZ-010 | If the flag write fails, the `SetOperator` workflow fails and does not change the grant. |
 | AUZ-011 | If the grant write fails, the `SetOperator` workflow fails, so the flag and the grant cannot silently disagree. |
+
+## Machine clients
+
+| ID | Requirement |
+| --- | --- |
+| AUZ-012 | When Hydra asks for the claims of a machine client, the service returns the org that the registration of the client names. |
+| AUZ-013 | If the registration of a machine client names no org, the service refuses, so Hydra issues no token. |

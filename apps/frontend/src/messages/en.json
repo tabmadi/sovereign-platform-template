@@ -85,6 +85,10 @@
     "description": "Internal API reference across every service.",
     "download": "Download the internal OpenAPI document"
   },
+  "apiReference": {
+    "title": "API reference",
+    "description": "The public operations of the API, with the Api-Version header that every call sends."
+  },
   "analytics": {
     "title": "Product analytics",
     "description": "Events recorded in the last {days, plural, one {day} other {# days}}. Sessions is the number of people. Occurrences is the number of times.",

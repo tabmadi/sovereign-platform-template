@@ -145,6 +145,11 @@ kratos:
 oathkeeper:
   oathkeeper:
     config:
+      # The issuer of this environment's Hydra, per ADR-0304.
+      authenticators:
+        jwt:
+          config:
+            trusted_issuers: ["https://prod.example.com/"]
       errors:
         handlers:
           redirect:
@@ -168,3 +173,11 @@ temporal:
           # History retention, per ADR-0302. A values file replaces a list, so the whole entry is here.
           - name: default
             retention: 30d
+
+# The issuer of machine-client tokens, per ADR-0304. Oathkeeper above trusts the same URL.
+hydra:
+  hydra:
+    config:
+      urls:
+        self:
+          issuer: https://prod.example.com/

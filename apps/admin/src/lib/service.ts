@@ -1,6 +1,7 @@
 // The calls from the console server to the service APIs, east-west on each server port, per ADR-0401.
 // They never pass the `/api` edge. The browser never calls a service.
 import "server-only";
+import { API_VERSION } from "@libs/api-version";
 import { isRecord, messageOf } from "./form";
 
 // The services trust this fixed subject for writes. The OpenFGA seed grants it group:operator, per ADR-0305.
@@ -24,6 +25,7 @@ export async function call(
   const headers: Record<string, string> = {
     "X-User-Id": CONSOLE_SUBJECT,
     Accept: "application/json",
+    "Api-Version": API_VERSION,
   };
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";

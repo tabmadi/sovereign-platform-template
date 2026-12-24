@@ -46,7 +46,7 @@ type Invoker interface {
 	// List all charges.
 	//
 	// GET /charges
-	ListCharges(ctx context.Context) ([]Charge, error)
+	ListCharges(ctx context.Context, params ListChargesParams) ([]Charge, error)
 	// RefundCharge invokes refundCharge operation.
 	//
 	// Refund a settled charge. Starts the Refund workflow, per ADR-0302.
@@ -157,6 +157,17 @@ func (c *Client) sendCreateCharge(ctx context.Context, request *ChargeInput, par
 
 	stage = "EncodeHeaderParams"
 	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 	{
 		cfg := uri.HeaderParameterEncodingConfig{
 			Name:    "Idempotency-Key",
@@ -270,6 +281,20 @@ func (c *Client) sendGetCharge(ctx context.Context, params GetChargeParams) (res
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -298,12 +323,12 @@ func (c *Client) sendGetCharge(ctx context.Context, params GetChargeParams) (res
 // List all charges.
 //
 // GET /charges
-func (c *Client) ListCharges(ctx context.Context) ([]Charge, error) {
-	res, err := c.sendListCharges(ctx)
+func (c *Client) ListCharges(ctx context.Context, params ListChargesParams) ([]Charge, error) {
+	res, err := c.sendListCharges(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListCharges(ctx context.Context) (res []Charge, err error) {
+func (c *Client) sendListCharges(ctx context.Context, params ListChargesParams) (res []Charge, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listCharges"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -348,6 +373,20 @@ func (c *Client) sendListCharges(ctx context.Context) (res []Charge, err error) 
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"
@@ -453,6 +492,20 @@ func (c *Client) sendRefundCharge(ctx context.Context, request *RefundInput, par
 	}
 	if err := encodeRefundChargeRequest(request, r); err != nil {
 		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"

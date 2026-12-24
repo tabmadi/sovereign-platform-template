@@ -20,7 +20,8 @@ secrets: { envFrom: [openfga-creds] }
 # so it must be off here.
 networkPolicy:
   allowFromGateway: false
-  allowFrom: [oathkeeper, admin, frontend]
+  # Hydra calls the token hook, per ADR-0304.
+  allowFrom: [oathkeeper, admin, frontend, hydra]
 env:
   OPENFGA_API_URL: "http://openfga.platform.svc.cluster.local:8080"
   # Blank, so `libs/go/authz` falls back to `openfga-creds.preshared_key` from `envFrom`.

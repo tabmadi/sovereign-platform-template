@@ -53,7 +53,8 @@ MACHINERY=(template scripts/project-rename.sh scripts/project-init.sh scripts/fo
 MODES="forge|forgejo|infra/runner
 forge|forgejo|infra/forge-host
 forge|forgejo|.forgejo
-provisioning|hypervisor|infra/hypervisor"
+provisioning|hypervisor|infra/hypervisor
+api|public|test/e2e/platform/external-client.spec.ts"
 
 mode_problems() { # <out> <fixture>
   local out="$1" fixture="$2" key value path chosen
@@ -62,6 +63,7 @@ mode_problems() { # <out> <fixture>
     case "$key" in
     forge) chosen="${chosen:-github}" ;;
     provisioning) chosen="${chosen:-provided}" ;;
+    api) chosen="${chosen:-public}" ;;
     esac
     if [ "$chosen" = "$value" ] && [ ! -e "$out/$path" ]; then echo "${path} is missing for ${key} ${value}"; fi
     if [ "$chosen" != "$value" ] && [ -e "$out/$path" ]; then echo "${path} is present for ${key} ${chosen}"; fi
@@ -72,6 +74,9 @@ mode_problems() { # <out> <fixture>
   if [ "$(yq -r '.forge // ""' "$fixture")" = forgejo ] &&
     ! grep -qxF '${PullRequestTitle} (${PullRequestReference})' "$out/.forgejo/default_merge_message/SQUASH_TEMPLATE.md"; then
     echo "the squash template is missing on forgejo"
+  fi
+  if [ "$(yq -r '.api // ""' "$fixture")" = internal ] && [ "$(yq -r '.hydra.enabled' "$out/infra/helm/platform/ory/values.yaml")" != false ]; then
+    echo "Hydra is on in the internal api mode"
   fi
 }
 

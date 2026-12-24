@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@libs/api-version": "workspace:*",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

@@ -383,7 +383,7 @@ func TestListOrders(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 			h := &Handlers{q: fakeQ{}, checker: okChecker()}
-			_, err := h.ListOrders(context.Background())
+			_, err := h.ListOrders(context.Background(), orders.ListOrdersParams{})
 			assertStatus(t, err, 401)
 		},
 	)
@@ -393,7 +393,7 @@ func TestListOrders(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 			h := &Handlers{q: fakeQ{}, checker: fakeChecker{allowed: false}}
-			_, err := h.ListOrders(opCtx())
+			_, err := h.ListOrders(opCtx(), orders.ListOrdersParams{})
 			assertStatus(t, err, 403)
 		},
 	)
@@ -403,7 +403,7 @@ func TestListOrders(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 			h := &Handlers{q: fakeQ{listErr: errors.New("db down")}, checker: okChecker()}
-			_, err := h.ListOrders(opCtx())
+			_, err := h.ListOrders(opCtx(), orders.ListOrdersParams{})
 			assertStatus(t, err, 500)
 		},
 	)
@@ -420,7 +420,7 @@ func TestListOrders(t *testing.T) {
 			h := &Handlers{q: fakeQ{list: []store.ListOrdersRow{
 				{Quantity: 2, Total: total, Currency: testCurrency, Status: statusPending},
 			}}, checker: okChecker()}
-			got, err := h.ListOrders(opCtx())
+			got, err := h.ListOrders(opCtx(), orders.ListOrdersParams{})
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}

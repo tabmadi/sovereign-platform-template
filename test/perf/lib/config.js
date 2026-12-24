@@ -10,6 +10,10 @@ export const BASE_URL = `https://${HOST}`;
 // so Traefik and the Oathkeeper forward-auth hop are inside the measurement, per ADR-0305 and ADR-0601.
 export const API = `${BASE_URL}/api`;
 
+// The contract date that every `/api` call sends, per ADR-0303. `run.sh` reads it from libs/ts/api-version, the one
+// source of the date, because this island cannot import TypeScript.
+export const API_HEADERS = { "Api-Version": __ENV.PERF_API_VERSION };
+
 // Everything that this suite writes has this prefix, so a later cleanup can find and remove seeded and load-generated rows.
 export const PERF_PREFIX = "perf-";
 

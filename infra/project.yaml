@@ -3,3 +3,4 @@ slug: example
 apex: example.com
 forge: github
 provisioning: provided
+api: public

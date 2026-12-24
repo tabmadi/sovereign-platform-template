@@ -33,7 +33,7 @@ type Invoker interface {
 	// Create a product.
 	//
 	// POST /products
-	CreateProduct(ctx context.Context, request *ProductInput) (*Product, error)
+	CreateProduct(ctx context.Context, request *ProductInput, params CreateProductParams) (*Product, error)
 	// DeleteProduct invokes deleteProduct operation.
 	//
 	// Delete a product.
@@ -51,7 +51,7 @@ type Invoker interface {
 	// List all products.
 	//
 	// GET /products
-	ListProducts(ctx context.Context) ([]Product, error)
+	ListProducts(ctx context.Context, params ListProductsParams) ([]Product, error)
 	// UpdateProduct invokes updateProduct operation.
 	//
 	// Update a product.
@@ -104,12 +104,12 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 // Create a product.
 //
 // POST /products
-func (c *Client) CreateProduct(ctx context.Context, request *ProductInput) (*Product, error) {
-	res, err := c.sendCreateProduct(ctx, request)
+func (c *Client) CreateProduct(ctx context.Context, request *ProductInput, params CreateProductParams) (*Product, error) {
+	res, err := c.sendCreateProduct(ctx, request, params)
 	return res, err
 }
 
-func (c *Client) sendCreateProduct(ctx context.Context, request *ProductInput) (res *Product, err error) {
+func (c *Client) sendCreateProduct(ctx context.Context, request *ProductInput, params CreateProductParams) (res *Product, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("createProduct"),
 		semconv.HTTPRequestMethodKey.String("POST"),
@@ -157,6 +157,20 @@ func (c *Client) sendCreateProduct(ctx context.Context, request *ProductInput) (
 	}
 	if err := encodeCreateProductRequest(request, r); err != nil {
 		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"
@@ -260,6 +274,20 @@ func (c *Client) sendDeleteProduct(ctx context.Context, params DeleteProductPara
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -361,6 +389,20 @@ func (c *Client) sendGetProduct(ctx context.Context, params GetProductParams) (r
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -389,12 +431,12 @@ func (c *Client) sendGetProduct(ctx context.Context, params GetProductParams) (r
 // List all products.
 //
 // GET /products
-func (c *Client) ListProducts(ctx context.Context) ([]Product, error) {
-	res, err := c.sendListProducts(ctx)
+func (c *Client) ListProducts(ctx context.Context, params ListProductsParams) ([]Product, error) {
+	res, err := c.sendListProducts(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListProducts(ctx context.Context) (res []Product, err error) {
+func (c *Client) sendListProducts(ctx context.Context, params ListProductsParams) (res []Product, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listProducts"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -439,6 +481,20 @@ func (c *Client) sendListProducts(ctx context.Context) (res []Product, err error
 	r, err := ht.NewRequest(ctx, "GET", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"
@@ -543,6 +599,20 @@ func (c *Client) sendUpdateProduct(ctx context.Context, request *ProductInput, p
 	}
 	if err := encodeUpdateProductRequest(request, r); err != nil {
 		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "Api-Version",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			return e.EncodeValue(conv.StringToString(string(params.APIVersion)))
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"

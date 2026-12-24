@@ -252,7 +252,13 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /**
+         * @description The contract date that the caller is written against. The response echoes it.
+         * @example 2026-12-24
+         */
+        ApiVersion: "2026-12-24";
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -262,7 +268,13 @@ export interface operations {
     listOrgs: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -283,7 +295,13 @@ export interface operations {
     getOrg: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Organization id. */
                 id: components["schemas"]["OrgId"];
@@ -307,7 +325,13 @@ export interface operations {
     updateOrg: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Id of the organization to update. */
                 id: components["schemas"]["OrgId"];
@@ -336,7 +360,13 @@ export interface operations {
     deleteOrg: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /**
+                 * @description The contract date that the caller is written against. The response echoes it.
+                 * @example 2026-12-24
+                 */
+                "Api-Version": components["parameters"]["ApiVersion"];
+            };
             path: {
                 /** @description Id of the organization to delete. */
                 id: components["schemas"]["OrgId"];

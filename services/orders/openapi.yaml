@@ -96,6 +96,8 @@ paths:
                       currency: EUR
                     status: cancelled
         default: { $ref: "#/components/responses/Error" }
+      parameters:
+        - $ref: "#/components/parameters/ApiVersion"
     post:
       operationId: checkout
       tags: [orders]
@@ -104,6 +106,7 @@ paths:
         Idempotency-Key header: a retry of the same request returns the order that the
         first one created and does not place a second order.
       parameters:
+        - $ref: "#/components/parameters/ApiVersion"
         - {
             name: Idempotency-Key,
             in: header,
@@ -130,6 +133,7 @@ paths:
       description: Fetch an order by id.
       tags: [orders]
       parameters: [
+        { $ref: "#/components/parameters/ApiVersion" },
         {
           name: id,
           in: path,
@@ -158,6 +162,7 @@ paths:
       description: Cancel an order. Starts the CancelOrder workflow, per ADR-0302.
       tags: [orders]
       parameters: [
+        { $ref: "#/components/parameters/ApiVersion" },
         {
           name: id,
           in: path,
@@ -266,6 +271,20 @@ paths:
           }
         default: { $ref: "#/components/responses/Error" }
 components:
+  parameters:
+    # >>> shared-components: parameters. Generated from .config/shared-components.yaml. Do not edit
+    # The contract date of the caller, per ADR-0303. A missing or unknown date is a 400, so a client never drifts onto a
+    # new shape. The first breaking change adds a date, and a response layer maps the new shape back one version.
+    ApiVersion:
+      name: Api-Version
+      in: header
+      required: true
+      description: The contract date that the caller is written against. The response echoes it.
+      schema:
+        type: string
+        enum: ["2026-12-24"]
+      example: "2026-12-24"
+    # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
     Error:

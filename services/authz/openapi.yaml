@@ -8,7 +8,11 @@ info: {
 servers: [
   { url: / },
 ] # east-west control-plane service with no /api edge route, per ADR-0305
-tags: [{ name: authorize }, { name: identities, x-admin: crud }]
+tags: [
+  { name: authorize },
+  { name: identities, x-admin: crud },
+  { name: tokens },
+]
 paths:
   /authorize:
     post:
@@ -159,6 +163,31 @@ paths:
             },
           }
         default: { $ref: "#/components/responses/Error" }
+  /token-hook:
+    post:
+      operationId: tokenHook
+      # East-west only. Hydra calls it before it issues the token of a machine client, per ADR-0304. It puts the org
+      # of the client into the token, so the edge can inject X-Org-Id. A client with no org gets no token.
+      x-audience: cluster
+      description: Add the org of a machine client to its access token.
+      tags: [tokens]
+      requestBody:
+        required: true
+        description: The token request that Hydra is about to grant.
+        content: {
+          application/json: {
+            schema: { $ref: "#/components/schemas/TokenHookRequest" },
+          },
+        }
+      responses:
+        "200":
+          description: The claims to add to the access token.
+          content: {
+            application/json: {
+              schema: { $ref: "#/components/schemas/TokenHookResponse" },
+            },
+          }
+        default: { $ref: "#/components/responses/Error" }
 components:
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
@@ -234,6 +263,40 @@ components:
         detail: No product with that identifier.
         trace_id: 4bf92f3577b34da6a3ce929d0e0e4736
     # <<< shared-components
+    TokenHookRequest:
+      type: object
+      description: The part of Hydra's token-hook payload that this service reads.
+      required: [request]
+      properties:
+        request:
+          type: object
+          required: [client_id]
+          properties:
+            client_id: {
+              type: string,
+              description: The id of the machine client.,
+            }
+      example: { request: { client_id: 0b8f6e2c-5a1d-4c7e-9f3a-2d4b6c8e0f1a } }
+    TokenHookResponse:
+      type: object
+      description: The claims that Hydra adds to the access token, under `ext`.
+      required: [session]
+      properties:
+        session:
+          type: object
+          required: [access_token]
+          properties:
+            access_token:
+              type: object
+              required: [org_id]
+              properties:
+                org_id: {
+                  type: string,
+                  description: The org that the client acts for.,
+                }
+      example: {
+        session: { access_token: { org_id: org_01kztmx9e0fq1r13w5d1aerqw6 } },
+      }
     AuthorizeRequest:
       type: object
       description: The remote_json payload Oathkeeper POSTs per ops-dashboard request.

@@ -23,11 +23,20 @@ export const relationCheckSchema = z.object({
   subject: z.string().min(1),
 });
 
+export const tokenHookRequestSchema = z.object({
+  request: z.object({
+    client_id: z.string(),
+  }),
+});
+
 export const authorizeSchema = authorizeRequestSchema;
 export type AuthorizeInput = z.infer<typeof authorizeSchema>;
 
 export const checkRelationSchema = relationCheckSchema;
 export type CheckRelationInput = z.infer<typeof checkRelationSchema>;
+
+export const tokenHookSchema = tokenHookRequestSchema;
+export type TokenHookInput = z.infer<typeof tokenHookSchema>;
 
 export const updateIdentitySchema = identityUpdateSchema;
 export type UpdateIdentityInput = z.infer<typeof updateIdentitySchema>;

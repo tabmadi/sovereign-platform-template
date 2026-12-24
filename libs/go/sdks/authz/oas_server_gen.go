@@ -32,6 +32,12 @@ type Handler interface {
 	//
 	// GET /identities
 	ListIdentities(ctx context.Context, params ListIdentitiesParams) ([]Identity, error)
+	// TokenHook implements tokenHook operation.
+	//
+	// Add the org of a machine client to its access token.
+	//
+	// POST /token-hook
+	TokenHook(ctx context.Context, req *TokenHookRequest) (*TokenHookResponse, error)
 	// UpdateIdentity implements updateIdentity operation.
 	//
 	// Update an identity's editable traits.

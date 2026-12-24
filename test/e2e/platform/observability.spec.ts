@@ -1,6 +1,6 @@
 // Observability gauge, per ADR-0500.
 import { type APIRequestContext, type APIResponse, expect, request, test } from "@playwright/test";
-import { OPERATOR_STATE, opsURL } from "../fixtures/env";
+import { API_HEADERS, OPERATOR_STATE, opsURL } from "../fixtures/env";
 import { portForward } from "../fixtures/kube";
 import {
   forwardObservability,
@@ -267,7 +267,7 @@ test.describe("end-to-end signal correlation", () => {
     // Operator-authored product. X-User-Id admin-console holds group:operator, and the admin console writes as the same subject, per ADR-0401.
     const productRes = await fetch(`${catalog}/products`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-user-id": "admin-console" },
+      headers: { ...API_HEADERS, "content-type": "application/json", "x-user-id": "admin-console" },
       body: JSON.stringify({
         name: `obs-e2e-${Date.now()}`,
         price: { amount: "42.00", currency: "EUR" },
@@ -281,6 +281,7 @@ test.describe("end-to-end signal correlation", () => {
     const orderRes = await fetch(`${orders}/orders`, {
       method: "POST",
       headers: {
+        ...API_HEADERS,
         "content-type": "application/json",
         traceparent: header,
         "x-user-id": BUYER_ID,
@@ -299,7 +300,7 @@ test.describe("end-to-end signal correlation", () => {
         async () => {
           // The buyer reads their own order: `order#read` resolves through the owner tuple that the checkout saga wrote for this identity.
           const r = await fetch(`${orders}/orders/${orderId}`, {
-            headers: { "x-user-id": BUYER_ID },
+            headers: { ...API_HEADERS, "x-user-id": BUYER_ID },
           });
           return (await readJson<{ status: string }>(r)).status;
         },

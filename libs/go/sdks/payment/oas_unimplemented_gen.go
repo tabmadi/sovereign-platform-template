@@ -37,7 +37,7 @@ func (UnimplementedHandler) GetCharge(ctx context.Context, params GetChargeParam
 // List all charges.
 //
 // GET /charges
-func (UnimplementedHandler) ListCharges(ctx context.Context) (r []Charge, _ error) {
+func (UnimplementedHandler) ListCharges(ctx context.Context, params ListChargesParams) (r []Charge, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

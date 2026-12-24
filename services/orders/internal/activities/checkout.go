@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
+	"github.com/tabmadi/sovereign-platform-template/libs/go/apiversion"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/authz"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/id"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/money"
@@ -111,6 +112,7 @@ func (a *Activities) GrantOrderAccessActivity(ctx context.Context, orderID, owne
 // like any other, and with a bare number the caller must remember the scale.
 func (a *Activities) LookupProductActivity(ctx context.Context, productID string) (money.Amount, error) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, a.CatalogURL+"/products/"+productID, nil)
+	req.Header.Set(apiversion.Header, apiversion.Current)
 	resp, err := a.HTTP.Do(req)
 	if err != nil {
 		return money.Amount{}, fmt.Errorf("lookup product: call catalog: %w", err)
@@ -176,6 +178,7 @@ func (a *Activities) ChargeActivity(ctx context.Context, orderID string, total m
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, a.PaymentURL+"/charges", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", orderID)
+	req.Header.Set(apiversion.Header, apiversion.Current)
 	resp, err := a.HTTP.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("charge: call payment: %w", err)

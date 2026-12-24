@@ -93,7 +93,7 @@ func (h *Handlers) OnIdentityCreated(ctx context.Context, req *orgs.OnIdentityCr
 	return nil
 }
 
-func (h *Handlers) ListOrgs(ctx context.Context) ([]orgs.Org, error) {
+func (h *Handlers) ListOrgs(ctx context.Context, _ orgs.ListOrgsParams) ([]orgs.Org, error) {
 	// Every org, not only the caller's. It is a back-office view with
 	// `x-audience: internal`, so it is operator-gated and not scoped.
 	err := h.requireOperator(ctx, "listing every org")

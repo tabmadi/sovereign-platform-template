@@ -112,6 +112,17 @@ func (s *Server) handleCreateProductRequest(args [0]string, argsEscaped bool, w 
 			ID:   "createProduct",
 		}
 	)
+	params, err := decodeCreateProductParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
+		return
+	}
 
 	var rawBody []byte
 	request, rawBody, close, err := s.decodeCreateProductRequest(r)
@@ -140,14 +151,19 @@ func (s *Server) handleCreateProductRequest(args [0]string, argsEscaped bool, w 
 			OperationID:      "createProduct",
 			Body:             request,
 			RawBody:          rawBody,
-			Params:           middleware.Parameters{},
-			ParamsStruct:     nil,
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+			},
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
 			Request  = *ProductInput
-			Params   = struct{}
+			Params   = CreateProductParams
 			Response = *Product
 		)
 		response, err = middleware.HookMiddleware[
@@ -157,14 +173,14 @@ func (s *Server) handleCreateProductRequest(args [0]string, argsEscaped bool, w 
 		](
 			m,
 			mreq,
-			nil,
+			unpackCreateProductParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.CreateProduct(ctx, request)
+				response, err = s.h.CreateProduct(ctx, request, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.CreateProduct(ctx, request)
+		response, err = s.h.CreateProduct(ctx, request, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorStatusCode](err); ok {
@@ -295,6 +311,10 @@ func (s *Server) handleDeleteProductRequest(args [1]string, argsEscaped bool, w 
 			Body:             nil,
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
 				{
 					Name: "id",
 					In:   "path",
@@ -455,6 +475,10 @@ func (s *Server) handleGetProductRequest(args [1]string, argsEscaped bool, w htt
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+				{
 					Name: "id",
 					In:   "path",
 				}: params.ID,
@@ -583,8 +607,23 @@ func (s *Server) handleListProductsRequest(args [0]string, argsEscaped bool, w h
 
 			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
 		}
-		err error
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ListProductsOperation,
+			ID:   "listProducts",
+		}
 	)
+	params, err := decodeListProductsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
+		return
+	}
 
 	var rawBody []byte
 
@@ -597,14 +636,19 @@ func (s *Server) handleListProductsRequest(args [0]string, argsEscaped bool, w h
 			OperationID:      "listProducts",
 			Body:             nil,
 			RawBody:          rawBody,
-			Params:           middleware.Parameters{},
-			ParamsStruct:     nil,
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
+			},
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = struct{}
+			Params   = ListProductsParams
 			Response = []Product
 		)
 		response, err = middleware.HookMiddleware[
@@ -614,14 +658,14 @@ func (s *Server) handleListProductsRequest(args [0]string, argsEscaped bool, w h
 		](
 			m,
 			mreq,
-			nil,
+			unpackListProductsParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.ListProducts(ctx)
+				response, err = s.h.ListProducts(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.ListProducts(ctx)
+		response, err = s.h.ListProducts(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorStatusCode](err); ok {
@@ -768,6 +812,10 @@ func (s *Server) handleUpdateProductRequest(args [1]string, argsEscaped bool, w 
 			Body:             request,
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
+				{
+					Name: "Api-Version",
+					In:   "header",
+				}: params.APIVersion,
 				{
 					Name: "id",
 					In:   "path",

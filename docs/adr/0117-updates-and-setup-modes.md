@@ -85,7 +85,7 @@ The weekly batch is recurring work, in the sense of [`operational-surface.md`](.
 
 ### A project chooses its setup once
 
-`just init` asks seven questions. Five name the project: the product name, the slug of [ADR-0003](0003-naming-and-identifiers.md), the Go module path, the apex host, and the image registry. Two choose a mode: the forge and the provisioning. [`docs/reference/modes.md`](../reference/modes.md) lists the modes and their paths.
+`just init` asks eight questions. Five name the project: the product name, the slug of [ADR-0003](0003-naming-and-identifiers.md), the Go module path, the apex host, and the image registry. Three choose a mode: the forge, the provisioning, and the api of [ADR-0304](0304-identity-and-authorization.md). [`docs/reference/modes.md`](../reference/modes.md) lists the modes and their paths.
 
 `just init` runs `scripts/project-rename.sh`, which replaces the names in every file. It removes the paths of the modes that the project did not choose. It runs `scripts/forge-mode.sh`, which edits the workflows in place for the `forgejo` mode. It writes the answers into `infra/project.yaml`, which the scripts of `infra/` read. Then it removes these scripts and itself.
 

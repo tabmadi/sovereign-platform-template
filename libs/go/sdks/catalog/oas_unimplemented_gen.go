@@ -18,7 +18,7 @@ var _ Handler = UnimplementedHandler{}
 // Create a product.
 //
 // POST /products
-func (UnimplementedHandler) CreateProduct(ctx context.Context, req *ProductInput) (r *Product, _ error) {
+func (UnimplementedHandler) CreateProduct(ctx context.Context, req *ProductInput, params CreateProductParams) (r *Product, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -45,7 +45,7 @@ func (UnimplementedHandler) GetProduct(ctx context.Context, params GetProductPar
 // List all products.
 //
 // GET /products
-func (UnimplementedHandler) ListProducts(ctx context.Context) (r []Product, _ error) {
+func (UnimplementedHandler) ListProducts(ctx context.Context, params ListProductsParams) (r []Product, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

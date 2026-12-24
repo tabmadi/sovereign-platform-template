@@ -85,6 +85,10 @@
     "description": "Interne API-Referenz über alle Dienste.",
     "download": "Das interne OpenAPI-Dokument herunterladen"
   },
+  "apiReference": {
+    "title": "API-Referenz",
+    "description": "Die öffentlichen Operationen der API, mit dem Header Api-Version, den jeder Aufruf sendet."
+  },
   "analytics": {
     "title": "Produktanalyse",
     "description": "Ereignisse der letzten {days, plural, one {Tag} other {# Tage}}. Sitzungen ist die Anzahl der Personen. Vorkommen ist die Anzahl der Male.",
