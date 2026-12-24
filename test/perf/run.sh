@@ -53,8 +53,7 @@ if [ "${PERF_OTLP:-1}" = "1" ]; then
     sleep 0.25
   done
   if ! (echo >"/dev/tcp/127.0.0.1/${OTLP_PORT}") 2>/dev/null; then
-    fail "otel-collector port-forward did not come up on the $(cluster_tier) tier.
-  The collector comes with the observability stack, so a base tier has none.
+    fail "otel-collector port-forward did not come up on the cluster.
   PERF_OTLP=0 runs the scenario without exporting metrics."
   fi
 

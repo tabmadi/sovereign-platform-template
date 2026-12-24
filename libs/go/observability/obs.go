@@ -36,7 +36,7 @@ import (
 type Config struct {
 	ServiceName  string
 	OTLPEndpoint string // default: $OTEL_EXPORTER_OTLP_ENDPOINT
-	AdminAddr    string // default: :9090
+	AdminAddr    string // default: $ADMIN_ADDR, then :9090
 }
 
 // Init wires up tracing, metrics, logs, pprof, and slog. main must call the returned shutdown function to flush all
@@ -46,6 +46,9 @@ type Config struct {
 func Init(ctx context.Context, cfg Config) (func(context.Context) error, error) {
 	if cfg.ServiceName == "" {
 		return nil, errors.New("observability.Init: ServiceName is required")
+	}
+	if cfg.AdminAddr == "" {
+		cfg.AdminAddr = os.Getenv("ADMIN_ADDR")
 	}
 	if cfg.AdminAddr == "" {
 		cfg.AdminAddr = ":9090"

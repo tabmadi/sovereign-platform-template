@@ -34,7 +34,6 @@ policies:
     - grafana/pyroscope
     - openfga/openfga
     - otel/opentelemetry-collector-contrib
-    - postgres
     - prom/alertmanager
     - prom/prometheus
     - quay.io/argoproj/argocd
@@ -75,5 +74,4 @@ policies:
     - stoplight/prism
     - temporalio/admin-tools
     - temporalio/server
-    - temporalio/temporal
     - temporalio/ui

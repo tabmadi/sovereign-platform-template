@@ -10,7 +10,7 @@ issuers:
 # Set it per environment in `infra/gitops/platform/<env>/values.yaml`.
 envHost: ""
 
-# Local and non-public TLS. When true, issue the wildcard secrets from a SelfSigned
-# ClusterIssuer in the platform namespace, and not from `Let's Encrypt`, per ADR-0205.
-selfSigned:
+# Local TLS. When true, issue the wildcard secrets from the machine's mkcert CA, which `cluster-up` loads as
+# `local-ca-tls`, and not from `Let's Encrypt`, per ADR-0205 and ADR-0600.
+localCA:
   enabled: false

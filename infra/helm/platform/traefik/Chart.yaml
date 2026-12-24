@@ -3,11 +3,11 @@ name: traefik
 description: The edge ingress controller that every environment runs, per ADR-0305.
 type: application
 version: "2026.11.0"
-appVersion: "3.7.19"
+appVersion: "3.8.0"
 annotations:
   app-version-from: "dependency:traefik"
 
 dependencies:
   - name: traefik
-    version: "42.4.1"
+    version: "43.0.0"
     repository: https://helm.traefik.io/traefik

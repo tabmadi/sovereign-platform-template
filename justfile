@@ -32,29 +32,40 @@ init *args:
 bootstrap: setup-node
     tabkit-ops bootstrap
 
-# Create, resume, or repair a local tier. The argument `full` selects the full tier
-cluster-up *args: in-shell
-    tabkit-ops cluster up "$@"
+# Start the inner loop as host processes: Postgres, Kratos, Oathkeeper, Mailpit, and the edge, per ADR-0600
+up: in-shell
+    tabkit-ops native up
 
-# Apply the PostgreSQL slice of infra/local/deps.yaml. A service lists its own dependencies
-dep-postgres: cluster-up
-    bash scripts/dep-apply.sh postgres
+# Stop every process of the inner loop
+down: in-shell
+    tabkit-ops native down
 
-# Apply the Temporal slice of infra/local/deps.yaml
-dep-temporal: cluster-up
-    bash scripts/dep-apply.sh temporal
+# Show the processes of the inner loop and their state
+native-status: in-shell
+    tabkit-ops native status
 
-# Apply the OpenFGA slice of infra/local/deps.yaml
-dep-openfga: cluster-up
-    bash scripts/dep-apply.sh openfga
+# Show the last lines of one process of the inner loop, such as `just native-logs kratos`
+native-logs process: in-shell
+    tabkit-ops native logs {{ process }}
 
-# Apply the database secrets of each service, which the service chart mounts through envFrom
-dep-db-secrets: cluster-up
-    bash scripts/dep-apply.sh db-secrets
+# Postgres is in the floor of the inner loop. A service lists its own dependencies
+dep-postgres: up
+
+# Start the Temporal dev server in the inner loop
+dep-temporal: in-shell
+    tabkit-ops native start temporal
+
+# Start the in-memory OpenFGA in the inner loop
+dep-openfga: in-shell
+    tabkit-ops native start openfga
 
 # Make one service answer on its registered local port, such as `just svc catalog`
-svc service: cluster-up
-    tabkit-ops svc-apply {{ service }}
+svc service: in-shell
+    tabkit-ops native svc {{ service }}
+
+# Create or resume the local cluster, which runs the platform charts, per ADR-0600
+cluster-up: in-shell
+    tabkit-ops cluster up
 
 # Run a service natively with the decrypted secrets of an environment, per ADR-0202
 secrets-run env service: in-shell
@@ -65,21 +76,21 @@ secrets-run env service: in-shell
 cluster-glue: in-shell
     tabkit-ops cluster glue
 
-# Stop the nodes of the tier and keep them, so the next cluster-up resumes with no new pull
-cluster-stop *args: in-shell
-    tabkit-ops cluster stop "$@"
+# Stop the nodes of the cluster and keep them, so the next cluster-up resumes with no new pull
+cluster-stop: in-shell
+    tabkit-ops cluster stop
 
-# Delete the cluster of the tier and its image cache
-cluster-down *args: in-shell
-    tabkit-ops cluster down "$@"
+# Delete the cluster and its image cache
+cluster-down: in-shell
+    tabkit-ops cluster down
 
 # Recover a cluster after a host reboot, when pods cannot reach the API
-cluster-heal *args: in-shell
-    tabkit-ops cluster heal "$@"
+cluster-heal: in-shell
+    tabkit-ops cluster heal
 
-# Show what runs in the active tier and how to reach it
-cluster-status *args: in-shell
-    tabkit-ops cluster status "$@"
+# Show what runs in the cluster and how to reach it
+cluster-status: in-shell
+    tabkit-ops cluster status
 
 # Test the dataplane from a pod in the current kubectl context. A 401 from the API is success. A failed name lookup means that Service routing is dead
 dataplane-probe: in-shell
@@ -118,29 +129,25 @@ argo-resume: in-shell
 argo-track branch: in-shell
     sed -i -E 's/(revision|targetRevision): master/\1: {{ branch }}/' infra/gitops/local-bootstrap/*.yaml
 
-# Port-forward the dependencies of the inner loop, so a native service reaches them
-dev-forward *args: in-shell
-    tabkit-ops dev-forward "$@"
-
 # Run next dev on the host, where the local edge routes `/`, per ADR-0400
 dev-frontend: in-shell
     EDGE_PUBLIC_ORIGIN=https://dev.localtest.me:8443 tabkit-ops dev-frontend
 
-# Show the internal API in a local Scalar page, with no cluster, per ADR-0400. Stop it with Ctrl+C
+# Show the internal API in a local RapiDoc page, per ADR-0400. Stop it with Ctrl+C
 api-docs: in-shell
     tabkit-api-docs apps/frontend/public/devportal/openapi/internal.json
 
-# Serve the committed internal.json projection with Prism behind the real edge, per ADR-0600
-mock-start *args: in-shell
-    tabkit-ops mock start "$@"
+# Serve the committed internal.json projection with Prism behind the inner loop's edge, per ADR-0600
+mock-start: in-shell
+    tabkit-ops native mock on
 
-# Stop the API mock
+# Stop the API mock, so `/api` goes to the services again
 mock-stop: in-shell
-    tabkit-ops mock stop
+    tabkit-ops native mock off
 
 # Show the requests that matched no operation and the bodies that failed the spec
 mock-logs: in-shell
-    tabkit-ops mock logs
+    tabkit-ops native logs mock
 
 # Apply the pending migrations of every service
 db-migrate *args: in-shell
@@ -265,7 +272,7 @@ format-data: in-shell
 lint: lint-go lint-gostyle lint-template-build lint-determinism lint-ts admin-lint desk-lint lint-prose lint-md lint-data lint-nix lint-just lint-secrets lint-platform
 
 # The gates of the platform that run with no network and no cluster. CI runs them in the sandbox
-lint-platform: lint-sql lint-service-deps lint-activity-register lint-authz-dual-write lint-money lint-naming lint-helm-deps lint-app-versions lint-openapi lint-api-audience lint-floating-tags lint-shell lint-node-scope lint-auth-inline lint-authz lint-log-vocab lint-resource-governance lint-ports lint-l7-routes lint-service-databases lint-workspace-copies lint-service-contract lint-adr-xref lint-readme-drift lint-rules-index lint-data-classes lint-image-allowlist lint-thin-workflows lint-workarounds lint-dns lint-contrast lint-i18n lint-fixtures lint-tool-register lint-alert-severity lint-parity lint-gitops-env-scope lint-etcd-addresses
+lint-platform: lint-sql lint-service-deps lint-activity-register lint-authz-dual-write lint-money lint-naming lint-helm-deps lint-app-versions lint-openapi lint-api-audience lint-floating-tags lint-shell lint-node-scope lint-auth-inline lint-authz lint-log-vocab lint-resource-governance lint-ports lint-l7-routes lint-service-databases lint-workspace-copies lint-service-contract lint-adr-xref lint-readme-drift lint-rules-index lint-data-classes lint-image-allowlist lint-thin-workflows lint-workarounds lint-dns lint-contrast lint-i18n lint-fixtures lint-tool-register lint-alert-severity lint-parity lint-gitops-env-scope lint-native-versions lint-etcd-addresses
 
 # Go correctness and style with golangci-lint, per ADR-0110
 lint-go: in-shell
@@ -390,6 +397,10 @@ lint-resource-governance: in-shell
 # An environment's bootstrap folder names only that environment, per ADR-0201
 lint-gitops-env-scope: in-shell
     tabkit check --only gitops/env-scope
+
+# The inner loop runs the Kratos, Oathkeeper, and Traefik that the charts pin, per ADR-0600
+lint-native-versions: in-shell
+    tabkit-ops native versions
 
 # Every key of a deployed environment exists in the local overlay, per ADR-0205
 lint-parity: in-shell
@@ -677,10 +688,6 @@ cluster-add *args: in-shell
 # Take a service, an app, or a chart out of the cluster
 cluster-remove *args: in-shell
     tabkit-ops cluster remove "$@"
-
-# Run a service natively behind the real edge
-service-dev *args: in-shell
-    tabkit-ops service-dev "$@"
 
 # Create a Kratos session token for local calls. It needs the full tier
 auth-token *args: in-shell

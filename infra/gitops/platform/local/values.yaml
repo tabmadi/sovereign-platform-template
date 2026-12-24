@@ -8,11 +8,10 @@ cilium:
   operator:
     replicas: 1
 
-# TLS with cert-manager: a self-signed wildcard for `*.dev.localtest.me` and ops, in
-# the platform namespace, where the edge IngressRoutes resolve the secrets. It is the
-# same cert-manager mechanism as deployed environments. Only the issuer differs, per ADR-0205.
+# TLS with cert-manager: a wildcard for `*.dev.localtest.me` and ops from the mkcert CA, in the platform namespace,
+# where the edge IngressRoutes resolve the secrets. Only the issuer differs from a deployed environment, per ADR-0205.
 envHost: dev.localtest.me
-selfSigned:
+localCA:
   enabled: true
 
 # Data tier: `instances=1` and small storage, sized for a laptop.

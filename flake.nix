@@ -151,7 +151,7 @@
             dontFixup = true;
             outputHashMode = "recursive";
             outputHashAlgo = "sha256";
-            outputHash = "sha256-gcVGJ2QUpnfNjB1z0iyFaPdncnDcMv1viJgIE8Kd2/Q=";
+            outputHash = "sha256-acUVf11/CV5IxTjTOyZWo41cG+mM9+ApBaQeK4iMyUA=";
           };
 
           # The tools of every gate. The dev shell holds them too, so a recipe runs the same way in both.
@@ -186,13 +186,28 @@
             config.tabkit.rules.package
           ];
 
+          # The inner loop as host processes, per ADR-0600. Postgres is in the gate tools.
+          nativeTools = [
+            pkgs.process-compose
+            pkgs.kratos
+            pkgs.oathkeeper
+            pkgs.traefik
+            pkgs.temporal-cli
+            pkgs.openfga
+            pkgs.mkcert
+            pkgs.mailpit
+            inputs.tabkit.packages.${system}.prism
+          ];
+
+          nativeVersions = "kratos=${pkgs.kratos.version} oathkeeper=${pkgs.oathkeeper.version} traefik=${pkgs.traefik.version}";
+
           # A gate runs its just recipes on the tracked files, with the locked node_modules, Go modules, and subcharts.
           gate =
             name: recipes:
             check name (gateTools ++ [ dprint ]) ''
               export IN_NIX_SHELL=pure HOME=$TMPDIR GOPATH=$TMPDIR/go GOCACHE=$TMPDIR/go-cache GOMODCACHE=$TMPDIR/go-mod
               export GOPROXY=file://${goProxy} GOSUMDB=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly CGO_ENABLED=0
-              export GOLANGCI_LINT_CACHE=$TMPDIR/golangci-lint
+              export GOLANGCI_LINT_CACHE=$TMPDIR/golangci-lint NATIVE_VERSIONS="${nativeVersions}"
               cp -r --no-preserve=mode ${helmCharts}/infra .
               # The tools list the repo files with git, and the sandbox has no .git. An index of the tracked files is enough.
               git init -q . && git add -A
@@ -209,31 +224,36 @@
         {
           _module.args.pkgs = pkgs;
 
-          tabkit.packages = gateTools ++ [
-            # A local Scalar page for an OpenAPI document, per ADR-0400.
-            inputs.tabkit.packages.${system}.tabkit-api-docs
-            # The frontend dev server and the Next.js build run on Node.js, per ADR-0110.
-            pkgs.nodejs_26
-            pkgs.gopls
-            pkgs.kubectl
-            pkgs.argocd
-            pkgs.cilium-cli
-            pkgs.kind
-            pkgs.talosctl
-            pkgs.age
-            pkgs.sops
-            pkgs.trivy
-            cosign
-            pkgs.oras
-            pkgs.act
-            pkgs.k6
-            pkgs.renovate
-            pkgs.gnupg
-            pkgs.openssl
-            pkgs.curl
-          ];
+          tabkit.packages =
+            gateTools
+            ++ nativeTools
+            ++ [
+              # A local RapiDoc page for an OpenAPI document, per ADR-0400.
+              inputs.tabkit.packages.${system}.tabkit-api-docs
+              # The frontend dev server and the Next.js build run on Node.js, per ADR-0110.
+              pkgs.nodejs_26
+              pkgs.gopls
+              pkgs.kubectl
+              pkgs.argocd
+              pkgs.cilium-cli
+              pkgs.kind
+              pkgs.talosctl
+              pkgs.age
+              pkgs.sops
+              pkgs.trivy
+              cosign
+              pkgs.oras
+              pkgs.act
+              pkgs.k6
+              pkgs.renovate
+              pkgs.gnupg
+              pkgs.openssl
+              pkgs.curl
+            ];
 
           tabkit.env = {
+            # The versions that `lint-native-versions` compares with the charts, per ADR-0600.
+            NATIVE_VERSIONS = nativeVersions;
             GOFLAGS = "-mod=readonly";
             CGO_ENABLED = "0";
             GOTOOLCHAIN = "local";

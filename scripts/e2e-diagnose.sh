@@ -2,7 +2,6 @@
 # Print what the ops tier says after a failed e2e run, because a forge run keeps no cluster and no report, per ADR-0601.
 set -euo pipefail
 source "$(tabkit-ops lib)/bootstrap.sh"
-TIER="${TIER:-full}"
 source "$LIB/cluster.sh"
 require_cluster
 

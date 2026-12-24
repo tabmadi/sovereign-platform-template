@@ -19,7 +19,7 @@ server: env in-shell
 # Apply the pending migrations to $DATABASE_URL
 migrate: env in-shell
     just --justfile ../../justfile dep-postgres
-    dbmate --no-dump-schema up
+    dbmate --no-dump-schema --migrations-dir migrations up
 
 # Run the tests of this service
 test: in-shell

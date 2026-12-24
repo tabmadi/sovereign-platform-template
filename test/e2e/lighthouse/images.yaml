@@ -1,0 +1,8 @@
+# The Prism container of the Lighthouse stack, per ADR-0601. Docker runs the stack, so the image allow-list pins it
+# here, in the shape that `gen-image-allowlist` reads. The stack takes its Traefik image from the edge chart.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lighthouse-images
+data:
+  PRISM_IMAGE: stoplight/prism:5.15.10

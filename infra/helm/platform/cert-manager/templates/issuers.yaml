@@ -1,34 +1,12 @@
 {{- if .Values.issuers.enabled }}
-{{- if .Values.selfSigned.enabled }}
-# Local and non-public TLS, per ADR-0205. cert-manager IS the mechanism in every environment. Only the issuer differs.
-apiVersion: cert-manager.io/v1
-kind: ClusterIssuer
-metadata:
-  name: selfsigned
-  annotations: { argocd.argoproj.io/sync-wave: "1" }
-spec:
-  selfSigned: {}
----
-# The local root. It is self-signed, but it is a CA. That is the only difference.
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: local-ca
-  namespace: platform
-  annotations: { argocd.argoproj.io/sync-wave: "1" }
-spec:
-  isCA: true
-  commonName: "{{ .Values.envHost }} local CA"
-  secretName: local-ca-tls
-  duration: 87600h    # 10y. Nobody wants to rotate a laptop CA in the middle of a sprint
-  privateKey: { algorithm: ECDSA, size: 256 }
-  issuerRef: { name: selfsigned, kind: ClusterIssuer }
----
+{{- if .Values.localCA.enabled }}
+# Local TLS, per ADR-0205 and ADR-0600. cert-manager IS the mechanism in every environment. Only the issuer differs.
+# `cluster-up` loads the machine's mkcert CA as `local-ca-tls`, so the native inner loop and this cluster share one CA.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
   name: local-ca
-  annotations: { argocd.argoproj.io/sync-wave: "2" }
+  annotations: { argocd.argoproj.io/sync-wave: "1" }
 spec:
   ca:
     secretName: local-ca-tls
