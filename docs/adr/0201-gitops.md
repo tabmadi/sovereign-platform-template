@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0600](0600-local-development-loop.md)
+- **Related:** [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Argo CD is the only deploy mechanism, and it reconciles one shared Helm chart from this repository with values per environment.
 
 ## Context
@@ -57,7 +57,7 @@ Sources:
 | Kustomize overlays | a base, plus a patch directory per environment | a base, plus one overlay directory per environment | A patch matches the base by structure, so a base change can silently turn a patch into a no-op. Directories multiply by services times environments, against driver 2 |
 | Helm rendered, then a Kustomize post-render | both | both | Two templating systems for one concern. Principle 5 refuses this |
 | CUE, Timoni, or jsonnet | typed and composable | strong | A third language in the deploy layer. Every upstream component still arrives as a chart that needs a wrapper |
-| A manifest per environment, the honest baseline | copies | three copies | Driver 5 exists to refuse this |
+| A manifest per environment | copies | three copies | Driver 5 exists to refuse this |
 
 Sources:
 
@@ -163,7 +163,7 @@ Management through this set also breaks both components:
 
 **A custom health check makes the waves real gates.** By default, ApplicationSet health reflects only successful templating. A custom health check on the `ApplicationSet` kind walks `.status.resources`. It reports Progressing until every generated Application is Synced and Healthy. So wave 3 blocks until waves 0 through 2 are up.
 
-A second health check on the CNPG `Cluster` kind makes the gate from data to core honest. Without it, Argo reports the unknown CRD as Healthy as soon as it applies. Core then starts against a Postgres that is not ready. Charts inside a tier still run concurrently and must tolerate that.
+A second health check on the CNPG `Cluster` kind makes the gate from data to core correct. Without it, Argo reports the unknown CRD as Healthy as soon as it applies. Core then starts against a Postgres that is not ready. Charts inside a tier still run concurrently and must tolerate that.
 
 Each service Application puts the environment's `shared.yaml` before the service's own values file. A setting that is true of every service in an environment is then declared once, not per service. The registry's pull credential is one example. A default repeated eight times is a default that one service will miss.
 
@@ -254,7 +254,7 @@ Argo CD is the engine for the full local tier only, and it deploys from committe
 
 ## Rules
 
-- Argo CD is the only mechanism that applies manifests to a cluster. `kubectl apply` is permitted only for the one-time bootstrap step.
+- Argo CD is the only mechanism that applies manifests to a deployed cluster. `kubectl apply` is permitted only for the one-time bootstrap step. The local tier also takes `just cluster-add`, per [ADR-0600](0600-local-development-loop.md).
 - Every backend service deploys through the shared chart with a values file per environment. Each platform component has one chart. `(CI: lint-service-contract)`
 - Environment differences live in values files, never in chart logic that depends on the environment name.
 - An image is built once and promoted by an update to values files. It is never rebuilt for another environment.

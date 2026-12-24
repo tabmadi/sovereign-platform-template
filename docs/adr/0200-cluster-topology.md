@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0201](0201-gitops.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0207](0207-cluster-storage.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0207](0207-cluster-storage.md), [ADR-0208](0208-hypervisor-host.md), [ADR-0300](0300-data.md), [ADR-0401](0401-internal-admin.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Production runs upstream Kubernetes on Talos, with three nodes per environment on plain compute instances that the project provisions or receives.
 
 ## Context
@@ -18,7 +18,7 @@ This ADR answers five questions:
 - How a cluster grows.
 - What recovery costs.
 
-Two other questions are settled at the same bootstrap, but each has its own decision. Each is load-bearing for readers who never touch provisioning. [ADR-0206](0206-cluster-networking.md) decides the pod network. [ADR-0207](0207-cluster-storage.md) decides volumes and backups. [ADR-0205](0205-environment-parity.md) decides what may differ between environments. [ADR-0600](0600-local-development-loop.md) decides the laptop.
+Two other questions are settled at the same bootstrap, but each has its own decision. A reader who never touches provisioning still needs each one. [ADR-0206](0206-cluster-networking.md) decides the pod network. [ADR-0207](0207-cluster-storage.md) decides volumes and backups. [ADR-0205](0205-environment-parity.md) decides what may differ between environments. [ADR-0600](0600-local-development-loop.md) decides the laptop.
 
 ## Decision drivers
 

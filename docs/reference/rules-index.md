@@ -437,7 +437,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| Argo CD is the only mechanism that applies manifests to a cluster. `kubectl apply` is permitted only for the one-time bootstrap step. | review |
+| Argo CD is the only mechanism that applies manifests to a deployed cluster. `kubectl apply` is permitted only for the one-time bootstrap step. The local tier also takes `just cluster-add`, per [ADR-0600](../adr/0600-local-development-loop.md). | review |
 | Every backend service deploys through the shared chart with a values file per environment. Each platform component has one chart. | `lint-service-contract` in CI |
 | Environment differences live in values files, never in chart logic that depends on the environment name. | review |
 | An image is built once and promoted by an update to values files. It is never rebuilt for another environment. | review |

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Volumes are node-local, object storage is SeaweedFS in every environment and outside the cluster in production, and backups go to it under Object Lock.
 
 ## Context
@@ -63,7 +63,7 @@ This store holds backups that an operator credential can reach. So driver 2 make
 | MinIO | yes | yes | erasure coding | removed from the community edition in 2025 | The incumbent, and **no longer maintained**. The repository was archived in April 2026. Distribution is source-only, and the maintained build is an AIStor binary under a proprietary licence. The risk is abandonment, not novelty. [ADR-0502](0502-alerting-and-on-call.md) records the same failure for Grafana OnCall |
 | RustFS | yes | young | not assessed | a console | Principle 4 puts object storage in the conservative class, and this slot is the data plane |
 | A provider bucket in every environment | **no.** It breaks the offline local loop and puts a credential in the environment of every developer | yes | not applicable | the provider's | It gives up axis B on the one Core data path where the platform never recorded that choice. It is correct as a ranked concession, not as the default |
-| Two implementations, one per tier, the honest baseline | no | varies | varies | varies | It buys a lighter component for non-prod. The price is a dialect gap that only production can find |
+| Two implementations, one per tier | no | varies | varies | varies | It buys a lighter component for non-prod. The price is a dialect gap that only production can find |
 
 Sources:
 
