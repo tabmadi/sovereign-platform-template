@@ -1,6 +1,6 @@
 # The pull request number. The design-previews ApplicationSet sets it.
 pr: ""
-# The host of the preview, `design-pr-<n>.ops.<host>`, per ADR-0306.
+# The host of the preview, `design-pr-<n>.ops.<host>`, per ADR-0304.
 host: ""
 # The Service that the service chart renders for the frontend.
 service: { name: frontend-server, port: 80, targetPort: 3000 }

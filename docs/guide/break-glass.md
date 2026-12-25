@@ -1,6 +1,6 @@
 # Break-glass and ops recovery
 
-This guide shows how an operator reaches the debugging surfaces when the auth plane that gates them is down. The surfaces are Grafana, Hubble UI, Argo CD, and the admin console. It goes with [ADR-0306](../adr/0306-trust-tiers-and-urls.md) and [ADR-0304](../adr/0304-identity-and-authorization.md).
+This guide shows how an operator reaches the debugging surfaces when the auth plane that gates them is down. The surfaces are Grafana, Hubble UI, Argo CD, and the admin console. It goes with [ADR-0304](../adr/0304-identity-and-authorization.md).
 
 ## Principle: no shared fate in the recovery path
 
@@ -15,7 +15,7 @@ This guide uses two methods:
 
 The ladder fits a small platform team. It has no separate operator IdP or PKI. Those bring back the cost of two auth systems that [ADR-0304](../adr/0304-identity-and-authorization.md) avoids.
 
-1. **Everyday:** use the SSO ops gate. This is the Oathkeeper `operator` claim plus AAL2 at `*.ops.<host>`, per [ADR-0306](../adr/0306-trust-tiers-and-urls.md).
+1. **Everyday:** use the SSO ops gate. This is the Oathkeeper `operator` claim plus AAL2 at `*.ops.<host>`, per [ADR-0304](../adr/0304-identity-and-authorization.md).
 2. **Reduce the need for break-glass:** use the claim-based coarse gate above. Only a full Kratos or Oathkeeper outage then locks operators out. An OpenFGA outage does not.
 3. **True break-glass, when auth is fully down:** use `kubectl port-forward` with a kubeconfig that you got through a separate channel. The kubeconfig authenticates to the API server with a client cert or token. That trust root is independent of Kratos and OpenFGA. It reaches any tool directly and bypasses Traefik, Oathkeeper, and OpenFGA:
 

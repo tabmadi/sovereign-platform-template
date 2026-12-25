@@ -18,7 +18,7 @@ server:
       timeoutSeconds: 4,
     }
     liveness: { httpGet: { path: /api/healthz, port: http }, periodSeconds: 30 }
-# The team tier of ADR-0306. The route has no forward-auth, because desk signs people in through the forge.
+# The team tier of ADR-0304. The route has no forward-auth, because desk signs people in through the forge.
 ingress: { enabled: true, host: desk.dev.example.com, pathPrefix: "/" }
 migrations: { enabled: false }
 # Site DNS gives the forge a private address, which the chart's public HTTPS rule excepts. The `desk` rule of the

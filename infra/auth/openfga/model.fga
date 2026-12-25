@@ -39,7 +39,7 @@ type charge
     define order: [order]
     define read: read from order
 
-# Ops-tier authorization, per ADR-0306. A `group` models broad cohorts. The
+# Ops-tier authorization, per ADR-0304. A `group` models broad cohorts. The
 # `operator` group gates the whole ops tier. Each operator dashboard is a
 # `dashboard` resource: Hubble UI, Grafana, Argo, Temporal, console, SeaweedFS,
 # and OpenFGA. The ops-tier Oathkeeper checks `dashboard:<tool>#view` with the

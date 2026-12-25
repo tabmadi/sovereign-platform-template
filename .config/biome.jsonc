@@ -196,7 +196,7 @@
     },
     {
       // Route-group isolation, per ADR-0111: a route group does not import from another.
-      // The groups are separate surfaces with separate trust tiers, per ADR-0306.
+      // The groups are separate surfaces with separate trust tiers, per ADR-0304.
       // A component that two groups share goes in components/ or lib/, where the sharing is visible.
       "includes": ["**/(landing)/**"],
       "linter": {
@@ -227,7 +227,7 @@
     },
     {
       // Route-group isolation, per ADR-0111: a route group does not import from another.
-      // The groups are separate surfaces with separate trust tiers, per ADR-0306.
+      // The groups are separate surfaces with separate trust tiers, per ADR-0304.
       // A component that two groups share goes in components/ or lib/, where the sharing is visible.
       "includes": ["**/(panel)/**"],
       "linter": {
@@ -258,7 +258,7 @@
     },
     {
       // Route-group isolation, per ADR-0111: a route group does not import from another.
-      // The groups are separate surfaces with separate trust tiers, per ADR-0306.
+      // The groups are separate surfaces with separate trust tiers, per ADR-0304.
       // A component that two groups share goes in components/ or lib/, where the sharing is visible.
       "includes": ["**/(devportal)/**"],
       "linter": {
@@ -289,7 +289,7 @@
     },
     {
       // Route-group isolation, per ADR-0111: a route group does not import from another.
-      // The groups are separate surfaces with separate trust tiers, per ADR-0306.
+      // The groups are separate surfaces with separate trust tiers, per ADR-0304.
       // A component that two groups share goes in components/ or lib/, where the sharing is visible.
       "includes": ["**/(analytics)/**"],
       "linter": {

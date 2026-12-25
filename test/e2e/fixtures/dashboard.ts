@@ -1,4 +1,4 @@
-// Shared staged helpers for the gated ops dashboards, per ADR-0306.
+// Shared staged helpers for the gated ops dashboards, per ADR-0304.
 import { type APIRequestContext, expect, request } from "@playwright/test";
 import { OPERATOR_STATE, USER_STATE, opsURL } from "./env";
 

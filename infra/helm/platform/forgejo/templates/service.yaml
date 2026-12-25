@@ -18,7 +18,7 @@ spec:
   ports:
     - { name: http, port: 3000, targetPort: http }
     # Reachable only inside the cluster. Git over SSH from outside needs an address that
-    # the edge cannot give, because the edge routes HTTP, per ADR-0305. So exposing this
+    # the edge cannot give, because the edge routes HTTP, per ADR-0304. So exposing this
     # is a per-environment decision about a LoadBalancer or a node port.
     - { name: ssh, port: {{ $f.config.sshPort | int }}, targetPort: ssh }
 {{- end }}

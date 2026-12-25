@@ -125,7 +125,7 @@ spec:
     - name: maddy-submission
       stringData:
         password_hash: ""
-    # Only when `hydra.enabled` is on, per ADR-0305. The Ory release deploys
+    # Only when `hydra.enabled` is on, per ADR-0304. The Ory release deploys
     # Hydra next to Kratos. It reads all three keys from this Secret, because
     # `hydra.secret.enabled` is false in `infra/helm/platform/ory/values.yaml`.
     # `dsn` names the same owner role as every other DSN here, on the `hydra`
@@ -171,7 +171,7 @@ stringData:
 
 ## `design-gate.enc.yaml` skeleton
 
-The sign-in gate of the design previews, per [ADR-0306](../../../../../docs/adr/0306-trust-tiers-and-urls.md). Register an OAuth2 application on the forge with the redirect address `https://oauth2-proxy.ops.<apex>/oauth2/callback`. The cookie secret is 32 random bytes, base64-encoded.
+The sign-in gate of the design previews, per [ADR-0304](../../../../../docs/adr/0304-identity-and-authorization.md). Register an OAuth2 application on the forge with the redirect address `https://oauth2-proxy.ops.<apex>/oauth2/callback`. The cookie secret is 32 random bytes, base64-encoded.
 
 ```yaml
 apiVersion: isindir.github.com/v1alpha3

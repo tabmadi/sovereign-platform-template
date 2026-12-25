@@ -101,8 +101,8 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-api-audience` | The audience of a spec matches its route at the edge, per ADR-0303 | flake.nix |
 | `lint-api-breaking` | Label the breaking contract changes for review, per ADR-0303 | history.yml |
 | `lint-app-versions` | Each chart's appVersion names the release that the chart deploys, per ADR-0111 | flake.nix |
-| `lint-auth-inline` | The auth config has one source, per ADR-0305 | flake.nix |
-| `lint-authz` | The OpenFGA model, its assertions, and the access rules of the edge, per ADR-0304, ADR-0305, and ADR-0306 | flake.nix |
+| `lint-auth-inline` | The auth config has one source, per ADR-0304 | flake.nix |
+| `lint-authz` | The OpenFGA model, its assertions, and the access rules of the edge, per ADR-0304 | flake.nix |
 | `lint-authz-dual-write` | An authorization tuple is written from an activity, never from a handler, per ADR-0304 | flake.nix |
 | `lint-commits` | Conventional Commits over the commit range of a pull request, per ADR-0101 | history.yml |
 | `lint-contrast` | The contrast of the design tokens, per ADR-0400 | flake.nix |
@@ -119,7 +119,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-helm-deps` | Helm dependency calls resolve from Chart.yaml alone, per ADR-0111 | flake.nix |
 | `lint-i18n` | Every string is in the message catalogues, per ADR-0400 | flake.nix |
 | `lint-image-allowlist` | The drift check of the image allow-list | flake.nix |
-| `lint-l7-routes` | A caller limited to some routes uses only the cluster operations of the spec, per ADR-0305 | flake.nix |
+| `lint-l7-routes` | A caller limited to some routes uses only the cluster operations of the spec, per ADR-0304 | flake.nix |
 | `lint-log-vocab` | Scripts use the log vocabulary of ADR-0001 | flake.nix |
 | `lint-money` | A money value is the shared Money component and never a float, per ADR-0110 and ADR-0300 | flake.nix |
 | `lint-naming` | The resource name grammar of ADR-0003 | flake.nix |

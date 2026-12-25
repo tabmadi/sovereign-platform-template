@@ -97,7 +97,7 @@ data:
       "extensions": {
         {{- if .Values.zot.console.enabled }}
         {{- /*
-        The console, per ADR-0306, and the search extension that it is a client of.
+        The console, per ADR-0304, and the search extension that it is a client of.
         Both or neither. `ui` alone renders a page where every query gets a 404. That
         looks like an empty registry, and not like a missing extension.
 

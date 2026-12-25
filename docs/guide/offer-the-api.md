@@ -41,4 +41,4 @@ The token carries the org of the client, from the token hook of `authz`. The edg
 
 ## 4. Limit each client
 
-Do this step when you bill for access. The edge limits the token endpoint and the auth routes for each source address. A quota for each client is deferred until access is billed, per [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md). Until then, every client shares the limits of the routes it calls.
+Do this step when you bill for access. The edge limits the token endpoint and the auth routes for each source address. A quota for each client is deferred until access is billed, per [ADR-0304](../adr/0304-identity-and-authorization.md). Until then, every client shares the limits of the routes it calls.

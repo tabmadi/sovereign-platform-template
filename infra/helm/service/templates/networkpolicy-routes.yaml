@@ -1,5 +1,5 @@
 {{- if and .Values.networkPolicy.enabled .Values.networkPolicy.allowFromRoutes }}
-# Callers limited to the listed routes, per ADR-0305. Envoy answers 403 to any other method and path.
+# Callers limited to the listed routes, per ADR-0304. Envoy answers 403 to any other method and path.
 # A caller here is not also in `allowFrom`, because an allow on the whole port hides this rule.
 # The chart anchors each path and allows a query string.
 apiVersion: cilium.io/v2

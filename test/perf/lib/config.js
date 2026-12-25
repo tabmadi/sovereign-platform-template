@@ -6,8 +6,8 @@
 // The default is only the local edge. A load run must never move onto a shared environment because someone forgot a flag, per ADR-0601.
 export const HOST = __ENV.PERF_HOST || "dev.localtest.me:8443";
 export const BASE_URL = `https://${HOST}`;
-// Flat resource namespace behind the gateway, per ADR-0306. Scenarios call this and not a port-forwarded pod,
-// so Traefik and the Oathkeeper forward-auth hop are inside the measurement, per ADR-0305 and ADR-0601.
+// Flat resource namespace behind the gateway, per ADR-0304. Scenarios call this and not a port-forwarded pod,
+// so Traefik and the Oathkeeper forward-auth hop are inside the measurement, per ADR-0304 and ADR-0601.
 export const API = `${BASE_URL}/api`;
 
 // The contract date that every `/api` call sends, per ADR-0303. `run.sh` reads it from libs/ts/api-version, the one

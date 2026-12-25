@@ -1,5 +1,5 @@
 // Package authmw turns the identity headers that the edge injects into a typed Principal on the request context.
-// The headers are X-User-Id, X-Org-Id, and X-Roles, per ADR-0305 and ADR-0304.
+// The headers are X-User-Id, X-Org-Id, and X-Roles, per ADR-0304.
 package authmw
 
 import (

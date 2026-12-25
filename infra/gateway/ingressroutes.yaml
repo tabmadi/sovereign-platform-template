@@ -1,4 +1,4 @@
-# Shared Traefik IngressRoutes, per ADR-0305 and ADR-0306. The service Helm chart emits the per-service
+# Shared Traefik IngressRoutes, per ADR-0304. The service Helm chart emits the per-service
 # `/api/<resource>` routes on the product apex, in `infra/helm/service/templates/ingressroute.yaml`.
 ---
 # Hubble UI, per ADR-0206 and ADR-0500: Cilium network-flow visibility and the service map. The service is in
@@ -16,7 +16,7 @@ spec:
       middlewares:
         # First in the chain. A middleware wraps the ones after it. So only a middleware
         # listed above forward-auth can see a denial that forward-auth raises, per
-        # ADR-0305.
+        # ADR-0304.
         - name: problem-json-errors
         - name: strip-identity-headers
         - name: oathkeeper-forward-auth
@@ -118,7 +118,7 @@ spec:
   tls:
     secretName: wildcard-ops-tls
 ---
-# SeaweedFS admin, per ADR-0306 and ADR-0207. It is non-prod only, with the admin UI at the root on :23646. It is
+# SeaweedFS admin, per ADR-0304 and ADR-0207. It is non-prod only, with the admin UI at the root on :23646. It is
 # the only exposed surface of the store.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -141,7 +141,7 @@ spec:
   tls:
     secretName: wildcard-ops-tls
 ---
-# Headlamp, the k8s debug UI, per ADR-0500 and ADR-0306. Core: the backend Service
+# Headlamp, the k8s debug UI, per ADR-0500 and ADR-0304. Core: the backend Service
 # exists in every environment. If a project sets `headlamp.enabled=false`, the
 # route resolves to no endpoints.
 apiVersion: traefik.io/v1alpha1
@@ -165,7 +165,7 @@ spec:
   tls:
     secretName: wildcard-ops-tls
 ---
-# pgweb, the read-only DB inspector, per ADR-0401 and ADR-0306. Core: the backend Service
+# pgweb, the read-only DB inspector, per ADR-0401 and ADR-0304. Core: the backend Service
 # exists in every environment. `pgweb.enabled=false` leaves the route with no endpoints.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -188,7 +188,7 @@ spec:
   tls:
     secretName: wildcard-ops-tls
 ---
-# Mailpit viewer, per ADR-0307 and ADR-0306. Non-prod only: the sink's UI at the root
+# Mailpit viewer, per ADR-0307 and ADR-0304. Non-prod only: the sink's UI at the root
 # on :8025. Production sets `mailpit.enabled=false`, so the Service is absent there.
 # The route then resolves to no endpoints, like the SeaweedFS admin route in prod.
 apiVersion: traefik.io/v1alpha1
@@ -212,7 +212,7 @@ spec:
   tls:
     secretName: wildcard-ops-tls
 ---
-# zot's console, per ADR-0113 and ADR-0306. It is the SAME pod as the `registry` route below, on a second origin
+# zot's console, per ADR-0113 and ADR-0304. It is the SAME pod as the `registry` route below, on a second origin
 # with a different gate. That different gate is the reason to separate them.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -255,7 +255,7 @@ spec:
   tls:
     secretName: wildcard-tls
 ---
-# The identity API, per ADR-0304 and ADR-0305: Kratos's self-service endpoints. They are on the PRODUCT origin
+# The identity API, per ADR-0304: Kratos's self-service endpoints. They are on the PRODUCT origin
 # under `/auth`, because the session cookie belongs to the product origin.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -300,7 +300,7 @@ spec:
   tls:
     secretName: wildcard-tls
 ---
-# The sign-in origin of the design-preview gate, per ADR-0306. The forge sends the reviewer back here, and the gate sets
+# The sign-in origin of the design-preview gate, per ADR-0304. The forge sends the reviewer back here, and the gate sets
 # its cookie for `.ops.<host>`, so it covers every preview host. Without the gate's Service, the route resolves to nothing.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute

@@ -17,7 +17,7 @@ var ENVIRONMENTS = {
   prod: { edge: "192.0.2.30", mail: "192.0.2.31", dkim: "" },
 };
 
-// The product tier is the environment host, and the ops tier is one wildcard below `ops`, per ADR-0306.
+// The product tier is the environment host, and the ops tier is one wildcard below `ops`, per ADR-0304.
 // Two wildcards, because `*.<env>` does not match a name that is two labels deep. They cover every new service.
 function platform(env, edge) {
   return [A(env, edge), A("*." + env, edge), A("*.ops." + env, edge)];

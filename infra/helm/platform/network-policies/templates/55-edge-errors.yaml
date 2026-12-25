@@ -1,5 +1,5 @@
 {{- if .Values.edgeErrors.enabled }}
-## The edge's error responder, per ADR-0305 and its problem+json contract. Traefik is the only client. It reaches
+## The edge's error responder, per ADR-0304 and its problem+json contract. Traefik is the only client. It reaches
 ## this through a SUBREQUEST, and not by proxying. The original request never arrives here.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

@@ -203,7 +203,7 @@ if [ -n "$HOST" ] && has svc catalog-server && has svc ory-kratos-admin; then
     '{method: "password", password: $p, traits: {email: $e, operator: true}}')")"
   expect "self-service cannot claim operator" "" "$(jq -r '.identity.id // ""' <<<"$r")"
 
-  # The browser flow, for the cookie: the edge authenticates an API call by the session cookie, per ADR-0305.
+  # The browser flow, for the cookie: the edge authenticates an API call by the session cookie, per ADR-0304.
   jar="${work}/cookies"
   login="$(edge -b "$jar" -c "$jar" -H 'Accept: application/json' "${base}/auth/self-service/login/browser")"
   r="$(edge -b "$jar" -c "$jar" -H 'Accept: application/json' -H 'Content-Type: application/json' -X POST \

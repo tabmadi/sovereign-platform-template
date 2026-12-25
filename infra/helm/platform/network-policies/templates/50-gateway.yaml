@@ -67,7 +67,7 @@ spec:
         - ports: [{ port: "8081", protocol: TCP }]
 {{- if .Values.oauth2Proxy.enabled }}
 ---
-## The design-preview gate, per ADR-0306. The edge asks it on each preview request, and it reads the forge's OIDC API.
+## The design-preview gate, per ADR-0304. The edge asks it on each preview request, and it reads the forge's OIDC API.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:

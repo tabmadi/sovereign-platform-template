@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Correctness is tested in layers from unit tests to e2e on the full local platform, and load testing sits beside the layers without gating them.
 
 ## Context
@@ -49,7 +49,7 @@ The absolute footprint grows with the fleet and with log volume. The shape does 
 
 | Option | 1 Cross-origin | Visual regression | 2 Runtime | Verdict |
 | --- | --- | --- | --- | --- |
-| **Playwright, in TypeScript** | native, with a driver in a separate process | built in: [`toHaveScreenshot`](https://playwright.dev/docs/test-snapshots) | Node | **Chosen.** Its auto-waiting gives the fewest flaky results on heavy SPA dashboards. It crosses the Kratos redirect and the `*.ops.<host>` subdomains natively, per [ADR-0306](0306-trust-tiers-and-urls.md) *(documented)* |
+| **Playwright, in TypeScript** | native, with a driver in a separate process | built in: [`toHaveScreenshot`](https://playwright.dev/docs/test-snapshots) | Node | **Chosen.** Its auto-waiting gives the fewest flaky results on heavy SPA dashboards. It crosses the Kratos redirect and the `*.ops.<host>` subdomains natively, per [ADR-0304](0304-identity-and-authorization.md) *(documented)* |
 | WebdriverIO | BiDi | an added service | Node | More flaky results by default, and its added visual service fails where sensitivity is highest. Its decisive strength, native mobile, is not used here. It does not remove the Node runtime either |
 | Cypress | works against it: a single browser context | good | Node | The auth-redirect and ops-subdomain topology is its weak point |
 | Puppeteer | CDP, Chromium first | **none** | Node | Much of this field builds on this automation library. It has no runner, assertions, retries, or baseline flow. Playwright is that library plus the parts that a suite needs |
@@ -155,7 +155,7 @@ k6 scenarios are JavaScript on k6's own embedded engine, not on Node. `test/perf
 
 ### Load scenarios
 
-Both committed scenarios drive **through the edge**: Traefik, then Oathkeeper, then the service. They do not drive a port-forwarded pod. The edge is part of the system under test, and [ADR-0305](0305-edge-auth-and-traffic-policy.md) puts a forward-auth hop on every request.
+Both committed scenarios drive **through the edge**: Traefik, then Oathkeeper, then the service. They do not drive a port-forwarded pod. The edge is part of the system under test, and [ADR-0304](0304-identity-and-authorization.md) puts a forward-auth hop on every request.
 
 | Scenario | Path | The ceiling it finds |
 | --- | --- | --- |

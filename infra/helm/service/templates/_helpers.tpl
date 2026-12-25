@@ -40,7 +40,7 @@ Otherwise pin by SHA tag, in dev and staging. lint-floating-tags rejects moving 
 {{- end -}}
 
 {{/*
-Traefik match rule, per ADR-0306. Flat-API mode applies when ingress.resources is
+Traefik match rule, per ADR-0304. Flat-API mode applies when ingress.resources is
 set. The edge matches /api/<resource> for each resource the service owns. This
 hides the service topology behind a flat namespace. Otherwise ingress.pathPrefix
 is a literal prefix, such as the frontend catch-all `/`.

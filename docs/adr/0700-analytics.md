@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0204](0204-resource-management.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0204](0204-resource-management.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
 - **Decides:** One browser agent emits marketing events under a reserved namespace, and the collector splits them from operational telemetry.
 
 ## Context
@@ -31,7 +31,7 @@ So the decision is not which analytics tool to use. It is **which store holds Fa
 1. **An error is connectable to the journey that produced it**, without a match on timestamp and IP.
 2. **A platform component costs more than a service here.** A component pays the full cost of resources, supply chain, network policy, and backups. A service inherits all of it from `services/_template/`.
 3. **PII discipline is already decided.** An analytics store meets [ADR-0300](0300-data.md#data-lifecycle-and-privacy) on day one, not through a later retrofit.
-4. **Marketing serves itself without ops-tier access.** Marketing staff are not operators, and Grafana is not their tool, per [ADR-0306](0306-trust-tiers-and-urls.md).
+4. **Marketing serves itself without ops-tier access.** Marketing staff are not operators, and Grafana is not their tool, per [ADR-0304](0304-identity-and-authorization.md).
 5. **Collection stays vendor-neutral.** The backend is the replaceable part.
 
 ## Considered options

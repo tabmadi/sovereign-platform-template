@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Deciders:** Platform team
-- **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** One Next.js app with route groups, server components by default, and `shadcn/ui` on Tailwind wired CSS-first, with every screen reading its data through one seam.
 
 ## Context
@@ -104,7 +104,7 @@ Sources:
 | Styling | **Tailwind, wired CSS-first** | CSS Modules and CSS-in-JS work, but the design contract is in Tailwind tokens. Mixing systems doubles the design-system surface |
 | Lint and format | **Biome, and Oxlint for the type-aware rules** | Biome with a minimal ESLint for the Next plugin is second-best. One formatter wins, and Oxlint adds only the rules that need types, per [ADR-0111](0111-monorepo.md). `next build`, Lighthouse CI, and the typed `next/image` and `next/font` APIs catch the Next-specific rules that matter |
 | Unit test runner | **Vitest on Node.js** | `bun test` runs on another runtime than the frontend server, and msw 3 does not intercept its fetch. Jest needs a transform setup that Vitest does not |
-| Spec renderer | **None. The route group serves the projection as one file** | Scalar embeds a Vue app and an AI SDK in the React app. Redoc's request console is behind a paywall. A docs platform, such as Fern or Mintlify, is a separate stateful service that duplicates the SDK codegen |
+| Renderer of the internal projection | **None. The route group serves the projection as one file. The public contract uses RapiDoc, per [ADR-0303](0303-api-contracts-and-lifecycle.md)** | Scalar embeds a Vue app and an AI SDK in the React app. Redoc's request console is behind a paywall. A docs platform, such as Fern or Mintlify, is a separate stateful service that duplicates the SDK codegen |
 | Access-denial UI | **the framework's `unauthorized.js` and `forbidden.js` interrupts** | An error boundary carries no status, misses the return path of a Server Action, and shows every denial as a crash. A per-page check is the same branch written once per route, and the forgotten one fails silently |
 | Feature flags | **OpenFeature SDK, noop provider** | Vercel `flags` is specific to a hosting platform and wrong for an in-cluster server |
 | Component catalogue | **an in-repo kitchen-sink route**, which also shows the brand | Storybook is useful, but it is not load-bearing with one app. Design is authored in the repository, so there is no second place to see a primitive. So the route is the catalogue, not a copy of one. The deferral below holds the condition |
@@ -198,7 +198,7 @@ Localisation is enforced from day one, because the retrofit is the expensive ver
 | Fonts | one token, two faces: Inter for Latin locales and Vazirmatn for `fa`, chosen in the locale layout. Inter has no Persian coverage. A translated page in a fallback face is only half localised |
 | Direction | `dir` on `<html>` comes from the locale. Layout classes are logical, so the mirror is free |
 
-**The proxy resolves the locale.** next-intl ships a middleware that does the job well, but it owns the rewrite. `src/proxy.ts` also owns the rewrite: it stamps a per-request CSP nonce onto the headers of the rewritten request, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). Two middlewares cannot both rewrite one request, and the response of a second middleware discards those headers. The auth redirects settle the question. A German reader whose session expired belongs on `/de/auth/login`. Only code that already knows the locale can build that URL. The matching is *not* written by hand: `Accept-Language` is parsed and matched with the same library that next-intl uses inside.
+**The proxy resolves the locale.** next-intl ships a middleware that does the job well, but it owns the rewrite. `src/proxy.ts` also owns the rewrite: it stamps a per-request CSP nonce onto the headers of the rewritten request, per [ADR-0304](0304-identity-and-authorization.md). Two middlewares cannot both rewrite one request, and the response of a second middleware discards those headers. The auth redirects settle the question. A German reader whose session expired belongs on `/de/auth/login`. Only code that already knows the locale can build that URL. The matching is *not* written by hand: `Accept-Language` is parsed and matched with the same library that next-intl uses inside.
 
 **The locale comes from `next/root-params`, not from `setRequestLocale`.** Four files render in every route's shell and receive no props: `loading.tsx`, `not-found.tsx`, `forbidden.tsx`, and `unauthorized.tsx`. They carry copy, so they read messages. next-intl caches its resolved configuration on the **first** call in a request. With `setRequestLocale`, the shell that renders first pins every later message on the page to the default locale. `/de` then serves German markup with English copy. `setRequestLocale` in a layout cannot prevent this, because a file with no props has no locale to pass. Root params are readable anywhere in the render. They fix the correctness bug and also keep prerendering per locale. Upstream deprecates `setRequestLocale` in favour of exactly this.
 
@@ -252,7 +252,7 @@ The **public API reference** is anonymous, with no login, which is the norm for 
 
 The fetch clients raise the denial, not each caller. To a generated client, a 403 is an empty result, not an exception. A page that renders it looks like a service that returned no data. That is [CWE-280](https://cwe.mitre.org/data/definitions/280.html), which the [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) names.
 
-The decision itself stays on the server side, at the edge and in the service, per [ADR-0304](0304-identity-and-authorization.md) and [ADR-0305](0305-edge-auth-and-traffic-policy.md). This follows [ASVS](https://owasp.org/www-project-application-security-verification-standard/) V1.4.1 and V4.1.1. The frontend renders the answer and computes no permission.
+The decision itself stays on the server side, at the edge and in the service, per [ADR-0304](0304-identity-and-authorization.md). This follows [ASVS](https://owasp.org/www-project-application-security-verification-standard/) V1.4.1 and V4.1.1. The frontend renders the answer and computes no permission.
 
 **A streamed response cannot carry the status.** The status line comes before the body. So a denial raised after the first `await` below a Suspense boundary arrives inside a `200`, per [Next.js `loading.js`](https://nextjs.org/docs/app/api-reference/file-conventions/loading#status-codes). `notFound()` behaves the same way, so this property belongs to interrupts, not to authorization.
 
@@ -264,7 +264,7 @@ CSP is a frontend responsibility, because a strong policy needs a per-request no
 
 - **The proxy generates the nonce** per request. It sets the nonce on both the request header and the response header, with `script-src 'nonce-<x>' 'strict-dynamic'`, `object-src 'none'`, and `base-uri 'self'`. Next propagates it to its own scripts. Inline scripts are not used.
 - **`connect-src` allowlists first-party telemetry.** A missing entry breaks browser RUM with no signal, so the kitchen-sink page exercises it.
-- **The edge duplicates static hardening** as defence in depth. A Traefik middleware sets the directives that never vary, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). So every route gets them, not only Next pages.
+- **The edge duplicates static hardening** as defence in depth. A Traefik middleware sets the directives that never vary, per [ADR-0304](0304-identity-and-authorization.md). So every route gets them, not only Next pages.
 
 ### CSRF
 
@@ -275,7 +275,7 @@ CSRF protection applies to state changes authenticated by a cookie. The browser 
 | Cookie | `SameSite=Lax`, `Secure`, `HttpOnly`, per [ADR-0304](0304-identity-and-authorization.md). This alone blocks the classic cross-site POST |
 | Kratos self-service flows | Kratos's built-in anti-CSRF cookie and token. The custom login UI does not disable them |
 | Server Actions | Next's built-in `Origin` and `Host` check, with allowed origins pinned in config. No hand-written CSRF tokens are added on top |
-| Other mutations authenticated by a cookie | rejected at the edge by an Origin allowlist, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) |
+| Other mutations authenticated by a cookie | rejected at the edge by an Origin allowlist, per [ADR-0304](0304-identity-and-authorization.md) |
 
 ### Lint, test, and gates
 

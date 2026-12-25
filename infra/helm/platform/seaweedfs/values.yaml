@@ -46,5 +46,5 @@ seaweedfs:
 
   service:
     s3Port: 8333
-    # The admin UI, and the only surface that ADR-0306 routes. The ops gate in front of this origin is its only gate.
+    # The admin UI, and the only surface that ADR-0304 routes. The ops gate in front of this origin is its only gate.
     adminPort: 23646

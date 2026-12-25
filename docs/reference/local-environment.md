@@ -1,6 +1,6 @@
 # Local environment reference
 
-These are lookup tables for the two local tiers: ports, URLs, and the environment contract. [dev-loop](../guide/dev-loop.md) explains how to *use* them. [ADR-0600](../adr/0600-local-development-loop.md) and [ADR-0306](../adr/0306-trust-tiers-and-urls.md) hold the decisions behind them.
+These are lookup tables for the two local tiers: ports, URLs, and the environment contract. [dev-loop](../guide/dev-loop.md) explains how to *use* them. [ADR-0600](../adr/0600-local-development-loop.md) and [ADR-0304](../adr/0304-identity-and-authorization.md) hold the decisions behind them.
 
 ## Service ports on the host
 
@@ -51,7 +51,7 @@ Deployed environments terminate on `443` and leave out the port.
 | `/panel`, `/devportal` | authenticated frontend areas | session | `apps/frontend/src/proxy.ts` |
 | `/auth/login`, `/auth/registration`, and the other Kratos UI pages | Kratos UI pages, from the host dev server | public | `infra/local/edge-auth.yaml` |
 | `/auth/self-service`, `/auth/.well-known`, `/auth/sessions` | Kratos public API | public | `infra/local/edge-auth.yaml` |
-| `/api/<resource>` | service APIs in a flat namespace, per [ADR-0306](../adr/0306-trust-tiers-and-urls.md) | Oathkeeper | `infra/helm/service/templates/ingressroute.yaml` |
+| `/api/<resource>` | service APIs in a flat namespace, per [ADR-0304](../adr/0304-identity-and-authorization.md) | Oathkeeper | `infra/helm/service/templates/ingressroute.yaml` |
 | `/api/rum` | browser-telemetry ingest | public | `infra/gateway/frontend-observability.yaml` |
 
 ## Ops URLs
@@ -84,7 +84,7 @@ The split is not redundancy. A `*.localtest.me` name does not resolve inside a n
 
 **Why the node registry is not on `localtest.me`.** A browser on the host reaches every origin in the table above. On the host, `*.localtest.me` resolves to `127.0.0.1`, and the edge answers. But a **node's containerd** reaches the registry. Inside a node container, `127.0.0.1` is the node itself. So a `localtest.me` name would send every image pull to the wrong place. `registry.localhost` is the registry container's own name. Docker's embedded DNS resolves it to the container's address from any container on the network. The registry also cannot go through the edge: Traefik's own image must be pulled before Traefik can route anything.
 
-SeaweedFS's master and filer UIs are also not routed, per [ADR-0306](../adr/0306-trust-tiers-and-urls.md). Reach them by port-forward.
+SeaweedFS's master and filer UIs are also not routed, per [ADR-0304](../adr/0304-identity-and-authorization.md). Reach them by port-forward.
 
 Mailpit holds every message that the Kratos courier submits. So you read a verification or recovery mail there. Production keeps no such store, per [ADR-0307](../adr/0307-outbound-email.md).
 

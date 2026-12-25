@@ -359,8 +359,8 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 | **trigger** | a *threshold* is a number whose doubling would change the decision, per [ADR-0001](0001-documentation-conventions.md). A trigger often tests a threshold, and the two are not interchangeable. One is a number, and the other is a condition |
 | **first-class** | *native execution* is a service that runs as a host process and not in a container, per [ADR-0600](0600-local-development-loop.md) |
 | **requirement** | the general need that a decision meets, as in *a stated requirement* or *a failure-response requirement* |
-| **tier** | a *trust tier* of URLs, per [ADR-0306](0306-trust-tiers-and-urls.md), and a *component tier*, per [`docs/operational-surface.md`](../operational-surface.md) |
-| **gate** | an *access gate*, such as the sign-in gate or the ops gate, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) |
+| **tier** | a *trust tier* of URLs, per [ADR-0304](0304-identity-and-authorization.md), and a *component tier*, per [`docs/operational-surface.md`](../operational-surface.md) |
+| **gate** | an *access gate*, such as the sign-in gate or the ops gate, per [ADR-0304](0304-identity-and-authorization.md) |
 
 - **Axis position**: this platform's load-bearing assumption, set in *Thesis* above: **A high, B maximal, C high**.
 - **Seam**: a pre-built slot that a deferred capability drops into without restructuring. A deferral with a seam is additive. A deferral without one is a bet.

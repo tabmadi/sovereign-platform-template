@@ -17,6 +17,6 @@ mailpit:
     # chosen here. Cilium enforces on the containerPort, so the two match on purpose.
     # See network-policies `35-mailpit.yaml`.
     smtpPort: 1025
-    # The message viewer. It is not routed at an ops origin, on purpose. ADR-0306's table of routed origins does not
+    # The message viewer. It is not routed at an ops origin, on purpose. ADR-0304's table of routed origins does not
     # name Mailpit. Adding one is a decision for that ADR, not for this chart.
     httpPort: 8025

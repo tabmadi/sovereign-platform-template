@@ -46,7 +46,7 @@ seed)
 set -euo pipefail
 FJ="runuser -u forgejo -- forgejo --work-path /var/lib/forgejo"
 API="https://${FORGE_DOMAIN}/api/v1"
-# The break-glass admin is nobody's login, per ADR-0306. Its password and token go to the credential register and offline.
+# The break-glass admin is nobody's login, per ADR-0304. Its password and token go to the credential register and offline.
 if ! \$FJ admin user list | grep -qw breakglass; then
   PW=\$(head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 32)
   \$FJ admin user create --admin --username breakglass \

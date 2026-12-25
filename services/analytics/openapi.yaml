@@ -7,7 +7,7 @@ info: {
 }
 servers: [
   { url: /api },
-] # flat resource namespace, per ADR-0306. Paths are globally unique
+] # flat resource namespace, per ADR-0304. Paths are globally unique
 # `x-audience: cluster` means east-west only, with no /api edge route, per ADR-0303. A public write path to the
 # event store would let anyone fill the table without authentication.
 # No `x-admin` marker, because ADR-0700 puts the panel on the product origin, not in the operator console.

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-13
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md#error-tracking), [ADR-0602](0602-behaviour-requirements.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md#error-tracking), [ADR-0602](0602-behaviour-requirements.md)
 - **Decides:** The forge's own issues are the task manager, every hour sits on its task, and desk is an opt-in view over them.
 
 ## Context
@@ -59,7 +59,7 @@ The drivers come in two groups. An option that fails a gate is out. The options 
 
 | Option | 1: viable | 2: no new credential | 3: usable without git | 4: API export | Result |
 | --- | --- | --- | --- | --- | --- |
-| Forgejo issues and projects | yes | yes. The forge account, per [ADR-0306](0306-trust-tiers-and-urls.md) | yes. [Issue forms](https://forgejo.org/docs/latest/user/issue-pull-request-templates/), a filtered issue list across the organization, and [boards](https://forgejo.org/docs/latest/user/project/) | yes | passes |
+| Forgejo issues and projects | yes | yes. The forge account, per [ADR-0304](0304-identity-and-authorization.md) | yes. [Issue forms](https://forgejo.org/docs/latest/user/issue-pull-request-templates/), a filtered issue list across the organization, and [boards](https://forgejo.org/docs/latest/user/project/) | yes | passes |
 | GitHub Issues and Projects | yes | yes. The GitHub account | yes. Forms, tables, boards, and roadmaps | yes | passes |
 | Linear | yes | yes. Google sign-in on every plan, per its [pricing page](https://linear.app/pricing). SAML is in Enterprise | yes | yes | passes |
 | Jira Cloud | yes | yes. Google and Microsoft sign-in. SAML needs the Atlassian Guard add-on | yes | yes | passes |
@@ -107,7 +107,7 @@ The task manager of a project is the issues and projects of its own forge. We do
 | Forge mode | Task manager | Sign-in |
 | --- | --- | --- |
 | `github` | GitHub Issues and Projects | the GitHub account |
-| `forgejo` | Forgejo issues and projects | the forge account. It moves to Kratos over OIDC when Hydra runs, per [ADR-0306](0306-trust-tiers-and-urls.md) |
+| `forgejo` | Forgejo issues and projects | the forge account. It moves to Kratos over OIDC when Hydra runs, per [ADR-0304](0304-identity-and-authorization.md) |
 
 The model has few concepts on purpose. A concept that a team does not use every week costs every reader, and it drifts.
 
@@ -309,7 +309,7 @@ Desk is a Next.js app in `apps/desk/`, on the stack of [ADR-0400](0400-frontend.
 | Saved views | the URL. A view is a link that a person shares or bookmarks |
 | Language | English, in one file, like the admin console of [ADR-0401](0401-internal-admin.md) |
 | Look | plain CSS in the app. Desk is a team tool, outside the design contract of the product, per [ADR-0400](0400-frontend.md) |
-| Origin | `desk.<host>`, the team tier of [ADR-0306](0306-trust-tiers-and-urls.md) |
+| Origin | `desk.<host>`, the team tier of [ADR-0304](0304-identity-and-authorization.md) |
 | Deploy | the shared service chart, from the values file `infra/gitops/services/<env>/values/desk.yaml`. Argo CD deploys desk where that file exists, per [ADR-0201](0201-gitops.md) |
 | Secrets | the OAuth2 client and the session key, from a SOPS file, per [ADR-0202](0202-secrets.md) |
 | Egress | HTTPS to any address outside the cluster, through the `desk` rule of the network-policies chart, per [ADR-0116](0116-forge-and-pipelines.md) and [ADR-0206](0206-cluster-networking.md). Site DNS can give the forge a private address, and the service chart's `egressPublicHTTPS` rule excepts every private range. Desk sends requests only to `FORGE_URL` |

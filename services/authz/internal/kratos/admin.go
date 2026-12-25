@@ -45,7 +45,7 @@ func NewAt(baseURL string, log *slog.Logger) *Admin {
 	return &Admin{baseURL: baseURL, log: log}
 }
 
-// operatorKey is the metadata_public key that the ops gate reads, per ADR-0306. It is metadata, not a trait.
+// operatorKey is the metadata_public key that the ops gate reads, per ADR-0304. It is metadata, not a trait.
 // Self-service registration and settings write traits, and only the admin API writes metadata.
 const operatorKey = "operator"
 

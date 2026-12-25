@@ -42,7 +42,7 @@ async function createIdentity(id: TestIdentity): Promise<string> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       schema_id: SCHEMA_ID,
-      // metadata_public.operator is the coarse ops-gate claim, and it is always enforced, per ADR-0306. group:operator membership feeds only the fine gate.
+      // metadata_public.operator is the coarse ops-gate claim, and it is always enforced, per ADR-0304. group:operator membership feeds only the fine gate.
       traits: { email: id.email },
       metadata_public: { operator: id.operator },
       // Import path: Kratos hashes the password and does not run it through the sign-up policy, HIBP and length.

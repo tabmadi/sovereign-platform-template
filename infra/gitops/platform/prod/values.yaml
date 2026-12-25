@@ -18,7 +18,7 @@ alertmanager:
     from: alertmanager@mail.example.com
     smarthost: maddy.platform.svc.cluster.local:587
     # False. This is the same posture as every other east-west hop here, not an exception. Postgres, OpenFGA, and
-    # Temporal are all reached in the clear inside the namespace. ADR-0305 defers per-workload certificate identity,
+    # Temporal are all reached in the clear inside the namespace. ADR-0304 defers per-workload certificate identity,
     # and the network policy decides which callers get in.
     requireTLS: false
 
@@ -135,13 +135,13 @@ kratos:
                 id: prod.example.com
                 display_name: Platform
                 origins: ["https://prod.example.com"]
-      # Each ops tool has its own origin under `ops.<host>`, per ADR-0306. So the
+      # Each ops tool has its own origin under `ops.<host>`, per ADR-0304. So the
       # session cookie must cover the whole host and not only the apex.
       session:
         cookie:
           domain: prod.example.com
 
-# Where Oathkeeper sends an unauthenticated browser request, per ADR-0305.
+# Where Oathkeeper sends an unauthenticated browser request, per ADR-0304.
 oathkeeper:
   oathkeeper:
     config:

@@ -26,7 +26,7 @@ The template ships placeholders, because a project chooses its own provider and 
 
 ## What a wildcard covers
 
-[ADR-0206](../../docs/adr/0206-cluster-networking.md) puts one wildcard `A` record per environment in front of the edge. So a new service needs no record, and `external-dns` is not deployed. [ADR-0306](../../docs/adr/0306-trust-tiers-and-urls.md) adds the second wildcard: `*.<env>` does not match a name that is two labels deep, so the ops tier has its own.
+[ADR-0206](../../docs/adr/0206-cluster-networking.md) puts one wildcard `A` record per environment in front of the edge. So a new service needs no record, and `external-dns` is not deployed. [ADR-0304](../../docs/adr/0304-identity-and-authorization.md) adds the second wildcard: `*.<env>` does not match a name that is two labels deep, so the ops tier has its own.
 
 ## Mail records
 

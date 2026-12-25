@@ -111,9 +111,9 @@ This view shows where the platform decides *who* the caller is. It also shows wh
 
 | Question | Answered by | Where |
 | --- | --- | --- |
-| Who the caller is | Kratos, through Oathkeeper | once, at the edge, per [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
+| Who the caller is | Kratos, through Oathkeeper | once, at the edge, per [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | Whether they may do this | OpenFGA, through `Checker` | in the handler, per request and per resource, per [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | Whether they may reach this port | CiliumNetworkPolicy | in the datapath, independent of both, per [ADR-0206](../adr/0206-cluster-networking.md) |
 | Whether this operator may open a dashboard | the ops coarse gate: the `operator` claim plus AAL2, on purpose with **no** OpenFGA call | at the edge. So an authorization outage cannot lock operators out of the dashboards that diagnose it |
 
-**The load-bearing asymmetry.** Between the edge and a service, identity is a header that is trusted because of network position, per [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md). Authorization is never positional. A request that has arrived is authorized as if it came from anywhere. The seam that makes identity cryptographic is recorded with its trigger. Authorization needs no seam, because it never made the assumption.
+**The load-bearing asymmetry.** Between the edge and a service, identity is a header that is trusted because of network position, per [ADR-0304](../adr/0304-identity-and-authorization.md). Authorization is never positional. A request that has arrived is authorized as if it came from anywhere. The seam that makes identity cryptographic is recorded with its trigger. Authorization needs no seam, because it never made the assumption.

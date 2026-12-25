@@ -18,14 +18,14 @@ The first 17 rows are the chapters of [OWASP ASVS 5.0](https://owasp.org/www-pro
 | --- | --- | --- | --- | --- | --- |
 | V1 Encoding and Sanitization | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md), [ADR-0400](../adr/0400-frontend.md) | never |
 | V2 Validation and Business Logic | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md) | never |
-| V3 Web Frontend Security | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0400](../adr/0400-frontend.md), [ADR-0306](../adr/0306-trust-tiers-and-urls.md) | never |
-| V4 API and Web Service | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md), [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) | never |
+| V3 Web Frontend Security | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0400](../adr/0400-frontend.md), [ADR-0304](../adr/0304-identity-and-authorization.md) | never |
+| V4 API and Web Service | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md), [ADR-0304](../adr/0304-identity-and-authorization.md) | never |
 | V5 File Handling | no. No first-party surface takes a file. A project that adds an upload sets this row | not claimed | does not apply | none | never |
 | V6 Authentication | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md) | never |
-| V7 Session Management | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md), [ADR-0306](../adr/0306-trust-tiers-and-urls.md) | never |
+| V7 Session Management | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md) | never |
 | V8 Authorization | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md) | never |
 | V9 Self-contained Tokens | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md), and [the JWT validation](jwt-validation.md) | never |
-| V10 OAuth and OIDC | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md), [ADR-0306](../adr/0306-trust-tiers-and-urls.md) | never |
+| V10 OAuth and OIDC | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md) | never |
 | V11 Cryptography | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0304](../adr/0304-identity-and-authorization.md), [ADR-0202](../adr/0202-secrets.md) | never |
 | V12 Secure Communication | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0206](../adr/0206-cluster-networking.md), [ADR-0205](../adr/0205-environment-parity.md) | never |
 | V13 Configuration | yes | ASVS 5.0 L2, per [ADR-0304](../adr/0304-identity-and-authorization.md) | not checked | [ADR-0202](../adr/0202-secrets.md), [ADR-0201](../adr/0201-gitops.md) | never |

@@ -1,6 +1,6 @@
 apiVersion: v2
 name: ory
-description: Ory Kratos for identity, Oathkeeper for the edge, and Hydra for OAuth2 and OIDC, backed by Postgres, per ADR-0305 and ADR-0304.
+description: Ory Kratos for identity, Oathkeeper for the edge, and Hydra for OAuth2 and OIDC, backed by Postgres, per ADR-0304.
 type: application
 version: "2026.11.0"
 appVersion: "26.2.0"
@@ -11,13 +11,13 @@ dependencies:
   - name: kratos
     version: "0.64.0"
     repository: https://k8s.ory.sh/helm/charts
-  # Edge identity and access proxy, per ADR-0305. Always on: Kratos, Oathkeeper, and OpenFGA
+  # Edge identity and access proxy, per ADR-0304. Always on: Kratos, Oathkeeper, and OpenFGA
   # are the internal-only default stack.
   - name: oathkeeper
     version: "0.64.0"
     repository: https://k8s.ory.sh/helm/charts
     condition: oathkeeper.enabled
-  # Hydra is a public-API add-on, per ADR-0305. It is deployed only when `hydra.enabled`
+  # Hydra is a public-API add-on, per ADR-0304. It is deployed only when `hydra.enabled`
   # is on. It is off by default for internal-only projects.
   - name: hydra
     version: "0.64.0"

@@ -1,4 +1,4 @@
-// The body of `/.well-known/security.txt`, per RFC 9116 and ADR-0306.
+// The body of `/.well-known/security.txt`, per RFC 9116 and ADR-0304.
 // `Expires` is computed on each request, so the file never goes stale. A week outlives the day that a cache keeps it.
 const VALID_MS = 7 * 24 * 60 * 60 * 1000;
 

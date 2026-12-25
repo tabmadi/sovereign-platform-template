@@ -3,21 +3,21 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards)
 - **Decides:** Cilium is the CNI from bootstrap, with WireGuard encryption and default-deny in both directions, and no service mesh runs above it.
 
 ## Context
 
 [ADR-0200](0200-cluster-topology.md) puts Talos on plain instances and removes the host's attack surface. Neither Talos nor Pod Security Admission limits which pod may open a connection to which. That question is settled at bootstrap, because **a live cluster cannot hot-swap its CNI.**
 
-The answer is load-bearing beyond networking. Internal calls carry forwarded identity headers and no token, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). So the network policy, not the service, guarantees that only sanctioned callers reach a service's port.
+The answer is load-bearing beyond networking. Internal calls carry forwarded identity headers and no token, per [ADR-0304](0304-identity-and-authorization.md). So the network policy, not the service, guarantees that only sanctioned callers reach a service's port.
 
-This ADR decides three things: the CNI, the postures that are on from day one, and whether a service mesh runs above the CNI. [ADR-0305](0305-edge-auth-and-traffic-policy.md) covers traffic that reaches the cluster from outside. [ADR-0203](0203-policy-enforcement.md) decides which layer enforces which class of invariant.
+This ADR decides three things: the CNI, the postures that are on from day one, and whether a service mesh runs above the CNI. [ADR-0304](0304-identity-and-authorization.md) covers traffic that reaches the cluster from outside. [ADR-0203](0203-policy-enforcement.md) decides which layer enforces which class of invariant.
 
 ## Decision drivers
 
 1. **The pod network is not a trust boundary by default.** The CNI decides whether a compromised pod can reach Postgres.
-2. **The concession on header trust needs a network guarantee.** [ADR-0305](0305-edge-auth-and-traffic-policy.md) accepts that a service trusts `X-User-Id`, because default-deny limits who can send it. A weaker network weakens an accepted risk in another place.
+2. **The concession on header trust needs a network guarantee.** [ADR-0304](0304-identity-and-authorization.md) accepts that a service trusts `X-User-Id`, because default-deny limits who can send it. A weaker network weakens an accepted risk in another place.
 3. **One primitive per concern**, per principle 5 of [ADR-0000](0000-foundations.md). Encryption, identity, L4 policy, and flow visibility are the job of one component, or of four.
 4. **Nothing on the hot path per service**, per [ADR-0000](0000-foundations.md). A proxy per pod is a cost multiplied by the service count.
 
@@ -70,9 +70,9 @@ Calico's iptables dataplane is a benefit, because any engineer can inspect it. T
 | What a mesh adds | Who needs it | This platform |
 | --- | --- | --- |
 | L7 traffic management: weighted routing, mirroring, and circuit breaking | progressive delivery by percentage | No delivery by traffic split is committed. **This is the trigger that reopens the row**, and it is the one capability here that Cilium lacks |
-| L7 authorization imposed from outside the application | large estates in many languages, and code that cannot change | Oathkeeper at the edge and OpenFGA in the app, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) and [ADR-0304](0304-identity-and-authorization.md) |
+| L7 authorization imposed from outside the application | large estates in many languages, and code that cannot change | Oathkeeper at the edge and OpenFGA in the app, per [ADR-0304](0304-identity-and-authorization.md) |
 | Per-request telemetry for workloads without instrumentation | applications without tracing | Every service is instrumented, per [ADR-0500](0500-observability.md) |
-| Certificate identity per workload | any of the three conditions that [ADR-0305](0305-edge-auth-and-traffic-policy.md) records against its concession on header trust | label identity. Cilium mutual auth and SPIFFE are available later, without sidecars |
+| Certificate identity per workload | any of the three conditions that [ADR-0304](0304-identity-and-authorization.md) records against its concession on header trust | label identity. Cilium mutual auth and SPIFFE are available later, without sidecars |
 | A multi-cluster fabric with locality failover | one service across clusters | one cluster per environment |
 
 **FQDN egress stays a CNI job in both cases.** Istio's `ServiceEntry` with `REGISTRY_ONLY` matches on SNI and Host. This is policy for a cooperating workload, not enforcement against a compromised one. Driver 1 asks for control in the datapath, and Cilium provides it in every column.
@@ -115,14 +115,14 @@ Internet
 Provider Load Balancer  (L4, one stable public IP per env)
   │
 Traefik  (TLS via cert-manager, L7 routing, rate limiting)
-  ├── <host>/api/*                        ─▶ Oathkeeper ─▶ backend service   (ADR-0305)
+  ├── <host>/api/*                        ─▶ Oathkeeper ─▶ backend service   (ADR-0304)
   ├── <host>/(landing|panel|devportal)/*  ─▶ frontend pod                     (ADR-0400)
   ├── admin.ops.<host>/                   ─▶ Oathkeeper ─▶ admin console      (ADR-0401)
   ├── grafana.ops.<host>/                 ─▶ Oathkeeper ─▶ Grafana            (ADR-0500)
   └── hubble.ops.<host>/                  ─▶ Oathkeeper ─▶ Hubble UI          (ADR-0500)
 ```
 
-**Traefik is the only ingress. Oathkeeper is an auth filter behind it, not a second gateway**, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). The default stack has no API-management gateway.
+**Traefik is the only ingress. Oathkeeper is an auth filter behind it, not a second gateway**, per [ADR-0304](0304-identity-and-authorization.md). The default stack has no API-management gateway.
 
 **DNS.** One wildcard `A` record per environment points at the load-balancer IP. cert-manager requests one wildcard certificate per environment through DNS-01. `external-dns` is not used, because the wildcard covers new services.
 
@@ -156,7 +156,7 @@ Cilium covers CNI and mesh as one component. Its eBPF datapath without sidecars 
 ### Positive
 
 - One component provides CNI, Services, east-west encryption, egress control, and flow visibility. This meets driver 3 in fact, not only in argument.
-- The header trust of [ADR-0305](0305-edge-auth-and-traffic-policy.md) rests on a network guarantee, and the datapath enforces it. So it constrains a compromised pod, not only a cooperating one.
+- The header trust of [ADR-0304](0304-identity-and-authorization.md) rests on a network guarantee, and the datapath enforces it. So it constrains a compromised pod, not only a cooperating one.
 - No proxy runs per pod, so the security posture costs nothing per service.
 - No future egress grant can reach a metadata-endpoint SSRF, because the deny is clusterwide, not per policy.
 

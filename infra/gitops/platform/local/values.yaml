@@ -139,7 +139,7 @@ opentelemetry-collector:
         sampling_percentage: 100
 
 # Grafana: a known local admin password. Prod supplies one through a Secret.
-# It serves at the root of its ops origin, per ADR-0306. `root_url` carries the local
+# It serves at the root of its ops origin, per ADR-0304. `root_url` carries the local
 # edge's :8443 port, so post-login redirects land on the same origin.
 grafana:
   resources: { requests: { cpu: "25m" } }

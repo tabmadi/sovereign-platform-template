@@ -37,7 +37,7 @@ ARG SERVICE_VERSION=dev
 ENV SERVICE_VERSION=$SERVICE_VERSION
 # Optional, and EMPTY by default on purpose. `output: "standalone"` freezes next.config into server.js, so this arg bakes the server-action CSRF allowlist and one env's host into the image.
 # That breaks the build-once, promote-by-digest flow, per ADR-0112. If it is unset, the allowlist is empty, and the check uses Origin == Host or X-Forwarded-Host.
-# ADR-0306's same-origin layout already meets that check. Pass it only for a build that you pin to one env on purpose.
+# ADR-0304's same-origin layout already meets that check. Pass it only for a build that you pin to one env on purpose.
 
 # The name must be EDGE_PUBLIC_ORIGIN, which next.config.mjs reads. If a build arg does not match that variable, nothing reports it, and the allowlist stays empty.
 # The RUNTIME origins for server component fetches are separate. They come from the pod env, in infra/gitops/services/<env>/values/frontend.yaml.

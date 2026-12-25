@@ -1,4 +1,4 @@
-// The Mailpit viewer dashboard. It runs only outside prod and is gated at the ops origin, per ADR-0307 and ADR-0306.
+// The Mailpit viewer dashboard. It runs only outside prod and is gated at the ops origin, per ADR-0307 and ADR-0304.
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { OPERATOR_STATE, opsURL } from "../fixtures/env";
 import { ADMIN } from "../fixtures/identities";

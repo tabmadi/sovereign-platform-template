@@ -185,7 +185,7 @@ frontend-build: in-shell
 auth-seed: in-shell
     bash scripts/identity-seed.sh
 
-# Run every generator, then format the data files they write. The edge reads no OpenAPI spec, so it has no generator, per ADR-0305
+# Run every generator, then format the data files they write. The edge reads no OpenAPI spec, so it has no generator, per ADR-0304
 gen: gen-shared-components gen-openapi gen-openapi-public gen-zod gen-sqlc gen-admin gen-adr-rules gen-data-classes gen-image-allowlist gen-build-path gen-deferred-components
     dprint fmt --excludes '**/templates/**' '**/*.enc.yaml' >/dev/null
 
@@ -358,7 +358,7 @@ lint-service-databases: in-shell
 lint-ports: in-shell
     tabkit check --only service/ports
 
-# A caller limited to some routes uses only the cluster operations of the spec, per ADR-0305
+# A caller limited to some routes uses only the cluster operations of the spec, per ADR-0304
 lint-l7-routes: in-shell
     tabkit check --only edge/l7-routes
 
@@ -454,11 +454,11 @@ lint-log-vocab: in-shell
 lint-node-scope: in-shell
     tabkit check --only service/node-scope
 
-# The auth config has one source, per ADR-0305
+# The auth config has one source, per ADR-0304
 lint-auth-inline: in-shell
     tabkit check --only edge/auth-inline
 
-# The OpenFGA model, its assertions, and the access rules of the edge, per ADR-0304, ADR-0305, and ADR-0306
+# The OpenFGA model, its assertions, and the access rules of the edge, per ADR-0304
 lint-authz: in-shell
     bash scripts/validate-openfga.sh
     tabkit check --only edge/authorizer,edge/api-wildcard,edge/strip-headers

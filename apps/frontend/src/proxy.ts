@@ -1,4 +1,4 @@
-// Kratos session gate and a CSP nonce for each request, per ADR-0304, ADR-0400, and ADR-0305.
+// Kratos session gate and a CSP nonce for each request, per ADR-0304 and ADR-0400.
 import { match as matchLocale } from "@formatjs/intl-localematcher";
 import { type NextRequest, NextResponse } from "next/server";
 import { isLocale, LOCALE_COOKIE, type Locale, routing } from "@/i18n/routing";
@@ -113,7 +113,7 @@ function safeReturnTo(raw: string | null, host: string): string | null {
   return isOpsOrigin(raw, host) ? raw : null;
 }
 
-// The ops gate sends a denied operator here with the absolute URL of `<tool>.ops.<host>`, per ADR-0306.
+// The ops gate sends a denied operator here with the absolute URL of `<tool>.ops.<host>`, per ADR-0304.
 function isOpsOrigin(raw: string, host: string): boolean {
   let url: URL;
   try {
@@ -200,7 +200,7 @@ function redirectHome(req: NextRequest, locale: Locale): NextResponse {
   return NextResponse.redirect(new URL(back, req.url));
 }
 
-/** `/auth/self-service/*` is the Kratos URL space behind Traefik, so it is never localised, per ADR-0306. */
+/** `/auth/self-service/*` is the Kratos URL space behind Traefik, so it is never localised, per ADR-0304. */
 function startKratosFlow(
   req: NextRequest,
   flowKind: string,

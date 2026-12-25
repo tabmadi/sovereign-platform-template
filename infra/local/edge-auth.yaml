@@ -1,4 +1,4 @@
-# Local-only edge wiring for the Kratos login flow, per ADR-0305. Unlike in prod, the frontend is NOT deployed
+# Local-only edge wiring for the Kratos login flow, per ADR-0304. Unlike in prod, the frontend is NOT deployed
 # in the cluster locally. It runs on the host with `next dev`.
 ---
 # A Service with no selector, for the host `next dev`. There is no host-alias record for

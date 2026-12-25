@@ -267,7 +267,7 @@ spec:
                 # the same tier as the backends it exports to.
                 - { path: "infra/helm/platform/otel-agent" }
                 - { path: "infra/helm/platform/ory" }
-                # The edge's RFC 9457 error bodies, per ADR-0305. It is next to ory, because Oathkeeper raises most of the
+                # The edge's RFC 9457 error bodies, per ADR-0304. It is next to ory, because Oathkeeper raises most of the
                 # responses that it rewrites. Every denial from the edge makes a subrequest here.
                 - { path: "infra/helm/platform/edge-errors" }
                 # The non-production mail sink that Kratos's courier submits to, per ADR-0307.

@@ -90,13 +90,13 @@ kratos:
                 id: staging.example.com
                 display_name: Platform
                 origins: ["https://staging.example.com"]
-      # Each ops tool has its own origin under `ops.<host>`, per ADR-0306. So the
+      # Each ops tool has its own origin under `ops.<host>`, per ADR-0304. So the
       # session cookie must cover the whole host and not only the apex.
       session:
         cookie:
           domain: staging.example.com
 
-# Where Oathkeeper sends an unauthenticated browser request, per ADR-0305.
+# Where Oathkeeper sends an unauthenticated browser request, per ADR-0304.
 oathkeeper:
   oathkeeper:
     config:

@@ -27,14 +27,14 @@ Each would defeat controls here, and each is excluded on purpose, not by oversig
 
 | Threat | Control | Owner |
 | --- | --- | --- |
-| **Spoofing** identity by supplying identity headers | Oathkeeper removes every identity header that the client sends before it injects the authoritative ones | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
+| **Spoofing** identity by supplying identity headers | Oathkeeper removes every identity header that the client sends before it injects the authoritative ones | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | **Spoofing** a session by forging or replaying a token | the edge validates tokens once, with the algorithm pinned and `iss`, `aud`, and `exp` checked. Sessions are `Secure`, `HttpOnly`, and `SameSite=Lax` | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | **Tampering** with a request in transit | TLS at the edge, verified in every environment | [ADR-0205](../adr/0205-environment-parity.md) |
 | **Repudiation** of an authorization decision | per-decision events from the authorization service into the log store | [ADR-0304](../adr/0304-identity-and-authorization.md) |
-| **Denial of service** by brute force or volume | rate limiting at the edge, per route, with a tighter limit on the authentication paths | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
-| **Spoofing** the client address to escape or exhaust a rate limit | the limit keys on the peer address of Traefik. Traefik deletes `X-Forwarded-For` from an untrusted peer, and no hop in front of it replaces the source | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
+| **Denial of service** by brute force or volume | rate limiting at the edge, per route, with a tighter limit on the authentication paths | [ADR-0304](../adr/0304-identity-and-authorization.md) |
+| **Spoofing** the client address to escape or exhaust a rate limit | the limit keys on the peer address of Traefik. Traefik deletes `X-Forwarded-For` from an untrusted peer, and no hop in front of it replaces the source | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | **Elevation** through a cross-origin or cross-site request | a strict per-request nonce CSP, `frame-ancestors 'none'`, an origin check on server actions, and Kratos's own anti-CSRF token on self-service flows | [ADR-0400](../adr/0400-frontend.md), [ADR-0304](../adr/0304-identity-and-authorization.md) |
-| **Elevation** from a product session into the ops tier | the ops coarse gate requires an `operator` claim and AAL2. A product session alone reaches nothing | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
+| **Elevation** from a product session into the ops tier | the ops coarse gate requires an `operator` claim and AAL2. A product session alone reaches nothing | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | **Information disclosure** through a stolen operator session that uses an XSS | the product-origin CSP, and nothing else. **Accepted risk 1** | [risk 1](risk-register.md) |
 
 ## Boundary 2: inside the cluster
@@ -63,6 +63,6 @@ Each would defeat controls here, and each is excluded on purpose, not by oversig
 
 ## What the model shows
 
-**The strongest boundary is the outermost one, and the weakest is the middle one.** The edge validates, strips, and injects. Inside the cluster, a service believes an identity header because of where it came from. [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) makes this trade on purpose. So read the *compromised first-party pod* adversary first. The design depends most on this adversary's capability being rare.
+**The strongest boundary is the outermost one, and the weakest is the middle one.** The edge validates, strips, and injects. Inside the cluster, a service believes an identity header because of where it came from. [ADR-0304](../adr/0304-identity-and-authorization.md) makes this trade on purpose. So read the *compromised first-party pod* adversary first. The design depends most on this adversary's capability being rare.
 
 **Every gap in these tables is a row in the register, and every register row has a trigger.** Nobody reads a threat model twice if it ends in a list of unmanaged worries.

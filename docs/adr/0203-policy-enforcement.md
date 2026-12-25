@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0204](0204-resource-management.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0204](0204-resource-management.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Each invariant is enforced at one layer, the earliest that its party cannot bypass, and one table states the security standing.
 
 ## Context
@@ -56,7 +56,7 @@ Sources:
 | Image provenance: signatures, attestations, and digest pins | **Kyverno**, per [ADR-0113](0113-supply-chain-security.md) | The property is about the artefact that a pod *runs*. Only the cluster can check it at the moment it runs the pod. CI proves that the image was signed. Admission proves that this pod uses a signed image |
 | Reachability: which workload may open a connection to which | **CiliumNetworkPolicy**, per [ADR-0206](0206-cluster-networking.md) | It is enforced in the datapath, so it constrains a compromised pod, not only a cooperating one. Nothing above the network can express it |
 | Resource governance: requests, limits, quota, and eviction order | **In-tree API objects**, per [ADR-0204](0204-resource-management.md) | The API server itself enforces `LimitRange`, `ResourceQuota`, `PriorityClass`, and `PodDisruptionBudget`. Kyverno could express the same rules. It would add a controller to the path and reach nothing new |
-| Request authorization: who may call what | **The edge and the application**, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) and [ADR-0304](0304-identity-and-authorization.md) | The subject is a request, not an object, so no admission layer sees it |
+| Request authorization: who may call what | **The edge and the application**, per [ADR-0304](0304-identity-and-authorization.md) | The subject is a request, not an object, so no admission layer sees it |
 
 **A rule appears in one row.** Where two layers could hold a rule, the table above decides. The losing layer does not carry a weaker copy for feedback. That copy is the drift that this ADR prevents.
 

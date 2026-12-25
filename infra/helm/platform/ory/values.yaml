@@ -1,10 +1,10 @@
-# Ory umbrella chart values, per ADR-0305 and ADR-0304.
+# Ory umbrella chart values, per ADR-0304.
 
 oathkeeper:
   enabled: true
   deployment:
     # Per ADR-0204. It is the busiest component on the `/api` path, more than the services
-    # themselves, because every request makes a forward-auth hop here, per ADR-0305.
+    # themselves, because every request makes a forward-auth hop here, per ADR-0304.
     resources:
       requests: { cpu: "100m", memory: "128Mi" }
       limits: { memory: "384Mi" }

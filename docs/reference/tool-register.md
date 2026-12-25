@@ -38,8 +38,8 @@ To leave the tool takes a rewrite or a migration of several months. The owning A
 | Ory Kratos | identity and authentication | [0304](../adr/0304-identity-and-authorization.md) | Apache-2.0 | Ory Corp, single-vendor | Zitadel | Zitadel, Keycloak, Authentik, SuperTokens, build it |
 | Ory Hydra | OAuth2 and OIDC provider | [0304](../adr/0304-identity-and-authorization.md) | Apache-2.0 | Ory Corp, single-vendor | Zitadel | Zitadel, Keycloak, Authentik, dex |
 | OpenFGA | authorization, ReBAC | [0304](../adr/0304-identity-and-authorization.md) | Apache-2.0 | CNCF | SpiceDB | SpiceDB, Casbin, Oso, Permify, RBAC in the database |
-| Ory Oathkeeper | edge authorization | [0305](../adr/0305-edge-auth-and-traffic-policy.md) | Apache-2.0 | Ory Corp, single-vendor | Envoy `ext_authz` | Envoy `ext_authz`, Traefik ForwardAuth to a first-party service, Pomerium, per-service middleware |
-| Traefik | edge routing | [0305](../adr/0305-edge-auth-and-traffic-policy.md) | MIT | Traefik Labs, single-vendor | Envoy Gateway | Envoy Gateway, ingress-nginx, HAProxy, Contour |
+| Ory Oathkeeper | edge authorization | [0304](../adr/0304-identity-and-authorization.md) | Apache-2.0 | Ory Corp, single-vendor | Envoy `ext_authz` | Envoy `ext_authz`, Traefik ForwardAuth to a first-party service, Pomerium, per-service middleware |
+| Traefik | edge routing | [0304](../adr/0304-identity-and-authorization.md) | MIT | Traefik Labs, single-vendor | Envoy Gateway | Envoy Gateway, ingress-nginx, HAProxy, Contour |
 | Forgejo | forge and CI | [0116](../adr/0116-forge-and-pipelines.md) | GPL-3.0-or-later | Codeberg e.V., non-profit | Gitea | Gitea, GitLab CE, Gogs, a provider-hosted forge |
 | OpenAPI and REST | service interface contract | [0303](../adr/0303-api-contracts-and-lifecycle.md) | specification, not a tool | OpenAPI Initiative, Linux Foundation | gRPC with a transcoding gateway | gRPC, Connect, GraphQL, tRPC, JSON-RPC |
 
@@ -52,7 +52,7 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | next-intl | frontend localisation | [0400](../adr/0400-frontend.md) | MIT | maintainer-led | react-i18next, Lingui, Next's Pages-Router `i18n` config, a hand-rolled dictionary |
 | Helm | manifest templating | [0201](../adr/0201-gitops.md) | Apache-2.0 | CNCF, graduated | Kustomize overlays, Helm with post-render, jsonnet, plain YAML |
 | Kyverno | admission policy | [0113](../adr/0113-supply-chain-security.md), [0203](../adr/0203-policy-enforcement.md) | Apache-2.0 | CNCF, graduated | Gatekeeper with OPA, Validating Admission Policy, the CI lint layer alone |
-| cert-manager | TLS certificate lifecycle | [0305](../adr/0305-edge-auth-and-traffic-policy.md) | Apache-2.0 | CNCF, graduated | certbot in a CronJob, a private CA, manual issuance |
+| cert-manager | TLS certificate lifecycle | [0304](../adr/0304-identity-and-authorization.md) | Apache-2.0 | CNCF, graduated | certbot in a CronJob, a private CA, manual issuance |
 | SOPS | secret encryption | [0202](../adr/0202-secrets.md) | MPL-2.0 | CNCF | Sealed Secrets, External Secrets Operator, Vault, git-crypt |
 | age | encryption backend for SOPS | [0202](../adr/0202-secrets.md) | BSD-3-Clause | maintainer-led | GPG, cloud KMS, Vault transit |
 | sops-secrets-operator | in-cluster decryption | [0202](../adr/0202-secrets.md) | MPL-2.0 | maintainer-led | an init container, a CI-side decrypt, External Secrets Operator |
@@ -84,7 +84,7 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | Headlamp | Kubernetes debug UI | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF | Kubernetes Dashboard, Lens, k9s, `kubectl` alone |
 | Hubble UI | flow visibility | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF, ships with Cilium | the Hubble CLI alone, a service mesh's own map |
 | pgweb | read-only database inspector | [0401](../adr/0401-internal-admin.md) | MIT | maintainer-led | pgAdmin, CloudBeaver, `psql` over a port-forward |
-| oauth2-proxy | design-preview sign-in gate | [0306](../adr/0306-trust-tiers-and-urls.md) | MIT | CNCF sandbox, maintainer-led | a forge login method in Kratos, the operator gate |
+| oauth2-proxy | design-preview sign-in gate | [0304](../adr/0304-identity-and-authorization.md) | MIT | CNCF sandbox, maintainer-led | a forge login method in Kratos, the operator gate |
 | maddy | outbound mail | [0307](../adr/0307-outbound-email.md) | GPL-3.0 | maintainer-led | Postfix, Exim, Haraka, a transactional provider |
 | Mailpit | non-production mail sink | [0307](../adr/0307-outbound-email.md), [0601](../adr/0601-testing-strategy.md) | MIT | maintainer-led | MailHog, smtp4dev, a logging sink |
 | Playwright | browser testing | [0601](../adr/0601-testing-strategy.md) | Apache-2.0 | Microsoft | Cypress, Selenium, Puppeteer |

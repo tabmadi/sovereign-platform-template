@@ -15,13 +15,13 @@ existingSecret: openfga-creds
 migrate:
   enabled: true # run `openfga migrate` as an initContainer
 
-# Model and ops-policy seed, per ADR-0300 and ADR-0306.
+# Model and ops-policy seed, per ADR-0300 and ADR-0304.
 seed:
   enabled: true
   # curl and jq for the HTTP-API seed. There is no fga CLI at runtime, because its image
   # is distroless and cannot script a find-or-create flow.
   image: alpine/k8s:1.37.2
-  # Each ops dashboard, per ADR-0306, granted to the members of `group:operator`.
+  # Each ops dashboard, per ADR-0304, granted to the members of `group:operator`.
   dashboards: [
     admin,
     hubble,

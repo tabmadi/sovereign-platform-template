@@ -201,9 +201,9 @@ Every tool here also has a row in [`docs/reference/tool-register.md`](docs/refer
 | Network and policy | Cilium with Hubble, WireGuard, default-deny | [0206](docs/adr/0206-cluster-networking.md) |
 | Policy enforcement | Kyverno at admission, PSA `restricted`, CiliumNetworkPolicy, CI lints | [0203](docs/adr/0203-policy-enforcement.md) |
 | Resource governance | LimitRange, ResourceQuota, PriorityClass, PDB | [0204](docs/adr/0204-resource-management.md) |
-| Edge | Traefik, Ory Oathkeeper, and cert-manager | [0305](docs/adr/0305-edge-auth-and-traffic-policy.md) |
+| Edge | Traefik, Ory Oathkeeper, and cert-manager | [0304](docs/adr/0304-identity-and-authorization.md) |
 | Identity and authz | Ory Kratos, Hydra for machine clients, and OpenFGA | [0304](docs/adr/0304-identity-and-authorization.md) |
-| Trust tiers | product apex, and `*.ops.<host>` for operator tooling | [0306](docs/adr/0306-trust-tiers-and-urls.md) |
+| Trust tiers | product apex, and `*.ops.<host>` for operator tooling | [0304](docs/adr/0304-identity-and-authorization.md) |
 | Secrets | SOPS and age, decrypted in the cluster by an operator | [0202](docs/adr/0202-secrets.md) |
 | Database | PostgreSQL on CNPG. sqlc, dbmate, sqruff | [0300](docs/adr/0300-data.md) |
 | Object storage | SeaweedFS everywhere. In prod it runs outside the cluster with Object Lock | [0207](docs/adr/0207-cluster-storage.md), [0205](docs/adr/0205-environment-parity.md) |

@@ -67,30 +67,15 @@
           # cosign stays on 2.x, per ADR-0113: cosign 3 writes only the Sigstore bundle format,
           # and Kyverno verifies that format through the public TUF root, which ADR-0113 rejects.
           # The release binary of sigstore, not a build from source: a build takes minutes in each CI job, and the
-          # public Nix cache has only cosign 3. The hashes match the cosign_checksums.txt of the release.
-          cosign =
-            let
-              arch =
-                {
-                  x86_64-linux = "amd64";
-                  aarch64-linux = "arm64";
-                }
-                .${system};
-              hash =
-                {
-                  amd64 = "sha256-w7T1QQ5givA6XrCqrISkMT2NoTEkjgj/F1mscMedFkQ=";
-                  arm64 = "sha256-QmGTtMXaTU1kPoIvSP4MyKR2yheConJwSDH1oM73Ftc=";
-                }
-                .${arch};
-            in
-            pkgs.runCommand "cosign-2.6.5" { meta.mainProgram = "cosign"; } ''
-              install -Dm755 ${
-                pkgs.fetchurl {
-                  url = "https://github.com/sigstore/cosign/releases/download/v2.6.5/cosign-linux-${arch}";
-                  inherit hash;
-                }
-              } $out/bin/cosign
-            '';
+          # public Nix cache has only cosign 3. The hash matches the cosign_checksums.txt of the release.
+          cosign = pkgs.runCommand "cosign-2.6.5" { meta.mainProgram = "cosign"; } ''
+            install -Dm755 ${
+              pkgs.fetchurl {
+                url = "https://github.com/sigstore/cosign/releases/download/v2.6.5/cosign-linux-amd64";
+                hash = "sha256-w7T1QQ5givA6XrCqrISkMT2NoTEkjgj/F1mscMedFkQ=";
+              }
+            } $out/bin/cosign
+          '';
           go = pkgs.go;
           tabkitPlatform = inputs.tabkit.packages.${system}.tabkit-platform;
 

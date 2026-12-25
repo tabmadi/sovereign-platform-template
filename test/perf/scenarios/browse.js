@@ -1,5 +1,5 @@
 // Read-path load: the catalog browse journey, per ADR-0601. It calls `GET /api/products`, the list that every storefront page reads, and `GET /api/products/{id}`, an indexed single-row read.
-// Requests go through the edge, so each pays Traefik routing and the Oathkeeper forward-auth hop, per ADR-0305. Both reads are unauthenticated: catalog gates only writes, so no login cost.
+// Requests go through the edge, so each pays Traefik routing and the Oathkeeper forward-auth hop, per ADR-0304. Both reads are unauthenticated: catalog gates only writes, so no login cost.
 // This path is cheap per request, so it saturates the EDGE and the Postgres connection pool before catalog itself. That ceiling is what it exists to find.
 
 // `ListProducts` is `order by created_at desc limit 100`, so the RESPONSE never has more than 100 rows. Seeding changes only the server side:

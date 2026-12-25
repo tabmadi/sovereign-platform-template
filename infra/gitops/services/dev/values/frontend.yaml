@@ -19,10 +19,10 @@ server:
     liveness: { httpGet: { path: /api/healthz, port: http }, periodSeconds: 30 }
 ingress: { enabled: true, host: dev.example.com, pathPrefix: "/" }
 migrations: { enabled: false }
-# Server components fetch `/api` through the edge, per ADR-0305.
+# Server components fetch `/api` through the edge, per ADR-0304.
 networkPolicy: { egressEdge: true }
 # Server components call the edge, not a service directly. The `/api` routes match on
-# `Host(<env host>)`, and Oathkeeper injects identity there, per ADR-0305. It is the same
+# `Host(<env host>)`, and Oathkeeper injects identity there, per ADR-0304. It is the same
 # origin as `ingress.host`, so the browser and the server call the same URLs.
 env:
   # East-west targets for the cluster-audience services that the analytics panel reads,
@@ -34,7 +34,7 @@ env:
   # render. A page carries no injected identity header. The note in the
   # shared chart's ingressroute template gives the reason.
   KRATOS_PUBLIC_URL: http://ory-kratos-public.platform.svc.cluster.local
-  # The address for vulnerability reports in `/.well-known/security.txt`, per ADR-0306.
+  # The address for vulnerability reports in `/.well-known/security.txt`, per ADR-0304.
   SECURITY_CONTACT: mailto:security@example.com
   EDGE_PUBLIC_ORIGIN: https://dev.example.com
   # In the cluster, the pod dials the edge directly. It uses the same host, because the

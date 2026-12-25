@@ -1,4 +1,4 @@
-// Shared e2e environment constants, per ADR-0306. They do not depend on a host, and an environment variable can override them.
+// Shared e2e environment constants, per ADR-0304. They do not depend on a host, and an environment variable can override them.
 import path from "node:path";
 import { API_VERSION } from "@libs/api-version";
 
@@ -12,7 +12,7 @@ export const API_HEADERS = { "Api-Version": API_VERSION };
 export const RTL_LOCALE = "fa";
 export const rtlURL = (path = ""): string => `${BASE_URL}/${RTL_LOCALE}${path}`;
 
-// Each operator dashboard has its own origin `{tool}.ops.<host>`, per ADR-0306.
+// Each operator dashboard has its own origin `{tool}.ops.<host>`, per ADR-0304.
 export const opsURL = (tool: string): string => `https://${tool}.ops.${HOST}`;
 
 export const LOGIN_URL = `${BASE_URL}/auth/login`;

@@ -1,4 +1,4 @@
-// The way from a denied ops origin to a second factor, per ADR-0304 and ADR-0306.
+// The way from a denied ops origin to a second factor, per ADR-0304.
 import { expect, test } from "../fixtures/test";
 import { LOGIN_URL, opsURL } from "../fixtures/env";
 import { OPERATOR, USER } from "../fixtures/identities";

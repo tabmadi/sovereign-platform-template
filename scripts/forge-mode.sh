@@ -34,7 +34,7 @@ if [ -f "$appset" ]; then
   fi
 fi
 
-# The design-preview gate signs reviewers in with the same forge, per ADR-0306.
+# The design-preview gate signs reviewers in with the same forge, per ADR-0304.
 values=infra/gitops/platform/dev/values.yaml
 if [ -n "${owner:-}" ] && grep -q '^oauth2Proxy:' "$values"; then
   if [ "$forge" = github ]; then

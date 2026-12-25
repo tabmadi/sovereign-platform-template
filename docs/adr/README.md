@@ -79,9 +79,7 @@ The shared toolchain is 0100 to 0109. This repo adds its own toolchain from 0110
 | [0300](0300-data.md) | Data and Migrations | Postgres, CNPG, sqlc, migrations, multi-tenancy, retention, and the rights of a data subject |
 | [0302](0302-temporal.md) | Durable Execution with Temporal | What earns a workflow, and how workers deploy |
 | [0303](0303-api-contracts-and-lifecycle.md) | API Contracts, Codegen and Lifecycle | OpenAPI 3.1, ogen, audience, versioning |
-| [0304](0304-identity-and-authorization.md) | Identity and Authorization | Kratos, Hydra, OpenFGA, organisations |
-| [0305](0305-edge-auth-and-traffic-policy.md) | Edge Authentication and Traffic Policy | Oathkeeper forward-auth, rate limits, security headers |
-| [0306](0306-trust-tiers-and-urls.md) | Trust Tiers and URL Structure | The `ops.` boundary, cookies, routing, the flat `/api` path |
+| [0304](0304-identity-and-authorization.md) | Identity and Authorization | Kratos, Hydra, OpenFGA, organisations, the Oathkeeper edge, rate limits, the `ops.` tier, cookies, the flat `/api` path |
 | [0307](0307-outbound-email.md) | Outbound Email | The sending path that identity flows depend on, and its pre-built exit |
 
 ### 04xx: Interfaces

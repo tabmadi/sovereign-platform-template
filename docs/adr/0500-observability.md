@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** Every service sends all four signals to Grafana through one `obs.Init` call, errors group by fingerprint, and each operator UI answers one question.
 
 ## Context
@@ -325,7 +325,7 @@ Both candidate feeds fail by structure, so no Grafana service-map dashboard is b
 | Lens, or its OpenLens build | no, it is a desktop application | An install and credentials per workstation. So access comes from handing out kubeconfigs, not from an edge session |
 | Skooner | yes | A lighter in-cluster dashboard. It uses a service-account token model, not forward-auth, and has fewer maintainers than the chosen option |
 | Kubernetes Dashboard | yes | Its token-handling design and its CVE history are unwanted on an ops origin |
-| `kubectl` alone, the honest baseline | no | Cluster credentials on a workstation answer every question that Headlamp answers. That is the distribution problem: one credential per workstation, not one origin behind the edge, per [ADR-0306](0306-trust-tiers-and-urls.md) |
+| `kubectl` alone, the honest baseline | no | Cluster credentials on a workstation answer every question that Headlamp answers. That is the distribution problem: one credential per workstation, not one origin behind the edge, per [ADR-0304](0304-identity-and-authorization.md) |
 
 ### Decision
 

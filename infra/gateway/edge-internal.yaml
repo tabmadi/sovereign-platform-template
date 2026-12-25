@@ -1,4 +1,4 @@
-# The in-cluster address of the edge, per ADR-0305. A server's `hostAliases` map the env host to it.
+# The in-cluster address of the edge, per ADR-0304. A server's `hostAliases` map the env host to it.
 # The ClusterIP is declared in the fixed band of the service range, so a new Traefik Service never moves it.
 apiVersion: v1
 kind: Service

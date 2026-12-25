@@ -9,14 +9,14 @@ grafana:
   resources:
     requests: { cpu: "100m", memory: "192Mi" }
     limits: { memory: "512Mi" }
-  # Served at the ROOT of its own ops origin `grafana.ops.<host>`, per ADR-0306, and not
+  # Served at the ROOT of its own ops origin `grafana.ops.<host>`, per ADR-0304, and not
   # under a `/grafana` path. So `serve_from_sub_path` is off. Each environment overrides
   # `root_url` with its external origin. The local overlay sets the :8443 edge.
   grafana.ini:
     server:
       serve_from_sub_path: false
       root_url: "%(protocol)s://%(domain)s/"
-    # The ops edge is the authentication gate. Oathkeeper requires an AAL2 operator with `dashboard:grafana#view`, per ADR-0306.
+    # The ops edge is the authentication gate. Oathkeeper requires an AAL2 operator with `dashboard:grafana#view`, per ADR-0304.
     auth:
       disable_login_form: true
     "auth.anonymous":

@@ -1,5 +1,5 @@
 // Package handlers implements the ogen-generated authz.Handler interface. It is spec-first like every HTTP service,
-// but it owns no database, per ADR-0303 and ADR-0306.
+// but it owns no database, per ADR-0303 and ADR-0304.
 package handlers
 
 import (
@@ -61,7 +61,7 @@ func New(
 
 var _ authzsdk.Handler = (*Handlers)(nil)
 
-// Authorize answers in two layers, per ADR-0306. Coarse is a claim check on metadata_public.operator and AAL2. It
+// Authorize answers in two layers, per ADR-0304. Coarse is a claim check on metadata_public.operator and AAL2. It
 // makes no OpenFGA call, so a product-authz outage cannot lock operators out of the dashboards that diagnose it.
 // Fine is `dashboard:<tool>#view`, enabled per project. A bare authenticated session never grants tool access.
 func (h *Handlers) Authorize(ctx context.Context, req *authzsdk.AuthorizeRequest) (authzsdk.AuthorizeRes, error) {
@@ -69,7 +69,7 @@ func (h *Handlers) Authorize(ctx context.Context, req *authzsdk.AuthorizeRequest
 	if err != nil {
 		return nil, fmt.Errorf("authorize: %w", err)
 	}
-	// Auth audit event, per ADR-0306: who reached which tool, and the outcome.
+	// Auth audit event, per ADR-0304: who reached which tool, and the outcome.
 	h.log.LogAttrs(
 		ctx,
 		slog.LevelInfo,

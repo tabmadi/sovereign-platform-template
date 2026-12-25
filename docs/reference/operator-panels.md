@@ -1,6 +1,6 @@
 # Operator Panels
 
-This page lists every web panel that an operator of this project can open, and what gates each one. [ADR-0306](../adr/0306-trust-tiers-and-urls.md) decides the hostnames. [ADR-0500](../adr/0500-observability.md#operator-uis-and-dashboards) decides which panel answers which question.
+This page lists every web panel that an operator of this project can open, and what gates each one. [ADR-0304](../adr/0304-identity-and-authorization.md) decides the hostnames. [ADR-0500](../adr/0500-observability.md#operator-uis-and-dashboards) decides which panel answers which question.
 
 `<host>` is the environment host. On the local tier it is `dev.localtest.me:8443`. In a deployed environment it is the `envHost` of that environment's values file.
 

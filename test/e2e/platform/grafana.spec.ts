@@ -1,4 +1,4 @@
-// The Grafana operator dashboard, on the staged chain that finds where a failure is, per ADR-0306.
+// The Grafana operator dashboard, on the staged chain that finds where a failure is, per ADR-0304.
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 import { OPERATOR_STATE, OPERATOR_TOTP_FILE, opsURL } from "../fixtures/env";

@@ -1,4 +1,4 @@
-# Traefik middlewares, per ADR-0305.
+# Traefik middlewares, per ADR-0304.
 # The edge validates identity with Oathkeeper ForwardAuth, and throttles auth-sensitive routes. It also adds static
 # browser-security headers to every response.
 ---
@@ -17,7 +17,7 @@ spec:
       - X-Roles
       - X-User-Email
 ---
-# The design-preview gate, per ADR-0306. A signed-in member of the forge organization gets a 202. Anyone else gets the
+# The design-preview gate, per ADR-0304. A signed-in member of the forge organization gets a 202. Anyone else gets the
 # gate's redirect to the forge's sign-in, which Traefik passes to the browser. Kratos and Oathkeeper are not involved.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -31,7 +31,7 @@ spec:
     authResponseHeaders:
       - X-Auth-Request-User
 ---
-# Anti-spoofing, per ADR-0305 and ADR-0306.
+# Anti-spoofing, per ADR-0304.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -47,7 +47,7 @@ spec:
 ---
 # Rate limit per source IP for auth-sensitive routes: login, signup, and recovery.
 # No source criterion: the default is the peer address. A `depth` reads X-Forwarded-For, which Traefik deletes
-# from an untrusted peer, so every client would share one bucket, per ADR-0305.
+# from an untrusted peer, so every client would share one bucket, per ADR-0304.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -59,7 +59,7 @@ spec:
     burst: 20
     period: 1m
 ---
-# Static browser-security headers on all responses, per ADR-0305 and ADR-0400.
+# Static browser-security headers on all responses, per ADR-0304 and ADR-0400.
 # The frontend sets the per-request CSP nonce for `script-src`. Here we set
 # only the directives that never change per request.
 apiVersion: traefik.io/v1alpha1
@@ -77,7 +77,7 @@ spec:
     customResponseHeaders:
       Content-Security-Policy: "frame-ancestors 'none'"
 ---
-# RFC 9457 problem details for the edge's own errors, per ADR-0305. A generated client has ONE error branch. That
+# RFC 9457 problem details for the edge's own errors, per ADR-0304. A generated client has ONE error branch. That
 # holds only if a denial from the edge looks like a denial from a service.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -111,7 +111,7 @@ spec:
     prefixes:
       - /auth
 ---
-# The sandbox of a design preview, per ADR-0701 and ADR-0306. It sits after forward-auth, so the pod never gets the session cookie.
+# The sandbox of a design preview, per ADR-0701 and ADR-0304. It sits after forward-auth, so the pod never gets the session cookie.
 # The policy allows only the preview's own origin. It replaces the frontend's policy, so `unsafe-inline` stands in for its nonce.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware

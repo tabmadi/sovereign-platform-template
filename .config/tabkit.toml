@@ -98,19 +98,19 @@ cite = "ADR-0502"
 cite = "ADR-0303"
 
 [rules."edge/api-wildcard"]
-cite = "ADR-0306"
+cite = "ADR-0304"
 
 [rules."edge/authorizer"]
-cite = "ADR-0306"
+cite = "ADR-0304"
 
 [rules."edge/auth-inline"]
-cite = "ADR-0305"
+cite = "ADR-0304"
 
 [rules."edge/l7-routes"]
-cite = "ADR-0305"
+cite = "ADR-0304"
 
 [rules."edge/strip-headers"]
-cite = "ADR-0305"
+cite = "ADR-0304"
 
 [rules."naming/resource"]
 cite = "ADR-0003"

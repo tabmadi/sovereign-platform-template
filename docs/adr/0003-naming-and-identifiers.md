@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md)
 - **Decides:** Every named resource derives from one dash-joined `{project}-{env}-{role}` slug, and every entity identifier is a UUIDv7 carried on the wire with a type prefix.
 
 ## Context
@@ -27,7 +27,7 @@ Two families of names run through the platform. Both fail in the same way when t
 This ADR owns the **grammar and charset** of every name that the platform assigns. Some surfaces have a naming decision of their own, and that ADR owns it. This ADR links to it:
 
 - URL paths, per [ADR-0303](0303-api-contracts-and-lifecycle.md)
-- hostnames, per [ADR-0306](0306-trust-tiers-and-urls.md)
+- hostnames, per [ADR-0304](0304-identity-and-authorization.md)
 - task names, per [ADR-0111](0111-monorepo.md)
 - metric names, per [ADR-0500](0500-observability.md)
 - release tags, per [ADR-0112](0112-release-and-versioning.md)
@@ -262,7 +262,7 @@ One table covers every surface, so no surface depends on precedent. Where anothe
 | JSON request and response fields | `snake_case`, noun-shaped, plural where repeated, per [AIP-140](https://google.aip.dev/140) | here |
 | OpenAPI schema names | `PascalCase`. `operationId` is `camelCase` | [ADR-0303](0303-api-contracts-and-lifecycle.md) |
 | URL paths | plural resource nouns, no version segment | [ADR-0303](0303-api-contracts-and-lifecycle.md) |
-| Hostnames | `{tool}.ops.<host>` and the trust-tier scheme | [ADR-0306](0306-trust-tiers-and-urls.md) |
+| Hostnames | `{tool}.ops.<host>` and the trust-tier scheme | [ADR-0304](0304-identity-and-authorization.md) |
 | Environment variables | `SCREAMING_SNAKE_CASE` | here |
 | Go and TypeScript identifiers | the language's own convention | [ADR-0001](0001-documentation-conventions.md) |
 | `just` recipes | `group-member` | [ADR-0111](0111-monorepo.md) |

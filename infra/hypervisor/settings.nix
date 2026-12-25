@@ -38,7 +38,7 @@
       "forge.example.com" = "10.0.10.30";
     };
   };
-  # The node ports that Traefik publishes, per ADR-0305.
+  # The node ports that Traefik publishes, per ADR-0304.
   edgePorts = {
     http = 30080;
     https = 30443;

@@ -1,5 +1,5 @@
 // authz is the ops-tier edge authorizer that Oathkeeper's remote_json authorizer calls. It has no database and no
-// edge route, per ADR-0306.
+// edge route, per ADR-0304.
 package main
 
 import (
@@ -52,7 +52,7 @@ func run() error {
 	}
 
 	// The coarse claim gate is always on. Each project can enable the optional fine
-	// per-tool OpenFGA layer, per ADR-0306. It is off by default, so the coarse gate
+	// per-tool OpenFGA layer, per ADR-0304. It is off by default, so the coarse gate
 	// has no OpenFGA dependency.
 	fineGrained := os.Getenv("OPS_FINE_GRAINED") == "true"
 

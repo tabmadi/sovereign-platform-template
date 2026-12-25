@@ -1,7 +1,7 @@
 apiVersion: v2
 name: edge-errors
 description: |
-  The edge's error bodies, as RFC 9457 problem details, per ADR-0305.
+  The edge's error bodies, as RFC 9457 problem details, per ADR-0304.
 
   Oathkeeper denies a request with its own JSON shape: `{"error":{"code":<n>}}`.
   A service denies one with `application/problem+json`. The generated clients

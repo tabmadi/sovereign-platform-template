@@ -11,7 +11,7 @@ This guide shows how to operate the Argo CD deploy path. [ADR-0201](../adr/0201-
 ## Deploy a change
 
 1. Merge to `master`.
-2. Wait for Argo CD to detect and sync the change. Watch it at `argocd.ops.<host>`, per [ADR-0306](../adr/0306-trust-tiers-and-urls.md). Or run `kubectl get applications -n argocd`.
+2. Wait for Argo CD to detect and sync the change. Watch it at `argocd.ops.<host>`, per [ADR-0304](../adr/0304-identity-and-authorization.md). Or run `kubectl get applications -n argocd`.
 
 ## Add an alert or a dashboard
 

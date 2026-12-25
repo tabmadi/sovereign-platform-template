@@ -1,4 +1,4 @@
-# Local Gateway Application, per ADR-0305. It applies the same environment-agnostic edge config as the prod
+# Local Gateway Application, per ADR-0304. It applies the same environment-agnostic edge config as the prod
 # `app-gateway.yaml`: the Traefik middlewares and the cross-cutting IngressRoutes from `infra/gateway`. The local
 # root app syncs it.
 apiVersion: argoproj.io/v1alpha1

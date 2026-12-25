@@ -1,4 +1,4 @@
-# Gateway Application, per ADR-0305. It applies the Traefik edge config from `infra/gateway`: the middlewares
+# Gateway Application, per ADR-0304. It applies the Traefik edge config from `infra/gateway`: the middlewares
 # and the cross-cutting IngressRoutes. The root app-of-apps picks it up, because it recurses
 # `infra/gitops/dev-bootstrap`.
 apiVersion: argoproj.io/v1alpha1

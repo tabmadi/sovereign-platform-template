@@ -11,7 +11,7 @@ tuples:
   - { user: org:acme, relation: org, object: order:o2 }
   - { user: user:bob, relation: owner, object: order:o2 }
   - { user: order:o1, relation: order, object: charge:c1 }
-  # Ops tier, per ADR-0306: alice is an operator. The admin console is a direct
+  # Ops tier, per ADR-0304: alice is an operator. The admin console is a direct
   # grant. Every other dashboard is granted to the operator group.
   - { user: user:alice, relation: member, object: group:operator }
   - { user: user:alice, relation: viewer, object: dashboard:admin }

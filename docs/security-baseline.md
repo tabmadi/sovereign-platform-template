@@ -27,7 +27,7 @@ These are the security controls that every instance of this platform holds. Each
 | Images are stored in a self-hosted zot registry backed by object storage. | review |
 | Registry configuration is a committed file. Projects, quotas, and retention are never set through an API call or a UI. | review |
 | A first-party image tag is deleted once no environment's values pin it and it is outside the rollback window of the last ten commits. | `ci-prune-registry` in CI |
-| The registry console is served at `zot.ops.<host>` behind the ops forward-auth. The own credentials of the registry gate the distribution API at `registry.<host>`, never an operator session, per [ADR-0306](adr/0306-trust-tiers-and-urls.md). | review |
+| The registry console is served at `zot.ops.<host>` behind the ops forward-auth. The own credentials of the registry gate the distribution API at `registry.<host>`, never an operator session, per [ADR-0304](adr/0304-identity-and-authorization.md). | review |
 | The registry of every environment is zot, including the local tiers. There it runs as a host container beside the cluster, per [ADR-0600](adr/0600-local-development-loop.md). Anonymous access and directory storage are permitted there and nowhere else. | review |
 | The local registry mirrors only repository paths with a namespace, so a first-party name never reaches an upstream. | review |
 | The local nodes pull from that registry and from nowhere else. No upstream is configured as a fallback endpoint, and `cluster-up` warms the registry before it creates the cluster. | review |
@@ -159,13 +159,6 @@ These are the security controls that every instance of this platform holds. Each
 | Identity is carried as `X-User-Id`, `X-Org-Id`, and `X-Roles`. The edge injects these headers, and internal calls forward them unchanged. Services read identity only from these headers. | `lint-authz` in CI |
 | Service-to-service calls carry no token. Shared secrets, HMAC schemes, and per-call machine tokens are not used. | review |
 | Auth configuration is canonical only at `infra/auth/*`. File injection delivers it to charts. It is never hand-copied inline into the values of a chart. | `ci-gen` in CI |
-
-## Edge authentication and traffic policy
-
-[ADR-0305: Edge Authentication and Traffic Policy](adr/0305-edge-auth-and-traffic-policy.md)
-
-| Control | Enforced by |
-| --- | --- |
 | Ingress is Traefik with TLS from cert-manager over ACME DNS-01. Oathkeeper sits behind it as the edge identity filter. There is no API-management gateway. | standard: RFC 8555 |
 | Oathkeeper validates the Kratos session or Hydra JWT, strips client-supplied identity headers, and injects the authoritative ones. It does not call the authz engine. | `lint-authz` in CI |
 | Every request carries identity in the same header shape. Services read identity from headers and never parse a token. | `lint-auth-inline` in CI |
@@ -185,13 +178,6 @@ These are the security controls that every instance of this platform holds. Each
 | A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. | `lint-l7-routes` in CI |
 | A service that performs a monetary mutation limits its east-west callers to routes. | review |
 | A product rule in `infra/auth/oathkeeper/access-rules.json` names a host of at most three labels, so an ops host matches only its own rule. A host pattern of `<**>` makes Oathkeeper answer `500` for any ops path that starts with an API prefix. | review |
-
-## Trust tiers and origins
-
-[ADR-0306: Trust Tiers and URL Structure](adr/0306-trust-tiers-and-urls.md)
-
-| Control | Enforced by |
-| --- | --- |
 | Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](adr/0701-product-design-and-discovery.md). | review |
 | The public API reference is an apex subdirectory, `/docs/api`. A partner credential dashboard, when it exists, is on its own subdomain. | review |
 | Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public. | review |

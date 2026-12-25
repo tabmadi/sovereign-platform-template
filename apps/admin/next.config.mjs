@@ -6,7 +6,7 @@ const nextConfig = {
   reactStrictMode: true,
   // The repository keeps one AGENTS.md at its root, so `next dev` must not write its own.
   agentRules: false,
-  // The console has its own ops origin, per ADR-0306. Server Actions then pass the check of Origin against Host.
+  // The console has its own ops origin, per ADR-0304. Server Actions then pass the check of Origin against Host.
   experimental: { agentUpgrade: false, serverActions: { allowedOrigins: [] } },
   poweredByHeader: false,
 };

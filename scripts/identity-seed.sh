@@ -20,7 +20,7 @@ identity_id_for() {
     jq -r --arg e "$1" 'map(select(.traits.email == $e)) | .[0].id // empty'
 }
 
-# Kratos hashes the password on import and skips the sign-up policy, so committed credentials are acceptable, per ADR-0306.
+# Kratos hashes the password on import and skips the sign-up policy, so committed credentials are acceptable, per ADR-0304.
 create_identity() {
   local body
   body="$(jq -n --argjson i "$1" '{

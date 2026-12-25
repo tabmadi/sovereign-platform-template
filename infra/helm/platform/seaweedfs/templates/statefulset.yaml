@@ -47,7 +47,7 @@ spec:
             - -master.telemetry={{ .Values.seaweedfs.telemetry }}
             - -bucket={{ join "," .Values.seaweedfs.buckets }}
             # Since 4.53 a UI with no password binds to 127.0.0.1, and the edge then gets a 502. The network policy in
-            # 15-object-storage.yaml lets only the edge reach this port, so the edge stays the only way in, per ADR-0306.
+            # 15-object-storage.yaml lets only the edge reach this port, so the edge stays the only way in, per ADR-0304.
             - -admin.allowInsecureBind
           env:
             # `weed mini` turns this pair into the S3 identity on first start.

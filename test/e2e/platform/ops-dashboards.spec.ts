@@ -1,4 +1,4 @@
-// Every ops dashboard is behind the same gate, per ADR-0306. It denies no session, forbids an AAL1 product session, and allows an AAL2 operator.
+// Every ops dashboard is behind the same gate, per ADR-0304. It denies no session, forbids an AAL1 product session, and allows an AAL2 operator.
 // One table, so a new tool is one row and not a copied file.
 import { expect, test } from "@playwright/test";
 import { expectAal1Forbidden, expectOperatorAllowed, expectUnauthenticatedDenied } from "../fixtures/dashboard";

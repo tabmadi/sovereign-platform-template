@@ -26,12 +26,12 @@ spec:
   secretName: wildcard-tls
   issuerRef: { name: letsencrypt, kind: ClusterIssuer }
   # The apex as well as the wildcard. `*.example.com` does NOT cover `example.com`, because a wildcard matches exactly
-  # one label. The product tier is served at the apex, per ADR-0306.
+  # one label. The product tier is served at the apex, per ADR-0304.
   dnsNames:
     - "*.{{ $host }}"
     - "{{ $host }}"
 ---
-# Ops-tier wildcard, per ADR-0306. The product wildcard covers one label. So the
+# Ops-tier wildcard, per ADR-0304. The product wildcard covers one label. So the
 # ops tools, two labels deep at `{tool}.ops.<host>`, need their own certificate.
 apiVersion: cert-manager.io/v1
 kind: Certificate

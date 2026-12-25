@@ -7,11 +7,11 @@ import createClient, { type Client } from "openapi-fetch";
 import { denialMiddleware } from "@/lib/auth/denial";
 
 // Where this process dials the edge: a host `next dev` uses the mapped port, and an in-cluster pod uses 443.
-// Both carry the env host, because the /api IngressRoutes match on it and Oathkeeper injects identity there, per ADR-0305.
+// Both carry the env host, because the /api IngressRoutes match on it and Oathkeeper injects identity there, per ADR-0304.
 // No default: every candidate is a wrong guess, and the client controls the Host header.
 const API_BASE = process.env["EDGE_INTERNAL_ORIGIN"] ?? process.env["EDGE_PUBLIC_ORIGIN"];
 
-// Flat API, per ADR-0306: the typed resource path selects the endpoint. The prefix cannot be relative, because a server-side fetch has no document to resolve against.
+// Flat API, per ADR-0304: the typed resource path selects the endpoint. The prefix cannot be relative, because a server-side fetch has no document to resolve against.
 export async function createServerClient<Paths extends object>(): Promise<Client<Paths>> {
   if (!API_BASE) {
     throw new Error(

@@ -1,11 +1,11 @@
 // Next.js config, per ADR-0400. The Bun-only Dockerfile needs standalone output.
 // `@libs/id`, the identifier codec that both languages share, per ADR-0003, is outside the app and ships as TypeScript source with no build step. So Next transpiles it like app code.
 
-// Server Actions CSRF allowlist, per ADR-0305 and ADR-0400. It comes from the one edge origin that the BROWSER uses, EDGE_PUBLIC_ORIGIN, never from the internal origin that a pod dials.
+// Server Actions CSRF allowlist, per ADR-0304 and ADR-0400. It comes from the one edge origin that the BROWSER uses, EDGE_PUBLIC_ORIGIN, never from the internal origin that a pod dials.
 // The internal origin has a different port in-cluster and would allow the wrong host. src/lib/server-fetch/server.ts shows the split.
 // Next compares the list with `new URL(origin).host`, which INCLUDES the port. So this uses `.host`: a `dev.localtest.me` entry never matches `https://dev.localtest.me:8443`.
 
-// Next reads this list only when Origin ≠ Host or X-Forwarded-Host. ADR-0306 puts `/` and `/api` on the same origin, so this is defence in depth.
+// Next reads this list only when Origin ≠ Host or X-Forwarded-Host. ADR-0304 puts `/` and `/api` on the same origin, so this is defence in depth.
 // It is fixed at BUILD time: `output: "standalone"` freezes this config into server.js. An image has an entry only if the build passed EDGE_PUBLIC_ORIGIN.
 // That pins the image to one env host and breaks the build-once, promote-by-digest flow in ADR-0112. Leave it unset in CI builds.
 import createNextIntlPlugin from "next-intl/plugin";

@@ -65,7 +65,7 @@ otel:
   # Per-environment GitOps values can override it, for example to `staging`. Local sets it to `local`.
   deployEnv: "prod"
 
-# Ingress through Traefik, per ADR-0305 and ADR-0306.
+# Ingress through Traefik, per ADR-0304.
 ingress:
   enabled: true
   host: "" # set per environment, for example dev.example.com

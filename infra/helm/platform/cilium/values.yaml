@@ -38,7 +38,7 @@ cilium:
     type: wireguard
 
   # Hubble gives per-flow network visibility without a sidecar, per ADR-0206. It is the audit surface for internal
-  # header trust, per ADR-0305. It is also the source of the network-flow metrics in Grafana.
+  # header trust, per ADR-0304. It is also the source of the network-flow metrics in Grafana.
   hubble:
     enabled: true
     relay:

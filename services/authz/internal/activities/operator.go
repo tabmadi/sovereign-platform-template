@@ -19,7 +19,7 @@ func New(granter authz.Granter, log *slog.Logger) *Activities {
 	return &Activities{identities: kratos.New(log), granter: granter}
 }
 
-// SetOperatorFlagActivity is leg 1: metadata_public.operator, the coarse ops-tier claim, per ADR-0306. It is
+// SetOperatorFlagActivity is leg 1: metadata_public.operator, the coarse ops-tier claim, per ADR-0304. It is
 // idempotent.
 func (a *Activities) SetOperatorFlagActivity(ctx context.Context, identityID string, op bool) error {
 	err := a.identities.SetOperatorFlag(ctx, identityID, op)

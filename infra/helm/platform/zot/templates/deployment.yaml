@@ -83,7 +83,7 @@ spec:
             periodSeconds: 30
           resources: {{ toYaml .Values.zot.resources | nindent 12 }}
         {{- if .Values.zot.console.enabled }}
-        # The console proxy, per ADR-0306.
+        # The console proxy, per ADR-0304.
         - name: console-proxy
           image: "{{ .Values.zot.consoleProxy.image.repository }}:{{ .Values.zot.consoleProxy.image.tag }}"
           imagePullPolicy: {{ .Values.zot.consoleProxy.image.pullPolicy }}

@@ -88,13 +88,13 @@ kratos:
                 id: dev.example.com
                 display_name: Platform
                 origins: ["https://dev.example.com"]
-      # Each ops tool has its own origin under `ops.<host>`, per ADR-0306. So the
+      # Each ops tool has its own origin under `ops.<host>`, per ADR-0304. So the
       # session cookie must cover the whole host and not only the apex.
       session:
         cookie:
           domain: dev.example.com
 
-# Where Oathkeeper sends an unauthenticated browser request, per ADR-0305.
+# Where Oathkeeper sends an unauthenticated browser request, per ADR-0304.
 oathkeeper:
   oathkeeper:
     config:
@@ -114,7 +114,7 @@ policies:
   imagePrefix: "ghcr.io/tabmadi/sovereign-platform-template/*"
   registrySecret: registry-pull
 
-# The sign-in gate of the design previews, per ADR-0306 and ADR-0701. Reviewers sign in with their forge account.
+# The sign-in gate of the design previews, per ADR-0304 and ADR-0701. Reviewers sign in with their forge account.
 # `scripts/forge-mode.sh` fits the provider and the organization to the forge.
 oauth2Proxy:
   enabled: true

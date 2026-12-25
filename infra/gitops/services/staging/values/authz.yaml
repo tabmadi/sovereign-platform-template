@@ -1,4 +1,4 @@
-# Staging values for the authz edge authorizer, per ADR-0306.
+# Staging values for the authz edge authorizer, per ADR-0304.
 name: authz
 image:
   repository: ghcr.io/tabmadi/sovereign-platform-template/authz-server

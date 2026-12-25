@@ -17,7 +17,7 @@ data:
   model.json: |
 {{ .Values.seed.model | indent 4 }}
 ---
-# Seed Job, per ADR-0300 and ADR-0306. It runs after OpenFGA is Ready: sync-wave 2, after the Deployment's default wave 0.
+# Seed Job, per ADR-0300 and ADR-0304. It runs after OpenFGA is Ready: sync-wave 2, after the Deployment's default wave 0.
 apiVersion: batch/v1
 kind: Job
 metadata:

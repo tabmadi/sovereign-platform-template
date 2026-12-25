@@ -36,7 +36,7 @@ forgejo:
     # browser but hands out URLs that nobody can reach.
     rootURL: https://forge.example.com/
     # This pod serves SSH on a non-privileged port. The edge is HTTP-only, because
-    # ADR-0305 routes HTTP. So git over SSH needs a Service of type LoadBalancer or a
+    # ADR-0304 routes HTTP. So git over SSH needs a Service of type LoadBalancer or a
     # node port. That is per environment, so it is not decided here.
     sshPort: 2222
     # Off: this forge hosts one organisation's code. Open registration on a

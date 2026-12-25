@@ -22,13 +22,13 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | PgBouncer in session mode | a service needs `LISTEN/NOTIFY` across statements, an advisory lock, or a session-scoped `SET` | **event** | [ADR-0300](../adr/0300-data.md) |
 | A publish-subscribe bus | one event has three or more independent consumers that the producer should not know, or a consumer needs to replay a stream | **event**. Labelled a **bet**: adoption rewrites the producers | [ADR-0302](../adr/0302-temporal.md) |
 | A cluster segment in the slug grammar | a second cluster is provisioned inside one environment | **query**: the inventory of clusters is committed | [ADR-0003](../adr/0003-naming-and-identifiers.md) |
-| Per-consumer rate limiting | a project bills for API access, so a caller's quota depends on the contract and not on the route | **event** | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
+| Per-consumer rate limiting | a project bills for API access, so a caller's quota depends on the contract and not on the route | **event** | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | Directory provisioning with SCIM | the first contract that makes directory-driven provisioning a condition of purchase | **event** | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | An OpenFGA consistency token | a read-after-write staleness bug seen in production: a user completes a mutation and is then denied what it granted | **alert**, when a rule counts authorization denials that follow a mutation on the same resource | [ADR-0304](../adr/0304-identity-and-authorization.md) |
-| Ops-tier token isolation | an origin under the apex that is not first-party, or the product showing user-supplied content to other users | **query** over the ingress set for the first. **event** for the second | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
-| A partner credential dashboard | a partner must manage its own credentials, because registration in git no longer keeps up | **event** | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
+| Ops-tier token isolation | an origin under the apex that is not first-party, or the product showing user-supplied content to other users | **query** over the ingress set for the first. **event** for the second | [ADR-0304](../adr/0304-identity-and-authorization.md) |
+| A partner credential dashboard | a partner must manage its own credentials, because registration in git no longer keeps up | **event** | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | The N-1 response layer of the API | the first breaking change to a `public` operation | **event** | [ADR-0303](../adr/0303-api-contracts-and-lifecycle.md) |
-| Console sign-on through Hydra | an offboarding leaves a forge account active | **event** | [ADR-0306](../adr/0306-trust-tiers-and-urls.md) |
+| Console sign-on through Hydra | an offboarding leaves a forge account active | **event** | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 | The forge migration to Forgejo | the platform cluster serves its first environment | **event** | [ADR-0116](../adr/0116-forge-and-pipelines.md) |
 | A tracker beside the forge's issues | the team names a planning need that the forge cannot hold | **event**. Labelled a **bet**: no importer reads Forgejo | [ADR-0115](../adr/0115-work-tracking.md) |
 | SemVer for a published artifact | an artifact is published for a consumer outside this repository to pin | **event** | [ADR-0112](../adr/0112-release-and-versioning.md) |
@@ -40,7 +40,7 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 | A second GitOps repository | promotion commits outnumber code commits on `master`, or someone opens a review against a diff that is more than half values bumps | **query** over merge history | [ADR-0201](../adr/0201-gitops.md) |
 | A transactional mail provider | a lasting delivery-failure or complaint rate that DMARC alignment and warmup do not fix, or a blocklist listing that does not clear | **query** over DMARC aggregate reports, which are reviewed on a cadence in both cases | [ADR-0307](../adr/0307-outbound-email.md) |
 | Storybook | someone who does not run the app edits a component, or a visual regression reaches `master` twice | **event**. Labelled a **bet**: the stories to enable do not exist | [ADR-0400](../adr/0400-frontend.md) |
-| Per-workload certificate identity | a service that performs a monetary mutation, a second team that owns a service, or an auditor who requires a CA chain | **event** | [ADR-0305](../adr/0305-edge-auth-and-traffic-policy.md) |
+| Per-workload certificate identity | a service that performs a monetary mutation, a second team that owns a service, or an auditor who requires a CA chain | **event** | [ADR-0304](../adr/0304-identity-and-authorization.md) |
 
 ## Deferred components
 

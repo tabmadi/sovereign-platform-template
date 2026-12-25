@@ -38,7 +38,7 @@ spec:
             app.kubernetes.io/component: database
       toPorts:
         - ports: [{ port: "8333", protocol: TCP }]
-    # The admin UI, reached only through the edge, per ADR-0306. Traefik terminates
+    # The admin UI, reached only through the edge, per ADR-0304. Traefik terminates
     # the `seaweedfs.ops.<host>` origin, and Oathkeeper decides. The UI does not
     # authenticate on its own, so this rule makes the edge the only way in.
     - fromEndpoints:
@@ -69,7 +69,7 @@ spec:
       toPorts:
         - ports: [{ port: "5000", protocol: TCP }]
     # The gateway: 5000 for the push route that an environment exposes to its pipeline, and 5001 for the console
-    # origin. The console's login-free proxy runs in the zot pod on that port, per zot chart `consoleProxy` and ADR-0306.
+    # origin. The console's login-free proxy runs in the zot pod on that port, per zot chart `consoleProxy` and ADR-0304.
     - fromEndpoints:
         - matchLabels: { k8s:io.kubernetes.pod.namespace: kube-system }
       toPorts:

@@ -4,7 +4,7 @@ import "server-only";
 import { API_VERSION } from "@libs/api-version";
 import { isRecord, messageOf } from "./form";
 
-// The services trust this fixed subject for writes. The OpenFGA seed grants it group:operator, per ADR-0305.
+// The services trust this fixed subject for writes. The OpenFGA seed grants it group:operator, per ADR-0304.
 const CONSOLE_SUBJECT = "admin-console";
 
 /** The base URL of one service. ADMIN_SERVICE_URL names `{service}` once, and the default is the in-cluster address. */

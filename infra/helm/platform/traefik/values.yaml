@@ -1,4 +1,4 @@
-# A wrapper around the upstream traefik chart, per ADR-0305: the edge controller that every environment runs. kind
+# A wrapper around the upstream traefik chart, per ADR-0304: the edge controller that every environment runs. kind
 # ships no ingress controller, so both local tiers install this chart.
 traefik:
   # Platform routes span namespaces. Middlewares live in `platform`, the Hubble UI
@@ -14,7 +14,7 @@ traefik:
     requests:
       cpu: 200m
 
-  # A pod on every node and `Local` keep the client address as the source, so the rate limit sees each client, per ADR-0305.
+  # A pod on every node and `Local` keep the client address as the source, so the rate limit sees each client, per ADR-0304.
   # With `Cluster`, Cilium sends a packet to a pod on another node and replaces its source with a node address.
   deployment:
     kind: DaemonSet

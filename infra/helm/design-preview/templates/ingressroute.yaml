@@ -1,5 +1,5 @@
 # The route lives in `platform`, next to the `*.ops` certificate and the edge middlewares.
-# It reaches across to the preview's Service, like the Hubble route, per ADR-0306.
+# It reaches across to the preview's Service, like the Hubble route, per ADR-0304.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
@@ -13,7 +13,7 @@ spec:
       middlewares:
         - name: problem-json-errors
         - name: strip-identity-headers
-        # The forge sign-in gate, per ADR-0306, not the operator gate.
+        # The forge sign-in gate, per ADR-0304, not the operator gate.
         - name: design-gate
         # After the gate, which needs its cookie. This one removes every cookie before the pod.
         - name: design-preview-sandbox

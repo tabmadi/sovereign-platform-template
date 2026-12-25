@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0205](0205-environment-parity.md), [ADR-0207](0207-cluster-storage.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0205](0205-environment-parity.md), [ADR-0207](0207-cluster-storage.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Images are signed with cosign, carry SBOM and provenance attestations, are verified at admission, and live in one zot for each environment.
 
 ## Context
@@ -179,7 +179,7 @@ The registry that the pipeline pushes to is **configuration, not a constant**. A
 
 | Setting | Default | Set it to |
 | --- | --- | --- |
-| `IMAGE_REGISTRY` | `ghcr.io` | the origin of the registry, per [ADR-0306](0306-trust-tiers-and-urls.md) |
+| `IMAGE_REGISTRY` | `ghcr.io` | the origin of the registry, per [ADR-0304](0304-identity-and-authorization.md) |
 | `IMAGE_REPOSITORY` | the forge repository path | the path that images live under |
 | `REGISTRY_USERNAME` and `REGISTRY_PASSWORD` | the own token of the forge | the push identity above |
 
@@ -210,7 +210,7 @@ The reason is egress surface, not registry performance. Without a mirror, every 
 - Its storage is a directory, not a bucket.
 - It serves anonymously. A credential on a laptop mirror guards nothing, and every pull would carry it.
 
-**The in-cluster instance still runs on the full local tier, as an exercised chart, not as the registry of the node.** Every platform chart is applied there, so that the tier catches a chart change before a deployed environment, per [ADR-0205](0205-environment-parity.md). zot is no exception. It deploys, the local object store backs it, and it is reached at `zot.ops.<host>`. It is *not* the source that the nodes pull from. That is the host container above, because `*.localtest.me` does not resolve inside a node, per [ADR-0306](0306-trust-tiers-and-urls.md). [ADR-0205](0205-environment-parity.md) permits this node-provisioning delta.
+**The in-cluster instance still runs on the full local tier, as an exercised chart, not as the registry of the node.** Every platform chart is applied there, so that the tier catches a chart change before a deployed environment, per [ADR-0205](0205-environment-parity.md). zot is no exception. It deploys, the local object store backs it, and it is reached at `zot.ops.<host>`. It is *not* the source that the nodes pull from. That is the host container above, because `*.localtest.me` does not resolve inside a node, per [ADR-0304](0304-identity-and-authorization.md). [ADR-0205](0205-environment-parity.md) permits this node-provisioning delta.
 
 So by default its catalogue is empty. An empty catalogue looks like a broken console, not like the parity artifact it is. So `cluster-up` mirrors the first-party images into it after the platform is healthy. These are the same images that CI pushes to the in-cluster registry in a deployed environment. Its push path, object-store path, and console path are then exercised locally, not only in production. The nodes keep pulling from the host container. The in-cluster instance holds the same images, so only the one hop that the node networking forbids stays untested.
 
@@ -253,8 +253,8 @@ This reduces the number of layers that need a proxy. It does not remove the prox
 
 - **The registry is on the critical path for pod starts.** A registry outage stalls scale-ups and node replacements for uncached images. Statelessness backed by object storage mitigates this, because it makes recovery a redeploy.
 - **zot is a younger project than Harbor**, with a smaller operator population. This is accepted under principle 4 on exit cost: images can be pushed again, and the OCI API is the interface. **The exit cost is not the whole cost.** The operator population is a second, independent price. No new engineer has debugged this component before. So the first incident is also the first hour that anyone spends inside it. [ADR-0200](0200-cluster-topology.md) accepts the same class of cost for Talos. It is paid at the worst moment, not at adoption.
-- **The console reads. It does not administer.** The `ui` and `search` extensions of zot serve the catalogue at `zot.ops.<host>`, per [ADR-0306](0306-trust-tiers-and-urls.md). This shows what is in the registry without a shell. Projects, quotas, and retention stay committed files, and no screen writes them. Scripted inspection is a `crane` or `cosign` call.
-- **The console does not ask for a second login.** A proxy in the zot pod presents the pull credential for the browser, per [ADR-0306](0306-trust-tiers-and-urls.md). `registry.<host>` still reaches zot directly, and its clients authenticate themselves.
+- **The console reads. It does not administer.** The `ui` and `search` extensions of zot serve the catalogue at `zot.ops.<host>`, per [ADR-0304](0304-identity-and-authorization.md). This shows what is in the registry without a shell. Projects, quotas, and retention stay committed files, and no screen writes them. Scripted inspection is a `crane` or `cosign` call.
+- **The console does not ask for a second login.** A proxy in the zot pod presents the pull credential for the browser, per [ADR-0304](0304-identity-and-authorization.md). `registry.<host>` still reaches zot directly, and its clients authenticate themselves.
 - **Robot credentials are long-lived** where the forge cannot mint short-lived ones. [ADR-0116](0116-forge-and-pipelines.md) records the same constraint for signing identity.
 
 #### What would change this decision
@@ -282,7 +282,7 @@ This reduces the number of layers that need a proxy. It does not remove the prox
 - Images are stored in a self-hosted zot registry backed by object storage.
 - Registry configuration is a committed file. Projects, quotas, and retention are never set through an API call or a UI.
 - A first-party image tag is deleted once no environment's values pin it and it is outside the rollback window of the last ten commits. `(CI: ci-prune-registry)`
-- The registry console is served at `zot.ops.<host>` behind the ops forward-auth. The own credentials of the registry gate the distribution API at `registry.<host>`, never an operator session, per [ADR-0306](0306-trust-tiers-and-urls.md).
+- The registry console is served at `zot.ops.<host>` behind the ops forward-auth. The own credentials of the registry gate the distribution API at `registry.<host>`, never an operator session, per [ADR-0304](0304-identity-and-authorization.md).
 - The registry of every environment is zot, including the local tiers. There it runs as a host container beside the cluster, per [ADR-0600](0600-local-development-loop.md). Anonymous access and directory storage are permitted there and nowhere else.
 - The local registry mirrors only repository paths with a namespace, so a first-party name never reaches an upstream.
 - The local nodes pull from that registry and from nowhere else. No upstream is configured as a fallback endpoint, and `cluster-up` warms the registry before it creates the cluster.

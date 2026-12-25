@@ -44,7 +44,7 @@ deploy_ready platform pgweb
 deploy_ready platform mailpit
 deploy_ready kube-system hubble-relay
 deploy_ready kube-system hubble-ui
-# Ops origins have the tool's name, per ADR-0306. They match dashboard:<tool> one to one.
+# Ops origins have the tool's name, per ADR-0304. They match dashboard:<tool> one to one.
 edge_gates grafana
 edge_gates temporal
 edge_gates hubble

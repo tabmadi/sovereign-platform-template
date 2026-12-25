@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-05
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md)
 - **Decides:** A server rolls to a new version by adding capacity first and draining old pods, and a canary waits for its trigger.
 
 ## Context
@@ -27,7 +27,7 @@ Feature flags are a separate concern. They split a release from a deploy inside 
 1. **A routine release fails no request.** The availability SLI of [ADR-0500](0500-observability.md) counts no `5xx` that the release caused.
 2. **A version that never becomes ready never takes traffic, and a rollback is one git revert**, per [ADR-0201](0201-gitops.md).
 3. **The always-on floor is the budget.** A new controller on the deploy path must remove a failure class, per principles 2 and 4 of [ADR-0000](0000-foundations.md).
-4. **It works on the network of record:** Traefik at the edge, Cilium below it, no service mesh, and three nodes, per [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0206](0206-cluster-networking.md), and [ADR-0200](0200-cluster-topology.md).
+4. **It works on the network of record:** Traefik at the edge, Cilium below it, no service mesh, and three nodes, per [ADR-0304](0304-identity-and-authorization.md), [ADR-0206](0206-cluster-networking.md), and [ADR-0200](0200-cluster-topology.md).
 5. **The same mechanism runs in every environment**, per principle 8 of [ADR-0000](0000-foundations.md) and [ADR-0205](0205-environment-parity.md).
 
 ## Considered options

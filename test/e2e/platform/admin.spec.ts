@@ -1,4 +1,4 @@
-// The admin console ops dashboard, on the same staged gauge as the others, per ADR-0401 and ADR-0306.
+// The admin console ops dashboard, on the same staged gauge as the others, per ADR-0401 and ADR-0304.
 import { expect, test } from "@playwright/test";
 import { NO_SESSION, OPERATOR_STATE, opsURL } from "../fixtures/env";
 import { OPERATOR, USER } from "../fixtures/identities";

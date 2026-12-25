@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
 - **Decides:** A first-party console renders the admin pages from the specs, and every admin mutation goes through the Go API, not raw SQL.
 
 ## Context
@@ -36,7 +36,7 @@ Each service owns its own database, per [ADR-0300](0300-data.md). Each spec alre
 | --- | --- | --- | --- |
 | **A first-party console that renders a manifest of the specs** | **the `x-admin` markers in each spec** | **a member of the root Bun workspace, on Node.js** | **Chosen.** A new page is a marker, and the generic pages hold every form, table, and action. The console reuses the stack of the frontend, so it adds no runtime and no package manager |
 | Lowdefy | YAML pages, generated from the same markers | its CLI stops unless `pnpm` is on `PATH`, at build and at start | Rejected on driver 7. It needs a second package manager and its own dev shell. Its community is the smallest of any candidate |
-| An `(admin)` route group in the existing frontend | React, in the app that already exists | the frontend's | Rejected. Every screen is React written by hand, against driver 4. It also puts an operator surface inside the product origin, against [ADR-0306](0306-trust-tiers-and-urls.md) |
+| An `(admin)` route group in the existing frontend | React, in the app that already exists | the frontend's | Rejected. Every screen is React written by hand, against driver 4. It also puts an operator surface inside the product origin, against [ADR-0304](0304-identity-and-authorization.md) |
 | Refine, react-admin | React | the frontend's | Rejected on driver 4. A small change lands in hooks and providers |
 | Appsmith | positional widget-tree JSON | its own server | Rejected. A diff cannot show it for review, and an LLM cannot edit it |
 | Windmill | scripts and a YAML app definition | its own server | Rejected. It is a workflow and job platform first, and it puts a second execution engine next to Temporal, per [ADR-0302](0302-temporal.md) |
@@ -86,7 +86,7 @@ The invariant applies to both tools:
 | Chart | `infra/helm/platform/admin/`, reconciled by Argo CD |
 | Shape | one stateless Next.js server on Node.js, with no persistent volume |
 | Datastore | **none** |
-| Origin | `admin.ops.<host>`, per [ADR-0306](0306-trust-tiers-and-urls.md). It is its own ops-tier origin behind the forward-auth, never a product path |
+| Origin | `admin.ops.<host>`, per [ADR-0304](0304-identity-and-authorization.md). It is its own ops-tier origin behind the forward-auth, never a product path |
 | Coarse gate | the `operator` claim and AAL2, with **no authz call**, per [ADR-0304](0304-identity-and-authorization.md). So the console does not fail when the product authorization plane fails |
 | Identity | the edge authenticates the operator. The console calls each service as the fixed subject `admin-console`, which the OpenFGA seed grants `group:operator` |
 | Service calls | from the console server to each service, east-west on its server port. The browser never calls a service |

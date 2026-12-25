@@ -24,7 +24,7 @@ kratos:
             ui_url: https://dev.example.com/auth/register
             after:
               # After a registration succeeds, create the identity's personal org, per ADR-0304. This is an east-west call to the
-              # `orgs` service inside the cluster, off the edge, per ADR-0306. The handler starts a Temporal dual-write workflow.
+              # `orgs` service inside the cluster, off the edge, per ADR-0304. The handler starts a Temporal dual-write workflow.
               hooks:
                 - hook: web_hook
                   config:

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md)
 - **Decides:** maddy submits outbound mail and signs DKIM from a dedicated static IP, with no inbound listener and no mailboxes.
 
 ## Context
@@ -86,7 +86,7 @@ Sources:
 | Senders | Kratos, per [ADR-0304](0304-identity-and-authorization.md), and services, both through SMTP submission. No service embeds a provider SDK. Mail that a recipient did not trigger individually carries one-click [`List-Unsubscribe`](https://www.rfc-editor.org/rfc/rfc8058). Transactional mail does not, and the bulk-sender rules of the major receivers exempt it |
 | Retries | delivery is a Temporal activity where it must be tracked. It is the outbox where fire-and-forget is enough, per [ADR-0302](0302-temporal.md) |
 | Human mailboxes | not a platform concern, and never the same sender as platform mail. Bought or self-hosted, they serve the `MX` of the domain from their own egress IP and `DKIM` selector, independent of maddy |
-| Local and non-prod | **Mailpit** as a sink. It has no outbound delivery path. So the never-deliver rule of non-production is a property of the component, not a setting on it. Its viewer is an ops origin, per [ADR-0306](0306-trust-tiers-and-urls.md), gated on the same operator session as every other one |
+| Local and non-prod | **Mailpit** as a sink. It has no outbound delivery path. So the never-deliver rule of non-production is a property of the component, not a setting on it. Its viewer is an ops origin, per [ADR-0304](0304-identity-and-authorization.md), gated on the same operator session as every other one |
 | Delivery observability | every service send is a Temporal activity or an outbox row. So a submission failure is a failed activity with a retry history. Kratos submits its own mail, and its courier retries it. Rejections after submission arrive as DMARC aggregate reports. The logs of the agent are scraped like the logs of any other component, per [ADR-0500](0500-observability.md). The signal that matters is the completion rate of the identity flow. A verification mail that never lands shows up as a drop there, before a support ticket |
 
 **Every sender speaks SMTP.** This single rule makes the exit below a configuration change. No service imports a provider client, so the relay target is a host, a port, and a credential. Parity also holds here, per [ADR-0205](0205-environment-parity.md). The submission seam is identical in every environment. Only deliverability differs, and it has no local equivalent.

@@ -76,7 +76,7 @@ A VM writes its disk from its image on its first start only. A raw image stores 
 
 | Rule | Why |
 | --- | --- |
-| DNAT of the public edge to the Traefik node ports of the first node | The cluster edge, per [ADR-0305](0305-edge-auth-and-traffic-policy.md) |
+| DNAT of the public edge to the Traefik node ports of the first node | The cluster edge, per [ADR-0304](0304-identity-and-authorization.md) |
 | DNAT of the public forge on 80, 443, and 2222 | The forge, whose SSH stays off the host's own 22 |
 | A masquerade toward each DNAT target | The hairpin: a VM that reaches a public address arrives with a private source |
 | SNAT of port 25 to the public mail address | Mail leaves on one address whose PTR matches the HELO name, per [ADR-0307](0307-outbound-email.md) |

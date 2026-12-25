@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-08-06
 - **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0305](0305-edge-auth-and-traffic-policy.md), [ADR-0306](0306-trust-tiers-and-urls.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Hand-written OpenAPI 3.1 is the contract, every HTTP service implements its generated handler, and every edge call names its contract date.
 
 ## Context
@@ -57,7 +57,7 @@ Sources:
 | Option | 6 URL stability | Why not |
 | --- | --- | --- |
 | **Date in a request header**: `Api-Version: 2026-07-01` | flat resource URL kept | **Chosen.** REST APIs that change continuously converge on this convention. Examples are Stripe's `Stripe-Version` and GitHub's `X-GitHub-Api-Version`. One calendar covers release and contract. Azure also pins a version, but as a query parameter, not a header. That forks the URL for a caching layer and keeps the path *(documented)* |
-| SemVer major in the path: `/api/v2/...` | forks the URL | It conflicts with the flat URL that hides the topology, per [ADR-0306](0306-trust-tiers-and-urls.md). Its value is the breaking signal to an independent pinner, and pin-and-sunset already gives that |
+| SemVer major in the path: `/api/v2/...` | forks the URL | It conflicts with the flat URL that hides the topology, per [ADR-0304](0304-identity-and-authorization.md). Its value is the breaking signal to an independent pinner, and pin-and-sunset already gives that |
 | Google AIP path-major | forks the URL | It exposes only the major and serves both from one backend. It is the same idea with a coarser label |
 | Query parameter: `?api-version=` | path kept, cache key forked | Azure's shape. A version in the query string is part of the cache key and of every logged URL. A caller can easily omit it, so the default version becomes load-bearing |
 | `Accept` header content negotiation | flat resource URL kept | The canonical REST answer. It overloads a header whose job is representation. Media-type versioning also works badly with generated clients: they set `Accept` for content type, not for contract age |
@@ -133,7 +133,7 @@ Each of these appears in every spec, so this ADR fixes it once. No service decid
 
 | Member | Value |
 | --- | --- |
-| `type` | `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a URN, `urn:problem-type:<service>:<slug>`, never an `https` URL. A dereferenceable type puts an error taxonomy into the public URL namespace, which [ADR-0306](0306-trust-tiers-and-urls.md) keeps flat |
+| `type` | `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a URN, `urn:problem-type:<service>:<slug>`, never an `https` URL. A dereferenceable type puts an error taxonomy into the public URL namespace, which [ADR-0304](0304-identity-and-authorization.md) keeps flat |
 | `title` | a stable, human-readable summary. It does not change with the instance |
 | `status` | the HTTP status, repeated in the body |
 | `detail` | specific to the instance, and safe to show a user. Never a stack trace, a query, or an internal hostname |
@@ -141,7 +141,7 @@ Each of these appears in every spec, so this ADR fixes it once. No service decid
 | `trace_id`, an extension | the [Trace Context](https://www.w3.org/TR/trace-context/) trace-id of the failing request, per [ADR-0500](0500-observability.md). So an error that a user reports leads to its trace. An edge denial does not carry it |
 | `errors`, an extension | field-level validation failures, each a JSON Pointer and a message. The ogen-generated validator fills it |
 
-The edge also produces errors: Oathkeeper denies a request before a handler runs, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). The edge emits the same media type and the members `type`, `title`, and `status`, from static documents. So a generated client has one error branch, not two.
+The edge also produces errors: Oathkeeper denies a request before a handler runs, per [ADR-0304](0304-identity-and-authorization.md). The edge emits the same media type and the members `type`, `title`, and `status`, from static documents. So a generated client has one error branch, not two.
 
 **Timestamps are [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) with a literal `Z`.** The wire uses `format: date-time`, always in UTC. An offset other than `Z` is rejected, not converted. Columns are Postgres `timestamptz`. A duration is an integer field named for its unit, such as `timeout_seconds`. It is not an ISO 8601 duration string, because no generator maps that string to a useful type.
 
@@ -156,7 +156,7 @@ The canonical fragment that keeps these identical is `.config/shared-components.
 | `servers` url, edge-exposed | `/api` |
 | `servers` url, east-west only | `/` |
 | Paths | globally unique resource nouns: `/products`, `/orders`, `/charges` |
-| Exposed URL | `<host>/api/<resource>`, with no service segment, per [ADR-0306](0306-trust-tiers-and-urls.md) |
+| Exposed URL | `<host>/api/<resource>`, with no service segment, per [ADR-0304](0304-identity-and-authorization.md) |
 | Version segment | none |
 
 The service that owns a resource is a hidden edge-routing detail. All specs share one `/api` namespace. So two edge-exposed specs must not claim the same top-level resource prefix, and the `api/prefixes` rule of tabkit fails on a collision.
@@ -211,7 +211,7 @@ The value resolves in this order: the operation's `x-audience`, then the service
 
 The field follows Zalando's `x-audience` convention. The three values simplify Zalando's enum. Operation-level visibility uses the same axis, which replaces a separate `x-internal` flag in the Redocly style. So there is one ladder and no second label to keep in step.
 
-**`x-audience` scopes documentation. It is not access control.** The edge route and Oathkeeper decide exposure, per [ADR-0305](0305-edge-auth-and-traffic-policy.md). A service with `ingress.enabled: false` is unreachable, whatever its spec says. A CI check ties the ladder to reality. A service is edge-exposed if it has at least one `internal` or `public` operation, and only then. A service with only `cluster` operations has no `/api` route. That pair defines an east-west endpoint, per [ADR-0306](0306-trust-tiers-and-urls.md). No portal shows such endpoints.
+**`x-audience` scopes documentation. It is not access control.** The edge route and Oathkeeper decide exposure, per [ADR-0304](0304-identity-and-authorization.md). A service with `ingress.enabled: false` is unreachable, whatever its spec says. A CI check ties the ladder to reality. A service is edge-exposed if it has at least one `internal` or `public` operation, and only then. A service with only `cluster` operations has no `/api` route. That pair defines an east-west endpoint, per [ADR-0304](0304-identity-and-authorization.md). No portal shows such endpoints.
 
 ### Versioning: a required date, one live shape
 

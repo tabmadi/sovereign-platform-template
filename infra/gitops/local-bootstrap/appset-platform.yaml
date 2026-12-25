@@ -241,7 +241,7 @@ spec:
                 - { path: "infra/helm/platform/zot" }
                 - { path: "infra/helm/platform/otel-agent" }
                 - { path: "infra/helm/platform/ory" }
-                # The edge's error responder, per ADR-0305.
+                # The edge's error responder, per ADR-0304.
                 - { path: "infra/helm/platform/edge-errors" }
                 - { path: "infra/helm/platform/mailpit" }
                 - { path: "infra/helm/platform/maddy" }

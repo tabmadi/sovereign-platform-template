@@ -59,12 +59,12 @@ zot:
     pushUser: ci
     pullUser: cluster
 
-  # The web console, per ADR-0306. zot serves the UI and the search API that it reads on the SAME port as the
+  # The web console, per ADR-0304. zot serves the UI and the search API that it reads on the SAME port as the
   # distribution API. So this adds a browser surface to an existing listener, and not a second listener.
   console:
     enabled: true
 
-  # The proxy that presents the pull credential for the console, behind the ops gate, per ADR-0306.
+  # The proxy that presents the pull credential for the console, behind the ops gate, per ADR-0304.
   consoleProxy:
     image:
       # Fully qualified. The allow-list generator collects only references that name

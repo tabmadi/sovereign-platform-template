@@ -56,7 +56,7 @@ spec:
         - { port: 4317, protocol: TCP }
         - { port: 4318, protocol: TCP }
     {{- if .Values.networkPolicy.egressEdge }}
-    # The edge. A server component calls `/api` through it, so the edge injects identity once, per ADR-0305.
+    # The edge. A server component calls `/api` through it, so the edge injects identity once, per ADR-0304.
     # Both ports: 443 is the Service port, and 8443 is the pod port that a policy sees after the Service translation.
     - to:
         - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }

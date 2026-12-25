@@ -15,7 +15,7 @@ argo-cd:
       applicationsetcontroller.requeue.after: 20s
     cm:
       timeout.reconciliation: "60s"
-      # The ops edge is the authentication gate. Oathkeeper requires an AAL2 operator with `dashboard:argocd#view`, per ADR-0306.
+      # The ops edge is the authentication gate. Oathkeeper requires an AAL2 operator with `dashboard:argocd#view`, per ADR-0304.
       users.anonymous.enabled: "true"
       # Argo CD's built-in health for an ApplicationSet shows only that templating succeeded: all Applications generated.
       # It does not show whether the Applications it created synced and became healthy.
