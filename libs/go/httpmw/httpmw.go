@@ -12,6 +12,7 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
+	"github.com/tabmadi/sovereign-platform-template/libs/go/authmw"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/buildinfo"
 )
 
@@ -90,21 +91,26 @@ type statusWriter struct {
 
 func (s *statusWriter) WriteHeader(c int) { s.status = c; s.ResponseWriter.WriteHeader(c) }
 
-func access(next http.Handler) http.Handler {
+// access logs one line for each request. A call of the admin console also names the operator who acted, per ADR-0401.
+func access(next http.Handler) http.Handler { return accessTo(next, slog.Default) }
+
+func accessTo(next http.Handler, logger func() *slog.Logger) http.Handler {
 	return http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 			start := time.Now()
 			next.ServeHTTP(sw, r)
-			slog.LogAttrs(
-				r.Context(),
-				slog.LevelInfo,
-				"http",
+			attrs := []slog.Attr{
 				slog.String("method", r.Method),
 				slog.String("path", r.URL.Path),
 				slog.Int("status", sw.status),
 				slog.String("duration", strconv.FormatFloat(time.Since(start).Seconds(), 'f', 6, 64)),
-			)
+			}
+			acting := authmw.Read(r.Header).ActingUser
+			if acting != "" {
+				attrs = append(attrs, slog.String("acting_user", acting))
+			}
+			logger().LogAttrs(r.Context(), slog.LevelInfo, "http", attrs...)
 		},
 	)
 }

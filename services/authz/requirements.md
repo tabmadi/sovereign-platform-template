@@ -33,3 +33,10 @@ What this service must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirem
 | --- | --- |
 | AUZ-012 | When Hydra asks for the claims of a machine client, the service returns the org that the registration of the client names. |
 | AUZ-013 | If the registration of a machine client names no org, the service refuses, so Hydra issues no token. |
+
+## The operator behind the admin console
+
+| ID | Requirement |
+| --- | --- |
+| AUZ-015 | When the admin console calls a service for an operator, the log line of the request names that operator as `acting_user`. |
+| AUZ-016 | If a caller other than the admin console sends `X-Acting-User`, the service ignores the header. |

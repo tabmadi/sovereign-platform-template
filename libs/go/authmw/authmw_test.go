@@ -68,6 +68,10 @@ func TestTransportForwardsIdentity(t *testing.T) {
 			&authmw.Principal{UserID: "u1", OrgID: "o1", Roles: []string{"admin", "member"}},
 			authmw.Principal{UserID: "u1", OrgID: "o1", Roles: []string{"admin", "member"}},
 		},
+		"AUZ-015 the console with its operator": {
+			&authmw.Principal{UserID: authmw.ConsoleSubject, ActingUser: operator},
+			authmw.Principal{UserID: authmw.ConsoleSubject, ActingUser: operator},
+		},
 		"no principal": {nil, authmw.Principal{}},
 	}
 	for name, tc := range tests {
@@ -92,8 +96,38 @@ func TestTransportForwardsIdentity(t *testing.T) {
 				}
 				_ = resp.Body.Close()
 				p := authmw.Read(got)
-				if p.UserID != tc.want.UserID || p.OrgID != tc.want.OrgID || len(p.Roles) != len(tc.want.Roles) {
+				if p.UserID != tc.want.UserID || p.OrgID != tc.want.OrgID || len(p.Roles) != len(tc.want.Roles) ||
+					p.ActingUser != tc.want.ActingUser {
 					t.Errorf("callee saw %+v, want %+v", p, tc.want)
+				}
+			},
+		)
+	}
+}
+
+const operator = "op-1"
+
+// AUZ-016. The edge does not strip X-Acting-User, so only the console's fixed subject can name an operator.
+func TestActingUserOnlyFromTheConsole(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		userID, want string
+	}{
+		"AUZ-015 the console":        {authmw.ConsoleSubject, operator},
+		"AUZ-016 a signed-in person": {"u1", ""},
+		"AUZ-016 a guest":            {"guest", ""},
+	}
+	for name, tc := range tests {
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
+				h := http.Header{}
+				h.Set(authmw.HeaderUserID, tc.userID)
+				h.Set(authmw.HeaderActingUser, operator)
+				if got := authmw.Read(h).ActingUser; got != tc.want {
+					t.Errorf("ActingUser = %q, want %q", got, tc.want)
 				}
 			},
 		)

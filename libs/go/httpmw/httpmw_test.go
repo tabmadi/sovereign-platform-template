@@ -1,6 +1,9 @@
 package httpmw
 
 import (
+	"bytes"
+	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -45,5 +48,45 @@ func TestNoDateMeansNoEcho(t *testing.T) {
 	w := serve(t, http.StatusOK, "")
 	if got := w.Header().Get("Api-Version"); got != "" {
 		t.Fatalf("echo without a date = %q", got)
+	}
+}
+
+const operator = "op-1"
+
+// AUZ-015 and AUZ-016.
+func TestAccessLogNamesTheActingOperator(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		userID, acting, want string
+	}{
+		"AUZ-015 the console names the operator":  {"admin-console", operator, operator},
+		"AUZ-016 another caller cannot name one":  {"u1", operator, ""},
+		"AUZ-015 a console call with no operator": {"admin-console", "", ""},
+	}
+	for name, tc := range tests {
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
+				var buf bytes.Buffer
+				logger := slog.New(slog.NewJSONHandler(&buf, nil))
+				done := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+				h := accessTo(done, func() *slog.Logger { return logger })
+				r := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/products/p1", nil)
+				r.Header.Set("X-User-Id", tc.userID)
+				r.Header.Set("X-Acting-User", tc.acting)
+				h.ServeHTTP(httptest.NewRecorder(), r)
+				var line map[string]any
+				err := json.Unmarshal(buf.Bytes(), &line)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, _ := line["acting_user"].(string)
+				if got != tc.want {
+					t.Errorf("acting_user = %q, want %q", got, tc.want)
+				}
+			},
+		)
 	}
 }

@@ -1,5 +1,5 @@
 // Package authmw turns the identity headers that the edge injects into a typed Principal on the request context.
-// The headers are X-User-Id, X-Org-Id, and X-Roles, per ADR-0304.
+// The headers are X-User-Id, X-Org-Id, X-Roles, and the admin console's X-Acting-User, per ADR-0304.
 package authmw
 
 import (
@@ -17,6 +17,13 @@ const (
 	HeaderRoles  = "X-Roles"
 )
 
+// HeaderActingUser names the operator behind a write of the admin console, per ADR-0401. The edge does not strip it,
+// so a service reads it only from the console's fixed subject, which only the console can send.
+const (
+	HeaderActingUser = "X-Acting-User"
+	ConsoleSubject   = "admin-console"
+)
+
 // The edge's anonymous authenticator puts this in X-User-Id for a caller with no session. It uses the same header
 // as a real identity, so a check for a non-empty header treats every guest as a signed-in user.
 // infra/auth/oathkeeper/values.yaml holds the same value. The two are one decision.
@@ -31,6 +38,8 @@ type Principal struct {
 	UserID string
 	OrgID  string
 	Roles  []string
+	// ActingUser is the operator for whom the admin console calls. It is empty for every other caller.
+	ActingUser string
 }
 
 func (p *Principal) Authenticated() bool {
@@ -58,11 +67,15 @@ func (p *Principal) Subject() string {
 // user id gives an unauthenticated guest principal. The edge admits guests, and
 // each service decides per route if it needs a real principal.
 func Read(h http.Header) *Principal {
-	return &Principal{
+	p := &Principal{
 		UserID: h.Get(HeaderUserID),
 		OrgID:  h.Get(HeaderOrgID),
 		Roles:  ParseRoles(h.Get(HeaderRoles)),
 	}
+	if p.UserID == ConsoleSubject {
+		p.ActingUser = h.Get(HeaderActingUser)
+	}
+	return p
 }
 
 // FromContext returns the principal attached by Middleware, or nil if absent.
@@ -131,9 +144,10 @@ func (f forwarding) RoundTrip(r *http.Request) (*http.Response, error) {
 	if ok && p != nil {
 		r = r.Clone(r.Context())
 		for header, value := range map[string]string{
-			HeaderUserID: p.UserID,
-			HeaderOrgID:  p.OrgID,
-			HeaderRoles:  strings.Join(p.Roles, ","),
+			HeaderUserID:     p.UserID,
+			HeaderOrgID:      p.OrgID,
+			HeaderRoles:      strings.Join(p.Roles, ","),
+			HeaderActingUser: p.ActingUser,
 		} {
 			if value != "" {
 				r.Header.Set(header, value)

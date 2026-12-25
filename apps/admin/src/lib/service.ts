@@ -2,10 +2,9 @@
 // They never pass the `/api` edge. The browser never calls a service.
 import "server-only";
 import { API_VERSION } from "@libs/api-version";
+import { headers as requestHeaders } from "next/headers";
 import { isRecord, messageOf } from "./form";
-
-// The services trust this fixed subject for writes. The OpenFGA seed grants it group:operator, per ADR-0304.
-const CONSOLE_SUBJECT = "admin-console";
+import { identityHeaders } from "./identity";
 
 /** The base URL of one service. ADMIN_SERVICE_URL names `{service}` once, and the default is the in-cluster address. */
 export function serviceURL(service: string): string {
@@ -22,8 +21,10 @@ export async function call(
   path: string,
   body?: unknown,
 ): Promise<Result> {
+  // The edge puts the operator in X-User-Id of the request to the console.
+  const operator = (await requestHeaders()).get("x-user-id");
   const headers: Record<string, string> = {
-    "X-User-Id": CONSOLE_SUBJECT,
+    ...identityHeaders(operator),
     Accept: "application/json",
     "Api-Version": API_VERSION,
   };

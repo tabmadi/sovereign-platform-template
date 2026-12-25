@@ -81,12 +81,12 @@ func ownedBy(t *testing.T, owner string) *commonpb.Memo {
 	return &commonpb.Memo{Fields: map[string]*commonpb.Payload{ownerMemo: p}}
 }
 
-// PLT-015, PLT-016, and PLT-017.
 const (
 	kept    = "kept"
 	dropped = "dropped"
 )
 
+// PLT-015, PLT-016, and PLT-017.
 func TestReconcileSchedules(t *testing.T) {
 	t.Parallel()
 	paused := &client.ScheduleDescription{Schedule: client.Schedule{State: &client.ScheduleState{Paused: true}}}
