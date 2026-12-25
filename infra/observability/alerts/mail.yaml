@@ -1,4 +1,4 @@
-# Mail delivery, watched from both ends, per ADR-0307. ADR-0502 routes it.
+# Mail delivery, watched from both ends, per ADR-0307. `component: mail` routes it past email to the webhook, per ADR-0502.
 groups:
   - name: mail.submission
     rules:
@@ -9,7 +9,7 @@ groups:
         expr: |
           sum(rate(errors_total{kind="dependency", service_name="kratos"}[10m])) > 0
         for: 10m
-        labels: { severity: ticket }
+        labels: { severity: ticket, component: mail }
         annotations:
           summary: "Mail submission is failing"
           description: >-
@@ -24,7 +24,7 @@ groups:
             / clamp_min(sum(rate(maddy_smtp_started_transactions[30m])), 0.001)
             > 0.1
         for: 30m
-        labels: { severity: ticket }
+        labels: { severity: ticket, component: mail }
         annotations:
           summary: "Outbound mail transactions are aborting"
           description: >-
@@ -36,7 +36,7 @@ groups:
         expr: |
           sum(rate(maddy_smtp_failed_commands{smtp_code=~"5.."}[30m])) > 0
         for: 30m
-        labels: { severity: ticket }
+        labels: { severity: ticket, component: mail }
         annotations:
           summary: "Receivers permanently reject outbound mail"
           description: >-
@@ -54,7 +54,7 @@ groups:
             / (sum(increase(http_server_request_duration_seconds_count{http_route="/self-service/registration", http_response_status_code=~"2.."}[6h])) > 10)
           ) < 0.5
         for: 1h
-        labels: { severity: ticket }
+        labels: { severity: ticket, component: mail }
         annotations:
           summary: "Fewer than half of new identities are completing verification"
           description: >-

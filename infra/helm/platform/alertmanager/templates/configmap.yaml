@@ -30,19 +30,20 @@ data:
           group_interval: 5m
           repeat_interval: 5m
           continue: false
-        - matchers: ['component =~ "mail|smtp|courier"']
+        # The mail alerts carry `component: mail`. Email cannot report its own failure, per ADR-0502.
+        - matchers: ['component = "mail"']
           receiver: page-webhook
           continue: false
         - matchers: ['severity = "page"']
           receiver: page-webhook
 
-    # A firing `page` suppresses the `ticket` alerts for the same workload. Someone
-    # already handles the symptom. The explanations below it are noise until it is
-    # resolved.
+    # A firing `page` suppresses the `ticket` alerts for the same service, per ADR-0502.
+    # Alertmanager counts two empty labels as equal. So a page with no `service_name`
+    # inhibits nothing, and the Watchdog stays out of reach.
     inhibit_rules:
-      - source_matchers: ['severity = "page"']
+      - source_matchers: ['severity = "page"', 'service_name != ""']
         target_matchers: ['severity = "ticket"']
-        equal: ['alertname', 'service_name']
+        equal: ['service_name']
 
     receivers:
       - name: ticket-email

@@ -13,6 +13,11 @@ groups:
         labels: { severity: page }
         annotations:
           summary: "{{ $labels.service_name }}: only {{ $value }} of desired replicas available for 10m. Check the pods in Headlamp"
+          description: >-
+            The Deployment has fewer available pods than it wants. Open its pods
+            in Headlamp, and read the events of each pod that is not ready. A
+            Pending pod points at quota or scheduling. A pod that starts and is
+            not ready points at its readiness probe or its logs.
 
       # A container restarts again and again: the CrashLoopBackOff signal. The
       # restart count is a monotonic gauge, so delta(), and not increase(), reads
@@ -24,6 +29,11 @@ groups:
         labels: { severity: ticket }
         annotations:
           summary: "{{ $labels.service_name }} restarted {{ $value }} times in 30m, so it is probably crash-looping"
+          description: >-
+            A container restarted more than 3 times in 30 minutes. Read the logs
+            of its last run with `kubectl logs --previous`, and read its
+            termination reason in Headlamp. `OOMKilled` points at the memory
+            limit, per ADR-0204.
 
       # The otel-cluster singleton is a 1-replica watcher. If it is down, the
       # two rules above go silent while everything LOOKS healthy. This guards the
@@ -35,3 +45,7 @@ groups:
         labels: { severity: ticket }
         annotations:
           summary: "k8s_deployment_desired has no series for 15m. The otel-cluster collector is probably down, and workload-health alerts cannot see"
+          description: >-
+            The otel-cluster collector feeds `k8s_deployment_desired`, and the
+            series is gone. So the other workload-health alerts cannot fire.
+            Check the otel-cluster pod in the platform namespace, and read its logs.

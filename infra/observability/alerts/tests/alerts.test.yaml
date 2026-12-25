@@ -474,6 +474,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: ticket
+              component: mail
   - name: MailSubmissionFailing stays quiet on healthy input
     interval: 1m
     input_series:
@@ -499,6 +500,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: ticket
+              component: mail
   - name: MailTransactionsAborting stays quiet on healthy input
     interval: 1m
     input_series:
@@ -524,6 +526,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: ticket
+              component: mail
   - name: MailPermanentlyRejected stays quiet on healthy input
     interval: 1m
     input_series:
@@ -549,6 +552,7 @@ tests:
         exp_alerts:
           - exp_labels:
               severity: ticket
+              component: mail
   - name: IdentityVerificationCompletionDropped stays quiet on healthy input
     interval: 1m
     input_series:
