@@ -7,6 +7,12 @@ metadata:
     component: server
 spec:
   replicas: {{ .Values.server.replicas }}
+  # A rollout only adds capacity: no old pod stops before its replacement stays ready, per ADR-0213. No values key
+  # overrides it.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  minReadySeconds: 10
   selector:
     matchLabels: {{- include "service.selector" . | nindent 6 }}
       component: server
@@ -30,6 +36,8 @@ spec:
       # the platform they depend on, so this is the one place that opts down.
       priorityClassName: {{ .Values.priorityClassName }}
       securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      # The drain delay, the shutdown timeout, and a buffer, per ADR-0213. It is never set on its own.
+      terminationGracePeriodSeconds: {{ add .Values.server.drainSeconds .Values.server.shutdownTimeoutSeconds .Values.server.terminationGraceBufferSeconds }}
       {{- if .Values.migrations.enabled }}
       initContainers:
         # dbmate runs from the service image itself. The image carries the static dbmate
@@ -73,6 +81,10 @@ spec:
           readinessProbe: {{- toYaml .Values.server.probes.readiness | nindent 12 }}
           livenessProbe: {{- toYaml .Values.server.probes.liveness | nindent 12 }}
           resources: {{- toYaml .Values.server.resources | nindent 12 }}
+          # The pod still serves while Traefik and Cilium drop its endpoint. The native sleep needs no shell in the image.
+          lifecycle:
+            preStop:
+              sleep: { seconds: {{ .Values.server.drainSeconds }} }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
             {{- range .Values.secrets.files }}

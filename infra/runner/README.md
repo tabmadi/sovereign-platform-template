@@ -10,11 +10,11 @@ This directory exists in a project whose `forge` answer is `forgejo`, per [modes
 
 | Part | Why |
 | --- | --- |
-| Docker, Nix, Node, git, and the build tools | what a provider-hosted `ubuntu-24.04` image carries and a job assumes |
+| Docker, Nix, Node, git, and the build tools | what a provider-hosted `ubuntu-26.04` image carries and a job assumes |
 | higher inotify limits | each kind node runs a kubelet, and the default runs out |
 | Docker without its userland proxy | the proxy process timed out on a busy runner, so a published port never answered. The kernel maps the port instead |
 | one home, temp directory, and Actions cache for each instance | one job's cache restore or registry logout otherwise lands in another running job |
-| the `ubuntu-24.04:host` label, with `ubuntu-latest:host` beside it | a job runs on the machine, so kind can publish on loopback and bind-mount the checkout |
+| the `ubuntu-26.04:host` label, with `ubuntu-latest:host` beside it | every platform workflow runs on `ubuntu-26.04`, and the shared `check.yml` runs on `ubuntu-latest`. A job runs on the machine, so kind can publish on loopback and bind-mount the checkout |
 | the `heavy:host` label on instance 1 only | two jobs that build and run a cluster slow each other on one disk, so a `runs-on: heavy` job waits for the other |
 | one buildx configuration for every instance | one builder name means one BuildKit container and one cache, with a GC limit |
 | a `runner-gc` timer every 15 minutes | a job that dies early leaves BuildKit builders, kind clusters, volumes, and images that nothing else removes. It frees Docker space before Nix store paths, so the Nix auto-GC seldom stalls a build |

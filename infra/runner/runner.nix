@@ -33,7 +33,7 @@ let
   labels =
     n:
     [
-      "ubuntu-24.04:host"
+      "ubuntu-26.04:host"
       "ubuntu-latest:host"
     ]
     ++ lib.optional (n == "1") "heavy:host";
@@ -213,7 +213,7 @@ in
       };
     });
   };
-  # `ubuntu-24.04` is the machine itself, as on a provider-hosted runner, so a job runs Docker directly.
+  # `ubuntu-26.04` is the machine itself, as on a provider-hosted runner, so a job runs Docker directly.
   systemd.services =
     lib.listToAttrs (
       map (n: {

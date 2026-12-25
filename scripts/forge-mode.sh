@@ -69,7 +69,9 @@ EOF
 fi
 
 # Forgejo rejects the artifact protocol of upload-artifact v4 and later, so a forge project uploads with v3.
-sed -i -E 's#actions/upload-artifact@v[0-9.]+#actions/upload-artifact@v3.2.2#' .forgejo/workflows/*.yml
+# A workflow pins the action by commit SHA, so the SHA and its version comment change together.
+sed -i -E 's#actions/upload-artifact@[0-9a-f]{40}( \# v[0-9.]+)?#actions/upload-artifact@c6a366c94c3e0affe28c06c8df20a878f24da3cf \# v3.2.2#' \
+  .forgejo/workflows/*.yml
 
 # Forgejo ignores `permissions` and warns on every run. Its token scope is fixed, per ADR-0116.
 # A block is the key line and every deeper line after it. A blank line that the removal doubles goes too.

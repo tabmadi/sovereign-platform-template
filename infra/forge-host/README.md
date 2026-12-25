@@ -21,6 +21,17 @@ This directory exists in a project whose `forge` answer is `forgejo`, per [modes
 
 `flake.lock` pins Forgejo and every other package of the machine. A release is a flake update, not a value here.
 
+## Operating the forge and the runner
+
+Both machines are NixOS configurations of this flake, per [ADR-0116](../../docs/adr/0116-forge-and-pipelines.md).
+
+| Step | How it runs |
+| --- | --- |
+| A new machine | a VM boots from the disk image of its configuration. The hypervisor of [ADR-0208](../../docs/adr/0208-hypervisor-host.md) runs both images |
+| A change | `just forge-deploy` or `just runner-deploy`. A deploy that loses SSH rolls back by itself |
+| Data that no configuration holds | `forge.sh` imports the signing key and seeds the users, the tokens, and the repository. `runner.sh` writes the registration token |
+| Proof | the `forge-runner` check boots both machines, and the runner registers with the forge |
+
 ## Building the forge
 
 Each step is safe to run again.

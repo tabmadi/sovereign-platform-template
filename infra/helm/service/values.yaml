@@ -3,12 +3,12 @@
 # Required: the service slug. Resource names and label values use it.
 name: ""
 
-# Server image from `cmd/server`. Pin it by a concrete git SHA tag in dev and staging, and by digest in
-# prod, per ADR-0111 and ADR-0112. The linter rejects moving tags.
+# Server image from `cmd/server`. Every deployed environment pins it by digest, and the git SHA tag is for humans,
+# per ADR-0111 and ADR-0112. The linter rejects moving tags.
 image:
   repository: "" # for example ghcr.io/tabmadi/sovereign-platform-template/catalog-server
-  tag: "" # for example 4f9dbcb12, a git SHA. Dev and staging
-  digest: "" # for example sha256:<hex>. Prod pins by digest, set by promote-on-release
+  tag: "" # for example 4f9dbcb12, a git SHA
+  digest: "" # for example sha256:<hex>. Promotion sets it, and it takes precedence over the tag
   pullPolicy: IfNotPresent
 
 # Worker image from `cmd/worker`. Off by default. Turn it on for services that own workflows.
@@ -16,8 +16,8 @@ worker:
   enabled: false
   image:
     repository: "" # for example <registry>/catalog-worker
-    tag: "" # the SAME sha as the server image, in dev and staging
-    digest: "" # the SAME digest as the server image, in prod
+    tag: "" # the SAME git SHA as the server image
+    digest: "" # the SAME digest as the server image
   replicas: 1
   # Per ADR-0204, sized from a measurement on 2026-07-26 with the ADR-0601 load suite. There is no cpu limit. The
   # request below and the `product` PriorityClass handle CPU contention.
@@ -48,6 +48,11 @@ server:
   resources:
     requests: { cpu: "100m", memory: "128Mi" }
     limits: { memory: "384Mi" }
+  # The drain of an old pod, per ADR-0213. The preStop sleep lasts `drainSeconds`. `shutdownTimeoutSeconds` is the
+  # `Shutdown` timeout in `cmd/server`. The grace period is their sum plus the buffer.
+  drainSeconds: 10
+  shutdownTimeoutSeconds: 10
+  terminationGraceBufferSeconds: 10
 
 # Database migrations, per ADR-0300, run as a dbmate initContainer on the server pod. They run from the service
 # image itself, which contains the static dbmate binary and `/db/migrations`.

@@ -3,8 +3,9 @@ name: renovate
 
 on:
   schedule:
-    # Monday 03:00 UTC, inside the `before 6am on monday` window of .github/renovate.json.
-    - cron: "0 3 * * 1"
+    # Each day at 03:00 UTC, so a fixed CVE waits at most a day, per ADR-0117. The `before 6am on monday` schedule of
+    # .github/renovate.json keeps the batched updates to the Monday run.
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 concurrency:

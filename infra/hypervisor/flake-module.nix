@@ -137,7 +137,7 @@ in
         pkgs.skopeo
         pkgs.socat
       ];
-      packages = lib.optionalAttrs (system == "x86_64-linux") {
+      packages = {
         # The private test key that logs in to the QEMU copy.
         hypervisor-lab-key = keys.snakeOilEd25519PrivateKey;
         # The installer of a closed site. It carries the host and its VM images, so the install needs no network.
@@ -155,7 +155,7 @@ in
             ];
           }).config.system.build.isoImage;
       };
-      checks = lib.optionalAttrs (system == "x86_64-linux") {
+      checks = {
         # No path leaves a closed site, and the host serves its DNS, its time, and its first registry.
         hypervisor-closed = pkgs.testers.runNixOSTest (import ./test-closed.nix { inherit inputs; });
       };

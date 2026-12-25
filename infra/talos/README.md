@@ -45,7 +45,7 @@ etcd reads this setting when it starts, and Talos has no API to restart it. On a
 
 `--talos-version v1.13` keeps the v1alpha1 form that the patches here use. From 1.14, `talosctl` writes the new multi-document config, and the patches conflict with it. A node of 1.14 accepts the v1.13 form, as the QEMU copy of ADR-0208 shows.
 
-`bootstrap` initialises etcd. It runs on exactly one node, one time. If you run it on a second node, you make a second cluster.
+`bootstrap` initialises etcd. It runs on only one node, one time. If you run it on a second node, you make a second cluster.
 
 ## Two common failures
 

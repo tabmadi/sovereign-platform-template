@@ -1,6 +1,6 @@
 # DNS
 
-This directory declares every record in every zone that this project owns. `just dns-apply` applies it, per [ADR-0206](../../docs/adr/0206-cluster-networking.md) and [ADR-0307](../../docs/adr/0307-outbound-email.md).
+This directory declares every record in every zone that this project owns. `just dns-apply` applies it, per [ADR-0214](../../docs/adr/0214-dns-zone.md) and [ADR-0307](../../docs/adr/0307-outbound-email.md).
 
 **This directory is the zone.** `just dns-apply` deletes every record that the provider holds and `dnsconfig.js` does not declare. A record added in the provider's console lives until the next apply. To add one, open a pull request. `just dns-check` reports the difference and changes nothing. It fails when the two differ, and that keeps the repository and the provider from drifting apart.
 
@@ -22,11 +22,11 @@ The template ships placeholders, because a project chooses its own provider and 
 4. In `dnsconfig.js`, replace each placeholder address with the environment's edge address and mail egress address.
 5. Run `just dns-check`, read the difference, then run `just dns-apply`.
 
-`just lint-dns` checks the declaration with no credential, so it runs in CI. The `dns` workflow runs `just dns-check` every night and after each change to this directory.
+`just lint-dns` checks the declaration with no credential, so it runs in CI. The `dns` workflow runs `just ci-dns-drift` every night and after each change to this directory.
 
 ## What a wildcard covers
 
-[ADR-0206](../../docs/adr/0206-cluster-networking.md) puts one wildcard `A` record per environment in front of the edge. So a new service needs no record, and `external-dns` is not deployed. [ADR-0304](../../docs/adr/0304-identity-and-authorization.md) adds the second wildcard: `*.<env>` does not match a name that is two labels deep, so the ops tier has its own.
+[ADR-0206](../../docs/adr/0206-cluster-networking.md) puts three `A` records per environment in front of the edge: the host, its wildcard, and the ops wildcard. So a new service needs no record, and `external-dns` is not deployed. [ADR-0304](../../docs/adr/0304-identity-and-authorization.md) adds the ops wildcard: `*.<env>` does not match a name that is two labels deep, so the ops tier has its own.
 
 ## Mail records
 

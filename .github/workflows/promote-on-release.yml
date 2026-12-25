@@ -1,11 +1,12 @@
 # Prod promotion from a tag, per ADR-0201 and ADR-0112. The CalVer tag that `just release` cuts starts it.
 # It pins every prod service to the release commit by digest and labels the images.
-# It opens the pin as a PR that merges on green, and it gates on the rollout.
+# It opens the pin as a PR that merges on green, and it gates on prod convergence.
 name: promote-on-release
 
 on:
   push:
-    tags: ["v[0-9][0-9][0-9][0-9].[0-9][0-9].*"]
+    # A pre-release tag `-rc.<N>` deploys nothing, per ADR-0112.
+    tags: ["v[0-9][0-9][0-9][0-9].[0-9][0-9].*", "!v*-rc.*"]
 
 permissions:
   contents: write
@@ -58,8 +59,8 @@ jobs:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY_CI }}
         run: nix develop --command just ci-release-pr
 
-      # Argo `Healthy` already means the new ReplicaSet is available.
-      # A release still reports success only after prod converges on the release commit, per ADR-0201 and ADR-0112.
+      # Argo reports a Deployment as Healthy only after its rollout completes. So the release reports success only after
+      # prod is Synced and Healthy at the release commit, per ADR-0201 and ADR-0112. Without Argo CD access the step warns.
       - name: Verify prod rollout
         env:
           SHA: ${{ steps.rel.outputs.sha }}

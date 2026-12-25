@@ -1,4 +1,4 @@
-# DNS drift, per ADR-0206. The repository declares the zone, and this job fails when the provider holds something else.
+# DNS drift, per ADR-0214. The repository declares the zone, and this job fails when the provider holds something else.
 # It changes nothing. A person runs `just dns-apply` to reconcile.
 name: dns
 

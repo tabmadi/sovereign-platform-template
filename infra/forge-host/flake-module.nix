@@ -31,8 +31,6 @@ in
     { system, ... }:
     {
       tabkit.packages = [ inputs.tabkit.inputs.deploy-rs.packages.${system}.default ];
-    }
-    // lib.optionalAttrs (system == "x86_64-linux") {
       # The disk that a new VM starts from, where no hypervisor of this repo runs it.
       packages = {
         forge-image = pkgs.runCommand "forge.img" { } "ln -s ${guest.image "forge" { }} $out";

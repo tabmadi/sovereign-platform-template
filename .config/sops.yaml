@@ -16,8 +16,8 @@ keys:
   # Never reuse this key pair for a real environment.
   - &cluster_local age1aapmzzzcs8qm2n9exkel8vtknqsmy9t3k9g99wpypfez8av4uaps0f9gpp
 
-  # CI's key is the only non-human recipient. Its private half is a forge secret.
-  # It is a recipient of exactly one file: the image-signing key, per ADR-0113.
+  # CI's key is a machine recipient beside the cluster keys. Its private half is a forge secret.
+  # It is a recipient of the files that only CI reads: the image-signing key, the commit-signing key, and the DNS credential, per ADR-0202.
   - &ci_placeholder age1example0ci0000000000000000000000000000000000000000000000000
 
   # Ops-recovery keys. Two or three senior engineers hold the private halves offline.
@@ -70,7 +70,7 @@ creation_rules:
       - *ci_placeholder
       - *ops_recovery
 
-  # The DNS provider credential, per ADR-0206. A person or CI reads it to apply the zone. No cluster does.
+  # The DNS provider credential, per ADR-0214. A person or CI reads it to apply the zone. No cluster does.
   - path_regex: infra/dns/.*\.enc\.ya?ml$
     encrypted_regex: ^(data|stringData)$
     age:

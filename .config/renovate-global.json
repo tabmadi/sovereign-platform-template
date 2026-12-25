@@ -83,7 +83,7 @@
       "groupSlug": "local-deps"
     },
     {
-      "description": "A pin adds a digest or an exact version to a reference that has none. It does not change what runs, so all pins share one PR, per ADR-0117.",
+      "description": "A pin adds a digest or a full version to a reference that has none. It does not change what runs, so all pins share one PR, per ADR-0117.",
       "matchUpdateTypes": [
         "pin",
         "pinDigest"
