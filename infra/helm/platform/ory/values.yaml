@@ -16,7 +16,7 @@ oathkeeper:
 # only adds noise to PolicyDropsDetected.
 kratos:
   # The courier starts after the Kratos Deployment is Ready. On an empty database, a courier that starts first makes a
-  # second network row, and then it never sends the mail that the server queues under the first one.
+  # second network row. It then never sends the mail that the server queues under the first row.
   statefulSet:
     annotations:
       argocd.argoproj.io/sync-wave: "1"
