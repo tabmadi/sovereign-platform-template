@@ -2,7 +2,7 @@
 import { expect, test } from "../fixtures/test";
 import { LOGIN_URL, opsURL } from "../fixtures/env";
 import { OPERATOR, USER } from "../fixtures/identities";
-import { gotoFlow, passwordLogin } from "../fixtures/kratos";
+import { gotoFlow, passwordLogin, throughRateLimit } from "../fixtures/kratos";
 import { portForward } from "../fixtures/kube";
 import { readJson } from "../fixtures/json";
 
@@ -10,6 +10,7 @@ const KRATOS_ADMIN = "http://127.0.0.1:4434";
 const GRAFANA = `${opsURL("grafana")}/`;
 // An operator that the seed path would create: the operator claim, a password, and no second factor.
 const FRESH = { email: `fresh-operator-${Date.now()}@e2e.localtest.me`, password: "Quarry-Thistle-Brine-47!" };
+const TOTP = 'input[name="totp_code"]';
 
 test.describe("ops step-up", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -50,32 +51,48 @@ test.describe("ops step-up", () => {
     }
   });
 
+  // Each step below starts or posts an auth flow, and the edge limits auth routes per source IP.
+  // An earlier spec can use up the window, so every step goes through the rate-limit retry, and a test may wait for the window.
+  test.beforeEach(() => {
+    test.setTimeout(180_000);
+  });
+
   test("an operator with no second factor enrols one when the ops gate denies them", async ({ page }) => {
     await passwordLogin(page, FRESH.email, FRESH.password);
-    await page.goto(GRAFANA);
-    await expect(page).toHaveURL(/\/auth\/settings\?flow=/, { timeout: 30_000 });
-    await expect(page.locator("p.font-mono").first(), "the TOTP secret of the enrolment").toBeVisible();
+    await throughRateLimit(page, async () => {
+      await page.goto(GRAFANA);
+      await expect(page).toHaveURL(/\/auth\/settings\?flow=/, { timeout: 30_000 });
+      await expect(page.locator("p.font-mono").first(), "the TOTP secret of the enrolment").toBeVisible();
+    });
   });
 
   test("an operator with a second factor steps up when the ops gate denies them", async ({ page }) => {
-    await gotoFlow(page, LOGIN_URL, 'input[name="identifier"]');
-    await page.fill('input[name="identifier"]', OPERATOR.email);
-    await page.fill('input[name="password"]', OPERATOR.password);
-    await page.click('button[name="method"][value="password"]');
-    await expect(page.locator('input[name="totp_code"]')).toBeVisible({ timeout: 15_000 });
-    await page.goto(GRAFANA);
-    await expect(page).toHaveURL(/\/auth\/login\?flow=/, { timeout: 30_000 });
-    await expect(page.locator('input[name="totp_code"]')).toBeVisible();
+    await throughRateLimit(page, async () => {
+      await gotoFlow(page, LOGIN_URL, 'input[name="identifier"]');
+      await page.fill('input[name="identifier"]', OPERATOR.email);
+      await page.fill('input[name="password"]', OPERATOR.password);
+      await page.click('button[name="method"][value="password"]');
+      await expect(page.locator(TOTP)).toBeVisible();
+    });
+    await throughRateLimit(page, async () => {
+      await page.goto(GRAFANA);
+      await expect(page).toHaveURL(/\/auth\/login\?flow=/, { timeout: 30_000 });
+      await expect(page.locator(TOTP)).toBeVisible();
+    });
   });
 
   test("sign-in that starts at an ops origin returns to it", async ({ page }) => {
-    const back = page.waitForRequest((r) => r.isNavigationRequest() && r.url().startsWith(opsURL("grafana")), {
-      timeout: 30_000,
+    await throughRateLimit(page, async () => {
+      const back = page.waitForRequest((r) => r.isNavigationRequest() && r.url().startsWith(opsURL("grafana")), {
+        timeout: 30_000,
+      });
+      // A failed step before the await leaves this promise without a reader, and the retry starts a new one.
+      back.catch(() => undefined);
+      await gotoFlow(page, `${LOGIN_URL}?return_to=${encodeURIComponent(GRAFANA)}`, 'input[name="identifier"]');
+      await page.fill('input[name="identifier"]', USER.email);
+      await page.fill('input[name="password"]', USER.password);
+      await page.click('button[name="method"][value="password"]');
+      await back;
     });
-    await gotoFlow(page, `${LOGIN_URL}?return_to=${encodeURIComponent(GRAFANA)}`, 'input[name="identifier"]');
-    await page.fill('input[name="identifier"]', USER.email);
-    await page.fill('input[name="password"]', USER.password);
-    await page.click('button[name="method"][value="password"]');
-    await back;
   });
 });

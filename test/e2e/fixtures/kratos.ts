@@ -49,7 +49,7 @@ export async function gotoFlow(page: Page, url: string, expectVisible?: string):
 // `gotoFlow` waits for the request that starts a flow. The same limit covers every form POST after it.
 // Traefik answers a refused POST itself, so the next form is not on the page.
 // A retry repeats the whole flow: a POST that Traefik refused never reached Kratos, so it created nothing.
-async function throughRateLimit<T>(page: Page, flow: () => Promise<T>): Promise<T> {
+export async function throughRateLimit<T>(page: Page, flow: () => Promise<T>): Promise<T> {
   const deadline = Date.now() + 120_000;
   // One 429 has two forms: Traefik's bare body for a refused form POST, and the app's own error text for a refused flow fetch.
   const rateLimited =  async () =>
