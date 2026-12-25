@@ -49,13 +49,29 @@ test.describe("an external machine client", () => {
     expect(res.headers()["vary"]).toContain("Api-Version");
   });
 
-  test("the product list pages with a cursor", { tag: ["@CAT-006", "@CAT-007", "@CAT-008"] }, async ({ request }) => {
+  test("the product list pages with a cursor", { tag: ["@CAT-006", "@CAT-007", "@CAT-008"] }, async ({
+    browser,
+    request,
+  }) => {
     type Page = { items: Array<{ id: string }>; next_cursor?: string };
+    // A fresh cluster holds no product, so the test makes the two that it pages through.
+    const ops = await browser.newContext({ ignoreHTTPSErrors: true, storageState: OPERATOR_STATE });
+    try {
+      for (const n of [1, 2]) {
+        const created = await ops.request.post(`${BASE_URL}/api/products`, {
+          headers: API_HEADERS,
+          data: { name: `paging-e2e-${n}-${Date.now()}`, price: { amount: "1.00", currency: "EUR" } },
+        });
+        expect(created.status(), "the operator creates a product to page through").toBe(201);
+      }
+    } finally {
+      await ops.close();
+    }
     const first = await request.get(`${BASE_URL}/api/products?limit=1`, { headers: API_HEADERS });
     expect(first.status()).toBe(200);
     const one = await readJson<Page>(first);
     expect(one.items).toHaveLength(1);
-    expect(one.next_cursor, "the seed holds more than one product").toBeTruthy();
+    expect(one.next_cursor, "two products exist, so a page of one has a next").toBeTruthy();
     const second = await request.get(`${BASE_URL}/api/products?limit=1&cursor=${one.next_cursor ?? ""}`, {
       headers: API_HEADERS,
     });
