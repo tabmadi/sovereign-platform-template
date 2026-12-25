@@ -217,6 +217,11 @@ function localeRewriteTarget(
   }
   const rewritten = req.nextUrl.clone();
   rewritten.pathname = `/${locale}${path === "/" ? "" : path}`;
+  // `next dev` serves http, and behind the TLS edge of the inner loop the URL says https. A rewrite to another protocol
+  // is a proxy to an outside origin, and it fails. `next start` resolves the rewrite inside the server.
+  if (process.env.NODE_ENV !== "production") {
+    rewritten.protocol = "http:";
+  }
   return rewritten;
 }
 
