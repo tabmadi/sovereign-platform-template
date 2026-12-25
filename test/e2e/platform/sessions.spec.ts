@@ -33,11 +33,17 @@ test.describe("sessions", () => {
     const email = `signout-${Date.now()}@e2e.localtest.me`;
     await register(page, email, PASSWORD);
     await passwordLogin(page, email, PASSWORD);
-    await page.goto(`${BASE_URL}/panel`);
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await expect
-      .poll(async () => (await page.context().cookies()).some((c) => c.name === "__Secure-ory_kratos_session"))
-      .toBe(false);
+    const signedIn = async () =>
+      (await page.context().cookies()).some((c) => c.name === "__Secure-ory_kratos_session");
+    // The logout redirect passes the Kratos route of the edge, which the auth rate limit covers.
+    await throughRateLimit(page, async () => {
+      if (!(await signedIn())) {
+        return;
+      }
+      await page.goto(`${BASE_URL}/panel`);
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect.poll(signedIn, { timeout: 10_000 }).toBe(false);
+    });
     await asksForSignIn(page);
   });
 
