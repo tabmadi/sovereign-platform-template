@@ -410,7 +410,7 @@ lint-parity: in-shell
 lint-etcd-addresses: in-shell
     tabkit-ops lint-etcd-addresses
 
-# An image reference pins a digest or an exact version, per ADR-0111 and ADR-0113
+# An image reference pins a digest or a full version, per ADR-0111 and ADR-0113
 lint-floating-tags: in-shell
     tabkit check --only image
 
@@ -487,7 +487,7 @@ lint-workarounds: in-shell
 lint-thin-workflows: in-shell
     tabkit check --only workflow/thin
 
-# infra/dns/dnsconfig.js is a valid zone, per ADR-0206
+# infra/dns/dnsconfig.js is a valid zone, per ADR-0214
 lint-dns: in-shell
     dnscontrol check --config infra/dns/dnsconfig.js
 
@@ -516,7 +516,7 @@ test-integration: in-shell
 
 # The tests of the shared TypeScript libraries, the admin console, and desk, on Vitest, per ADR-0110
 test-ts: in-shell
-    node node_modules/vitest/vitest.mjs run
+    node node_modules/vitest/vitest.mjs run --config .config/vitest.config.ts
 
 # The frontend tests, with a coverage floor for each route group, per ADR-0400
 test-frontend: in-shell
@@ -562,7 +562,7 @@ lint-pr-title: in-shell
 # The checks of a pull request that need the git history: commits, the secret history, and breaking contracts
 ci-lint: lint-commits lint-secrets-history lint-api-breaking lint-go-mod
 
-# go.mod and go.sum hold exactly what the code needs. It needs the network, so it runs in ci-lint, per ADR-0110
+# go.mod and go.sum match what the code needs. It needs the network, so it runs in ci-lint, per ADR-0110
 lint-go-mod: in-shell
     go mod tidy -diff
 
@@ -816,7 +816,7 @@ frontend-sourcemaps *args: in-shell
 act-local *args: in-shell
     tabkit-ops act-local "$@"
 
-# Report how the zones of the provider differ from infra/dns/dnsconfig.js, per ADR-0206
+# Report how the zones of the provider differ from infra/dns/dnsconfig.js, per ADR-0214
 dns-check: in-shell
     tabkit-ops dns check
 
@@ -827,7 +827,7 @@ ci-image-audit env: in-shell
     if [ -n "${IMAGE_AUDIT_KUBECONFIG:-}" ]; then export KUBECONFIG="$(mktemp)"; printf '%s\n' "$IMAGE_AUDIT_KUBECONFIG" >"$KUBECONFIG"; fi; \
     tabkit-ops image-audit "$1" --list "$list"
 
-# The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0206
+# The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0214
 ci-dns-drift: in-shell
     eval "$(tabkit-ops egress env)"; \
     case "${TABKIT_EGRESS:-direct}" in \
@@ -835,7 +835,7 @@ ci-dns-drift: in-shell
     *) tabkit-ops dns check ;; \
     esac
 
-# Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0206
+# Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0214
 dns-apply: in-shell
     tabkit-ops dns apply
 

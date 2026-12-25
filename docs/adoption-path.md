@@ -164,7 +164,7 @@ No rung on this ladder is a *maturity level*, and moving up is not progress. [AD
 5. If a gap remains after both bands, do not go into Band 3 to close it.
 6. Read *Moving down axis B* again. The position has the wrong price, not the floor.
 
-Each row you take removes its obligation from the demand side. **This is the only honest way to lower the capacity that this platform needs.** The alternative is to hold the floor and hope. [ADR-0000](adr/0000-foundations.md) names that as the failure mode.
+Each row you take removes its obligation from the demand side. **This is the only way to lower the capacity that this platform needs.** The alternative is to hold the floor and hope. [ADR-0000](adr/0000-foundations.md) names that as the failure mode.
 
 ## Where a reduction is written down
 

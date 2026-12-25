@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 237 |
-| Review-enforced | 486 |
-| **Total** | **723** |
+| Machine-enforced | 235 |
+| Review-enforced | 496 |
+| **Total** | **731** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -65,11 +65,12 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Figurative language is limited to the [ADR-0000](../adr/0000-foundations.md) vocabulary. | review |
 | A number is stated only if doubling it would change the decision: a threshold, a measurement that set a value, or a count of what is on the same page. An illustrative figure becomes the shape it shows. A count of live state elsewhere becomes a link to its registry. | review |
 | A tool's release version is not stated. A specification version, a licence identifier, and a capability boundary stated as a floor are not tool versions. The pin lives in a lockfile, `flake.lock`, or the chart. | review |
-| A fact appears in exactly one ADR. Every other mention is a link. | review |
+| A fact appears in only one ADR. Every other mention is a link. | review |
 | Markdown is not hard-wrapped: one line per paragraph, list item, or table row. | `lint-md` in CI |
 | Tables are compact, never padded: one space inside each pipe and a bare `---` delimiter. | `lint-md` in CI |
 | An ADR uses the section order Context, Decision drivers, Considered options, Decision, Consequences, Rules, and omits an empty section instead of padding it. | review |
 | An ADR's header carries a one-sentence `Decides` line that states what is true of the platform because of the ADR. The ADR index carries that line in its *Decides* column. | `lint-prose` in CI |
+| An ADR that cites another ADR has a `Related` line. It lists each cited ADR once, and no other ADR. | `lint-prose` in CI |
 | A decision driver states a property to optimise for. It never restates the chosen option and never describes a rejected option at its worst. With the winner swapped for a loser, the drivers are unmet, not wrong. | review |
 | An ADR states standing law, never planned work. No `Follow-ups` section, no roadmap, no `TODO`, and no note on whether an artefact exists yet. | review |
 | Planned work belongs in the forge's issues, never in a committed document. No committed file links to an untracked one. | `lint-md, lint-prose` in CI |
@@ -115,7 +116,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Licence, governing body, and maturity are recorded for every tool and do not veto a choice. | review |
 | The register row above a transitive dependency governs it. A direct dependency on one makes it a Tier 3 adoption and gives it a row. | review |
 | A comparison is a table with prose cells, never a weighted scoring matrix. | review |
-| A load-bearing *(documented)* claim is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md). | review |
+| A *(documented)* claim that decides a Tier 1 or Tier 2 verdict is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md). | review |
 
 ## ADR-0003: Naming and Identifiers
 
@@ -144,7 +145,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | SQL tables are plural `snake_case`, columns are singular `snake_case`, and every identifier stays under 63 bytes. | review |
 | Environment variables are `SCREAMING_SNAKE_CASE`. | review |
 
-## ADR-0004: Periodic Review
+## ADR-0004: Periodic review
 
 [Full decision](../adr/0004-periodic-review.md)
 
@@ -180,14 +181,15 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The git hooks are declared in `flake.nix`, through tabkit. | review |
 | Commit messages and pull request titles follow Conventional Commits with the types in `.config/cog.toml`. | standard: Conventional Commits 1.0.0 |
 | A commit message is a title only, with no body. The squash commit of a pull request is its title and the pull request reference. | review |
-| A commit title and a pull request title name no issue and no pull request. Only the pull request body names the issue. | `lint-pr-title` in CI |
+| A commit title and a pull request title name no issue and no pull request. Only the pull request body names the issue. | review |
+| A pull request title has no `#` before a number. | `lint-pr-title` in CI |
 | The labels of a repo are `.github/labels.yml` and `.github/labels.extra.yml`. No label exists on the forge that is not in them. | review |
 | Before a label leaves the files, every issue that carries it moves to a label that stays. `just labels` deletes the label from every issue. | review |
 | An issue title is plain language, with no Conventional Commits prefix. An issue filed through a CLI or an API uses the fields and labels of the matching form. | review |
 | An issue opens with what needs to change, who it affects, and why it matters. Technical details follow. | review |
 | A scheduled issue states how the team checks that the work is done. | review |
 | A pull request states its verification, and uses `Closes #123` when it resolves an issue. | review |
-| `just ci` is the only gate step after setup. A push to the binary cache may follow it, and a failed push fails the job. | `ci` in CI |
+| The `check` workflow runs only `lint-pr-title` and `just ci` after setup. A push to the binary cache may follow, and a failed push fails the job. Slower jobs run in other workflows, per [ADR-0103](../adr/0103-tasks.md). | `ci` in CI |
 | A binary cache is turned on by repository variables, never by a value in a committed file. | review |
 | A workflow never puts event text, such as a pull request title, directly into a `run` script. | `ci` in CI |
 | A secret never enters a commit. | `lint-secrets` in CI |
@@ -221,8 +223,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| A change to an ADR whose rule tabkit enforces also changes `.config/tabkit.toml` in the same commit. | review |
-| Every tracked text format has one formatter in the dev shell and a check in `flake.nix`. | `ci` in CI |
+| Every file type of the formatter table, and each language of the repo, has one formatter in the dev shell and a check in `flake.nix`. | `ci` in CI |
 | A file that a person reads or runs is visible at the root. Every tool config lives in `.config/`, unless its tool reads it only at the root. | review |
 
 ## ADR-0105: Editor
@@ -291,20 +292,22 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| Every commit on the default branch is a valid Conventional Commit, per ADR-0101. | standard: Conventional Commits 1.0.0 |
+| Every commit on the default branch is a valid Conventional Commit, per ADR-0101. | `lint-pr-title` in CI, standard: Conventional Commits 1.0.0 |
 | A repo that releases has one release version, CalVer `vYYYY.0M.MICRO`, with no version line for each part. | standard: CalVer |
 | A breaking marker heads the changelog and asks for review. Under CalVer it computes no version bump. | review |
 | Anything published for an outside party to pin uses SemVer with its own tag. | standard: SemVer |
 | A person cuts each release. A merge never releases anything by itself. | review |
 | A repo that releases keeps one `CHANGELOG.md`, generated from the commits, newest first. | standard: Keep a Changelog |
+| cocogitto generates the changelog in changelog-only mode, grouped by change type. | review |
 | A hotfix branches from the release tag, not from the default branch. | review |
 | CI checks the commit range of each pull request with `cog check`. | `ci-lint` in CI |
-| There are no prefixed tag namespaces. | review |
+| The repo-wide release line has no prefix. Only an artifact published for an outside pinner gets a prefixed tag. | review |
 | `just release` cuts a release, and a release tag triggers the production deploy. Dev and staging deploy continuously from `master`. | review |
-| cocogitto regenerates `CHANGELOG.md` in changelog-only mode, grouped by change type. | review |
-| In addition to the build tag of [ADR-0111](../adr/0111-monorepo.md), production pins by digest. Each release publishes exactly one immutable CalVer label for human reference. Moving tags are never published. | `lint-floating-tags` in CI |
+| Every deployed environment pins each first-party image by digest, in addition to the build tag of [ADR-0111](../adr/0111-monorepo.md). | admission: Kyverno |
+| Each release publishes one immutable CalVer label per image for human reference. | review |
+| No image reference uses a moving tag, and a prod values file never sets a tag without a digest. | `lint-floating-tags` in CI |
 | The identity of the running build is compiled into the artifact and never read from a runtime environment. It shows as OTel `service.version` and `service.build.sha`, a `GET /version` admin endpoint, and the `X-App-Version` and `X-App-Revision` response headers. | review |
-| The promotion workflow gates on rollout completion, not on Argo reporting Healthy. | review |
+| Where Argo CD is reachable from CI, the promotion workflow waits until prod is Synced and Healthy at the release commit. Elsewhere it warns and skips the wait. | review |
 
 ## ADR-0113: Supply-Chain Security
 
@@ -317,7 +320,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A fixable HIGH or CRITICAL vulnerability fails the required `scan` check of a pull request, and `ci-sign` refuses to sign an image that has one. Neither the registry nor the cluster scans. | `ci-scan, ci-sign` in CI |
 | The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment. | review |
 | Kyverno rejects at admission any first-party image that lacks a valid signature, SBOM attestation, or provenance attestation, and any image referenced by a floating tag. | admission: Kyverno |
-| All images are digest-pinned, per [ADR-0112](../adr/0112-release-and-versioning.md). | `lint-floating-tags` in CI, admission: Kyverno |
+| Every first-party image runs pinned by digest, per [ADR-0112](../adr/0112-release-and-versioning.md). CI rejects a moving tag, and a prod values file that sets a tag with no digest. | `lint-floating-tags` in CI, admission: Kyverno |
 | The one exception is the design image of [ADR-0701](../adr/0701-product-design-and-discovery.md). Its manifest names the commit tag `pr-<n>-<sha>`, and admission verifies its signature and pins the pod to that digest. | admission: Kyverno |
 | A `design/` image runs only in a `design-pr-<n>` namespace. | admission: Kyverno |
 | Third-party images are pinned by digest and allow-listed. Their upstream signatures are not verified. | `lint-image-allowlist` in CI, admission: Kyverno |
@@ -377,10 +380,9 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| The forge is Forgejo, self-hosted on a host outside the workload cluster, with its Postgres on that host. | review |
-| **The forge runs outside the workload cluster it serves.** *Where the forge runs* gives the reason. | review |
+| The forge is Forgejo, self-hosted on a host outside the workload cluster it serves, with its Postgres on that host. *Where the forge runs* gives the reason. | review |
 | Pipelines run on Forgejo Actions, with runners on controlled infrastructure. No second CI engine is introduced, per principle 5 of [ADR-0000](../adr/0000-foundations.md). | review |
-| A runner executes `ubuntu-24.04` jobs on a dedicated machine. It never runs them inside a job container or on a workload-cluster node. | review |
+| A runner offers the labels `ubuntu-26.04` and `ubuntu-latest`, and it executes their jobs on a dedicated machine. It never runs them inside a job container or on a workload-cluster node. | review |
 | The forge and the runner are NixOS machines, built from `infra/forge-host/forge.nix` and `infra/runner/runner.nix`. A deploy applies every change. | `ci` in CI |
 | A secret of the forge or the runner never enters the Nix store. A data step writes it on the machine. | review |
 | The repository lives at `forge.<apex>/platform/<project>`. An organisation owns it, never a person, and Argo CD reconciles from that URL. | review |
@@ -404,13 +406,13 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Renovate opens every dependency, image, chart, and tool update as a pull request. It merges nothing. No update bypasses the gate that a human pull request passes. | `ci` in CI |
-| Renovate runs from the scheduled `renovate` workflow, with `.config/renovate-global.json` as its self-hosted config. | review |
+| Renovate runs each day from the scheduled `renovate` workflow, with `.config/renovate-global.json` as its self-hosted config. | review |
 | Updates are grouped by ecosystem and batched on a schedule. A major version is proposed alone, and only after a person approves it on the dashboard. | review |
 | An update that changes `bun.lock`, `go.sum`, or a `Chart.lock` also updates `bun.nix` and the hashes of `flake.nix` in the same pull request. | `ci` in CI |
-| A container image update moves the tag and the digest in the same pull request. A digest is never updated on its own. | `lint-floating-tags` in CI |
+| A container image update moves the tag and the digest in the same pull request. A digest is never updated on its own. | review |
 | A held-back dependency carries its reason as the description of the package rule that holds it. A pin with no recorded reason is treated as unreviewed. | review |
 | A failing update pull request stays open. The update is never disabled to clear the queue. | review |
-| A CVE that Trivy gates on and that has a fixed version available is proposed at once, outside the batch. | `ci-scan` in CI |
+| A CVE that Trivy gates on and that has a fixed version available is proposed at the next daily run, outside the batch. | review |
 | A file that fits only one setup belongs to a mode. `just init` removes the paths of every mode that the project did not choose. | review |
 | A project adopts its own module path, registry namespace, and apex host before its first push. A repository whose name does not match its module path has not been renamed. | `lint-project-identity` in CI |
 
@@ -465,11 +467,11 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | When a person leaves, every secret that the person could read is rotated, whatever the reason for the departure. | review |
 | The local tier's age private key at `infra/gitops/platform/local/age.key` is not a secret. It decrypts throwaway local values only, per [ADR-0205](../adr/0205-environment-parity.md). | review |
 | All committed secrets are SOPS-encrypted to age recipients listed in `.config/sops.yaml`. | review |
-| Every encrypted file outside the local tier has exactly three recipient classes: per-engineer keys, the cluster key of the matching environment, and the ops-recovery key. Local files are encrypted to the committed local key alone. | review |
-| Age private keys are not stored in shared services. Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key. | review |
+| Every encrypted file has the engineer keys and the ops-recovery key. A file under an environment path adds that cluster's key. A file that only CI reads adds the CI key. Local files have the committed local key alone. | review |
+| Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key. | review |
 | A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.config/sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard. | review |
 | Service Helm values reference secrets by Kubernetes Secret name. Services do not call SOPS or age at runtime. | review |
-| Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read. | review |
+| Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`. | review |
 | The ops-recovery private key is never online and never on a single machine, and it is rotated every year. | review |
 | The sops-operator produces every cluster Secret from an encrypted file in the repo. `kubectl create secret` is not used. | review |
 | A change to a Secret's data rolls every Deployment and StatefulSet that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. | admission: Kyverno |
@@ -480,14 +482,15 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| Every rule is enforced at exactly one layer: the earliest layer that its constrained party cannot bypass. A second copy at another layer is not added for feedback. | review |
+| Every rule is enforced at one layer: the earliest layer that its constrained party cannot bypass. A second implementation at another layer is not added for feedback. A hook that runs the same recipe or tool config as the gate is the same check run earlier, not a second copy. | review |
 | A rule carries the annotation of the layer that enforces it. Review enforces a rule with no annotation. | standard: ADR-0001 |
 | A rule that fails in review twice gets a check at the earliest layer that can hold it. | review |
 | No component is added whose only purpose is to enforce a rule that an existing mechanism already enforces. | review |
 | Every Kyverno policy is a `policies.kyverno.io` type, because Kyverno 1.20 does not execute the `kyverno.io` types. | review |
 | CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance. | review |
-| Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. | admission: Kyverno |
+| Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. | review |
 | Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
+| Amendment: Kyverno rolls every Deployment and StatefulSet that references a changed Secret, per [ADR-0202](../adr/0202-secrets.md). No in-tree object does it. | review |
 | The repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. | `lint-prose` in CI |
 | The repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR. | review |
 
@@ -499,11 +502,11 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | Every container declares CPU and memory requests and a memory limit, or it lands in a namespace whose `LimitRange` supplies them. A container with neither is a defect. | `lint-resource-governance` in CI |
 | No container sets a CPU limit unless throttling is the intent. An inherited limit that cannot be removed is allow-listed with a reason. | `lint-resource-governance` in CI |
-| A `LimitRange` may only add defaults and never reject: no `min` and no `max`. A rejection of a third-party pod on a floor that the platform invented is a self-inflicted outage. | `lint-resource-governance` in CI |
-| Every namespace that the platform owns has a `LimitRange` and a `ResourceQuota`. `kube-system` is the documented exception. | `lint-resource-governance` in CI |
-| The summed requests and memory limits of a namespace fit inside its `ResourceQuota`, and every run reports how much of the quota is used. | `lint-resource-governance` in CI |
+| A `LimitRange` may only add defaults and never reject: no `min` and no `max`. A rejection of a third-party pod on a floor that the platform invented is a self-inflicted outage. | review |
+| Every namespace that the platform owns has a `LimitRange` and a `ResourceQuota`. `kube-system` is the documented exception. | review |
+| The summed requests and memory limits of a namespace fit inside its `ResourceQuota`. | `lint-resource-governance` in CI |
 | Workloads carry a `PriorityClass`. `platform-critical` is the `globalDefault`, so charts that cannot express a priority inherit the right one. Product workloads explicitly choose a lower class. | review |
-| Every multi-replica or stateful component has a `PodDisruptionBudget` that preserves quorum. A single-replica workload gets none. | review |
+| Every component that runs two or more replicas has a `PodDisruptionBudget` that preserves quorum. A single-replica workload gets none. | review |
 | Requests and limits come from measurement, per [ADR-0601](../adr/0601-testing-strategy.md), and the measurement is recorded next to the value. | review |
 | Memory sizing uses the working set, never the ratio of memory usage to the limit. | review |
 | HPA is opt-in per service on a documented sustained-load signal, never a template default. | review |
@@ -515,19 +518,19 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Every environment deploys the same charts. The only sanctioned divergence is a values overlay per environment, listed in `infra/gitops/parity-allowlist.txt`. A values key that a deployed overlay carries and the local overlay does not carry is a defect, unless the allowlist names the reason. | `lint-parity` in CI |
-| Every tier runs the distribution and datastore that [ADR-0200](../adr/0200-cluster-topology.md) decides. From the full local platform upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop runs no cluster, per [ADR-0600](../adr/0600-local-development-loop.md). | review |
+| Every tier runs the distribution and datastore that [ADR-0200](../adr/0200-cluster-topology.md) decides. From the full tier upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop runs no cluster, per [ADR-0600](../adr/0600-local-development-loop.md). | review |
 | Chart templates do not branch on the environment name. Outside the inner-loop tier, a difference that a value cannot express is a defect. | review |
 | The Kubernetes API, service chart, and service images are identical in every cluster tier. The env contract of a service is identical in every tier. | review |
 | Object storage is one implementation in every environment, per [ADR-0207](../adr/0207-cluster-storage.md). Production runs it outside the cluster, and no store that holds production data runs on the cluster it serves. | review |
 | Outbound mail is one contract in every environment, not one implementation. Production submits through the agent that [ADR-0307](../adr/0307-outbound-email.md) decides. Every environment below production submits to a sink with no outbound path. | review |
 | Backups are off-cluster and mandatory in production, per [ADR-0207](../adr/0207-cluster-storage.md). Non-prod backups are a convenience and are never cited as a recovery guarantee. | review |
 | SOPS is the secret mechanism in every environment, including local. | review |
-| A PR preview is the full-platform tier at the images of one pull request. It is label-gated, and it is destroyed with the run. Its slug comes from the pull request number. | review |
+| A PR preview is the full tier at the images of one pull request. It is label-gated, and it is destroyed with the run. Its slug comes from the pull request number. | review |
 | A preview uses the local secret path and the committed test identities. The data or credentials of a deployed environment are never copied into one. | review |
 | Nothing is promoted or released from a preview. | review |
 | A preview syncs `refs/pull/<n>/head`, never a branch name. | review |
 | A design preview runs only in the dev cluster, in the namespace `design-pr-<n>`, and only the frontend chart at a `design/` image runs there. It holds no data, and its only secret is the registry pull credential. | review |
-| cert-manager issues certificates over ACME in every environment, and they are verified, never bypassed. | standard: RFC 8555 |
+| cert-manager issues every certificate. A deployed environment uses ACME, and a local cluster uses the local CA. A certificate is verified, never bypassed. | standard: RFC 8555 |
 
 ## ADR-0206: Cluster Networking
 
@@ -544,9 +547,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A clusterwide policy denies `169.254.169.254/32`, so no egress grant can become a metadata-SSRF path. | admission: CiliumNetworkPolicy |
 | Cilium NetworkPolicy is the internal trust boundary between services, and each service declares its allowed callers. | `lint-service-contract` in CI |
 | No dedicated service mesh is deployed, with sidecars or ambient. A mesh runs over the CNI, not in place of it. So a mesh is a second component that provides encryption, identity, and L4 policy again, after Cilium. The edge and the app already cover its L7 layer. | review |
-| Each environment has one wildcard `A` record and one wildcard certificate. `external-dns` is not used. | review |
-| Every record in every zone that the project owns is declared in `infra/dns/` and applied from it. A record created in the provider's console does not survive the next apply. | `dns-check` in CI |
-| At the internal and airgap levels, the provider is outside the gap, and the drift job skips. A person runs `just dns-check` from a workstation before each `just dns-apply`. | review |
+| Each environment has `A` records for its host, its wildcard, and the ops wildcard, all to the edge IP, and one certificate for each wildcard. `external-dns` is not used. | review |
 | An environment is provisioned only where the provider offers a DNS API that cert-manager supports and `PTR` delegation on the mail egress IP. | review |
 
 ## ADR-0207: Cluster Storage and Backups
@@ -597,6 +598,16 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A rollback is a git revert of the digest pin. `kubectl rollout undo` is not used. | review |
 | A canary release is adopted only on its recorded trigger, with Argo Rollouts and a `Rollout` that references the server `Deployment` through `workloadRef`. | review |
 
+## ADR-0214: DNS Zone as Code
+
+[Full decision](../adr/0214-dns-zone.md)
+
+| Rule | Enforced by |
+| --- | --- |
+| Every record in every zone that the project owns is declared in `infra/dns/` and applied from it. A record created in the provider's console does not survive the next apply. | `ci-dns-drift` in CI |
+| At the internal and airgap levels, per [ADR-0208](../adr/0208-hypervisor-host.md), the provider is outside the gap, and the drift job skips. A person runs `just dns-check` from a workstation before each `just dns-apply`. | review |
+| `infra/dns/dnsconfig.js` is a valid dnscontrol declaration. | `lint-dns` in CI |
+
 ## ADR-0300: Data and Migrations
 
 [Full decision](../adr/0300-data.md)
@@ -604,7 +615,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Every service uses Postgres. Another engine requires its own ADR. | review |
-| Each service owns exactly one logical database, with credentials scoped to it. Cross-database queries are not used. | review |
+| Each service owns only one logical database, with credentials scoped to it. Cross-database queries are not used. | review |
 | Cross-service data access is HTTP through the generated OpenAPI client. | `lint-go` in CI |
 | CloudNativePG operates the cluster, and pooling goes through a transaction-mode `Pooler`. | review |
 | Application code is safe for transaction mode: no advisory locks, no session-level `SET`, no cross-statement `LISTEN/NOTIFY`, and no server-side prepared statements without compatibility flags. | review |
@@ -711,6 +722,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A simple instance uses an L1 schema, which is the first-class default. L2 and L3 grow the same schema on the same engine. | review |
 | The edge validates tokens once, with the algorithm pinned and `iss`, `aud`, and `exp` checked. Services do not validate tokens. | `lint-auth-inline` in CI, standard: RFC 8725 |
 | Identity is carried as `X-User-Id`, `X-Org-Id`, and `X-Roles`. The edge injects these headers, and internal calls forward them unchanged. Services read identity only from these headers. | `lint-authz` in CI |
+| The admin console names the operator behind each call in `X-Acting-User`. A service reads it only when `X-User-Id` is `admin-console`, and its log line of the request names that operator. | review |
 | Service-to-service calls carry no token. Shared secrets, HMAC schemes, and per-call machine tokens are not used. | review |
 | Auth configuration is canonical only at `infra/auth/*`. File injection delivers it to charts. It is never hand-copied inline into the values of a chart. | `ci-gen` in CI |
 | Ingress is Traefik with TLS from cert-manager over ACME DNS-01. Oathkeeper sits behind it as the edge identity filter. There is no API-management gateway. | standard: RFC 8555 |
@@ -732,7 +744,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. | `lint-l7-routes` in CI |
 | A service that performs a monetary mutation limits its east-west callers to routes. | review |
 | A product rule in `infra/auth/oathkeeper/access-rules.json` names a host of at most three labels, so an ops host matches only its own rule. A host pattern of `<**>` makes Oathkeeper answer `500` for any ops path that starts with an API prefix. | review |
-| Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
+| Each surface belongs to only one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](../adr/0701-product-design-and-discovery.md). | review |
 | The public API reference is an apex subdirectory, `/docs/api`. A partner credential dashboard, when it exists, is on its own subdomain. | review |
 | Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public. | review |
 | The public API docs portal is anonymous. Only credential management is authenticated. | review |
@@ -835,8 +847,9 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | **Every admin mutation goes through the service Go API, never raw SQL.** The console has no database connection. | review |
 | pgweb connects with a read-only database role. It is used only for inspection that the REST API cannot serve. | review |
 | The console has no auth or session store of its own, and no datastore is deployed for it. | review |
+| The console calls every service as `admin-console`, and sends the operator's `X-User-Id` from the edge as `X-Acting-User`. | review |
 | The admin console is served on its own ops-tier origin behind the forward-auth. Fine-grained authorization is the `Checker` call inside the service APIs that the pages call. | review |
-| The spec markers determine the generated pages. A service with neither marker gets no generated pages. | `lint-openapi` in CI |
+| The spec markers determine the generated pages. A service with neither marker gets no generated pages. | `lint-openapi, ci-gen` in CI |
 | The first-party applications under `apps/` are the frontend, the admin console, and desk, per [ADR-0115](../adr/0115-work-tracking.md). Another one requires its own ADR. | review |
 
 ## ADR-0500: Observability
@@ -888,7 +901,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Error-budget burn rules are authored against the SLIs in [ADR-0500](../adr/0500-observability.md). They carry `severity: ticket` while no paging receiver is attached. | review |
 | Maintenance silences are committed, time-bounded, and expire on their own. | review |
 | No on-call rotation is claimed until a paging receiver is attached to the webhook. | review |
-| Alerts about the outbound-mail path do not route through email. | review |
+| Alerts about the outbound-mail path carry `component: mail`, and do not route through email. | review |
+| A firing `page` inhibits only the `ticket` alerts with the same non-empty `service_name`. | review |
 | The Watchdog routes to its own heartbeat receiver, never to a receiver a human reads. A heartbeat sent to a page destination is an empty message on every repeat interval. It mutes the channel that the pages arrive on. | review |
 
 ## ADR-0600: Local Development Loop
@@ -899,7 +913,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | Local development runs two tiers: the inner loop, `just up`, and the full tier, `just cluster-up`. There are no named profiles. | review |
 | The inner loop runs as host processes that the flake pins, under process-compose. It runs no container and no cluster. | review |
-| The inner loop takes the configuration of Kratos and Oathkeeper and the OpenFGA seed from the charts. The values files of the local ApplicationSets render them. It rewrites only addresses and file paths. A configuration written by hand for the inner loop is a defect. | review |
+| The inner loop takes the configuration of Kratos and Oathkeeper and the OpenFGA seed from the charts. The values files of the local ApplicationSets render them. It rewrites only addresses, ports, and file paths. A configuration written by hand for the inner loop is a defect. | review |
 | The inner loop's edge is generated from the committed `Middleware` and `IngressRoute` objects. Middlewares are copied unchanged. | review |
 | Kratos, Oathkeeper, and Traefik in the inner loop run the version of their subchart. | `lint-native-versions` in CI |
 | NetworkPolicy and the Cilium datapath are exercised in the full tier, never in the inner loop. | review |
@@ -911,11 +925,11 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | No local tier applies a machine config. The delivery mechanism that [ADR-0206](../adr/0206-cluster-networking.md) decides is exercised in a deployed environment, and `infra/talos/` carries no local variant. | review |
 | Cilium runs in the local cluster from the committed chart, with WireGuard on and its eBPF dataplane in place of kube-proxy. It is installed imperatively before Argo CD exists. | review |
 | `cluster-up` warns about each image repository that the image list misses. CI runs it in strict mode, which fails on one, per [ADR-0113](../adr/0113-supply-chain-security.md). | review |
-| Images reach the local cluster through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](../adr/0113-supply-chain-security.md). So the local image path is not a second product. | review |
+| Images reach the local cluster through the local registry or through `kind load`. The registry runs the same implementation as a deployed environment, per [ADR-0113](../adr/0113-supply-chain-security.md). | review |
 | What runs locally is the floor plus the declared dependencies of the running services. A service declares `dep-*` for infrastructure and `svc <name>` for every service it calls over HTTP. | `lint-service-contract, lint-service-deps` in CI |
 | A `justfile` carries declarations only. `tabkit-ops native` holds the component logic, and it returns at once when a component already answers. | review |
 | Every service registers a local port in `scripts/lib/ports.sh` and binds `httpmw.ListenAddr()`. `:8080` stays unassigned. A native service binds its admin server on its port plus 1000, through `ADMIN_ADDR`. | `lint-ports` in CI |
-| Every service ships a values file for each environment, or declares `# platform/not-deployed: <env>`. Absence is never inferred. | `lint-service-contract` in CI |
+| Every service ships a values file for each environment, or declares `# platform/not-deployed: <env>`. Absence is never inferred, because an ApplicationSet treats a missing file as no Application and no error. | `lint-service-contract` in CI |
 | Argo CD is the engine for the full tier only. Uncommitted infra changes go through `cluster-add` or a branch `targetRevision`, never through direct edits to cluster state. | review |
 | API mocking exists only for the UI development loop. The mock appears in no deployed environment, no chart, and no image built from our own source. | review |
 | The mock's only input is the committed `internal.json` projection. A glob over `services/*/openapi.yaml`, route files written by hand, and standalone fixture bodies are not used. | review |
@@ -970,15 +984,15 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | Behaviour lives in a `requirements.md` beside its code, or in a file under `docs/requirements/`. Behaviour across parts lives in `docs/requirements/`. | `lint-prose` in CI |
 | A requirement is one table row: its ID, then one EARS sentence in the present tense. | `lint-prose` in CI |
+| An EARS sentence starts with `The`, `When`, `While`, `If`, or `Where`. | `lint-prose` in CI |
 | Each requirements file declares one prefix of two to four capital letters, and no two files share it. | `lint-prose` in CI |
 | An ID is the prefix, a hyphen, and three digits, and it is unique in the repo. | `lint-prose` in CI |
 | An ID names one meaning. A requirement whose meaning changes gets a new ID, and a retired ID is not used again. | review |
 | Every requirement has a test that cites its ID in the test name, and every cited ID exists. | `lint-prose` in CI |
-| A requirement states observable behaviour. It does not restate the shape of the data or the reason of an ADR. | review |
 | A pull request that changes behaviour changes the requirements, the tests, and the code together. No proposal, plan, or task file is committed. | review |
 | What a service must do is written in `services/<name>/requirements.md`. What a journey across services must do is written in `docs/requirements/<journey>.md`. | `lint-service-contract` in CI |
-| A requirement uses one EARS pattern, in the present tense, and starts with `The`, `When`, `While`, `If`, or `Where`. | `lint-prose` in CI |
-| A requirement states observable behaviour. It does not restate a field, a type, or a format of the OpenAPI spec, or the reason for an ADR. | review |
+| A requirement states observable behaviour. It does not restate the shape of the data or the reason of an ADR. | review |
+| A requirement does not restate a field, a type, or a format of the OpenAPI spec. | review |
 | A test cites a requirement by its ID in the test name: a Go subtest or case name, or a Playwright tag. A Go test function with no subtest cites it in its doc comment. | review |
 | No file outside `services/_template/` uses the prefix `TPL`. | `lint-prose` in CI |
 
@@ -988,14 +1002,15 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 
 | Rule | Enforced by |
 | --- | --- |
-| The frontend has exactly one browser telemetry agent. A second analytics SDK is not added: it creates a second session identity and breaks error-to-journey correlation. | review |
-| Marketing events are emitted under the reserved `marketing.*` namespace and routed out of the logs pipeline at the collector. A `marketing.*` event that reaches Loki is a defect. | review |
+| The frontend has one browser telemetry agent. A second analytics SDK is not added: it creates a second session identity and breaks error-to-journey correlation. | review |
+| Marketing events are emitted under the reserved `marketing.*` namespace and routed out of the logs pipeline at the collector. A `marketing.*` event that reaches Loki is a defect. | `e2e` in CI |
 | Analytics storage is a first-party service on the existing cluster. A dedicated analytics datastore joins the platform only on the documented ClickHouse trigger. | review |
 | The marketing panel is a route group on the product origin, page-gated by `Checker` in addition to the session gate. Marketing surfaces on the ops tier are not created. | review |
-| The events table carries a declared data class and schema-level PII tags, and the erasure and DSAR workflows reach it. Raw IP addresses are never stored. | review |
+| The events table carries schema-level PII tags. | `lint-sql` in CI |
+| The events table carries a declared data class, and the erasure and DSAR workflows reach it. Raw IP addresses are never stored. | review |
 | Session replay ships only after the documented incident trigger fires, and only through its own ADR. | review |
-| The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. | `e2e` in CI |
-| A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. The browser code that first emits one adds the browser check with it. Neither check is enough alone. | review |
+| The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. | review |
+| A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. Neither check is enough alone. | review |
 | Global Privacy Control counts as a refusal, and a visitor who sends it gets no prompt. | standard: Global Privacy Control |
 | The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0300](../adr/0300-data.md). | review |
 | The purpose mapping is configuration, reviewed at project instantiation. A change to it never changes the enforcement path. | review |
@@ -1007,7 +1022,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | Design is authored in this repository. No external design tool is a source of truth, and no file outside the repository specifies a screen. | review |
-| The design system's values live only in `apps/frontend/src/styles/theme.css`. What the roles are for lives only in [docs/brand.md](../brand.md). | `lint-contrast` in CI |
+| The design system's values live only in `apps/frontend/src/styles/theme.css`. What the roles are for lives only in [docs/brand.md](../brand.md). | review |
 | A screen reads and writes through `src/lib/data/`. It does not import `src/lib/server-fetch/`, a generated SDK, or `src/fixtures/` directly. | `lint-ts` in CI |
 | Fixtures are deterministic: no `Math.random()`, and no `new Date()` evaluated at render. | review |
 | Every value exported from `src/fixtures/*.ts` ends with `satisfies <T>`, and `T` is imported from `@sdks/*`. | `lint-fixtures` in CI |
@@ -1025,8 +1040,8 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A design-preview pod reaches nothing but DNS. | admission: NetworkPolicy design-preview |
 | Product research lives in `docs/research/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it. | review |
 | A product decision is an ADR in the `17xx` block: who the product serves, the problem, the outcome, the scope, and the price. It cites the research behind it. | review |
-| `1700-product.md` states who the product serves, the problem, the scope, and the main flow. A product ADR that changes one of them updates it in the same change. | review |
-| A document from a client, a regulator, or a provider lives word for word in `docs/research/sources/`, beside its translation, and the original wins. The linters skip that folder and no other. | review |
-| The words the product adopts live in `docs/reference/glossary.md`, each with its meaning and the words not to use. | review |
+| A product that has `1700-product.md` states in it who the product serves, the problem, the scope, and the main flow. A product ADR that changes one of them updates it in the same change. | review |
+| A document from a client, a regulator, or a provider lives word for word in `docs/research/sources/`, beside its translation, and the original wins. tabkit and rumdl skip that folder. | review |
+| A product that adopts words keeps them in `docs/reference/glossary.md`, each with its meaning and the words not to use. | review |
 | No research document is mandatory, and none is generated into a repo that did not ask for it. | review |
 | Third-party screenshots and copy kept as research are not reachable from any public surface. | review |

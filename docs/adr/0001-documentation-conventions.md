@@ -1,9 +1,7 @@
 # ADR-0001: Documentation Conventions
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0204](0204-resource-management.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0602](0602-behaviour-requirements.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Every text uses Simple English on the ASD-STE100 model, and adopts ISO 24495-1, the Google developer style, OTel log conventions, and clig.dev.
 
 ## Context
@@ -128,7 +126,7 @@ Every repo uses these terms with one meaning. A repo names only the environments
 | --- | --- | --- |
 | environment | A set of running systems with its own secrets and its own data | |
 | `local` | The environment on the machine of one engineer. Each engineer has one, and recreates it freely | development environment |
-| inner loop | The tier of `local` for daily work. The code under change runs natively, and stand-ins can replace what does not change | inner loop |
+| inner loop | The tier of `local` for daily work. The code under change runs natively, and stand-ins can replace what does not change | |
 | full tier | The tier of `local` that runs the configuration of the deployed environments, with only the local values | production-like ephemeral environment |
 | CI | The checks after a push. They include the same `just ci` that runs on the machine of the engineer | outer loop |
 | `dev` | The first deployed environment, which the team shares | development, integration |
@@ -164,7 +162,7 @@ Sections appear in this order. A section with nothing to say is omitted, not fil
 
 | # | Section | Contains |
 | --- | --- | --- |
-| 1 | Header | Status, Date, Deciders, Related, Decides |
+| 1 | Header | Status, Related, Decides |
 | 2 | Context | The problem and the constraints from earlier ADRs |
 | 3 | Decision drivers | The properties the decision optimises for, in priority order. See *A driver is a property, not an answer* |
 | 4 | Considered options | A comparison table of the alternatives. Mandatory, per principle 7 of [ADR-0000](0000-foundations.md) |
@@ -219,7 +217,7 @@ An ADR is a dense technical document. Every word carries meaning, or it is delet
 | Table over prose | Three or more items that share two or more attributes become a table |
 | Bullets over prose | Three or more parallel items become a list |
 | Paragraphs are short | A paragraph over about 60 words becomes a list or a table |
-| No restatement | A fact appears in exactly one ADR. Everywhere else it is a link |
+| No restatement | A fact appears in only one ADR. Everywhere else it is a link |
 | Figurative language is limited to the [ADR-0000](0000-foundations.md) vocabulary | Any other metaphor, analogy, or wordplay is cut |
 
 Simple English and density do not conflict. A shorter sentence with common words carries the same facts. A longer text is accepted only where the simpler sentence needs it.
@@ -254,7 +252,7 @@ Three kinds of number look like a tool version but are not:
 
 Every other version is the tool's own business. A capability is described by what it does: `Forgejo mints per-job OIDC tokens for Actions`. That stays true across upgrades. `Forgejo v15.0 LTS does` stops being the reason anyone reads the line.
 
-The argument almost never needs the figure. `A floor of a couple of dozen components, fixed for any service count` carries the same weight as an exact count and does not go stale. A load-bearing figure is a threshold, or it states its conditions and where to measure it again.
+The argument almost never needs the figure. `A floor of a couple of dozen components, fixed for any service count` carries the same weight as a full count and does not go stale. A figure that the decision rests on is a threshold, or it states its conditions and where to measure it again.
 
 ### Banned constructs
 
@@ -264,7 +262,7 @@ The argument almost never needs the figure. `A floor of a couple of dozen compon
 | **The former state** | `Today this is done with psql, curl, and Temporal` | The problem, with no date |
 | **Discovery narrative** | `it turned out to be exactly the floor plus the mock` | `It is the floor plus the mock` |
 | **Retrospection about the ADR set** | `ADR-NNNN did not previously cover` | Cover it, without comment |
-| **Intensifiers** | `very`, `really`, `quite`, `actually`, `simply`, `just`, `of course`, `obviously`, `clearly` | Delete it. A claim that needs an intensifier is not established |
+| **Intensifiers** | `very`, `really`, `quite`, `actually`, `simply`, `just`, `of course`, `obviously`, `clearly`, `exact`, `exactly`, `honest`, `honestly`, `load-bearing` | Delete it. A claim that needs an intensifier is not established |
 | **Hedges** | `arguably`, `essentially`, `basically`, `more or less`, `in practice` | Decide. A hedge is an unfinished decision, per [ADR-0000](0000-foundations.md) |
 | **Meta-commentary** | `It is worth knowing`, `Note that`, `It should be noted` | State the thing |
 | **Questions** | `But is the pod actually running the new code?` | The answer, as a statement |
@@ -373,9 +371,9 @@ A setting that one environment needs is not a default. A slow host, a NAT that c
 
 ### Numbering
 
-ADR numbers come in blocks of a hundred, one block per layer, in sequence inside the block. The first two digits carry the layer, so a new ADR enters its block without renumbering the set. [`README.md`](README.md) holds the block map.
+ADR numbers come in blocks of a hundred, one block per layer, in sequence inside the block. The first two digits carry the layer, so a new ADR enters its block without renumbering the set. [`adr-numbers.md`](../reference/adr-numbers.md) holds the block map.
 
-0100 to 0109 are the shared toolchain. The own toolchain of this platform starts at 0110.
+0100 to 0105 are the shared toolchain. The own toolchain of this platform starts at 0110.
 
 ### Enforcement annotations
 
@@ -430,11 +428,12 @@ The named mechanism is one the ADR set decides on. A recipe or policy that no de
 - Figurative language is limited to the [ADR-0000](0000-foundations.md) vocabulary.
 - A number is stated only if doubling it would change the decision: a threshold, a measurement that set a value, or a count of what is on the same page. An illustrative figure becomes the shape it shows. A count of live state elsewhere becomes a link to its registry.
 - A tool's release version is not stated. A specification version, a licence identifier, and a capability boundary stated as a floor are not tool versions. The pin lives in a lockfile, `flake.lock`, or the chart.
-- A fact appears in exactly one ADR. Every other mention is a link.
+- A fact appears in only one ADR. Every other mention is a link.
 - Markdown is not hard-wrapped: one line per paragraph, list item, or table row. `(CI: lint-md)`
 - Tables are compact, never padded: one space inside each pipe and a bare `---` delimiter. `(CI: lint-md)`
 - An ADR uses the section order Context, Decision drivers, Considered options, Decision, Consequences, Rules, and omits an empty section instead of padding it.
 - An ADR's header carries a one-sentence `Decides` line that states what is true of the platform because of the ADR. The ADR index carries that line in its *Decides* column. `(CI: lint-prose)`
+- An ADR that cites another ADR has a `Related` line. It lists each cited ADR once, and no other ADR. `(CI: lint-prose)`
 - A decision driver states a property to optimise for. It never restates the chosen option and never describes a rejected option at its worst. With the winner swapped for a loser, the drivers are unmet, not wrong.
 - An ADR states standing law, never planned work. No `Follow-ups` section, no roadmap, no `TODO`, and no note on whether an artefact exists yet.
 - Planned work belongs in the forge's issues, never in a committed document. No committed file links to an untracked one. `(CI: lint-md, lint-prose)`

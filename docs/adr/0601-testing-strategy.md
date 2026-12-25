@@ -1,8 +1,6 @@
 # ADR-0601: Testing Strategy
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Correctness is tested in layers from unit tests to e2e on the full local platform, and load testing sits beside the layers without gating them.
 
@@ -82,7 +80,7 @@ Sources:
 | **A PostgreSQL that lives for one run for SQL, and `cluster-up` for anything that crosses services** | for SQL, the production major version. For the rest, the same charts that production runs, per [ADR-0205](0205-environment-parity.md) | **the operators, the CRDs, and the network policy** on `cluster-up` | one database per run, and one cluster shared by the e2e suite | **Chosen.** A test that needs Temporal, OpenFGA, or Kratos crosses services, so the e2e suite holds it. The cluster comes from the deploy manifest, and nobody describes it twice *(reasoned)* |
 | testcontainers-go | one container for each dependency, started by the test process | plain images: no CNPG, no operator behaviour, no NetworkPolicy | one container set for each package, removed afterwards | The industry default for Go service tests. Each service then declares its dependencies a second time, in Go. It also cannot exercise the operator-managed behaviour of this platform's data tier: failover, the pooler, the seeded authz model |
 | A shared long-lived test database | a persistent environment | high | none per run, but tests interfere with each other permanently | State leaks between runs. A failing test becomes a question about who else was running |
-| Mocks at the repository boundary | nothing | none. The SQL never runs | fastest | It tests the code against its own assumptions about Postgres. That layer is exactly what these tests exist to check |
+| Mocks at the repository boundary | nothing | none. The SQL never runs | fastest | It tests the code against its own assumptions about Postgres. That layer is what these tests exist to check |
 
 Sources:
 

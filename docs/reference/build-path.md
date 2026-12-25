@@ -68,7 +68,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-affected-matrix` | The affected manifest, split into the arrays of the image jobs, per ADR-0116 | publish.yml |
 | `ci-build-images` | Build, push, and sign every affected image: services or apps | publish.yml |
 | `ci-design-preview` | The design preview of a pull request, per ADR-0701: build or comment | design-preview.yml |
-| `ci-dns-drift` | The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0206 | dns.yml |
+| `ci-dns-drift` | The drift job of dns.yml. An internal or airgap site reaches no provider, so it skips there, per ADR-0214 | dns.yml |
 | `ci-e2e-gate` | Whether a pull request runs the smoke suite, per ADR-0601 | e2e.yml |
 | `ci-gen` | Generate and format everything, and fail on a change, per ADR-0111 and ADR-0303 | flake.nix |
 | `ci-image-audit` | The nightly image audit, per ADR-0208. IMAGE_AUDIT_KUBECONFIG holds a kubeconfig that may list the pods of the environment | image-audit.yml |
@@ -86,7 +86,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `cluster-up` | Create or resume the local cluster, which runs the platform charts, per ADR-0600 | e2e.yml, perf.yml |
 | `desk-build` | Build desk for production, per ADR-0115 | flake.nix |
 | `desk-lint` | Type-check desk, per ADR-0115 | flake.nix |
-| `dns-apply` | Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0206 | dns.yml |
+| `dns-apply` | Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0214 | dns.yml |
 | `e2e` | The full browser suite against a running full tier, per ADR-0601 | e2e.yml |
 | `e2e-diagnose` | Print the errors of the workloads on the path of an ops route, after a failed e2e run | e2e.yml |
 | `e2e-install` | The dependencies of the e2e suite from the root Bun lockfile, per ADR-0601. The browsers come from nixpkgs | e2e.yml, lighthouse.yml, preview.yml, publish.yml |
@@ -108,13 +108,13 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-contrast` | The contrast of the design tokens, per ADR-0400 | flake.nix |
 | `lint-data-classes` | The drift check of the data-class registry | flake.nix |
 | `lint-determinism` | Temporal workflow determinism, per ADR-0302 | flake.nix |
-| `lint-dns` | infra/dns/dnsconfig.js is a valid zone, per ADR-0206 | flake.nix |
+| `lint-dns` | infra/dns/dnsconfig.js is a valid zone, per ADR-0214 | flake.nix |
 | `lint-etcd-addresses` | The etcd metric addresses match the node inventory, per ADR-0500 | flake.nix |
 | `lint-fixtures` | Every fixture is typed against a generated SDK, per ADR-0701 | flake.nix |
-| `lint-floating-tags` | An image reference pins a digest or an exact version, per ADR-0111 and ADR-0113 | flake.nix |
+| `lint-floating-tags` | An image reference pins a digest or a full version, per ADR-0111 and ADR-0113 | flake.nix |
 | `lint-gitops-env-scope` | An environment's bootstrap folder names only that environment, per ADR-0201 | flake.nix |
 | `lint-go` | Go correctness and style with golangci-lint, per ADR-0110 | flake.nix |
-| `lint-go-mod` | go.mod and go.sum hold exactly what the code needs. It needs the network, so it runs in ci-lint, per ADR-0110 | history.yml |
+| `lint-go-mod` | go.mod and go.sum match what the code needs. It needs the network, so it runs in ci-lint, per ADR-0110 | history.yml |
 | `lint-gostyle` | The custom Go style analyzers | flake.nix |
 | `lint-helm-deps` | Helm dependency calls resolve from Chart.yaml alone, per ADR-0111 | flake.nix |
 | `lint-i18n` | Every string is in the message catalogues, per ADR-0400 | flake.nix |
@@ -170,7 +170,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 
 **Read the plaintext-secret row first.** It is the only class here where the defect survives the fix. A revert of the file does not remove the secret from history. So the fix is a credential rotation, not a revert. For every other row in this table, a shipped correction repairs the defect.
 
-**The path is sound where nobody can bypass it, and advisory elsewhere. This assignment is on purpose.** In the *Caught by* column, every class at position 6 has no residual. Every class with an unbounded residual is at position 4. This is the rule of [ADR-0203](../adr/0203-policy-enforcement.md), and it gives exactly what it promises. It also states the cost of the rule in one place: **on this platform, enforcement strength follows whether a machine can see the property, not how much the defect costs.** An omitted authorization check costs more than a floating tag, but a person checks it. The reason is that one is an absence and the other is a field.
+**The path is sound where nobody can bypass it, and advisory elsewhere. This assignment is on purpose.** In the *Caught by* column, every class at position 6 has no residual. Every class with an unbounded residual is at position 4. This is the rule of [ADR-0203](../adr/0203-policy-enforcement.md), and it gives what it promises. It also states the cost of the rule in one place: **on this platform, enforcement strength follows whether a machine can see the property, not how much the defect costs.** An omitted authorization check costs more than a floating tag, but a person checks it. The reason is that one is an absence and the other is a field.
 
 **Two rows are a scheduling choice, not a capability gap.** A suite catches both the cross-service regression and the broken operator dashboard. The suite runs nightly and not on the pull request. Affected-detection already knows which pull requests touch more than one service. So a move of the first row is a policy change in the workflow.
 

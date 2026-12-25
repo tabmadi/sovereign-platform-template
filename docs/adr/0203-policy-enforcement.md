@@ -1,9 +1,7 @@
 # ADR-0203: Policy Enforcement Strategy
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0204](0204-resource-management.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0204](0204-resource-management.md), [ADR-0206](0206-cluster-networking.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Each invariant is enforced at one layer, the earliest that its party cannot bypass, and one table states the security standing.
 
 ## Context
@@ -38,7 +36,7 @@ This ADR decides the assignment and the rule that produces it. It adds no mechan
 | **Layered by class of invariant, one layer each** | yes, for the classes that need it | per layer, stated per layer below | none. Other ADRs already decide every mechanism | **Chosen.** It is the only option that answers driver 2 and driver 3 separately for each rule, not once for all rules *(reasoned)* |
 | Everything in CI | **no.** A manual apply, a break-glass action, or a compromised pipeline is unchecked | fails open: a check that did not run counts as passed | none | Sound for repository properties and unsound for cluster properties. That difference is the question to decide |
 | Everything through one policy engine | yes | **one [webhook whose outage blocks every deploy](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/#failure-policy)**, including the deploy that fixes it | none beyond Kyverno | It puts all of driver 3's risk into a single component, to buy uniformity that nobody reads. It would also move rules that the API server enforces in-tree onto a controller, against driver 4 |
-| A choice in each ADR, unstated | not consistently | unknown until an incident | none | The honest baseline: what exists without this document. It produces both failure modes in the Context above. Neither is visible until someone tests a rule |
+| A choice in each ADR, unstated | not consistently | unknown until an incident | none | The baseline: what exists without this document. It produces both failure modes in the Context above. Neither is visible until someone tests a rule |
 
 Sources:
 
@@ -47,7 +45,7 @@ Sources:
 
 ## Decision
 
-**An invariant is enforced at the earliest layer that the constrained party cannot bypass.** Earliest, because feedback before merge is cheaper than feedback at deploy. Cannot bypass, because this makes it enforcement and not advice. The two conflict in exactly one case, and driver 2 wins that case.
+**An invariant is enforced at the earliest layer that the constrained party cannot bypass.** Earliest, because feedback before merge is cheaper than feedback at deploy. Cannot bypass, because this makes it enforcement and not advice. The two conflict in one case, and driver 2 wins that case.
 
 | Class of invariant | Layer | Why this layer owns it |
 | --- | --- | --- |
@@ -60,7 +58,7 @@ Sources:
 
 **A rule appears in one row.** Where two layers could hold a rule, the table above decides. The losing layer does not carry a weaker copy for feedback. That copy is the drift that this ADR prevents.
 
-**One rule is enforced twice on purpose, and this exception shows the test.** CI lints digest pinning, and admission enforces it, per [ADR-0113](0113-supply-chain-security.md). The two checks have different subjects. The lint reads the values file that a human edits. Admission reads the pod spec that a chart rendered. Neither is a copy of the other, because a rendered pod spec can carry a floating tag that no values file contains.
+**One rule is enforced twice on purpose, and this exception shows the test.** Admission enforces the digest pin of every first-party image, per [ADR-0113](0113-supply-chain-security.md). CI rejects a moving tag, and a prod values file that sets a tag with no digest. The two checks have different subjects. The lint reads the files that a human edits. Admission reads the pod spec that a chart rendered. Neither is a copy of the other, because a rendered pod spec can carry a tag that no values file contains.
 
 ### Each layer fails differently, and the difference is the price
 
@@ -68,10 +66,10 @@ Sources:
 | --- | --- | --- |
 | CI lints | **open.** A check that did not run counts as passed | one merge, and everything that follows from it |
 | Pod Security Admission | fails with the API server | nothing separate. If it is down, nothing is admitted anyway |
-| Kyverno | **closed, cluster-wide.** A failing webhook blocks admission for everything it matches | every deploy, including the deploy that would fix it. This is the largest single-component blast radius on the floor, per [`operational-surface.md`](../operational-surface.md). The break-glass is the kubeconfig path from [ADR-0202](0202-secrets.md), plus removal of the webhook configuration |
+| Kyverno | **closed, cluster-wide.** A failing webhook blocks admission for everything it matches | every deploy, including the deploy that would fix it. This is the largest single-component blast radius on the floor, per [`operational-surface.md`](../operational-surface.md). The break-glass is [docs/guide/break-glass.md](../guide/break-glass.md), plus removal of the webhook configuration |
 | CiliumNetworkPolicy | **last known good.** Policy that is already programmed stays in the eBPF maps when the agent restarts | New pods get no policy until the agent is back. So avoid scheduling during an agent outage |
 
-Kyverno's row is the reason driver 3 is a separate driver. It is the only layer here whose own outage is an incident. For the same reason, its scope stays at image provenance and does not grow to everything a policy engine can express.
+Kyverno's row is the reason driver 3 is a separate driver. It is the only layer here whose own outage is an incident. For the same reason, its scope stays at image provenance and the amendments in Rules. It does not grow to everything a policy engine can express.
 
 ### The annotation is the index
 
@@ -108,19 +106,20 @@ Review enforces an unannotated rule. This is a stated position, not an omission.
 ### Negative and Risks
 
 - **Review enforces the layer assignment.** A rule can sit at the wrong layer, and nothing rejects it. The annotation makes the mistake visible in a diff, but it does not prevent it.
-- **The rule of earliest and unbypassable has a real conflict in it**, and unbypassable wins every time. This delays feedback for the image-provenance class: a violation shows at deploy, not at merge.
+- **The rule of earliest and unbypassable has a conflict in it**, and unbypassable wins every time. This delays feedback for the image-provenance class: a violation shows at deploy, not at merge.
 - **CI lints fail open by design.** Nothing here changes that. The class assigned to them is the class where failing open is acceptable, because the subject never reaches the cluster.
-- **The table is only as true as its last check.** A row that nobody examined says `never`, and review keeps the Checked column honest.
+- **The table is only as true as its last check.** A row that nobody examined says `never`, and review keeps the Checked column true.
 
 ## Rules
 
-- Every rule is enforced at exactly one layer: the earliest layer that its constrained party cannot bypass. A second copy at another layer is not added for feedback.
+- Every rule is enforced at one layer: the earliest layer that its constrained party cannot bypass. A second implementation at another layer is not added for feedback. A hook that runs the same recipe or tool config as the gate is the same check run earlier, not a second copy.
 - A rule carries the annotation of the layer that enforces it. Review enforces a rule with no annotation. `(ref: ADR-0001)`
 - A rule that fails in review twice gets a check at the earliest layer that can hold it.
 - No component is added whose only purpose is to enforce a rule that an existing mechanism already enforces.
 - Every Kyverno policy is a `policies.kyverno.io` type, because Kyverno 1.20 does not execute the `kyverno.io` types.
 - CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance.
-- Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. `(enforced: Kyverno)`
+- Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR.
 - Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](0701-product-design-and-discovery.md).
+- Amendment: Kyverno rolls every Deployment and StatefulSet that references a changed Secret, per [ADR-0202](0202-secrets.md). No in-tree object does it.
 - The repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. `(CI: lint-prose)`
 - The repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR.

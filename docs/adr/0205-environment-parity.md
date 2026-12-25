@@ -1,14 +1,12 @@
 # ADR-0205: Environment Parity
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0300](0300-data.md), [ADR-0307](0307-outbound-email.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0307](0307-outbound-email.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Every environment deploys the same charts, and the only sanctioned divergence is a values overlay per environment.
 
 ## Context
 
-[ADR-0200](0200-cluster-topology.md) commits to parity at the artifact layer. The same charts and manifests apply everywhere, and the distribution differs only in lifecycle. This ADR fixes the exact boundary: **what may differ between an engineer's laptop and production, and what may never differ.** [ADR-0600](0600-local-development-loop.md) decides how the local tiers are built.
+[ADR-0200](0200-cluster-topology.md) commits to parity at the artifact layer. The same charts and manifests apply everywhere, and the distribution differs only in lifecycle. This ADR fixes the boundary: **what may differ between an engineer's laptop and production, and what may never differ.** [ADR-0600](0600-local-development-loop.md) decides how the local tiers are built.
 
 ## Decision drivers
 
@@ -69,17 +67,17 @@ The **must not differ** column is [12-Factor X](https://12factor.net/dev-prod-pa
 | Tier | Distribution | Lifecycle |
 | --- | --- | --- |
 | local inner loop | no cluster: host processes from the flake, per [ADR-0600](0600-local-development-loop.md) | per engineer, started and stopped freely |
-| local full platform | as [ADR-0200](0200-cluster-topology.md) decides, from the same machine config, provisioned in containers | per engineer, recreated freely |
-| CI e2e and label-gated PR preview | the same as the local full platform | ephemeral, created and destroyed per run |
+| local full tier | as [ADR-0200](0200-cluster-topology.md) decides, from the same machine config, provisioned in containers | per engineer, recreated freely |
+| CI e2e and label-gated PR preview | the same as the local full tier | ephemeral, created and destroyed per run |
 | dev, staging, prod | as [ADR-0200](0200-cluster-topology.md) decides, provisioned on hosts | persistent |
 
 **Distribution parity is a floor, and the floor is the full tier.** From the full tier upward, the machine config is fixed, and the choice is about lifecycle, not architecture. The inner loop sits below the floor. It runs no cluster. It runs the auth stack and the edge on the configuration that the charts render. It spends its sanctioned divergence on host processes and on the stand-ins behind a wire contract.
 
-The local full-platform tier and the CI preview tier are the **same configuration**. So work on one is work on the other, and neither is a second chance to catch what the other misses. Deployed environments stay persistent: they survive reboots and hold real storage and backups.
+The local full tier and the CI preview tier are the **same configuration**. So work on one is work on the other, and neither is a second chance to catch what the other misses. Deployed environments stay persistent: they survive reboots and hold real storage and backups.
 
 ### The ephemeral PR environment
 
-A preview is the full-platform tier from [ADR-0600](0600-local-development-loop.md), brought up in CI against the images of one pull request. It is a lifecycle of a tier that is already decided, not a fourth kind of environment. For this reason it lives here and not in an ADR of its own.
+A preview is the full tier from [ADR-0600](0600-local-development-loop.md), brought up in CI against the images of one pull request. It is a lifecycle of a tier that is already decided, not a fourth kind of environment. For this reason it lives here and not in an ADR of its own.
 
 | Concern | Decision |
 | --- | --- |
@@ -96,7 +94,7 @@ A preview is the full-platform tier from [ADR-0600](0600-local-development-loop.
 
 ### The design preview
 
-The full-platform preview is destroyed with its run, so nobody can click through it. A design review needs only the frontend in fixture mode, for as long as the pull request is open. That is the design preview of [ADR-0701](0701-product-design-and-discovery.md). It is not a tier, and the parity rules of this ADR do not apply to it.
+The preview of the full tier is destroyed with its run, so nobody can click through it. A design review needs only the frontend in fixture mode, for as long as the pull request is open. That is the design preview of [ADR-0701](0701-product-design-and-discovery.md). It is not a tier, and the parity rules of this ADR do not apply to it.
 
 | Concern | Decision |
 | --- | --- |
@@ -129,7 +127,7 @@ The implementation differs because of production's defining property: it reaches
 ### Positive
 
 - The divergence surface is one values file per environment, and a diff can review it.
-- The full local tier exercises a chart change before the change reaches a deployed environment.
+- The full tier exercises a chart change before the change reaches a deployed environment.
 - New environments are values selections. A new environment is an overlay, not a script.
 - The production path is the most-exercised path, because every tier runs it.
 
@@ -144,16 +142,16 @@ The implementation differs because of production's defining property: it reaches
 ## Rules
 
 - Every environment deploys the same charts. The only sanctioned divergence is a values overlay per environment, listed in `infra/gitops/parity-allowlist.txt`. A values key that a deployed overlay carries and the local overlay does not carry is a defect, unless the allowlist names the reason. `(CI: lint-parity)`
-- Every tier runs the distribution and datastore that [ADR-0200](0200-cluster-topology.md) decides. From the full local platform upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md).
+- Every tier runs the distribution and datastore that [ADR-0200](0200-cluster-topology.md) decides. From the full tier upward, the machine config is also the same. Such a tier differs from a deployed environment only in lifecycle and in how its nodes are provisioned. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md).
 - Chart templates do not branch on the environment name. Outside the inner-loop tier, a difference that a value cannot express is a defect.
 - The Kubernetes API, service chart, and service images are identical in every cluster tier. The env contract of a service is identical in every tier.
 - Object storage is one implementation in every environment, per [ADR-0207](0207-cluster-storage.md). Production runs it outside the cluster, and no store that holds production data runs on the cluster it serves.
 - Outbound mail is one contract in every environment, not one implementation. Production submits through the agent that [ADR-0307](0307-outbound-email.md) decides. Every environment below production submits to a sink with no outbound path.
 - Backups are off-cluster and mandatory in production, per [ADR-0207](0207-cluster-storage.md). Non-prod backups are a convenience and are never cited as a recovery guarantee.
 - SOPS is the secret mechanism in every environment, including local.
-- A PR preview is the full-platform tier at the images of one pull request. It is label-gated, and it is destroyed with the run. Its slug comes from the pull request number.
+- A PR preview is the full tier at the images of one pull request. It is label-gated, and it is destroyed with the run. Its slug comes from the pull request number.
 - A preview uses the local secret path and the committed test identities. The data or credentials of a deployed environment are never copied into one.
 - Nothing is promoted or released from a preview.
 - A preview syncs `refs/pull/<n>/head`, never a branch name.
 - A design preview runs only in the dev cluster, in the namespace `design-pr-<n>`, and only the frontend chart at a `design/` image runs there. It holds no data, and its only secret is the registry pull credential.
-- cert-manager issues certificates over ACME in every environment, and they are verified, never bypassed. `(ref: RFC 8555)`
+- cert-manager issues every certificate. A deployed environment uses ACME, and a local cluster uses the local CA. A certificate is verified, never bypassed. `(ref: RFC 8555)`

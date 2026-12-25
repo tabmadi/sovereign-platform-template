@@ -1,4 +1,4 @@
-# ADR-0004: Periodic Review
+# ADR-0004: Periodic review
 
 - **Status:** Accepted
 - **Decides:** The repo reviews itself in seven fixed stages, from a guide in the repo, and each stage removes before it adds.
@@ -11,7 +11,7 @@ Each change to the repo is reviewed alone. No change review asks whether the who
 - rules whose reason is gone
 - two things that do one job
 - checks that no gate runs
-- hand work that a new tool or config now replaces
+- hand work that a tool or a config can replace
 
 The goal of the repo is that every project meets one bar, which a machine holds. A rule that a person holds drifts. A part with no reason costs every reader.
 
@@ -26,10 +26,10 @@ The goal of the repo is that every project meets one bar, which a machine holds.
 
 | Option | 1 In the repo | 2 Neutral to tools | 3 Subtractive | 4 Shrinking | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| A review only when someone remembers | No | Yes | No order | No | Rejected on drivers 1 and 4 |
-| A prompt or skill of one coding agent, outside the repo | No | No | Yes | Yes | Rejected on drivers 1 and 2 |
-| A scheduled workflow that opens a review issue | Yes | Yes | Yes | Yes | Rejected. It adds a workflow to keep, and the cadence is a choice of the team |
-| **A guide in `docs/guide/` with fixed stages, and a suggested cadence** | **Yes** | **Yes** | **Yes, by the order of the stages** | **Yes, by its last rule** | **Chosen** |
+| A review only when someone remembers | No *(reasoned)* | Yes | No order | No *(reasoned)* | Rejected on drivers 1 and 4 |
+| A prompt or skill of one coding agent, outside the repo | No *(reasoned)* | No *(reasoned)* | Yes | Yes | Rejected on drivers 1 and 2 |
+| A scheduled workflow that opens a review issue | Yes | Yes | Yes | Yes | Rejected. It adds a workflow to keep, and the cadence is a choice of the team *(reasoned)* |
+| **A guide in `docs/guide/` with fixed stages, and a suggested cadence** | **Yes** | **Yes** | **Yes, by the order of the stages** *(reasoned)* | **Yes, by its last rule** | **Chosen** |
 
 ## Decision
 
@@ -39,9 +39,9 @@ The goal of the repo is that every project meets one bar, which a machine holds.
 | --- | --- |
 | 0 Inventory | What exists |
 | 1 Leftovers and overlap | Is each part used, and could fewer parts do the same job |
-| 2 Ghost rules and gaps | Does each rule still rest on a true reason, and what is missing |
+| 2 Ghost rules and gaps | Does each rule rest on a true reason, and what is missing |
 | 3 Layout | Does each kind of thing have one place, as the ADRs draw it |
-| 4 Stack and tools | Does a new tool or config replace a tool or hand work |
+| 4 Stack and tools | Can a tool or a config replace a tool or hand work |
 | 5 Enforcement | Does a gate hold each rule, and can a developer merge around it |
 | 6 Code and docs | Is the code correct, and is every word needed |
 

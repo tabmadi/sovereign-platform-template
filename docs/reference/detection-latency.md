@@ -39,7 +39,7 @@ Each decision below is defensible alone, and no ADR puts them together. This doc
 
 **Two rows are unbounded, and they are the ones to change first.** An unbounded row is not a long detection time. It means there is no detection, and the fault is found by its consequence and not by a signal. Silent data corruption has no systematic detector at any budget that this platform accepts.
 
-Alertmanager's own failure has two shapes, and this split is the honest part:
+Alertmanager's own failure has two shapes, and this split matters:
 
 - Routing is broken while the cluster runs. This is the common shape, and the platform detects it. The `Watchdog` has a consumer that does not travel through the pipeline that it checks.
 - The cluster is down. The platform does not detect this shape. The consumer runs in the cluster that it watches, and goes quiet with it.
@@ -50,7 +50,7 @@ To detect the second shape, a consumer outside that domain is necessary. The `wa
 
 **This table is also the RTO bound.** [ADR-0200](../adr/0200-cluster-topology.md) states recovery in under 30 minutes, measured from the start of recovery. Out of hours, the detection time of the failing row adds to that figure before a user sees the service restored. So the recovery objective and the detection objective are stated separately. One summed number would be wrong for half of the day.
 
-**The dominant term is not the alerting stack.** Rules evaluate in seconds and route in seconds. Many rows have *next working day* as their out-of-hours figure. In each of them, the receiver reaches an inbox and not a person. So the honest summary is: **this platform detects at the speed of someone looking.**
+**The dominant term is not the alerting stack.** Rules evaluate in seconds and route in seconds. Many rows have *next working day* as their out-of-hours figure. In each of them, the receiver reaches an inbox and not a person. So the summary is: **this platform detects at the speed of someone looking.**
 
 **The two rows of up to a day come from a test-scheduling choice**, not from an observability choice. The fix is to run e2e on the pull requests that touch more than one service. Affected-detection already finds those pull requests, so no new component is necessary.
 

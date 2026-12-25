@@ -1,9 +1,7 @@
 # ADR-0112: Release, Tagging and Versioning
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0101](0101-source-control-and-ci.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0201](0201-gitops.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0500](0500-observability.md)
 - **Decides:** One repository-wide CalVer line derived from Conventional Commits, with SemVer reserved for anything published for an external pinner.
 
 ## Context
@@ -62,7 +60,7 @@ Driver 2 decides this table. The number of SemVer is addressed to a pinner, and 
 | --- | --- |
 | **Trigger** | an artifact is published for a consumer outside this repository to pin |
 | **Seam** | present. The repo-wide line has no prefix, so a namespaced tag coexists with it and does not replace it. The chosen tooling supports per-package tagging as configuration |
-| **Cost if adopted late** | the first external consumer pays it. That consumer pins a CalVer tag that promises nothing. The retrofit cannot honestly start at `v1.0.0`, because versions that the consumer already depends on exist |
+| **Cost if adopted late** | the first external consumer pays it. That consumer pins a CalVer tag that promises nothing. The retrofit cannot start at `v1.0.0`, because versions that the consumer already depends on exist |
 
 ### Commit convention
 
@@ -100,7 +98,7 @@ Every commit on `master` follows the [Conventional Commits](https://www.conventi
 | Element | Value |
 | --- | --- |
 | Types | `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `chore`, `build`, `ci`, `revert` |
-| Scope | the component path slug, such as `gateway`, `frontend`, `libs/go/observability`, or `helm/postgres`. The valid set is generated from the repo layout and lint-enforced |
+| Scope | the component path slug, such as `gateway`, `frontend`, `libs/go/observability`, or `helm/postgres` |
 | Breaking change | `!` after the type or scope, or a `BREAKING CHANGE:` footer |
 
 Under CalVer, a breaking marker computes no version bump. It does three things:
@@ -123,11 +121,10 @@ Services, apps, and charts have no version of their own. Where a build tool requ
 
 | Tag | Purpose | Where it is referenced |
 | --- | --- | --- |
-| `<service>:<git-sha>` | deploy identity | GitOps manifests in dev and staging |
-| `repo@sha256:<digest>` digest | the strongest identity, because a digest cannot be pushed again | GitOps manifests in prod, through `image.digest`, which takes precedence over `image.tag` |
+| `<service>:<git-sha>` and its `repo@sha256:<digest>` digest | deploy identity in every deployed environment, because nobody can push a digest again | GitOps manifests, through `image.digest`, which takes precedence over `image.tag` |
 | `<service>:v<YYYY.0M.MICRO>` | reference for humans and external documentation | never referenced by GitOps |
 
-A release-tag push pushes the CalVer label once per image, and the label is immutable. Moving tags are never published, and CI rejects them.
+A release-tag push pushes the CalVer label once per image, and the label is immutable. Moving tags are never published. CI rejects a moving tag in a committed image reference, and Kyverno rejects a first-party image without a digest.
 
 ### Proving which build is running
 
@@ -138,8 +135,8 @@ The question of whether the pod runs the new code hides two different problems:
 
 **The structure prevents drift.** Deploys use immutable SHA tags. GitOps references a SHA or a digest only. Moving tags are never published. So a node cannot silently serve a stale image under a reused tag. Two hardenings belong to the promotion workflow of [ADR-0201](0201-gitops.md):
 
-- Pin production by digest.
-- **Gate on rollout completion.** Argo reporting Healthy is not the same as rolled out. So the workflow waits until the new ReplicaSet is available.
+- Pin every deployed environment by digest.
+- **Gate on convergence.** The workflow waits until every prod Application is Synced and Healthy at the release commit. Argo reports a Deployment as Healthy only after its rollout completes. The gate runs only where Argo CD is reachable from CI. Elsewhere the step warns and passes.
 
 **One build identity is compiled into the artifact.** It is never read from a runtime environment variable or a ConfigMap. The point is to prove which build runs, and a runtime value can change independently of the code it describes.
 
@@ -166,7 +163,7 @@ A release is repo-wide, and it **is** the production deploy. Dev and staging dep
 
 1. It computes the next CalVer from the date and the last release tag. The same month bumps `MICRO`, and a new month resets it.
 2. It stamps version fields where a build tool needs one.
-3. It regenerates `CHANGELOG.md` with `cog changelog` for the commit range since the last release.
+3. It regenerates the whole `CHANGELOG.md` with `cog changelog`.
 4. It commits as `chore(release): v<YYYY.0M.MICRO>` and creates the tag.
 5. It pushes the commit and the tag.
 
@@ -209,17 +206,19 @@ The release commit goes through the standard build path on `master`, which produ
 
 ## Rules
 
-- Every commit on the default branch is a valid Conventional Commit, per ADR-0101. `(ref: Conventional Commits 1.0.0)`
+- Every commit on the default branch is a valid Conventional Commit, per ADR-0101. `(CI: lint-pr-title; ref: Conventional Commits 1.0.0)`
 - A repo that releases has one release version, CalVer `vYYYY.0M.MICRO`, with no version line for each part. `(ref: CalVer)`
 - A breaking marker heads the changelog and asks for review. Under CalVer it computes no version bump.
 - Anything published for an outside party to pin uses SemVer with its own tag. `(ref: SemVer)`
 - A person cuts each release. A merge never releases anything by itself.
 - A repo that releases keeps one `CHANGELOG.md`, generated from the commits, newest first. `(ref: Keep a Changelog)`
+- cocogitto generates the changelog in changelog-only mode, grouped by change type.
 - A hotfix branches from the release tag, not from the default branch.
 - CI checks the commit range of each pull request with `cog check`. `(CI: ci-lint)`
-- There are no prefixed tag namespaces.
+- The repo-wide release line has no prefix. Only an artifact published for an outside pinner gets a prefixed tag.
 - `just release` cuts a release, and a release tag triggers the production deploy. Dev and staging deploy continuously from `master`.
-- cocogitto regenerates `CHANGELOG.md` in changelog-only mode, grouped by change type.
-- In addition to the build tag of [ADR-0111](0111-monorepo.md), production pins by digest. Each release publishes exactly one immutable CalVer label for human reference. Moving tags are never published. `(CI: lint-floating-tags)`
+- Every deployed environment pins each first-party image by digest, in addition to the build tag of [ADR-0111](0111-monorepo.md). `(enforced: Kyverno)`
+- Each release publishes one immutable CalVer label per image for human reference.
+- No image reference uses a moving tag, and a prod values file never sets a tag without a digest. `(CI: lint-floating-tags)`
 - The identity of the running build is compiled into the artifact and never read from a runtime environment. It shows as OTel `service.version` and `service.build.sha`, a `GET /version` admin endpoint, and the `X-App-Version` and `X-App-Revision` response headers.
-- The promotion workflow gates on rollout completion, not on Argo reporting Healthy.
+- Where Argo CD is reachable from CI, the promotion workflow waits until prod is Synced and Healthy at the release commit. Elsewhere it warns and skips the wait.

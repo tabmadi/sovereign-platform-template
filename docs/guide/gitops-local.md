@@ -37,7 +37,7 @@ just cluster-add catalog     # build → push to the local registry → helm upg
 just cluster-add ory         # working-tree helm upgrade, Argo auto-sync paused on that app
 ```
 
-When you finish, turn GitOps on again for that app. The command prints the exact `kubectl patch`. Or run `cluster-up` again.
+When you finish, turn GitOps on again for that app. The command prints the `kubectl patch` to run. Or run `cluster-up` again.
 
 ### GitOps wiring: a branch
 

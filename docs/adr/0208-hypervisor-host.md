@@ -1,15 +1,16 @@
 # ADR-0208: Hypervisor host
 
 - **Status:** Accepted
+- **Related:** [ADR-0100](0100-toolchain.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0307](0307-outbound-email.md)
 - **Decides:** In the hypervisor mode, the host runs NixOS, and its VMs, network, install, and deploy are one NixOS configuration in `infra/hypervisor/`.
 
 ## Context
 
-In the hypervisor mode of [ADR-0200](0200-cluster-topology.md), the project runs its own machine, and the Talos nodes, the forge, and the runner are VMs on it. The host ran Proxmox VE, which a person installed by hand from the rescue system of the provider. Bash scripts then wrote the bridges, the DHCP reservations, the NAT rules, and the VMs over SSH.
+In the hypervisor mode of [ADR-0200](0200-cluster-topology.md), the project runs its own machine, and the Talos nodes, the forge, and the runner are VMs on it. Proxmox VE with bash scripts is the baseline. A person installs it by hand from the rescue system. Scripts write the bridges, the DHCP reservations, the NAT rules, and the VMs over SSH.
 
-The rest of this repo is pinned by `flake.lock` and checked by `just ci`, per [ADR-0100](0100-toolchain.md). The host was the one machine outside it.
+The rest of this repo is pinned by `flake.lock` and checked by `just ci`, per [ADR-0100](0100-toolchain.md). A host on that baseline is outside both.
 
-The decision drivers:
+## Decision drivers
 
 1. **Reproducible host.** A rebuilt host is the same host, from files in git.
 2. **Safe change.** A change to the host that cuts the network rolls back with no action from a person, who may have no console.
@@ -35,26 +36,17 @@ Sources:
 - microvm.nix builds NixOS guests: [microvm.nix README](https://github.com/microvm-nix/microvm.nix).
 - Talos boots from the raw image of the Image Factory and takes its machine config over its API: [Talos, Image Factory](https://docs.siderolabs.com/talos/latest/learn-more/image-factory).
 
-### The result of the spike
+### Evidence
 
-The spike ran the QEMU copy of `just hypervisor-test install` on a laptop with nested KVM. No run on real hardware exists.
+The QEMU copy of `just hypervisor-test install`, on a laptop with nested KVM, checks each criterion *(measured)*.
 
 | Criterion | Result |
 | --- | --- |
-| nixos-anywhere installs the host, and the host boots three Talos nodes from the machine config of ADR-0200 | Pass. The nodes took the patches of `infra/talos/` and formed one etcd cluster of three |
+| nixos-anywhere installs the host, and the host boots three Talos nodes from the machine config of ADR-0200 | Pass. The nodes take the patches of `infra/talos/` and form one etcd cluster of three |
 | The node VMs get the addresses of the inventory | Pass. dnsmasq gives each MAC its address |
 | A deploy rolls back by itself | Pass, after a first deploy that changes nothing. Without it the rollback fails, and the host stays on the broken config |
-| A release upgrade is a deploy for the next boot and a reboot | Pass. NixOS 26.05 moved to 26.11, and the nodes came back |
+| A release upgrade is a deploy for the next boot and a reboot | Pass. The nodes come back after the reboot |
 | A QEMU copy of the host runs the same test on a laptop | Pass |
-
-The four questions of the spike:
-
-| Question | Answer |
-| --- | --- |
-| Can a NixOS host run the Talos nodes as VMs | Yes, as QEMU units with KVM. libvirt is not needed |
-| Can nixos-anywhere with disko install the host | Yes, from any system that accepts the admin key over SSH |
-| Can the forge host and the runner host move to NixOS too | Yes. Each is a NixOS configuration of this flake, and the host boots it from the disk image of that configuration |
-| Which parts become NixOS modules in tabkit | The server base and the deploy, which the host imports. The VM units stay here, because only this repo runs Talos |
 
 ## Decision
 
@@ -104,18 +96,17 @@ The installer is an ISO that holds the host and its VM images. It changes no dis
 
 ### The install and the deploy
 
-1. `just hypervisor-install` installs the host from the rescue system with nixos-anywhere. It erases the disk of `settings.nix`.
-2. `just hypervisor-deploy` runs once, and changes nothing. A rollback of deploy-rs returns only to a generation that deploy-rs made.
-3. Each later change is `just hypervisor-deploy`. The host waits for a new SSH connection, and rolls back without one.
-4. A NixOS release upgrade is `just hypervisor-deploy-boot`: a deploy for the next boot, then a reboot.
+`just hypervisor-install` installs the host from the rescue system with nixos-anywhere. Every later change is `just hypervisor-deploy`, and the host rolls back when no new SSH connection comes. A rollback of deploy-rs returns only to a generation that deploy-rs made, so the first deploy changes nothing. [infra/hypervisor/README.md](../../infra/hypervisor/README.md) gives the steps.
 
 deploy-rs can report a deploy as confirmed after the host has rolled back, once SSH is back. The generation of the host is the proof of a rollback, not the exit code.
 
 ### The Talos config
 
-`talosctl` 1.14 writes the new config documents, and the v1alpha1 patches of `infra/talos/` conflict with them. So `talosctl gen config` takes `--talos-version v1.13`, per `infra/talos/README.md`. The nodes of the QEMU copy run Talos 1.14.6 and accept that form.
+`talosctl gen config` writes the config form that the patches of `infra/talos/` use, per [infra/talos/README.md](../../infra/talos/README.md).
 
-**Every site machine reports its own disk and pressure.** The hypervisor host, the forge, and the runner each run a Prometheus node exporter that only the private network reaches. The exporter serves free disk, free memory, CPU, memory, and I/O pressure, and disk latency. The cluster scrapes the addresses of `hostMetrics.addresses` in the environment values. The Site hosts dashboard shows them, and `SiteHostDiskSpaceLow` pages below 20% free disk. A full runner disk once made kind evict pods, and a CI job hung until its timeout. It beats `Alloy host metrics` and `the OTel hostmetrics receiver` because it adds one small service to the host and no collector pipeline.
+### Host metrics
+
+**Every site machine reports its own disk and pressure.** The hypervisor host, the forge, and the runner each run a Prometheus node exporter that only the private network reaches. The exporter serves free disk, free memory, CPU, memory, and I/O pressure, and disk latency. The cluster scrapes the addresses of `hostMetrics.addresses` in the environment values. The Site hosts dashboard shows them, and `SiteHostDiskSpaceLow` pages below 20% free disk. The [tool register](../reference/tool-register.md) records the node exporter against the other collectors.
 
 ## Consequences
 
@@ -123,7 +114,7 @@ The host runs no web UI. A person reads its state with SSH, `systemctl`, and the
 
 A VM cannot move to another host while it runs.
 
-The lab is the QEMU copy of the host. `just hypervisor-test install` tests it from an empty disk, and needs KVM and about 14 GB of memory. It is not a step of `just ci`.
+The lab is the QEMU copy of the host. `just hypervisor-test install` tests it from an empty disk, and needs KVM and the memory that `infra/hypervisor/lab.sh` states. It is not a step of `just ci`.
 
 A closed host has one clock when `site.ntp` is empty, and that clock can drift. The host registry keeps each image until a person removes it.
 

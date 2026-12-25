@@ -4,7 +4,7 @@ The ADR set rests on third-party facts that can become false with no change in t
 
 **A stale row is a decision that rests on something nobody has checked.** A row that nobody verifies for a year is marked unverified again. It does not stay and suggest that it is current.
 
-**The cadence has an owner, because a cadence without an owner is a signal with no reader,** per [ADR-0000](../adr/0000-foundations.md). A quarterly Temporal `Schedule` opens a tracking issue in the forge. The issue goes to the platform component owner of the ADR that the row is load-bearing for. [`../operational-surface.md`](../operational-surface.md) names that owner. The same `Schedule` also carries two other sets of rows, where this set asks someone to go and look:
+**The cadence has an owner, because a cadence without an owner is a signal with no reader,** per [ADR-0000](../adr/0000-foundations.md). A quarterly Temporal `Schedule` opens a tracking issue in the forge. The issue goes to the platform component owner of the ADR that depends on the row. [`../operational-surface.md`](../operational-surface.md) names that owner. The same `Schedule` also carries two other sets of rows, where this set asks someone to go and look:
 
 - the rows of [`security-standing.md`](security-standing.md)
 - the **query** rows of [`deferral-register.md`](deferral-register.md)
@@ -19,7 +19,7 @@ To walk a row, do three steps:
 
 The date change is the evidence that the check happened. A status change is a decision to reopen.
 
-| Fact | Status | Verified | Load-bearing for |
+| Fact | Status | Verified | Needed by |
 | --- | --- | --- | --- |
 | Grafana OnCall's open-source distribution | entered maintenance in March 2025 and was archived in March 2026. The repository is read-only. Cloud-connected phone, SMS, and push delivery are withdrawn from OSS | 2026-08-11 | [ADR-0502](../adr/0502-alerting-and-on-call.md): the direct evidence that no credible self-hosted escalation layer exists. Also [ADR-0000](../adr/0000-foundations.md)'s ranking of on-call as the second thing to concede |
 | Temporal's Rust SDK | public preview, not generally available | 2026-08-11 | [ADR-0110](../adr/0110-language-and-runtime.md): driver 4 excludes Rust on SDK maturity, and this fact is the reason |
@@ -32,7 +32,7 @@ The date change is the evidence that the check happened. A status change is a de
 | Plane's OIDC sign-in and forge integrations | SAML, OIDC, and the GitHub and GitLab integrations are in paid plans. The cloud free tier ends at 12 users | 2026-11-03 | [ADR-0115](../adr/0115-work-tracking.md): Plane cloud loses on price above 12 users, and its forge links are paid |
 | Linear's free tier | 250 issues and two teams, with Google sign-in, an API, and an MCP server on every plan | 2026-11-03 | [ADR-0115](../adr/0115-work-tracking.md): Linear loses on price, and this limit is the reason |
 | Forgejo's tracked time date | the API accepts and echoes `created` on a new entry, but the forge stores the insert time. The bug is in 15.0.12, 17.0.2, and the main branch. [forgejo/forgejo#13437](https://codeberg.org/forgejo/forgejo/issues/13437) asks for an earlier day and is open. No pull request fixes it | 2026-12-11 | [ADR-0115](../adr/0115-work-tracking.md#desk): desk dates each entry today and offers no earlier day, per DSK-085 |
-| Calico's open distribution | FQDN egress policy and per-flow logs stay in the paid tier | 2026-08-11 | [ADR-0206](../adr/0206-cluster-networking.md): both capabilities are load-bearing, so Calico is the runner-up and not the choice |
+| Calico's open distribution | FQDN egress policy and per-flow logs stay in the paid tier | 2026-08-11 | [ADR-0206](../adr/0206-cluster-networking.md): the decision depends on both capabilities, so Calico is the runner-up and not the choice |
 | Distroless base images | tags that are not current stop getting updates | 2026-08-11 | [ADR-0111](../adr/0111-monorepo.md): a base image left on an old tag is a security decision made by not deciding |
 | The licence and governing-body columns of the tool register | read from each project's own `LICENSE` file. For the CNCF rows, also read from the [landscape data](https://github.com/cncf/landscape) | 2026-08-13 | [ADR-0002](../adr/0002-tool-adoption.md): the columns are evidence about exit cost, and a cell that nobody read is not evidence |
 | Prism's `--multiprocess` flag | defaults to `true`, and `stoplight/prism:5.15.10` crashes on startup with it. `createMultiProcessPrism` reads `cluster.isPrimary` from an undefined import | 2026-08-14 | [ADR-0600](../adr/0600-local-development-loop.md): the mock runs with the flag off. The flag gives log throughput that this loop does not need, so check again only on a version bump |

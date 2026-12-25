@@ -1,8 +1,6 @@
 # ADR-0303: API Contracts, Codegen and Lifecycle
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Hand-written OpenAPI 3.1 is the contract, every HTTP service implements its generated handler, and every edge call names its contract date.
 
@@ -59,7 +57,7 @@ Sources:
 | **Date in a request header**: `Api-Version: 2026-07-01` | flat resource URL kept | **Chosen.** REST APIs that change continuously converge on this convention. Examples are Stripe's `Stripe-Version` and GitHub's `X-GitHub-Api-Version`. One calendar covers release and contract. Azure also pins a version, but as a query parameter, not a header. That forks the URL for a caching layer and keeps the path *(documented)* |
 | SemVer major in the path: `/api/v2/...` | forks the URL | It conflicts with the flat URL that hides the topology, per [ADR-0304](0304-identity-and-authorization.md). Its value is the breaking signal to an independent pinner, and pin-and-sunset already gives that |
 | Google AIP path-major | forks the URL | It exposes only the major and serves both from one backend. It is the same idea with a coarser label |
-| Query parameter: `?api-version=` | path kept, cache key forked | Azure's shape. A version in the query string is part of the cache key and of every logged URL. A caller can easily omit it, so the default version becomes load-bearing |
+| Query parameter: `?api-version=` | path kept, cache key forked | Azure's shape. A version in the query string is part of the cache key and of every logged URL. A caller can easily omit it, so callers come to depend on the default version |
 | `Accept` header content negotiation | flat resource URL kept | The canonical REST answer. It overloads a header whose job is representation. Media-type versioning also works badly with generated clients: they set `Accept` for content type, not for contract age |
 
 Sources:

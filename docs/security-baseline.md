@@ -19,7 +19,7 @@ These are the security controls that every instance of this platform holds. Each
 | A fixable HIGH or CRITICAL vulnerability fails the required `scan` check of a pull request, and `ci-sign` refuses to sign an image that has one. Neither the registry nor the cluster scans. | `ci-scan, ci-sign` in CI |
 | The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment. | review |
 | Kyverno rejects at admission any first-party image that lacks a valid signature, SBOM attestation, or provenance attestation, and any image referenced by a floating tag. | admission: Kyverno |
-| All images are digest-pinned, per [ADR-0112](adr/0112-release-and-versioning.md). | `lint-floating-tags` in CI, admission: Kyverno |
+| Every first-party image runs pinned by digest, per [ADR-0112](adr/0112-release-and-versioning.md). CI rejects a moving tag, and a prod values file that sets a tag with no digest. | `lint-floating-tags` in CI, admission: Kyverno |
 | The one exception is the design image of [ADR-0701](adr/0701-product-design-and-discovery.md). Its manifest names the commit tag `pr-<n>-<sha>`, and admission verifies its signature and pins the pod to that digest. | admission: Kyverno |
 | A `design/` image runs only in a `design-pr-<n>` namespace. | admission: Kyverno |
 | Third-party images are pinned by digest and allow-listed. Their upstream signatures are not verified. | `lint-image-allowlist` in CI, admission: Kyverno |
@@ -68,11 +68,11 @@ These are the security controls that every instance of this platform holds. Each
 | When a person leaves, every secret that the person could read is rotated, whatever the reason for the departure. | review |
 | The local tier's age private key at `infra/gitops/platform/local/age.key` is not a secret. It decrypts throwaway local values only, per [ADR-0205](adr/0205-environment-parity.md). | review |
 | All committed secrets are SOPS-encrypted to age recipients listed in `.config/sops.yaml`. | review |
-| Every encrypted file outside the local tier has exactly three recipient classes: per-engineer keys, the cluster key of the matching environment, and the ops-recovery key. Local files are encrypted to the committed local key alone. | review |
-| Age private keys are not stored in shared services. Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key. | review |
+| Every encrypted file has the engineer keys and the ops-recovery key. A file under an environment path adds that cluster's key. A file that only CI reads adds the CI key. Local files have the committed local key alone. | review |
+| Engineer keys live on laptops. Cluster keys live only in the cluster they belong to, with two exceptions: the local tier's committed key, and the SOPS-encrypted Talos machine config that plants the key. | review |
 | A cluster key has no backup of its own. A lost key is replaced, not restored from a copy. The replacement is a new key, its public half in `.config/sops.yaml`, and `just secrets-updatekeys`. Every file it opens is also encrypted to the engineers. So a lost cluster key costs one commit, and a backup of it is one more copy to guard. | review |
 | Service Helm values reference secrets by Kubernetes Secret name. Services do not call SOPS or age at runtime. | review |
-| Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`, plus rotation of every secret that the engineer could read. | review |
+| Onboarding adds a public key by PR plus `just secrets-updatekeys`. Offboarding removes it by PR plus `just secrets-updatekeys`. | review |
 | The ops-recovery private key is never online and never on a single machine, and it is rotated every year. | review |
 | The sops-operator produces every cluster Secret from an encrypted file in the repo. `kubectl create secret` is not used. | review |
 | A change to a Secret's data rolls every Deployment and StatefulSet that references it, so a rotation reaches the process that reads it. No restart is left to a runbook. | admission: Kyverno |
@@ -83,14 +83,15 @@ These are the security controls that every instance of this platform holds. Each
 
 | Control | Enforced by |
 | --- | --- |
-| Every rule is enforced at exactly one layer: the earliest layer that its constrained party cannot bypass. A second copy at another layer is not added for feedback. | review |
+| Every rule is enforced at one layer: the earliest layer that its constrained party cannot bypass. A second implementation at another layer is not added for feedback. A hook that runs the same recipe or tool config as the gate is the same check run earlier, not a second copy. | review |
 | A rule carries the annotation of the layer that enforces it. Review enforces a rule with no annotation. | standard: ADR-0001 |
 | A rule that fails in review twice gets a check at the earliest layer that can hold it. | review |
 | No component is added whose only purpose is to enforce a rule that an existing mechanism already enforces. | review |
 | Every Kyverno policy is a `policies.kyverno.io` type, because Kyverno 1.20 does not execute the `kyverno.io` types. | review |
 | CI enforces repository properties. Pod Security Admission enforces workload privilege. Kyverno enforces image provenance. CiliumNetworkPolicy enforces reachability. In-tree API objects enforce resource governance. | review |
-| Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. | admission: Kyverno |
+| Kyverno's scope is image provenance. An extension to a class that this ADR assigns elsewhere requires an amendment to this ADR. | review |
 | Amendment: Kyverno copies the registry pull credential into each `design-pr-<n>` namespace. Those namespaces come and go with pull requests, so no committed Secret can name them, per [ADR-0701](adr/0701-product-design-and-discovery.md). | review |
+| Amendment: Kyverno rolls every Deployment and StatefulSet that references a changed Secret, per [ADR-0202](adr/0202-secrets.md). No in-tree object does it. | review |
 | The repo states its security standing in `docs/reference/security-standing.md`, with the rows and columns that tabkit holds. | `lint-prose` in CI |
 | The repo claims no security bar unless an ADR claims one. A Target in the security standing cites that ADR. | review |
 
@@ -109,9 +110,7 @@ These are the security controls that every instance of this platform holds. Each
 | A clusterwide policy denies `169.254.169.254/32`, so no egress grant can become a metadata-SSRF path. | admission: CiliumNetworkPolicy |
 | Cilium NetworkPolicy is the internal trust boundary between services, and each service declares its allowed callers. | `lint-service-contract` in CI |
 | No dedicated service mesh is deployed, with sidecars or ambient. A mesh runs over the CNI, not in place of it. So a mesh is a second component that provides encryption, identity, and L4 policy again, after Cilium. The edge and the app already cover its L7 layer. | review |
-| Each environment has one wildcard `A` record and one wildcard certificate. `external-dns` is not used. | review |
-| Every record in every zone that the project owns is declared in `infra/dns/` and applied from it. A record created in the provider's console does not survive the next apply. | `dns-check` in CI |
-| At the internal and airgap levels, the provider is outside the gap, and the drift job skips. A person runs `just dns-check` from a workstation before each `just dns-apply`. | review |
+| Each environment has `A` records for its host, its wildcard, and the ops wildcard, all to the edge IP, and one certificate for each wildcard. `external-dns` is not used. | review |
 | An environment is provisioned only where the provider offers a DNS API that cert-manager supports and `PTR` delegation on the mail egress IP. | review |
 
 ## Durable data and recovery
@@ -161,6 +160,7 @@ These are the security controls that every instance of this platform holds. Each
 | A simple instance uses an L1 schema, which is the first-class default. L2 and L3 grow the same schema on the same engine. | review |
 | The edge validates tokens once, with the algorithm pinned and `iss`, `aud`, and `exp` checked. Services do not validate tokens. | `lint-auth-inline` in CI, standard: RFC 8725 |
 | Identity is carried as `X-User-Id`, `X-Org-Id`, and `X-Roles`. The edge injects these headers, and internal calls forward them unchanged. Services read identity only from these headers. | `lint-authz` in CI |
+| The admin console names the operator behind each call in `X-Acting-User`. A service reads it only when `X-User-Id` is `admin-console`, and its log line of the request names that operator. | review |
 | Service-to-service calls carry no token. Shared secrets, HMAC schemes, and per-call machine tokens are not used. | review |
 | Auth configuration is canonical only at `infra/auth/*`. File injection delivers it to charts. It is never hand-copied inline into the values of a chart. | `ci-gen` in CI |
 | Ingress is Traefik with TLS from cert-manager over ACME DNS-01. Oathkeeper sits behind it as the edge identity filter. There is no API-management gateway. | standard: RFC 8555 |
@@ -182,7 +182,7 @@ These are the security controls that every instance of this platform holds. Each
 | A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. | `lint-l7-routes` in CI |
 | A service that performs a monetary mutation limits its east-west callers to routes. | review |
 | A product rule in `infra/auth/oathkeeper/access-rules.json` names a host of at most three labels, so an ops host matches only its own rule. A host pattern of `<**>` makes Oathkeeper answer `500` for any ops path that starts with an API prefix. | review |
-| Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](adr/0701-product-design-and-discovery.md). | review |
+| Each surface belongs to only one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](adr/0701-product-design-and-discovery.md). | review |
 | The public API reference is an apex subdirectory, `/docs/api`. A partner credential dashboard, when it exists, is on its own subdomain. | review |
 | Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public. | review |
 | The public API docs portal is anonymous. Only credential management is authenticated. | review |
@@ -222,14 +222,15 @@ These are the security controls that every instance of this platform holds. Each
 
 | Control | Enforced by |
 | --- | --- |
-| The frontend has exactly one browser telemetry agent. A second analytics SDK is not added: it creates a second session identity and breaks error-to-journey correlation. | review |
-| Marketing events are emitted under the reserved `marketing.*` namespace and routed out of the logs pipeline at the collector. A `marketing.*` event that reaches Loki is a defect. | review |
+| The frontend has one browser telemetry agent. A second analytics SDK is not added: it creates a second session identity and breaks error-to-journey correlation. | review |
+| Marketing events are emitted under the reserved `marketing.*` namespace and routed out of the logs pipeline at the collector. A `marketing.*` event that reaches Loki is a defect. | `e2e` in CI |
 | Analytics storage is a first-party service on the existing cluster. A dedicated analytics datastore joins the platform only on the documented ClickHouse trigger. | review |
 | The marketing panel is a route group on the product origin, page-gated by `Checker` in addition to the session gate. Marketing surfaces on the ops tier are not created. | review |
-| The events table carries a declared data class and schema-level PII tags, and the erasure and DSAR workflows reach it. Raw IP addresses are never stored. | review |
+| The events table carries schema-level PII tags. | `lint-sql` in CI |
+| The events table carries a declared data class, and the erasure and DSAR workflows reach it. Raw IP addresses are never stored. | review |
 | Session replay ships only after the documented incident trigger fires, and only through its own ADR. | review |
-| The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. | `e2e` in CI |
-| A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. The browser code that first emits one adds the browser check with it. Neither check is enough alone. | review |
+| The ops RUM path writes nothing to client-side storage. Its session id is in memory and per page. A persistent identifier on that path is a defect. | review |
+| A `marketing.*` event is emitted only against a recorded consent grant, and the analytics service drops any event that arrives without one. Neither check is enough alone. | review |
 | Global Privacy Control counts as a refusal, and a visitor who sends it gets no prompt. | standard: Global Privacy Control |
 | The consent record carries a timestamp, the purpose-text version, and the signal source. The erasure and DSAR workflows reach it, per [ADR-0300](adr/0300-data.md). | review |
 | The purpose mapping is configuration, reviewed at project instantiation. A change to it never changes the enforcement path. | review |

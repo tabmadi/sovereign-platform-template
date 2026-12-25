@@ -1,8 +1,6 @@
 # ADR-0207: Cluster Storage and Backups
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0205](0205-environment-parity.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Volumes are node-local, object storage is SeaweedFS in every environment and outside the cluster in production, and backups go to it under Object Lock.
 
@@ -132,7 +130,7 @@ A Temporal `Schedule` rehearses the restore quarterly and opens a tracking issue
 
 [ADR-0200](0200-cluster-topology.md) runs no provisioning tool in the repo. A reference module for the object store would reverse that for one component. A module must name a provider, and that choice picks a cloud for every adopter. It would do so for the one component that this ADR places outside the cluster and outside its failure domain. An adopter on a different provider would then delete a module instead of filling in a blank. That is worse than no module.
 
-So the provisioning of the store is a **per-project obligation**. In exchange, this ADR owes a requirement exact enough to meet without guessing:
+So the provisioning of the store is a **per-project obligation**. In exchange, this ADR owes a requirement clear enough to meet without guessing:
 
 | Requirement | Why it is not negotiable |
 | --- | --- |
@@ -143,7 +141,7 @@ So the provisioning of the store is a **per-project obligation**. In exchange, t
 | Lock window EQUAL to backup retention | A longer window makes CNPG's retention deletes fail, and the bucket grows without limit |
 | Reachable from the cluster over TLS | The production store is not on the pod network |
 
-An adopter who meets this table has met K2 on any provider, including a rack in an office. An adopter who cannot meet it sees exactly which line fails.
+An adopter who meets this table has met K2 on any provider, including a rack in an office. An adopter who cannot meet it sees which line fails.
 
 **The platform does not verify these requirements.** Nothing checks that the configured bucket has versioning and a lock window of the correct size. An adopter can point at a bucket with neither, and every backup appears to succeed until the restore that needs them. This check belongs in the platform, because the requirement is the platform's.
 

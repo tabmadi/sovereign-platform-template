@@ -1,9 +1,7 @@
 # ADR-0116: Source Control and CI Platform
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0100](0100-toolchain.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md)
 - **Decides:** Forgejo is the forge and Forgejo Actions the pipeline runner, entered through `just` recipes so the forge stays cheap to leave.
 
 ## Context
@@ -75,13 +73,13 @@ Sources:
 | Review record | pull requests on the forge. Branch protection and required checks are configuration in the repository, per principle 1 of [ADR-0000](0000-foundations.md) |
 | Registry | **not** the package registry of the forge. [ADR-0113](0113-supply-chain-security.md#image-registry) decides it separately |
 
-**Workflow YAML is a portable subset.** Its steps are `actions/checkout`, the own composite setup action of the repository, which installs Nix, and `just` recipes in the dev shell. That subset runs on Forgejo Actions and on the provider-hosted workflows in `.github/workflows/`. This makes the forge cheap to leave in either direction.
+**Workflow YAML is a portable subset.** Its steps are `actions/checkout`, the own composite setup action of the repository, which installs Nix, and `just` recipes in the dev shell. That subset runs on Forgejo Actions and on the provider-hosted workflows in `.github/workflows/`. This makes the forge cheap to leave in either direction. The one exception is `check.yml`, the CI gate that every template copies unchanged. It installs Nix with its own step and runs on `ubuntu-latest`.
 
-**A runner gives `ubuntu-24.04` a machine, not a container.** The portable subset assumes what a provider-hosted job gets: a host with Docker, whose loopback and filesystem the job owns. A job that starts kind publishes its API and a registry on loopback, and bind-mounts its checkout. Inside a job container, neither the loopback nor the filesystem belongs to the host. So a Forgejo runner executes jobs on a dedicated machine that holds nothing else. It never uses a workload-cluster node, because a job controls the Docker of that machine, which is root on it. A machine that runs two jobs at once has one registry port and one set of edge ports. So in CI, `cluster-up` waits while another job holds them, and `cluster-down` removes only its own.
+**A runner gives an ubuntu job a machine, not a container.** Every platform workflow runs on `ubuntu-26.04`, and `check.yml` runs on `ubuntu-latest`. The runner offers both labels, and each one names the machine itself. The portable subset assumes what a provider-hosted job gets: a host with Docker, whose loopback and filesystem the job owns. A job that starts kind publishes its API and a registry on loopback, and bind-mounts its checkout. Inside a job container, neither the loopback nor the filesystem belongs to the host. So a Forgejo runner executes jobs on a dedicated machine that holds nothing else. It never uses a workload-cluster node, because a job controls the Docker of that machine, which is root on it. A machine that runs two jobs at once has one registry port and one set of edge ports. So in CI, `cluster-up` waits while another job holds them, and `cluster-down` removes only its own.
 
 ### Provider-hosted workflows are the start
 
-A new project needs CI from its first commit. At that point, no cluster exists to run a forge on. So the workflows under `.github/workflows/` are the bootstrap path, not a competing decision. A project that runs its own forge chooses the `forgejo` mode of [ADR-0117](0117-updates-and-setup-modes.md). That mode moves the workflows to `.forgejo/workflows/`, the folder that Forgejo reads first, and no workflow changes.
+A new project needs CI from its first commit. At that point, no cluster exists to run a forge on. So the workflows under `.github/workflows/` are the bootstrap path, not a competing decision. A project that runs its own forge chooses the `forgejo` mode of [ADR-0117](0117-updates-and-setup-modes.md). That mode moves the workflows to `.forgejo/workflows/`, the folder that Forgejo reads first. It drops the `permissions` keys that Forgejo ignores, and it pins `upload-artifact` to v3, the last version that Forgejo accepts. No step changes.
 
 | Field | Value |
 | --- | --- |
@@ -99,15 +97,7 @@ Forgejo does mint [per-job OIDC tokens for Actions](https://forgejo.org/docs/lat
 
 **The forge runs outside the workload cluster, on its own host.** [ADR-0207](0207-cluster-storage.md) makes the same decision for the production object store, for the same reason. A component that exists to recover a cluster must not share the failure domain of that cluster.
 
-The forcing argument is circularity:
-
-- Argo CD reconciles the platform from git.
-- git lives in the forge.
-- In the cluster, Argo would deploy the forge.
-
-So a full-cluster loss leaves nothing to reconcile *from*. Recovery would start with a manual rebuild of the forge from a backup. Only then could the automation that depends on it run. Nobody should find that recovery procedure during an incident.
-
-Running the forge outside removes the cycle. It does not only order the steps: Argo syncs from a forge that Argo never deployed.
+The forcing argument is circularity. Argo CD reconciles the platform from git, and git lives in the forge. In the cluster, Argo would deploy the forge. So a full-cluster loss leaves nothing to reconcile *from*, and recovery starts with a manual rebuild of the forge from a backup. Outside the cluster, Argo syncs from a forge that Argo never deployed, and the cycle is gone.
 
 **Its database goes with it.** Take a forge on its own host whose Postgres is the CNPG of the workload cluster. It has moved the binary and left the state behind. The same cluster loss still takes the repositories, the pull requests, and the review record. The recovery still starts with a database restore from a backup, before anything can reconcile. The forge host has its own Postgres for the same reason that the forge has its own host.
 
@@ -118,32 +108,25 @@ Running the forge outside removes the cycle. It does not only order the steps: A
 | Operational cost | one fewer host | one more host, patched and backed up separately |
 | Blast radius of a cluster mistake | takes the source of truth with it | does not |
 
-The cost is real, and it is a host. Someone patches it, backs it up, and monitors it outside the own observability of the platform. That is the price of the property. The platform already pays the same price for the object store.
+The cost is a host. Someone patches it, backs it up, and monitors it outside the own observability of the platform. The platform already pays the same price for the object store.
 
 **zot is the same question with a different answer.** The registry is on the critical path for every pod start. So during a cold start, an in-cluster registry cannot serve the cluster it lives in. Unlike the forge, it holds no source of truth. It is backed by object storage, and a redeploy rebuilds its contents, per [ADR-0113](0113-supply-chain-security.md#image-registry). It needs its **bucket** to be outside the cluster. [ADR-0207](0207-cluster-storage.md) already requires this in production. The registry itself stays in-cluster.
+
+### The forge and the runner machines
+
+Both machines are NixOS configurations of this flake, on the server base of tabkit, per [ADR-0100](0100-toolchain.md). `infra/forge-host/forge.nix` runs Forgejo and its Postgres. `infra/runner/runner.nix` runs Docker and one forgejo-runner unit for each instance. `flake.lock` pins every version on both, so no machine downloads a release of its own. A deploy applies every change, and [infra/forge-host/README.md](../../infra/forge-host/README.md) gives the steps.
+
+A secret of either machine never enters the Nix store. The signing key and the tokens are files that a data step writes on the machine.
 
 ## Consequences
 
 ### Positive
 
-- Source, review, pipelines, and the build identity run on controlled infrastructure. Axis B is held, not only asserted.
+- Source, review, pipelines, and the build identity run on controlled infrastructure. Axis B of [ADR-0000](0000-foundations.md) is held, not only asserted.
 - Forgejo Actions reuses the workflow syntax that is already in the repository. So the migration re-targets, and does not rewrite.
 - There is no second CI engine. The database of the forge is a single Postgres on the forge host. That is the one place where it does not re-enter the failure domain of the cluster.
 
 ### Negative and Risks
-
-### The forge and the runner machines
-
-Both machines are NixOS configurations of this flake, on the server base of tabkit, per [ADR-0100](0100-toolchain.md). `infra/forge-host/forge.nix` runs Forgejo and its Postgres. `infra/runner/runner.nix` runs Docker and one forgejo-runner unit for each instance. `flake.lock` pins every version on both, so no machine downloads a release of its own.
-
-| Step | How it runs |
-| --- | --- |
-| A new machine | a VM boots from the disk image of its configuration. The hypervisor of [ADR-0208](0208-hypervisor-host.md) runs both images |
-| A change | `just forge-deploy` or `just runner-deploy`. A deploy that loses SSH rolls back by itself |
-| Data that no configuration holds | `forge.sh` imports the signing key and seeds the users, the tokens, and the repository. `runner.sh` writes the registration token |
-| Proof | the `forge-runner` check boots both machines, and the runner registers with the forge |
-
-A secret of either machine never enters the Nix store. The signing key and the tokens are files that a data step writes on the machine.
 
 - **The forge joins Core.** A forge outage blocks merges and builds. Argo CD keeps reconciling from the last synced commit, so a forge outage does not stop the running system.
 - **Self-hosted runners are compute that the platform team owns**, including their cache and their isolation. Execution of untrusted PRs is a policy question. A public repository must answer it before it enables such execution.
@@ -151,10 +134,9 @@ A secret of either machine never enters the Nix store. The signing key and the t
 
 ## Rules
 
-- The forge is Forgejo, self-hosted on a host outside the workload cluster, with its Postgres on that host.
-- **The forge runs outside the workload cluster it serves.** *Where the forge runs* gives the reason.
+- The forge is Forgejo, self-hosted on a host outside the workload cluster it serves, with its Postgres on that host. *Where the forge runs* gives the reason.
 - Pipelines run on Forgejo Actions, with runners on controlled infrastructure. No second CI engine is introduced, per principle 5 of [ADR-0000](0000-foundations.md).
-- A runner executes `ubuntu-24.04` jobs on a dedicated machine. It never runs them inside a job container or on a workload-cluster node.
+- A runner offers the labels `ubuntu-26.04` and `ubuntu-latest`, and it executes their jobs on a dedicated machine. It never runs them inside a job container or on a workload-cluster node.
 - The forge and the runner are NixOS machines, built from `infra/forge-host/forge.nix` and `infra/runner/runner.nix`. A deploy applies every change. `(CI: ci)`
 - A secret of the forge or the runner never enters the Nix store. A data step writes it on the machine.
 - The repository lives at `forge.<apex>/platform/<project>`. An organisation owns it, never a person, and Argo CD reconciles from that URL.

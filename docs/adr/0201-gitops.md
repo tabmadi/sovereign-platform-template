@@ -1,8 +1,6 @@
 # ADR-0201: GitOps and Deploy
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Argo CD is the only deploy mechanism, and it reconciles one shared Helm chart from this repository with values per environment.
 
@@ -190,7 +188,7 @@ CI builds one image per service per commit, tagged by SHA, per [ADR-0111](0111-m
 | staging | The same commit pins staging. A sync window of `05:00 UTC, 1h` batches everything that landed since the last window | daily |
 | prod | The release tag `v<YYYY.0M.MICRO>`, per [ADR-0112](0112-release-and-versioning.md), opens the digest pin as a pull request. The pull request merges when its checks pass, and the workflow publishes the release | per release |
 
-**Every deployed environment pins by digest**, not by tag, because nobody can re-push a digest. The prod promotion workflow gates on rollout completion, not on Argo reporting Healthy.
+**Every deployed environment pins by digest**, not by tag, because nobody can re-push a digest. Where Argo CD is reachable from CI, the prod promotion workflow waits until every prod Application is Synced and Healthy at the release commit. Argo reports a Deployment as Healthy only after its rollout completes.
 
 **Dev and staging promote by commit. Prod promotes by pull request.** A pull request that a job opens runs CI only if the forge lets a job token trigger workflows. So a bump that waits on those checks can wait forever. A commit made after the images exist cannot wait forever. Prod keeps the pull request, because a release is the one promotion that a person answers for.
 

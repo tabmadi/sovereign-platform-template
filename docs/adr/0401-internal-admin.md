@@ -1,9 +1,7 @@
 # ADR-0401: Internal Admin Tool
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0115](0115-work-tracking.md), [ADR-0201](0201-gitops.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** A first-party console renders the admin pages from the specs, and every admin mutation goes through the Go API, not raw SQL.
 
 ## Context
@@ -12,11 +10,9 @@ A service fleet creates a steady need for back-office screens. Without a tool, p
 
 The workload is:
 
-| Share | Need |
-| --- | --- |
-| about 90% | CRUD over Postgres-backed resources that service REST APIs expose |
-| | buttons that call a service endpoint, such as reset, requeue, or recompute |
-| | small forms, now and then, that build a request body |
+- CRUD over Postgres-backed resources that service REST APIs expose
+- buttons that call a service endpoint, such as reset, requeue, or recompute
+- small forms that build a request body
 
 Each service owns its own database, per [ADR-0300](0300-data.md). Each spec already describes the resource shapes and operations, per [ADR-0303](0303-api-contracts-and-lifecycle.md).
 
@@ -26,7 +22,7 @@ Each service owns its own database, per [ADR-0300](0300-data.md). Each spec alre
 2. **REST through services, never direct SQL.** Admin convenience does not bypass service boundaries.
 3. **Generated from the spec.** The specs describe every resource, so the pages come from them.
 4. **A small change costs a small amount of work for the person who makes it.** Backend and platform engineers edit admin screens between other work. A frontend team does not. The cost of an edit is what the editor must learn again, not the language.
-5. **Zero new auth surface.** The edge authenticates, and the tool trusts the upstream identity header.
+5. **Zero new auth surface.** The edge authenticates the operator, and the console trusts the edge gate.
 6. **One stateless container.** No new database and no new operator.
 7. **One toolchain.** The console builds and runs with the Bun install and the Node.js runtime of every other workspace, per [ADR-0110](0110-language-and-runtime.md).
 
@@ -64,7 +60,7 @@ Sources:
 
 ### The write-path invariant
 
-**Every admin mutation goes through the service's Go API, never through raw SQL.** This is load-bearing, and the tool choice comes second to it.
+**Every admin mutation goes through the service's Go API, never through raw SQL.** The tool choice ranks below it.
 
 The API does three things, per [ADR-0304](0304-identity-and-authorization.md) and [ADR-0302](0302-temporal.md):
 
@@ -83,12 +79,13 @@ The invariant applies to both tools:
 
 | Property | Value |
 | --- | --- |
-| Chart | `infra/helm/platform/admin/`, reconciled by Argo CD |
+| Chart | `infra/helm/platform/admin/`, reconciled by Argo CD, per [ADR-0201](0201-gitops.md) |
 | Shape | one stateless Next.js server on Node.js, with no persistent volume |
 | Datastore | **none** |
 | Origin | `admin.ops.<host>`, per [ADR-0304](0304-identity-and-authorization.md). It is its own ops-tier origin behind the forward-auth, never a product path |
-| Coarse gate | the `operator` claim and AAL2, with **no authz call**, per [ADR-0304](0304-identity-and-authorization.md). So the console does not fail when the product authorization plane fails |
+| Coarse gate | the `operator` claim and AAL2, checked by `services/authz` with no OpenFGA call, per [ADR-0304](0304-identity-and-authorization.md). So the console does not fail when OpenFGA fails |
 | Identity | the edge authenticates the operator. The console calls each service as the fixed subject `admin-console`, which the OpenFGA seed grants `group:operator` |
+| Acting operator | the console sends the operator's `X-User-Id` from the edge as `X-Acting-User`, per [ADR-0304](0304-identity-and-authorization.md). The log line of each service request names that operator, so an audit can say who acted |
 | Service calls | from the console server to each service, east-west on its server port. The browser never calls a service |
 | Fine-grained authorization | `Checker` calls inside **the service APIs that the pages call** enforce it. The console owns no RBAC of its own |
 
@@ -100,7 +97,8 @@ apps/admin/
 │   └── manifest.json   # `tabkit gen admin` output, committed, drift-checked, never edited
 └── src/
     ├── app/            # the dashboard, one generic page route, and one Server Action
-    └── lib/            # the manifest types, the service client, and the form helpers
+    ├── lib/            # the manifest types, the service client, and the form helpers
+    └── proxy.ts        # the nonce CSP of each request, per ADR-0400
 ```
 
 `apps/admin/` is the second application under `apps/`. [ADR-0111](0111-monorepo.md) requires an ADR for it, and this is that ADR.
@@ -162,6 +160,7 @@ A view that the generator cannot make, such as the dashboard across services, is
 - **Every admin mutation goes through the service Go API, never raw SQL.** The console has no database connection.
 - pgweb connects with a read-only database role. It is used only for inspection that the REST API cannot serve.
 - The console has no auth or session store of its own, and no datastore is deployed for it.
+- The console calls every service as `admin-console`, and sends the operator's `X-User-Id` from the edge as `X-Acting-User`.
 - The admin console is served on its own ops-tier origin behind the forward-auth. Fine-grained authorization is the `Checker` call inside the service APIs that the pages call.
-- The spec markers determine the generated pages. A service with neither marker gets no generated pages. `(CI: lint-openapi)`
+- The spec markers determine the generated pages. A service with neither marker gets no generated pages. `(CI: lint-openapi, ci-gen)`
 - The first-party applications under `apps/` are the frontend, the admin console, and desk, per [ADR-0115](0115-work-tracking.md). Another one requires its own ADR.

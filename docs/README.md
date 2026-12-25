@@ -87,6 +87,7 @@ The topic is in the filename, not in a directory. A directory with one file adds
 | [jwt-validation](reference/jwt-validation.md) | The JWT validation rules, defined once |
 | [long-running-workflows](reference/long-running-workflows.md) | The registry of workflows whose wall-clock time is longer than one deploy cycle |
 | [slo-recording-rules](reference/slo-recording-rules.md) | The recording rules of each service, which the shared burn-rate alerts read |
+| [glossary](reference/glossary.md) | The words that the product adopts, each with its meaning and the words not to use |
 
 ## Where a fact lives
 

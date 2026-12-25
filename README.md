@@ -253,7 +253,7 @@ For the editor, install [Zed](https://zed.dev) with its `tsgo` extension, named 
 
 With Nix, run the first block above, then follow these steps:
 
-`nix flake new` prints `just template-pin` with the exact template commit. Run it first, in the dev shell.
+`nix flake new` prints `just template-pin` with the pinned template commit. Run it first, in the dev shell.
 
 1. Run `just init`. It asks seven questions, renames the project, applies the setup modes, and removes the `A new copy` line of `AGENTS.md`.
 2. Run `just bootstrap`, then `just gen` and `just check`, and commit.
@@ -322,7 +322,7 @@ Build real services from `services/_template/`.
 
 ## How decisions are recorded
 
-- **[ADRs](docs/adr)**: every load-bearing decision, with a comparison against the alternatives and the trigger that would open it again. Start at [ADR-0000](docs/adr/0000-foundations.md). [`docs/adr/README.md`](docs/adr/README.md) has the block map and the full index.
+- **[ADRs](docs/adr)**: every decision that other parts depend on, with a comparison against the alternatives and the trigger that would open it again. Start at [ADR-0000](docs/adr/0000-foundations.md). [`docs/adr/README.md`](docs/adr/README.md) has the block map and the full index.
 - **[ADR-0001](docs/adr/0001-documentation-conventions.md)**: the rules for these documents. It covers density, banned constructs, section order, and the same rules for code comments.
 - **Rules sections**: each ADR ends with flat, greppable normative statements. They are written so that humans and LLMs apply them the same way.
 - **Requirements**: what each service must do, in `services/<name>/requirements.md`, and what each journey across services must do, in [`docs/requirements/`](docs/requirements). Every requirement has an ID that a test cites, and CI checks the trace, per [ADR-0602](docs/adr/0602-behaviour-requirements.md).

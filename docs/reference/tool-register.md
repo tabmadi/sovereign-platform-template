@@ -8,7 +8,7 @@ This register lists every tool that this platform runs, builds with, or generate
 
 | Tier | Kind | Exit cost |
 | --- | --- | --- |
-| **1** | structural | months, and it can touch customer data |
+| **1** | structural | months, and it can touch user data |
 | **2** | substitutable | weeks, behind a stable interface |
 | **3** | library | days, inside one package |
 
@@ -42,6 +42,7 @@ To leave the tool takes a rewrite or a migration of several months. The owning A
 | Traefik | edge routing | [0304](../adr/0304-identity-and-authorization.md) | MIT | Traefik Labs, single-vendor | Envoy Gateway | Envoy Gateway, ingress-nginx, HAProxy, Contour |
 | Forgejo | forge and CI | [0116](../adr/0116-forge-and-pipelines.md) | GPL-3.0-or-later | Codeberg e.V., non-profit | Gitea | Gitea, GitLab CE, Gogs, a provider-hosted forge |
 | OpenAPI and REST | service interface contract | [0303](../adr/0303-api-contracts-and-lifecycle.md) | specification, not a tool | OpenAPI Initiative, Linux Foundation | gRPC with a transcoding gateway | gRPC, Connect, GraphQL, tRPC, JSON-RPC |
+| Nix with flakes | tool pinning, dev shells, and the checks of CI | [0100](../adr/0100-toolchain.md) | LGPL-2.1 | NixOS Foundation | devenv | mise, asdf, Dev Containers, devbox, Flox, devenv, pixi, Guix |
 
 ## Tier 2: substitutable
 
@@ -56,7 +57,7 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | SOPS | secret encryption | [0202](../adr/0202-secrets.md) | MPL-2.0 | CNCF | Sealed Secrets, External Secrets Operator, Vault, git-crypt |
 | age | encryption backend for SOPS | [0202](../adr/0202-secrets.md) | BSD-3-Clause | maintainer-led | GPG, cloud KMS, Vault transit |
 | sops-secrets-operator | in-cluster decryption | [0202](../adr/0202-secrets.md) | MPL-2.0 | maintainer-led | an init container, a CI-side decrypt, External Secrets Operator |
-| dnscontrol | DNS as code | [0206](../adr/0206-cluster-networking.md) | MIT | DNSControl org, community-led | OctoDNS, the OpenTofu provider of the DNS host, external-dns, a provider console |
+| dnscontrol | DNS as code | [0214](../adr/0214-dns-zone.md) | MIT | DNSControl org, community-led | OctoDNS, the OpenTofu provider of the DNS host, external-dns, a provider console |
 | zot | image registry | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | CNCF | CNCF Distribution, Harbor, Quay, a provider registry |
 | oras | pushing and pulling non-image OCI artefacts | [0500](../adr/0500-observability.md) | Apache-2.0 | CNCF | `crane`, a plain object-store upload, a CI artefact store |
 | cosign | artefact signing | [0113](../adr/0113-supply-chain-security.md) | Apache-2.0 | OpenSSF and Sigstore | notation or Notary v2, GPG, keyless with public Fulcio |
@@ -95,7 +96,6 @@ The tool is a bounded swap behind a stable interface. The owning ADR has a short
 | process-compose | the processes of the inner loop | [0600](../adr/0600-local-development-loop.md) | Apache-2.0 | maintainer-led | a kind cluster with stand-ins, devenv, overmind, hivemind, `just` with pidfiles |
 | mkcert | the local CA of both local tiers | [0600](../adr/0600-local-development-loop.md) | BSD-3-Clause | maintainer-led | a self-signed CA in each cluster, a turned-off TLS check |
 | talosctl | full-tier local cluster, provisioned from the machine config [ADR-0200](../adr/0200-cluster-topology.md) decides | [0600](../adr/0600-local-development-loop.md) | MPL-2.0 | Sidero Labs, single-vendor | k3d, kind, minikube, Docker Desktop and Orbstack Kubernetes for the full tier |
-| Nix with flakes | tool pinning, dev shells, and the checks of CI | [0100](../adr/0100-toolchain.md) | LGPL-2.1 | NixOS Foundation | asdf, Dev Containers, devbox, Flox, devenv, pixi, Guix |
 | `just` | task runner | [0103](../adr/0103-tasks.md) | CC0-1.0 | maintainer-led | Make, Task, npm scripts, flake apps, Earthly |
 | dprint | JSON, JSONC, TOML, and YAML format | [0104](../adr/0104-formatters-and-linters.md) | MIT | maintainer-led | Biome with Taplo and yamlfmt, Prettier |
 | nixfmt | Nix format | [0104](../adr/0104-formatters-and-linters.md) | MPL-2.0 | NixOS | none with the standing of RFC 166 |
@@ -162,6 +162,14 @@ Removal is a mechanical edit inside the packages that import the library. Each r
 | `pino` | structured logging | `winston`, `bunyan`, `console` |
 | `@openfeature/web-sdk` | feature flags | a bespoke flag hook, a vendor SDK |
 | `@grafana/faro-*` | browser telemetry transport | the OTel browser SDK directly |
+
+### Toolchain
+
+| Library | Concern | Picked over |
+| --- | --- | --- |
+| flake-parts | the module system of the flake, per [ADR-0100](../adr/0100-toolchain.md) | a plain flake, flake-utils |
+| Zed | the supported editor, per [ADR-0105](../adr/0105-editor.md) | VS Code, a JetBrains IDE, Neovim, Helix |
+| nixd | the Nix language server that `.zed/settings.json` selects | nil |
 
 ## What is not here
 

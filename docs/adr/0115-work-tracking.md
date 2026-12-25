@@ -1,9 +1,7 @@
 # ADR-0115: Work Tracking
 
 - **Status:** Accepted
-- **Date:** 2026-12-13
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md#error-tracking), [ADR-0602](0602-behaviour-requirements.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0602](0602-behaviour-requirements.md)
 - **Decides:** The forge's own issues are the task manager, every hour sits on its task, and desk is an opt-in view over them.
 
 ## Context

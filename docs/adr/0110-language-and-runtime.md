@@ -1,8 +1,6 @@
 # ADR-0110: Language and Runtime
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0111](0111-monorepo.md), [ADR-0204](0204-resource-management.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** Go is the backend language and TypeScript the frontend one, with no third general-purpose runtime and no ambient dependency.
 
@@ -22,7 +20,7 @@ This ADR picks three things:
 
 1. **The hiring intersection at this axis position.** Axis B at maximum needs one organisation to staff two roles: writing product services, and operating self-hosted Kubernetes. This is principle 3 of [ADR-0000](0000-foundations.md). The cost of a language is the overlap between those two pools. That overlap is capacity, which is the binding constraint of principle 3. The operated stack is the output of one language, and its operators concentrate there. Readability in the product's language follows from this. It is a benefit, not a second reason.
 2. **Per-service cost against a fixed platform budget.** Axis A is high. Each service and each replica pays for the runtime, toolchain, base image, CI cache, and lint configuration. A cost that is acceptable once is not acceptable across a fleet.
-3. **Correctness affordances at axis C high.** These are exact arithmetic, predictable concurrency, and types that refuse to represent an invalid state.
+3. **Correctness affordances at axis C high.** These are arithmetic without rounding error, predictable concurrency, and types that refuse to represent an invalid state.
 4. **A floor under the two SDKs every service links.** Every service is a durable-execution worker, per [ADR-0302](0302-temporal.md). Every service is also a telemetry producer, per [ADR-0500](0500-observability.md). Community-maintained or pre-GA bindings put a critical path in the hands of one maintainer. **This driver admits or excludes a language. It does not rank the languages that pass it.**
 5. **One language by default.** A second general-purpose backend language doubles the toolchain, codegen pipeline, CI cache, base image, lint configuration, and review pool. Only a capability that the primary language cannot give justifies it. Preference does not.
 

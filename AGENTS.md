@@ -29,7 +29,7 @@ Every text you write in this repo follows the Simple English profile in [ADR-000
 - A new copy starts with the steps in `Starting a project` in `README.md`. Delete this line when they are done.
 - [ADR-0000](docs/adr/0000-foundations.md): the thesis, principles, vocabulary, and ADR process. Read it before anything else.
 - [docs/adr/README.md](docs/adr/README.md): the block map and the full ADR index, one line for each ADR.
-- The [ADR index](docs/adr): every load-bearing decision. Each ADR ends with a flat **Rules** section and has a one-sentence **Decides** line in its header. The index's *Decides* column is the fastest full pass over the set.
+- The [ADR index](docs/adr): every decision that other parts depend on. Each ADR ends with a flat **Rules** section and has a one-sentence **Decides** line in its header. The index's *Decides* column is the fastest full pass over the set.
 - [docs/reference/rules-index.md](docs/reference/rules-index.md): every rule in the set with its enforcement, generated from the Rules sections. One grep covers the whole law.
 - [docs/reference/system-view.md](docs/reference/system-view.md): what runs, and how a request moves, on one page.
 - `services/<name>/requirements.md`: what one service must do, as EARS requirements with IDs. [docs/requirements/](docs/requirements) holds the journeys across services. Read the file before you change the service.

@@ -1,9 +1,7 @@
 # ADR-0304: Identity and Authorization
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0115](0115-work-tracking.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md#data-lifecycle-and-privacy), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0500](0500-observability.md#operator-uis-and-dashboards), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0003](0003-naming-and-identifiers.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0115](0115-work-tracking.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0200](0200-cluster-topology.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Ory Kratos authenticates, an Oathkeeper edge injects trusted identity headers, OpenFGA authorizes through `Checker`, and operator tools live under `*.ops.<host>`.
 
 ## Context
@@ -89,12 +87,11 @@ The surface part of this ADR fixes three things:
 | Option | 2 Headless flow | 1 Config source of truth | Verdict |
 | --- | --- | --- | --- |
 | **Ory Kratos** | fully headless self-service flows | **JSON Schema identity files and YAML in git** | **Chosen.** Go, Apache-2.0, and the reference implementation of the headless pattern *(documented)* |
-| Zitadel | a real headless Session API that covers password, MFA, passkeys, and external IdPs | **its own event-sourced database**, despite its OpenTofu provider | Rejected on driver 1. The same driver rejected Coroot, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards). A second reason: its own guide makes hosted login the default. The guide says it was `designed with security in mind, which limits the customization capabilities`. Its main customization story is to fork a beta Next.js app, and the UI constraint excludes that by name |
+| Zitadel | a real headless Session API | **its own event-sourced database** | Rejected on driver 1. Its own guide makes hosted login the default, and its customization story is a fork of its Next.js app, which the UI constraint excludes |
 | Keycloak | themes, or the Admin and Account REST APIs. It has no first-class headless self-service flow | realm import and export, with drift back to the database | The most mature OSS provider. Its JVM footprint does not fit [ADR-0110](0110-language-and-runtime.md), and extension work is in Java |
 | Authentik | flow-based | database | Python, Django, Celery, and Redis add a third runtime and three components. Its B2C self-service flows are less mature |
-| SuperTokens | fully headless. The recipe model is API-first, and the caller owns all of the UI | **its own core service and database**. Configuration is partly in code and partly in that store | The closest competitor to Kratos on driver 2. It splits configuration between the SDK's initialisation code and the core's state. So no single committed file describes the identity setup |
-| Logto | headless Management and Experience APIs | its own database, with a Terraform provider over the management API | Fails driver 1 in the same way as Zitadel: the API is the source of truth, and git holds a script that talks to it |
-| Casdoor | a headless API, but the UI is the primary surface | database, with configuration objects | Broad protocol coverage across a wide feature surface. It has the same database-as-truth problem |
+| SuperTokens | fully headless | **its own core service and database** | The closest competitor on driver 2. Its configuration is split between SDK code and the core's state |
+| Logto, Casdoor | headless APIs | their own database | Fail driver 1: the API is the source of truth |
 
 Sources:
 
@@ -128,10 +125,10 @@ The day-one requirements are ReBAC, not flat RBAC. They include cross-org sharin
 | **OpenFGA** | Zanzibar ReBAC. ABAC through CEL conditions and contextual tuples. Reverse index through `ListObjects` and `ListUsers` | **CNCF**: vendor-neutral, with contributors from many vendors | a single Go binary on Postgres. `.fga` DSL, `fga model test` in CI, and the official Go SDK behind a seam | **Chosen.** It matches SpiceDB on capability and operational shape, and wins on governance. Contextual tuples also let a check read data at request time. This eases the sync that the dual write carries *(reasoned)* |
 | SpiceDB | Zanzibar ReBAC. ABAC through CEL caveats. The strongest reverse-index and `Watch` APIs. `ZedToken` consistency | single-vendor | a single Go binary on Postgres | The credible fallback, equal on capability. It loses only on governance. Its consistency advantage matters only at large scale |
 | Ory Keto | Zanzibar ReBAC. ABAC only through OPL. No conditions, no `Watch`, and no batch | single-vendor, with some features source-available | fits the existing Ory stack | The thinnest feature set of the mature engines. It has licence-gated extras and no advantage that offsets them |
-| Permify | ReBAC plus first-class ABAC. Native multi-tenancy | single-vendor, under corporate ownership. A smaller community | Go on Postgres | Capable. Its adoption is narrower than a vendor-neutral option of equal capability, so it is the weaker long-term bet |
-| Topaz | a ReBAC directory **plus full OPA with Rego**, the most expressive. Weak reverse-index and large-scale query APIs | community-maintained, with no sponsoring vendor. Pre-1.0 | edge or sidecar with an embedded directory, so authz data must be replicated to every instance | The richest policy language, and the worst data-sync story of the field |
-| Casbin | a PERM-model **library** with role inheritance and implicit-permission queries. **No relationship-graph traversal and no reverse index over resources** | Apache, vendor-neutral | in-process. Ports in other languages must agree on matcher semantics | Not a Zanzibar engine. It answers `what may this user do` well. It answers `which resources can this user see` only by enumeration, and that is the day-one requirement |
-| Oso | policy-as-code in Polar, with relationship rules evaluated over the application's own data | single-vendor. [The open-source library is deprecated](https://www.osohq.com/docs/oss/any/getting-started/deprecation.html) in favour of the hosted Oso Cloud | in-process as a library, or a call to that service | The maintained path is a third party's service, and principle 3 excludes that. The self-hosted part that is left is a library that its author no longer develops |
+| Permify | ReBAC plus first-class ABAC | single-vendor, a smaller community | Go on Postgres | Capable, and the weaker long-term bet against a vendor-neutral option |
+| Topaz | ReBAC plus full OPA with Rego | community-maintained, pre-1.0 | a directory replicated to every instance | The richest policy language, and the worst data-sync story |
+| Casbin | a PERM-model library, no reverse index over resources | Apache | in-process | Not a Zanzibar engine. It answers `which resources can this user see` only by enumeration |
+| Oso | Polar policies over the app's data | single-vendor, [the open-source library is deprecated](https://www.osohq.com/docs/oss/any/getting-started/deprecation.html) | a hosted service | The maintained path is a third party's service, which principle 3 excludes |
 | In-process RBAC per service | hand-rolled | ours | differs per service | The complex cases exist from day one. A later move to a Zanzibar engine is a data migration per feature |
 
 Sources:
@@ -142,21 +139,15 @@ Any two Zanzibar engines are interchangeable at the architecture level. The `Che
 
 ### Why ReBAC from day one, not RBAC with a later migration
 
-Many products run on this platform, and only some need ReBAC. So the obvious alternative is to ship flat RBAC and migrate later. This ADR rejects it. The switching cost is three separate costs, and they differ greatly.
+The obvious alternative is flat RBAC now and a migration later. This ADR rejects it.
 
-| Cost | Difficulty | Why |
+| Cost of a later switch | Difficulty | Why |
 | --- | --- | --- |
-| **Check sites** | almost free | `Checker.Allowed(ctx, action, resource)` is already the only authz seam, and inline role checks are already forbidden. The platform pays this cost with any engine |
-| **Data model** | hard, and it grows as data accumulates | RBAC stores `subject → role`. ReBAC stores `subject → relation → object`. A switch needs a backfill of one tuple per existing relationship. This is trivial while the store holds only `alice is org-admin`. It is costly once per-resource ACL tables exist |
-| **Dual-write discipline** | hard and invasive | RBAC in one database is one transaction. ReBAC keeps two stores in sync. To add that late to every authz-relevant mutation path is the difficult part |
+| **Check sites** | almost free | `Checker.Allowed` is already the only authz seam |
+| **Data model** | hard, and it grows with the data | one tuple to backfill per existing relationship, costly once per-resource tables exist |
+| **Dual-write discipline** | hard and invasive | ReBAC keeps two stores in sync, and adding that late touches every authz-relevant mutation |
 
-The deciding difference is the **shape of the question**. RBAC answers a *subject-shaped* question: what role does this user have. ReBAC also answers an *object-shaped* question: may this user act on *this specific* resource. That question covers sharing, per-resource roles, and cross-org ownership. So:
-
-- A role-shaped product **never needs to switch**. RBAC serves it forever.
-- RBAC **cannot serve a per-resource product at all**. That product needed ReBAC from the start, not later.
-- So `start with RBAC, migrate later` serves only products that never migrate, or that should never have started on RBAC. The rare true middle case pays the **maximum** accumulated cost of both hard rows. The approach optimises for the worst path.
-
-**The cost:** even at L1 below, this adds the dual-write habit. It also adds one extra Postgres-backed binary that RBAC in the database does not need. The platform accepts this for one tool, one mental model, and no worst-path migration.
+RBAC answers *what role does this user have*. ReBAC also answers *may this user act on this resource*, which sharing, per-resource roles, and cross-org ownership need. A role-shaped product never needs to switch, and a per-resource product needed ReBAC from the start. So `start with RBAC, migrate later` serves only the rare middle case, at the highest cost. The price of ReBAC now is the dual-write habit and one Postgres-backed binary.
 
 ### The ingress controller
 
@@ -175,7 +166,7 @@ Sources:
 
 - [Traefik, ForwardAuth](https://doc.traefik.io/traefik/middlewares/http/forwardauth/), [Envoy Gateway](https://gateway.envoyproxy.io/), the retirement of ingress-nginx: [Kubernetes blog, ingress-nginx retirement](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/), [HAProxy Ingress](https://haproxy-ingress.github.io/).
 
-**Throughput is not the deciding axis here, and this ADR records that.** At the shape of this platform, every option in this table saturates the network before it saturates itself. So the deciding property is how a reviewer reads an auth chain in a diff.
+Throughput does not decide here: every option saturates the network first.
 
 ### Certificate lifecycle
 
@@ -199,8 +190,8 @@ Each environment has two wildcard certificates, issued over ACME DNS-01, per *Ce
 | Option | 8 Added components | 7 Reads a Kratos browser session | 5 Identity passed onward as | Verdict |
 | --- | --- | --- | --- | --- |
 | **Ory Oathkeeper as ForwardAuth** | **none beyond one Go binary**, no datastore | **yes**, and Hydra JWTs through the same rule set | mutated trusted headers, one shape for every route | **Chosen.** Declarative YAML access rules in git. It is the only option that reads both credential formats of this platform with no hop between them *(reasoned)* |
-| Plain Traefik `ForwardAuth` to Kratos `/sessions/whoami` | **none at all** | yes | nothing: `whoami` authenticates but does not mutate the request | The zero-component baseline, and the row that prices the chosen option. Without mutation, every service must strip client-supplied identity headers itself. There is also no rule language to mark a route public |
-| oauth2-proxy | one | **no: it speaks OIDC**, and Kratos issues browser sessions, not OIDC tokens | OIDC claims as headers | The usual first answer to this problem. It needs Hydra in front of Kratos before it has anything to validate. That adds an OAuth2 round trip to first-party browser traffic to satisfy a proxy, not a requirement |
+| Plain Traefik `ForwardAuth` to Kratos `/sessions/whoami` | **none at all** | yes | nothing: `whoami` does not mutate the request | The baseline. Every service would strip client-supplied headers itself, and no rule language marks a route public |
+| oauth2-proxy | one | **no: it speaks OIDC**, and Kratos issues browser sessions | OIDC claims as headers | It needs Hydra in the first-party browser path, an OAuth2 round trip that serves only the proxy |
 | Authelia | one, plus a session store | no: it carries its own identity model | headers | An identity provider with a forward-auth front-end. To adopt it decides the identity provider again instead of serving it |
 | Pomerium | one, plus its own state | no: OIDC | headers, with per-route policy | The strongest alternative on expressiveness. It has the same OIDC mismatch. Its policy language is a second home for authorization, against driver 9 |
 | Envoy `ext_authz` | Envoy at the edge, beside Traefik or instead of it | through a service we write | whatever that service sets | A mechanism, not a product. It turns the question into *what runs behind it*. A change of ingress is a bigger change than this decision |
@@ -211,8 +202,6 @@ Each environment has two wildcard certificates, issued over ACME DNS-01, per *Ce
 Sources:
 
 - [Ory Oathkeeper](https://www.ory.sh/docs/oathkeeper/), [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/), [Pomerium](https://www.pomerium.com/docs), [Envoy ext_authz](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_authz_filter).
-
-**The OIDC mismatch removes most of the field.** Kratos issues browser sessions, not OIDC tokens. Hydra issues OAuth2 tokens for third-party clients. So every proxy above that expects an OIDC provider needs Hydra in the first-party browser path. That adds an OAuth2 flow that serves the proxy and no consumer.
 
 ### Where ops tooling lives
 
@@ -233,18 +222,9 @@ Sources:
 | Option | Survives a change of tool | 13 Naming decision per tool | Verdict |
 | --- | --- | --- | --- |
 | **After the tool, lowercased**: `grafana`, `hubble`, `temporal` | no: the URL moves with the tool | none. The name is already chosen | **Chosen.** One sentence, no judgement calls, and a rename happens only on an event that is already a migration *(reasoned)* |
-| After the concept: `o11y`, `map`, `workflows`, `s3` | **claimed, but no** | one debate per tool | The theory is that a concept name outlives the tool. It does not hold. A change from a network-flow UI to an APM suite changes the concept too, and the concept of a tool drifts as it grows features. So concept naming produces renames on tool changes *and* naming debates between them. A hostname can also claim territory. A host that claims `observability` makes a complementary second tool look like a rival for the name, not a tool that answers a different question |
+| After the concept: `o11y`, `map`, `workflows`, `s3` | **claimed, but no** | one debate per tool | A change of tool changes the concept too, so concept naming brings renames *and* naming debates |
 
-This choice has two accepted costs:
-
-- To a newcomer, `pgweb.ops` is less clear than `db.ops`. The table below answers this, because it names the concern next to every host.
-- The URL moves when the tool moves. This happens under concept naming too.
-
-Tool names leak the stack. The objection is real but weak here, for three reasons:
-
-- The wildcard certificate keeps individual subdomains out of Certificate Transparency logs.
-- Every origin is gated on an operator session with a second factor.
-- The `ops.` label already announces that operator tooling exists.
+The URL moves when the tool moves, and `pgweb.ops` says less than `db.ops`. The hostname table names the concern beside each host. Tool names leak the stack, but the wildcard certificate keeps them out of Certificate Transparency, and every origin needs an AAL2 operator.
 
 ### Where the service API lives
 
@@ -437,54 +417,21 @@ The edge validates identity and injects headers, and it does not call the authz 
 
 ### The first operator
 
-The admin console promotes operators, and only an operator can reach the console. So every environment needs one operator that no console created.
-
-**Each environment seeds one first operator from a committed, encrypted credential.** The credential is the `first-operator` entry of the environment's SOPS bundle, per [ADR-0202](0202-secrets.md). It holds an email address and a random password. A Job in the identity chart imports that identity into Kratos with the operator claim. The Job also creates the identity's org and writes the `group:operator` grant. These are the same three facts that the console writes.
+The admin console promotes operators, and only an operator reaches the console. So **each environment seeds one first operator** from the `first-operator` entry of its SOPS bundle, per [ADR-0202](0202-secrets.md): an email address and a random password. A Job in the identity chart imports it into Kratos with the operator claim. It creates its org and writes the `group:operator` grant, the same facts that the console writes.
 
 | Option | What a new environment needs | Verdict |
 | --- | --- | --- |
 | **A seeded identity from the SOPS bundle** | an age key, to read the password | **Chosen.** The first login needs no cluster credential and no manual step *(reasoned)* |
-| Register, then promote with `just ops-grant` | a kubeconfig and a step on a workstation | Kept as the break-glass path. As the only path, it starts every new environment with a manual procedure |
-| A default password in the chart | nothing | Every environment that forgets to change it has the same known password |
+| Register, then promote with `just ops-grant` | a kubeconfig and a step on a workstation | Kept as the break-glass path |
+| A default password in the chart | nothing | Every environment that forgets to change it shares one known password |
 
-Three properties bound the credential:
-
-- **The Job seeds only while the environment has no operator.** A project can promote a named person and delete the seeded account. The account then does not come back.
-- **The password alone opens nothing on the ops tier.** The ops gate requires AAL2, and Kratos cannot import a second factor. So the first login enrols one. The person who enrols it holds the account from then on.
-- **The local tier uses the same mechanism**, per [ADR-0205](0205-environment-parity.md). Its password is committed, because the local SOPS key is the committed throwaway key.
-
-The account is permanent only if the project keeps it. To retire it, promote a named person, delete the identity in the console, and remove the entry from the bundle.
+The Job seeds only while the environment has no operator. The password alone opens nothing on the ops tier, because the gate requires AAL2, so the first login enrols a second factor. The local tier uses the same mechanism with its committed throwaway key, per [ADR-0205](0205-environment-parity.md). A project retires the account once it has named operators.
 
 ### Security verification: ASVS Level 2
 
-**The application security bar is [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) Level 2**, pinned to version 5.0. ASVS describes L2 as right for an application that handles significant transactions and personal data. That is the default posture of this platform.
+**The design target is [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) Level 2**, pinned to version 5.0, for first-party surfaces, the admin console of [ADR-0401](0401-internal-admin.md) included. L1 asserts little, and L3 demands per-transaction reauthentication and full segregation of duties. Vendored operator tooling, such as Grafana and pgweb, is outside the target, as [ADR-0400](0400-frontend.md) draws the same line for accessibility.
 
-The neighbouring levels do not fit:
-
-- L1 is a floor that a team can reach without design support, and it asserts little.
-- L3 targets systems where a breach is a safety event. Its demands reshape decisions made deliberately elsewhere in this set. They include per-transaction reauthentication, full segregation of duties, and an exhaustive access audit.
-
-The version is pinned, so an upstream revision is a reviewed bump and not a goal that moves silently. [ADR-0200](0200-cluster-topology.md) applies the same discipline to the Pod Security Standards version.
-
-**Many ADRs meet the claim together, not this ADR alone.** ASVS is much broader than identity. So this ADR states the bar, and [the security standing](../reference/security-standing.md) names the ADR behind each ASVS chapter in its Evidence column.
-
-**The bar covers first-party surfaces**, and the admin console of [ADR-0401](0401-internal-admin.md) is one. Vendored operator tooling is outside it: Grafana and pgweb, per [ADR-0500](0500-observability.md#operator-uis-and-dashboards). [ADR-0400](0400-frontend.md) draws the same boundary for accessibility, for the same reason. A claim over software we do not write is a claim we cannot keep.
-
-**A named holder verifies the claim on a cadence.** L2 is a design claim, not a test result. A claim that nobody examines becomes false over time. So the examination is scheduled, not only intended:
-
-| Field | Value |
-| --- | --- |
-| Owner | the platform team, as a whole. For each row of the security standing, the owner of the ADR that its Evidence names verifies it |
-| Cadence | once per ASVS release, and on any change to the ADR that a row names. The quarterly review issue of [`upstream-status.md`](../reference/upstream-status.md) is the reminder |
-| Artefact | the Status and the Checked date of each row in the security standing |
-| Failure | a row that stays unexamined for a full cadence goes back to `not checked`. The bar stays the target and stops being a claim |
-
-**The first check is a full pass.** It is different work from the cadence that follows, and a project chooses how to do it:
-
-| Way | Cost | Result |
-| --- | --- | --- |
-| Read the ASVS requirements against the implementation in-house | the reader's time | verdicts that a maintainer can act on directly |
-| Commission a third-party assessment | money | verdicts with an auditor's name on them. It pays only where an outside party must believe the result |
+Many ADRs meet the target together. [The security standing](../reference/security-standing.md) names the ADR behind each ASVS chapter. The template records the design. The project that adopts it fills the Status and the Checked date of each row once it examines the deployed system.
 
 ### The edge: validate once, headers everywhere after
 
@@ -509,61 +456,39 @@ This is the single request shape: every service, edge-origin or internal, reads 
 | Header injection | Oathkeeper **strips any identity headers that the client supplies** and injects authoritative `X-User-Id`, `X-Org-Id`, and `X-Roles` |
 | Service read | `libs/go/authmw/` reads the headers into a typed principal. Services never fetch JWKS or parse a JWT |
 | Service to service | no token. The same headers are forwarded, gated by Cilium NetworkPolicy. This is network identity, not a machine token per call |
+| Admin console | the console calls a service as the fixed subject `admin-console`, and sends the operator's `X-User-Id` from the edge as `X-Acting-User`. A service reads `X-Acting-User` only from `admin-console`, and logs it, per [ADR-0401](0401-internal-admin.md) |
 
 **A denial at the edge looks like a denial from a service.** Oathkeeper rejects a request before any handler runs, so it is the other error producer of the platform. Its `401` and `403` responses carry `application/problem+json` in the shape that [ADR-0303](0303-api-contracts-and-lifecycle.md) fixes, with `type`, `title`, and `status`. So a generated client has one error branch, not one per producer. Oathkeeper cannot template its error body. So the `errors` middleware of Traefik replaces it with a static document from the `edge-errors` chart, and keeps the status. A static document carries no `trace_id`.
 
 ### Where this sits against zero trust
 
-A reader who knows [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final) stops at the diagram above. A service that trusts a header is the thing that zero trust exists to remove. The position is deliberate: **this platform takes the authorization model of 800-207 and declines its transport model.**
+A service that trusts a header is what [NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final) removes. **This platform takes the authorization model of 800-207 and declines its transport model.**
 
 | Tenet | Here |
 | --- | --- |
-| Access is granted per request and per resource, and evaluated dynamically | **held.** Every protected call goes through `Checker` against OpenFGA. Nothing is authorised only because it reached the service |
-| All communication is secured, whatever the network location | **held.** WireGuard encrypts all east-west pod traffic, per [ADR-0206](0206-cluster-networking.md) |
-| No implicit trust comes from network position | **declined.** A service trusts `X-User-Id` for two reasons. Cilium default-deny guarantees that only sanctioned callers reach its port. Oathkeeper strips client-supplied headers at the edge. That is positional trust, and it is the assumption that 800-207 removes |
+| Access per request and per resource, evaluated dynamically | **held.** Every protected call goes through `Checker` |
+| All communication secured, whatever the network location | **held.** WireGuard encrypts east-west pod traffic, per [ADR-0206](0206-cluster-networking.md) |
+| No implicit trust from network position | **declined.** Cilium default-deny lets only sanctioned callers reach a port, and Oathkeeper strips client-supplied headers. That is positional trust |
 
-The concession buys these properties:
+The concession buys handlers with no auth code, one identity shape, and no token or sidecar on each hop. It costs this: code inside a sanctioned caller can forge identity to a downstream service, within that caller's egress allowances and the `restricted` profile of [ADR-0200](0200-cluster-topology.md).
 
-- handlers with no auth code
-- one identity shape for every caller
-- no token minting or verification per hop
-- no sidecar on the hot path
+**The seam is built, and the platform owns its trigger.** [ADR-0206](0206-cluster-networking.md) makes per-workload identity a Cilium mutual-auth and SPIFFE upgrade. It fires on a **monetary mutation**, a **second team** that owns a service in the cluster, or compliance that requires an **auditable CA chain**. The first two are visible in this repo. The example `payment` service moves no money, per [ADR-0302](0302-temporal.md).
 
-It costs this: code that runs inside a sanctioned caller can forge identity to a downstream service. The blast radius is the egress allowances of that caller. The `restricted` profile bounds it further, because it limits what a compromised pod can do at all, per [ADR-0200](0200-cluster-topology.md).
-
-**The seam is built, and this platform owns its trigger, not an auditor.** [ADR-0206](0206-cluster-networking.md) makes per-workload certificate identity a Cilium mutual-auth and SPIFFE upgrade. It fires on any of three conditions:
-
-| Trigger | Why it is the right threshold |
-| --- | --- |
-| A service performs a **monetary mutation** | The cost of the concession is a forged identity that a downstream service accepts. Where that buys money and not data, egress allowances no longer bound the blast radius |
-| A **second team** owns a service in this cluster | Positional trust assumes that every sanctioned caller is code that this team reviewed. With a second owner, `sanctioned` becomes a claim about the review of another team |
-| Compliance requires an **auditable CA chain** | The external reason, and the weakest of the three. It fires on the calendar of another party, not on the risk of this platform |
-
-The upgrade converts positional trust into cryptographic trust, and it changes only the transport. The authorization half already follows 800-207, so nothing above it moves.
-
-This platform can observe the first two conditions in its own repository. So its largest accepted risk does not depend on an external party to notice it. The example `payment` service does not fire the first condition: it moves no money and holds no processor credential, per [ADR-0302](0302-temporal.md). A service that moves money makes a different claim, and that claim fires the trigger.
-
-**A route allowlist bounds what a forged identity can reach.** A sanctioned caller has a valid identity and still sets any `X-User-Id`, so mutual auth would not remove the cost. The response is to limit each sanctioned caller to the routes it uses. The spec of a service marks its east-west operations `x-audience: cluster`. The values of the service list, for each caller, the methods and paths of the operations that it calls, in `networkPolicy.allowFromRoutes`. Cilium's Envoy reads each request and answers `403` to any other method and path. This needs no change in service code. A service that performs a monetary mutation limits its east-west callers this way. A compromised caller can still forge identity on its own routes. Only a signed identity from the edge removes that.
+**A route allowlist bounds what a forged identity reaches.** A spec marks its east-west operations `x-audience: cluster`, and the values of the service list each caller's methods and paths in `networkPolicy.allowFromRoutes`. Cilium's Envoy answers `403` to any other route. A service that performs a monetary mutation limits its east-west callers this way.
 
 ### Rate limiting
 
-Traefik's middleware throttles auth-sensitive routes per source: login, signup, and password reset. This is a security control, independent of any public API.
+Traefik's middleware throttles login, signup, and password reset per source. **The source is the peer address of the connection to Traefik**, with no `ipStrategy.depth`. Traefik deletes `X-Forwarded-For` from an untrusted peer, so a depth puts every client in one bucket.
 
-**The source is the peer address of the connection to Traefik.** Traefik deletes `X-Forwarded-For` from a peer that it does not trust. An `ipStrategy` with a `depth` then resolves to an empty string, and every client shares one bucket. So the middleware keeps the default source criterion.
+Every hop in front of Traefik keeps the client address: the NodePort Service uses `externalTrafficPolicy: Local`, Traefik runs as a DaemonSet, and a layer 4 hop forwards with DNAT or proxy protocol, never SNAT alone. A layer 7 proxy in front, such as a CDN, is a trust decision: its ranges go in `forwardedHeaders.trustedIPs` and in the rate limit's `ipStrategy.excludedIPs`, and the origin admits only that proxy. Services never parse `X-Forwarded-For`.
 
-**Every hop in front of Traefik keeps the client address.** The NodePort Service uses `externalTrafficPolicy: Local`, and Traefik runs as a DaemonSet. A packet then reaches a Traefik pod on the node where it entered. Cilium does not replace its source with a node address. A layer 4 hop in front of the cluster forwards with DNAT or with proxy protocol, never with SNAT alone.
-
-**A layer 7 proxy in front of Traefik is a trust decision.** Examples are a CDN and a cloud HTTP load balancer. Its address ranges go in `forwardedHeaders.trustedIPs` on the entry point. The rate limit lists the same ranges in `ipStrategy.excludedIPs`, so Traefik takes the right-most address that is not a trusted proxy. The origin admits connections only from that proxy, so a direct request cannot choose its own address.
-
-**Services do not parse `X-Forwarded-For`.** The left part of that header is whatever the client sent. A control that keys on the client address runs at the edge, where the trust decision above is made once.
-
-**Per-API-key tiered quotas are deferred.** They are a feature of full API management, and the platform wants nothing else from such a gateway.
+**Per-API-key tiered quotas are deferred.** They are the one feature of full API management that the platform would want.
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | a project bills for API access, so the quota of a caller differs by contract, not by route |
-| **Seam** | ✓ the public API is already a distinct audience with its own routes, per [ADR-0303](0303-api-contracts-and-lifecycle.md). So a gateway goes in front of those routes only, behind a per-project flag. First-party browser traffic keeps the path above |
-| **Cost if adopted late** | the API is already billed against counters kept somewhere else, usually in a service. Those counters become the migration, not the gateway |
+| **Seam** | ✓ the public API is a distinct audience with its own routes, per [ADR-0303](0303-api-contracts-and-lifecycle.md), so a gateway goes in front of those routes only |
+| **Cost if adopted late** | counters kept elsewhere, usually in a service, become the migration |
 
 ### Security headers and Origin policy
 
@@ -626,9 +551,7 @@ The grammar is `{tool}.{tier}.{env-host}`. The product tier carries no tier labe
 | zot console | `zot.ops.<host>` | the catalogue of the registry. It carries its own credential after the edge gate, per [ADR-0113](0113-supply-chain-security.md#image-registry) |
 | Design preview | `design-pr-<n>.ops.<host>` | **dev only**. One pull request's design, per [ADR-0701](0701-product-design-and-discovery.md). Behind the forge sign-in gate, not the operator gate |
 
-The design preview is the one ops origin that serves the product frontend and is not named after an upstream project. A design under review is an operator tool, not a product surface. No customer reaches it, and it shows fixtures, not data. So it sits under the existing `*.ops` wildcard certificate, but behind its own gate.
-
-**A design preview has a forge sign-in gate, not the operator gate.** Its reviewers are designers, product people, and engineers. They all have a forge account, and most have no Kratos operator account with a second factor. So oauth2-proxy, with the forge as its OIDC provider, decides access, and only members of the forge organization pass.
+A design preview is an operator tool, not a product surface: no customer reaches it, and it shows fixtures. **It has a forge sign-in gate, not the operator gate**, because its reviewers have forge accounts and most have no Kratos operator account. oauth2-proxy, with the forge as its OIDC provider, passes only members of the forge organization.
 
 | Concern | Decision |
 | --- | --- |
@@ -639,7 +562,7 @@ The design preview is the one ops origin that serves the product frontend and is
 | Cookie | `_design_preview`, `HttpOnly`, `Secure`, and `SameSite=Lax`, for `.ops.<host>`, so one sign-in covers every preview host. The other ops origins receive it and ignore it. The preview route removes it before the pod |
 | Who passes | a member of the forge organization, read from the `groups` claim |
 
-Its code comes from a pull request, which can come from a fork. A maintainer reads that code before the label, and CI builds and signs it, so the origin is first-party. The edge still treats it as less trusted than the other ops tools. It strips the session cookie before the request reaches the pod. It also replaces the page's Content Security Policy with one that allows only the preview's own origin. So code on that origin cannot read the operator session or call another origin under `<host>`.
+Its code comes from a pull request, so the edge treats it as less trusted than the other ops tools. It strips the session cookie before the pod, and it sets a CSP that allows only the preview's own origin.
 
 ### The one origin outside both tiers
 
@@ -647,43 +570,29 @@ Its code comes from a pull request, which can come from a fork. A maintainer rea
 | --- | --- |
 | `registry.<host>` | the registry's own credentials, per [ADR-0113](0113-supply-chain-security.md#image-registry), never the operator session |
 
-A registry client is not a browser. `docker login`, containerd, and BuildKit speak the authentication challenge of the OCI distribution spec. They follow no redirect to a login page. So forward-auth in front of this origin fails every push and every pull with a document that the client cannot read. The origin sits outside the `ops.` label for the reason that the label exists. It never sees the operator cookie, so it must not be inside the scope of that cookie.
+A registry client follows no redirect to a login page, so forward-auth would fail every push and pull. The origin stays outside the `ops.` label, out of the scope of the operator cookie. `zot.ops.<host>` serves the same process to a browser behind the full ops chain.
 
 ### The local environment's host name
 
-A local tier fills the `envHost` slot like any other environment, per [ADR-0205](0205-environment-parity.md). So the grammar above holds unchanged, and only the domain differs. That domain is **`dev.localtest.me`**. Its `dev` label is the environment slot, not a local marker. This keeps the local values file in the same shape as a deployed one. The label also scopes the operator session cookie. A cookie on a bare shared domain goes to every other project that uses that domain.
-
-The field splits into two families, and each buys the same property at a different price.
+A local tier fills the `envHost` slot like any other environment, per [ADR-0205](0205-environment-parity.md), so the grammar above holds. The local domain is **`dev.localtest.me`**. Its `dev` label is the environment slot, and it scopes the session cookie away from every other project on the shared domain.
 
 | Option | Standing | What it costs |
 | --- | --- | --- |
-| **`localtest.me`**, and also `lvh.me` and `vcap.me` | none: an ordinary registration | **Chosen.** A real public DNS wildcard to `127.0.0.1`. So it resolves identically on every machine and every client, with no setup. The price is a dependency on a domain that someone else owns *(reasoned)* |
-| `.test` | RFC 6761 §6.2, reserved for testing | It never collides, and the RFC specifies that it answers **NXDOMAIN**. So it resolves only where a wildcard resolver is installed. That setup is per machine and differs by operating system |
-| `.localhost` | RFC 6761 §6.3, the strongest specification of the three: resolvers **SHOULD** return the loopback address | Rejected. The specification is a SHOULD, and implementations disagree. On a developer machine, Go's resolver returned `no such host` for a name under `.localhost`. `getent` answered `::1`, with no IPv4. So a perf suite written in Go cannot reach the edge |
-| `nip.io`, `sslip.io` | none | Encodes an IP in the name. That answers a question that a loopback edge does not ask. It is the right answer if the tier moves to a routable address |
-| `.internal` | reserved by ICANN and never delegated. No IETF standard | The same resolver requirement as `.test`, with less precedent |
+| **`localtest.me`**, and also `lvh.me` and `vcap.me` | an ordinary registration | **Chosen.** A public DNS wildcard to `127.0.0.1`, so it resolves on every machine with no setup. The price is a domain that someone else owns *(reasoned)* |
+| `.test` | RFC 6761 §6.2 | It answers NXDOMAIN, so it needs a wildcard resolver on each machine |
+| `.localhost` | RFC 6761 §6.3, a SHOULD | Rejected. Go's resolver answered `no such host`, so a Go perf suite cannot reach the edge *(measured)* |
+| `nip.io`, `sslip.io` | none | Encodes an IP. The right answer only if the tier moves to a routable address |
+| `.internal` | reserved by ICANN | The same resolver requirement as `.test` |
 
-**The property being bought is zero setup.** A name that resolves everywhere makes the domain invisible to a newcomer. The standing risk is that the domain is a registration, not a reservation. That risk is real. `xip.io` was the most widely adopted member of this family. It was withdrawn after its whole domain was classified as social-engineering content. That is a hazard of the redirect pattern, not of one operator.
+The standing risk is the loss of the domain, as happened to `xip.io`. That loss is the trigger to move, and the destination is `.test`, which keeps the grammar. The registry is `registry.localhost:5000`, a container name that only the container runtime resolves. Nothing browses it, and the edge's own image comes from it before the edge exists, per [ADR-0113](0113-supply-chain-security.md#image-registry).
 
-**The trigger to move is that class of loss, and the destination is `.test`**, which keeps the grammar. `.localhost` is not a destination. It has the same migration cost and keeps a resolution problem.
+### A tool behind the ops gate has no login of its own
 
-**The registry is the exception, and it is not on this surface at all.** `registry.localhost:5000` is a docker container name that the embedded DNS of the container runtime resolves. It is not a host name that a browser resolves. The client makes the difference. Inside a node, `127.0.0.1` is the node. So any name that resolves to loopback sends an image pull to the wrong place. The registry also cannot sit behind the edge, because the edge's own image has to be pulled before the edge exists, per [ADR-0113](0113-supply-chain-security.md#image-registry). A `.localhost` name is right here for the same reason that it is wrong above. Nothing browses it, and only the resolver of the container runtime has to agree.
+Every origin under `ops.<host>` is reached only through Oathkeeper, which has proved an AAL2 operator with the grant for that tool. So Grafana serves with its anonymous role, Argo CD serves anonymously with `policy.default: role:admin`, and SeaweedFS starts with no admin password. A second login guards a locked door and adds a credential to rotate. The requirement that this places on a tool is that its port admits only the edge, and the network policy holds it.
 
-**The console is the same backend on the other side of that line.** `zot.ops.<host>` serves the catalogue to a browser and takes the full ops chain. `registry.<host>` serves the distribution API to a client that cannot pass that chain. It is one process with two origins. The kind of client that arrives chooses the gate, not the port that answers.
+Where a tool's login cannot be switched off, a proxy in its pod presents the credential. The zot console is the case: its console and its distribution API share one access policy, and an anonymous read policy would open every pull on `registry.<host>`. So the proxy adds the pull identity's `Authorization` header, from a Secret, and admits only the edge.
 
-The cluster's own pulls do not use `registry.<host>` at all. A kubelet reaches the Service directly. The origin exists for the pipeline that pushes, and for a person who inspects what was pushed.
-
-**A tool behind the ops gate does not ask for a second password.** Every origin under `ops.<host>` is reached only through Oathkeeper. Oathkeeper has already proved an AAL2 operator who holds the grant for that tool. The port of each tool admits traffic from the gateway only. So the built-in login of a tool guards a door that is already locked. It also adds a credential to generate, rotate, store, and find. So Grafana serves with its anonymous role, and Argo CD serves anonymously with `policy.default: role:admin`.
-
-The SeaweedFS admin UI is served in the same way. `weed` starts without `-admin.password`, so it registers no login route at all. The dashboard answers whoever the edge let through.
-
-This places one real requirement on such a tool: it must be unreachable except through the edge. The network policy does this. A tool whose port admits traffic from anywhere else still needs its own login.
-
-**Where the login of a tool cannot be switched off, a proxy presents its credential for the browser.** The zot console is the case. The login is not that surface's to waive, because the console and the distribution API are one process under one access policy. The only switch that silences the prompt is an anonymous read policy, and it opens every pull on `registry.<host>`, per [ADR-0113](0113-supply-chain-security.md#image-registry).
-
-So a small reverse proxy runs in the zot pod. It adds the `Authorization` header of the pull identity and serves the `zot.ops.<host>` origin. The operator meets the ops gate and nothing more. The credential stays in the Secret that the proxy reads, not in the memory of a person. The proxy admits traffic from the gateway on its own port. So the requirement `unreachable except through the edge` holds for it as for any other origin.
-
-**A component that exposes several UIs gets one origin, not several.** SeaweedFS ships a master UI, a filer UI, and an admin UI. Only the admin UI is routed. The others are diagnostic surfaces, reached in the same way as any unrouted surface. An origin per internal view multiplies CSP, rate-limit, and session surface, and it adds no operator capability that the admin UI lacks. The production instance runs outside the cluster, per [ADR-0200](0200-cluster-topology.md). So it has no `ops.<host>` origin at all, and its administration is not an edge concern.
+A component with several UIs gets one origin. SeaweedFS routes only its admin UI, and its production instance runs outside the cluster, per [ADR-0200](0200-cluster-topology.md), with no `ops.<host>` origin.
 
 ### Why the `ops.` label exists
 
@@ -698,15 +607,7 @@ The `ops.` segment is the mechanism that makes `one operator login, isolated fro
 
 **Default: one parent-scoped session cookie**, shared across the apex and every ops origin. This is accepted because every origin under `<host>` is first-party and edge-gated. **Per-tool authorization and a required second factor on the ops tier enforce tier isolation, not the cookie scope.** A compromised non-operator product session that reaches an ops origin is still denied by the dashboard gate.
 
-**The property traded away deliberately is token-level isolation.** The browser sends the session token across the whole subtree. So an XSS on the high-surface product origin can ride the session of an *operator* into the ops tools. The product-origin CSP of [ADR-0400](0400-frontend.md) is the compensating control.
-
-**This is the highest-severity accepted risk of the platform.** Its properties:
-
-- The impact is every ops tool that an operator can reach, which is the control surface of the cluster.
-- The likelihood is the XSS posture of the product origin.
-- The compensating control is a header, not a boundary.
-
-[`docs/reference/risk-register.md`](../reference/risk-register.md) carries its severity.
+**The property traded away is token-level isolation.** An XSS on the product origin can ride an *operator's* session into the ops tools. The product CSP of [ADR-0400](0400-frontend.md) is the compensating control, a header and not a boundary. This is the highest-severity accepted risk of the platform, and [`docs/reference/risk-register.md`](../reference/risk-register.md) carries it.
 
 **Isolation of the token too is a deferred hardening.** The product cookie stays host-only on the apex. The ops tier mints its own scoped session through OIDC, behind one ops-tier auth proxy. The proxy is per tier, not per tool. One Kratos instance cannot issue two cookies with different scopes, and the apex cannot set a cookie on the sibling subtree. So OIDC is the mechanism.
 
@@ -724,12 +625,7 @@ The `ops.` segment is the mechanism that makes `one operator login, isolated fro
 
 ### Content placement: the SEO axis against the trust axis
 
-Two independent axes decide where a surface lives. This rule prevents the mistake of treating them as one.
-
-- **Discoverability favours an apex subdirectory.** Google states that it treats subdomains and subdirectories the same for ranking, so this is not a ranking claim. A subdirectory keeps one host, one certificate, and one analytics property. It is also same-origin with `/api`, and this lets a `try it` console work without CORS.
-- **Trust isolation favours a separate origin.** That is a browser guarantee, not a preference.
-
-They conflict only for anonymous content, and one rule resolves the conflict: **the first axis applies only to surfaces that are both anonymous and indexable. Anything behind a login is `noindex`, and trust alone decides its placement.**
+Discoverability favours an apex subdirectory: one host, one certificate, and same-origin with `/api`. Trust isolation favours a separate origin. **Discoverability decides only for surfaces that are anonymous and indexable. Anything behind a login is `noindex`, and trust alone decides its placement.**
 
 | Surface | Placement | Deciding axis |
 | --- | --- | --- |
@@ -760,67 +656,49 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 
 ### Single sign-on for the operator consoles
 
-**Offboarding is one action for every console behind the ops gate.** Each one is reached only through the gate, so it signs people in with their Kratos identity, per *A tool behind the ops gate* above. When one Kratos identity is deactivated, access to all of them ends at once.
+**Offboarding is one action for every console behind the ops gate**, because each signs people in with their Kratos identity. **The forge is the exception.** It runs outside the cluster and the ops gate, per [ADR-0116](0116-forge-and-pipelines.md), so it keeps one local account for each person.
 
-**The forge is the exception.** It runs outside the cluster and outside the ops gate, per [ADR-0116](0116-forge-and-pipelines.md). So it keeps one local account for each person, and offboarding is two actions: the Kratos identity and the forge account.
-
-**The deferred fix is OIDC from the identity stack in the tree, not a new component.** Kratos is the identity source, and Ory Hydra is the OIDC provider that the forge consumes. Hydra runs in the `public` api mode.
+**The deferred fix is OIDC from Hydra and Kratos, already in the tree.**
 
 | Option | Verdict |
 | --- | --- |
-| **Hydra and Kratos, already in the tree** | **Chosen.** No new component, no second identity source, and one offboarding action *(reasoned)* |
-| Authentik | The best admin experience in the field, and the wrong shape here. It is a second identity system beside Kratos. So every person exists twice, and offboarding becomes two actions: the problem stated again, not solved. It also brings its own PostgreSQL and Redis |
-| Zitadel | A live candidate for this slot. The objections to it are about custom login UIs and config-as-code for *application* identity, and neither applies to hosted-login OIDC. It still loses on the same count as Authentik: a second source of people |
-| Keycloak | The same duplication, on a JVM, with realms and mappers to learn |
-| Authelia | A tiny footprint, and a forward-auth model that this platform already has in Oathkeeper. It replaces a component and does not add single sign-on |
+| **Hydra and Kratos, already in the tree** | **Chosen.** No new component and no second identity source *(reasoned)* |
+| Authentik, Zitadel, Keycloak | Each is a second source of people beside Kratos, so offboarding stays two actions |
+| Authelia | A forward-auth model that Oathkeeper already provides. It adds no single sign-on |
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | an offboarding leaves a forge account active |
-| **Seam** | ✓ Hydra runs in the `public` api mode. Its consent URL `/auth/consent` needs a page in the frontend first. Forgejo adds an OIDC auth source with no data change, and an existing account links to its Kratos identity at its next login |
-| **Cost if adopted late** | each person keeps a separate forge password, and offboarding is two actions: the Kratos identity and the forge account |
+| **Seam** | ✓ Hydra runs in the `public` api mode. Its consent URL `/auth/consent` needs a page in the frontend first. Forgejo adds an OIDC auth source with no data change |
+| **Cost if adopted late** | each person keeps a separate forge password, and offboarding is two actions |
 
-**OIDC moves the forge's web login into the cluster's failure domain.** Hydra and Kratos run in the cluster, and the forge runs outside it. After a cluster loss, only the forge's break-glass admin signs in to its web UI. Git over SSH does not change.
-
-**A local admin account is a break-glass credential.** Grafana, Argo CD, and the forge each keep an internal admin that a Kratos deactivation does not reach. So the local admin of each is a **break-glass credential in the secret store**, per [ADR-0202](0202-secrets.md), not a per-person account. It is one credential to rotate, and nobody's personal login.
+OIDC moves the forge's web login into the cluster's failure domain. After a cluster loss, only the forge's break-glass admin signs in to its web UI. Grafana, Argo CD, and the forge each keep an internal admin that a Kratos deactivation does not reach. Each is a break-glass credential in the secret store, per [ADR-0202](0202-secrets.md), not a personal account.
 
 ## Consequences
 
 ### Positive
 
-- Login UI freedom: the sign-in surface is the product's own, and there is no fight against vendor templates.
-- One way to get a token for human or machine identity.
-- Authz is a single coherent model from day one. There is no deferred migration and no per-service RBAC table.
-- Schema in files, tests in files, a CLI for debugging, and GitOps for everything.
-- Safe for services in other languages: auth integration is a protocol contract, so escape-hatch services take part on equal terms.
-- Authz-relevant mutations go through Temporal, so the structure contains the dual-write risk.
-- One identity shape across the platform, and service handlers are auth-free.
-- The edge validator is one Go binary from a family that the team already operates. There is no Redis, no plugin runtime, and no gateway codegen.
-- JWT validation lives at one hardened chokepoint. It is not duplicated into every service.
-- Each tier is a separate origin. So an ops dashboard cannot read or script the product app, and a product-side XSS cannot script an ops tool. The browser enforces this, not a convention.
-- Each ops tool is also isolated from the others: CSP, headers, rate limits, and storage are per origin.
-- Tools that resist path hosting are each served at a clean root, with no base-path fights.
-- A logged-in session does not imply tool access.
-- Argo CD, Temporal, and the SeaweedFS admin UI each have an auth-gated URL.
+- The sign-in surface is the product's own, with no fight against vendor templates.
+- One identity shape for browsers, machines, and services, so handlers are auth-free and JWT validation lives at one chokepoint.
+- Authz is one model from day one, with no per-service RBAC table and no deferred migration.
+- Identity schemas, authz models, tests, and clients are files, applied through GitOps.
+- Auth is a protocol contract, so a service in another language takes part on equal terms.
+- Each tier, and each ops tool, is a separate origin. The browser enforces the isolation, and a logged-in session implies no tool access.
 
 ### Negative and Risks
 
-- **Kratos, Oathkeeper, and OpenFGA run on day one** for internal-only projects, plus the `orgs` service. Accepted. The constraints are headless login and ReBAC, both from day one, and they make consolidation impossible without compromise. NetworkPolicy replaces the service-to-service token, and this removes a validation path from every service.
-- **To build B2B organisations on Kratos is real work.** Accepted. The alternative costs the UI requirement.
-- **Dual-write discipline must be enforced.** A direct write that skips the workflow is a silent authz bug. Lint, a review checklist, and integration tests mitigate it. The tests assert the OpenFGA state after every workflow.
-- **ASVS L2 is a design claim, not a test result.** No job proves it, so it holds only as far as the security standing records an examination. Its value: a reviewer has a named checklist instead of a private sense of what secure means.
-- **L2 is not the bar that every deployment needs.** A regulated project raises it and records the delta in its own ADR. It does not edit this one.
-- **The first operator is a shared credential until someone retires it.** Every holder of an age key for the environment can read its password. Before the first login, that reader can also enrol the second factor. So the first login happens directly after bootstrap, and the account is retired when named operators exist.
-- **The coarse ops gate is a claim, not a policy check.** An operator whose access should end keeps it until their session expires or someone removes the flag. This is accepted deliberately, so the dashboards survive an authz outage.
-- **Internal header trust rests on NetworkPolicy.** A misconfigured policy lets a pod spoof `X-User-Id`. Default-deny in the service template mitigates this, and Hubble flows are the audit surface, per [ADR-0200](0200-cluster-topology.md). This is the recorded deviation from NIST SP 800-207 above, not an unexamined gap. The SPIFFE seam exists to convert this one property.
-- **A route allowlist puts Cilium's Envoy on the path of a limited caller.** A restart of `cilium-envoy` on a node fails the calls that cross it for a short time.
-- **No edge schema validation.** Generated in-service validation from the same spec mitigates this. Internal calls bypass the edge anyway, so the service is the only point that sees every request.
-- **Per-API-key quotas are not available by default.** Accepted. A project adds them when a monetised public API is real.
-- **Oathkeeper is one more component to operate.** Accepted. It shares the Ory operational model.
-- **A second wildcard certificate and deeper DNS.** cert-manager handles it, and it adds moving parts.
-- **No token-level tier isolation in the default model.** Accepted while every origin is first-party. Per-tool authorization, operator MFA, and the product CSP are the compensating controls. The OIDC upgrade closes the gap.
-- **Subdomain-takeover hygiene matters more.** Dangling ops DNS must not be left open to a claim.
-- **The ops tier depends on one edge auth path.** Its failure locks operators out of every dashboard at once. This is why break-glass is a written procedure, not improvisation. See [`docs/guide/break-glass.md`](../guide/break-glass.md).
+- **Kratos, Oathkeeper, OpenFGA, and `orgs` run on day one**, even for an internal-only project. Headless login and ReBAC from day one require them.
+- **B2B organisations on Kratos are real work.** The alternative costs the UI requirement.
+- **Dual-write discipline must be enforced.** A direct write that skips the workflow is a silent authz bug. Lint, review, and integration tests that assert the OpenFGA state mitigate it.
+- **ASVS L2 is a design target, not a test result.** A regulated project raises it in its own ADR.
+- **The first operator is a shared credential until someone retires it.** Every holder of the environment's age key can read its password, so the first login happens right after bootstrap.
+- **The coarse ops gate is a claim, not a policy check.** An operator keeps access until the session ends or the flag goes, so the dashboards survive an authz outage.
+- **Internal header trust rests on NetworkPolicy.** A misconfigured policy lets a pod spoof `X-User-Id`. Default-deny and Hubble flows mitigate it, and the SPIFFE seam converts it.
+- **A route allowlist puts Cilium's Envoy on the path of a limited caller.** A restart of `cilium-envoy` fails calls across that node for a short time.
+- **No edge schema validation, and no per-API-key quotas by default.** In-service validation covers the first, and a project adds the second when it bills for the API.
+- **Two wildcard certificates and deeper DNS.** Dangling ops DNS must not be left open to a claim.
+- **No token-level tier isolation by default.** Per-tool authorization, operator MFA, and the product CSP compensate, and the OIDC upgrade closes the gap.
+- **The ops tier depends on one edge auth path.** Its failure locks operators out of every dashboard, so break-glass is a written procedure, per [`docs/guide/break-glass.md`](../guide/break-glass.md).
 
 ## Rules
 
@@ -850,6 +728,7 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 - A simple instance uses an L1 schema, which is the first-class default. L2 and L3 grow the same schema on the same engine.
 - The edge validates tokens once, with the algorithm pinned and `iss`, `aud`, and `exp` checked. Services do not validate tokens. `(CI: lint-auth-inline; ref: RFC 8725)`
 - Identity is carried as `X-User-Id`, `X-Org-Id`, and `X-Roles`. The edge injects these headers, and internal calls forward them unchanged. Services read identity only from these headers. `(CI: lint-authz)`
+- The admin console names the operator behind each call in `X-Acting-User`. A service reads it only when `X-User-Id` is `admin-console`, and its log line of the request names that operator.
 - Service-to-service calls carry no token. Shared secrets, HMAC schemes, and per-call machine tokens are not used.
 - Auth configuration is canonical only at `infra/auth/*`. File injection delivers it to charts. It is never hand-copied inline into the values of a chart. `(CI: ci-gen)`
 - Ingress is Traefik with TLS from cert-manager over ACME DNS-01. Oathkeeper sits behind it as the edge identity filter. There is no API-management gateway. `(ref: RFC 8555)`
@@ -871,7 +750,7 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 - A caller that a service limits to some of its routes is listed in `networkPolicy.allowFromRoutes`, and only with operations that the spec marks `x-audience: cluster`. The caller is not also in `allowFrom`. `(CI: lint-l7-routes)`
 - A service that performs a monetary mutation limits its east-west callers to routes.
 - A product rule in `infra/auth/oathkeeper/access-rules.json` names a host of at most three labels, so an ops host matches only its own rule. A host pattern of `<**>` makes Oathkeeper answer `500` for any ops path that starts with an API prefix.
-- Each surface belongs to exactly one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](0701-product-design-and-discovery.md).
+- Each surface belongs to only one tier: product on the apex, ops tooling on `*.ops.<host>`, and first-party team tools on `{tool}.<host>`. A team tool signs people in through the forge and never reads the product session cookie. No operator dashboard is served from a product path, and no product surface from an `ops.` subdomain. A design preview is an ops tool, per [ADR-0701](0701-product-design-and-discovery.md).
 - The public API reference is an apex subdirectory, `/docs/api`. A partner credential dashboard, when it exists, is on its own subdomain.
 - Anonymous, indexable, first-party content is served from an apex subdirectory. A subdomain is used only for a distinct trust boundary, never only because a surface is public.
 - The public API docs portal is anonymous. Only credential management is authenticated.

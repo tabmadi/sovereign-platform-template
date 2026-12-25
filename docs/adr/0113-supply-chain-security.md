@@ -1,9 +1,7 @@
 # ADR-0113: Supply-Chain Security
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0205](0205-environment-parity.md), [ADR-0207](0207-cluster-storage.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0207](0207-cluster-storage.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Images are signed with cosign, carry SBOM and provenance attestations, are verified at admission, and live in one zot for each environment.
 
 ## Context
@@ -202,7 +200,7 @@ The reason is egress surface, not registry performance. Without a mirror, every 
 | **The `sync` extension of zot in `onDemand` mode, filled before the cluster** | **Chosen.** zot is already the registry, so this is configuration, not a component. One instance serves every upstream *(reasoned)* |
 | `onDemand` alone, filled by the own pulls of the cluster | zot copies a whole image before it answers the manifest request that triggered it. So a cold pull costs tens of seconds. A bring-up asks for all its images at once. zot saturates, and every pull passes the containerd deadline. The pods back off while zot keeps caching images that nothing waits for. Most pods of a full tier sit in `ImagePullBackOff` against a registry that answers correctly. Re-derive this by emptying the cache directory and running `cluster-up` *(measured)* |
 | A push-filled mirror | It needs a list of images derived from the charts, and a hand-maintained list goes stale. An image that nobody adds falls back to the upstream, and the mirror bought nothing. A derivation that does not render the chart cannot see an image behind a conditional in that chart |
-| `registry:2` as a pull-through cache | It proxies exactly **one** upstream per instance, so each upstream is another registry to run |
+| `registry:2` as a pull-through cache | It proxies only **one** upstream per instance, so each upstream is another registry to run |
 | Per-node proxy configuration, no mirror | It is the same configuration repeated once per puller. Every copy must be right, and no copy says so when it is wrong |
 
 **The local tiers run the same registry, as a host container.** The mirror on a laptop is zot, not a second product. So a developer gets the mirroring described above, and the image path is not a place where the environments differ, per [ADR-0205](0205-environment-parity.md). It sits beside the cluster, not inside it. The in-cluster instance stores its images in the object store. So it cannot serve the images that the pods of the object store need to start. Two deltas are local-only, and both are properties of a throwaway host container:
@@ -274,7 +272,7 @@ This reduces the number of layers that need a proxy. It does not remove the prox
 - A fixable HIGH or CRITICAL vulnerability fails the required `scan` check of a pull request, and `ci-sign` refuses to sign an image that has one. Neither the registry nor the cluster scans. `(CI: ci-scan, ci-sign)`
 - The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment.
 - Kyverno rejects at admission any first-party image that lacks a valid signature, SBOM attestation, or provenance attestation, and any image referenced by a floating tag. `(enforced: Kyverno)`
-- All images are digest-pinned, per [ADR-0112](0112-release-and-versioning.md). `(CI: lint-floating-tags; enforced: Kyverno)`
+- Every first-party image runs pinned by digest, per [ADR-0112](0112-release-and-versioning.md). CI rejects a moving tag, and a prod values file that sets a tag with no digest. `(CI: lint-floating-tags; enforced: Kyverno)`
 - The one exception is the design image of [ADR-0701](0701-product-design-and-discovery.md). Its manifest names the commit tag `pr-<n>-<sha>`, and admission verifies its signature and pins the pod to that digest. `(enforced: Kyverno)`
 - A `design/` image runs only in a `design-pr-<n>` namespace. `(enforced: Kyverno)`
 - Third-party images are pinned by digest and allow-listed. Their upstream signatures are not verified. `(CI: lint-image-allowlist; enforced: Kyverno)`

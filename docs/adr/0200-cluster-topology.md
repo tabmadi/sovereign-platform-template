@@ -1,8 +1,6 @@
 # ADR-0200: Cluster Topology and Hosting
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0111](0111-monorepo.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0207](0207-cluster-storage.md), [ADR-0208](0208-hypervisor-host.md), [ADR-0300](0300-data.md), [ADR-0401](0401-internal-admin.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Production runs upstream Kubernetes on Talos, with three nodes per environment on plain compute instances that the project provisions or receives.
 

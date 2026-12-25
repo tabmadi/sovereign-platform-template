@@ -101,7 +101,7 @@ Compare like with like: the same profile, the same seed size, and the same tier.
 
 ### The Prometheus side of a baseline is not durable
 
-On the local tier, Prometheus's TSDB is an `emptyDir`, per the POC floor of ADR-0500. So **any rollout of the observability chart destroys all metric history.** `just cluster-add observability` and `cluster-down` both delete it at once, with no warning. A resource or capacity comparison that queries earlier numbers from Prometheus fails. It fails exactly when you redeploy to apply the change under measurement.
+On the local tier, Prometheus's TSDB is an `emptyDir`, per the POC floor of ADR-0500. So **any rollout of the observability chart destroys all metric history.** `just cluster-add observability` and `cluster-down` both delete it at once, with no warning. A resource or capacity comparison that queries earlier numbers from Prometheus fails. It fails at the moment you redeploy to apply the change under measurement.
 
 The `test/perf/results/*.json` summaries are files, and they survive. For this reason, they are the authoritative record. Copy them to a safe place before a redeploy. Write the peaks of each pod into the PR or the values comment. Do not expect to query them again.
 

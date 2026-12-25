@@ -1,8 +1,6 @@
 # ADR-0302: Durable Execution with Temporal
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0201](0201-gitops.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md)
 - **Decides:** Temporal is the durable-execution layer and the default async primitive, with five criteria deciding what earns a workflow.
 
@@ -36,7 +34,7 @@ Without one durable-execution platform, each problem grows its own machinery: ou
 | Restate | ordinary code, a similar model | its own embedded log | A simpler operational shape and a close model. It is younger, with fewer operators. The saga and long-timer ergonomics that this platform depends on are its newest part |
 | Cadence | the same as Temporal, its predecessor | Cassandra or a SQL store | No advantage over the project that followed it |
 | Netflix Conductor or Orkes Conductor | **a JSON DAG definition**, with workers in any language | Elasticsearch plus a persistence store | Fails driver 4: the workflow is a document, so the logic lives beside the code, not in it. The search dependency is also a second datastore |
-| Camunda 8 or Zeebe | **BPMN**, authored in a modeller | Elasticsearch or OpenSearch, plus brokers and gateways | The most capable engine here for a process that a non-engineer must read. That is not this platform's problem. BPMN is the exact failure of driver 4, and the component set is a platform of its own |
+| Camunda 8 or Zeebe | **BPMN**, authored in a modeller | Elasticsearch or OpenSearch, plus brokers and gateways | The most capable engine here for a process that a non-engineer must read. That is not this platform's problem. BPMN is the failure that driver 4 names, and the component set is a platform of its own |
 | Windmill, Inngest, DBOS | varies: scripts, functions, or a library over Postgres | varies | Lighter, and each answers a narrower part: scheduled scripts, event-driven functions, or single-database transactions. None covers cross-service sagas with timers, and that case is the reason for this ADR |
 | DIY: outbox, queue, cron, retry loops | four mechanisms | none new | It builds a weaker Temporal four times, once per service |
 | Kubernetes Jobs, CronJobs, Argo Workflows | pipeline DAGs | none new | Not business workflows. Kept for pure infrastructure tasks |

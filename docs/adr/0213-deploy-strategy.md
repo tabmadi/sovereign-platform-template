@@ -1,9 +1,7 @@
 # ADR-0213: Deploy Strategy
 
 - **Status:** Accepted
-- **Date:** 2026-12-05
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md)
 - **Decides:** A server rolls to a new version by adding capacity first and draining old pods, and a canary waits for its trigger.
 
 ## Context
@@ -17,8 +15,6 @@ Three facts shape the decision:
 - **Two versions always run together during a rollout.** The migration `initContainer` runs in the first new pod, so the old pods serve requests against the new schema.
 - **Pod removal and traffic removal are not one event.** When a pod starts to terminate, the endpoint change reaches Traefik and Cilium a moment later. A process that exits at once refuses the requests that arrive in that gap.
 - **A pod can be ready and still wrong.** A readiness probe proves that the process serves and its dependencies answer. It does not prove that the new code is correct.
-
-The chart sets no `strategy` on the server `Deployment`, so it gets the Kubernetes defaults. The server exits on `SIGTERM` after `http.Server.Shutdown`, with no drain delay.
 
 Feature flags are a separate concern. They split a release from a deploy inside one version, and [ADR-0400](0400-frontend.md) owns them for the frontend.
 
@@ -35,7 +31,7 @@ Feature flags are a separate concern. They split a release from a deploy inside 
 | Option | 1 No failed request | 2 Bad version gets no traffic, git rollback | 3 Floor cost | 4 Network of record | 5 Same in every environment | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
 | Recreate | no. Every old pod stops before a new pod is ready | yes | none | yes | yes | Rejected on driver 1. It is downtime by design |
-| Rolling update with the Kubernetes defaults | no. The termination gap refuses requests, and from four replicas the default `maxUnavailable` removes capacity | yes | none | yes | yes | Rejected on driver 1. It is the state before this ADR |
+| Rolling update with the Kubernetes defaults | no. The termination gap refuses requests, and from four replicas the default `maxUnavailable` removes capacity | yes | none | yes | yes | Rejected on driver 1 |
 | **Rolling update that only adds capacity, with a drain delay and a minimum ready time** | **yes. No old pod stops before its replacement is ready, and each old pod drains before it exits** | **yes. A new pod that never turns ready stalls the rollout, and the old pods keep serving** | **none. Kubernetes and the chart only** | **yes** | **yes** | **Chosen** |
 | Blue-green with Argo Rollouts | yes | the switch back is instant, but the schema already moved, so it is not a full rollback | a controller, its CRDs, and twice the pods during a release | yes. It switches the Service selector | yes | Rejected on driver 3. Its gain is the instant switch back, and the shared database takes most of that gain away |
 | Canary with Argo Rollouts, Traefik weights, and Prometheus analysis | yes, and it also limits the damage of a version that is ready but wrong | yes. Analysis aborts the rollout on its own | a controller, its CRDs, and one analysis template per service | yes. Traefik weighted services need no mesh | no. Dev and staging carry too little traffic for the analysis to see a signal | **Deferred**, on the trigger below. It is the strongest option for a ready but wrong version |
@@ -83,9 +79,9 @@ An old pod leaves in this order:
 
 | Value | Setting |
 | --- | --- |
-| Drain delay | `10s`. It covers the endpoint change on its way to Traefik and Cilium |
-| Shutdown timeout | `10s`, in `cmd/server` of each service |
-| `terminationGracePeriodSeconds` | the drain delay plus the shutdown timeout plus a buffer. The chart derives it, the same way as for the worker in [ADR-0302](0302-temporal.md) |
+| Drain delay | `10s`, the chart value `server.drainSeconds`. It covers the endpoint change on its way to Traefik and Cilium |
+| Shutdown timeout | `10s`, in `cmd/server` of each service. The chart value `server.shutdownTimeoutSeconds` matches it |
+| `terminationGracePeriodSeconds` | the drain delay plus the shutdown timeout plus the buffer `server.terminationGraceBufferSeconds`. The chart derives it, the same way as for the worker in [ADR-0302](0302-temporal.md) |
 
 `Shutdown` does not wait for a hijacked connection. A service with WebSockets or other long-lived streams registers a close function with `RegisterOnShutdown`, so each client reconnects to a new pod.
 

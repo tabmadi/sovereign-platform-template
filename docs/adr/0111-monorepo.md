@@ -1,9 +1,7 @@
 # ADR-0111: Monorepo Structure and Build
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0103](0103-tasks.md), [ADR-0104](0104-formatters-and-linters.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0115](0115-work-tracking.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0206](0206-cluster-networking.md), [ADR-0208](0208-hypervisor-host.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0401](0401-internal-admin.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md), [ADR-0602](0602-behaviour-requirements.md), [ADR-0700](0700-analytics.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0103](0103-tasks.md), [ADR-0104](0104-formatters-and-linters.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md), [ADR-0602](0602-behaviour-requirements.md)
 - **Decides:** One repository, one Go module, the recipe names of the platform, and affected-detection deciding what the image jobs build.
 
 ## Context
@@ -218,7 +216,7 @@ The `appVersion` of a chart names the release that it deploys. Renovate moves an
 | `arg:<file>:<name>` | the default of an `ARG` in a Dockerfile |
 | `none` | absent, because the chart is our own and has no upstream release |
 
-Floating tags are forbidden in Dockerfiles, Helm values, and workflows. A floating tag is `latest`, `stable`, `main`, or an unpinned major. A tool-version change is a normal PR. So anyone who clones at any SHA reproduces the exact toolchain that built it.
+Floating tags are forbidden in Dockerfiles, Helm values, and workflows. A floating tag is `latest`, `stable`, `main`, or an unpinned major. A tool-version change is a normal PR. So anyone who clones at any SHA reproduces the same toolchain that built it.
 
 ### One Go module
 

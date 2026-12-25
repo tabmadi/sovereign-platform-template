@@ -46,18 +46,18 @@ This is the inventory to price against a provider. Multiply each row by the numb
 - the workflow engine
 - the identity provider
 
-Sovereignty removes these fees, and they are the honest other side of the floor. A comparison that prices the floor and leaves them out is not a comparison.
+Sovereignty removes these fees, and they are the other side of the floor. A comparison that prices the floor and leaves them out is not a comparison.
 
 ## The row that is not infrastructure
 
-**Operator attention is the scarce resource, and it is the largest line item.** [`../operational-surface.md`](../operational-surface.md) lists the recurring obligation and the failure-response requirement of every component. Those columns are the labour half of this bill. A cost model can price instances and leave these columns out. Sovereignty then looks cheapest exactly where it costs the most: a small team, few services, and the same fixed floor.
+**Operator attention is the scarce resource, and it is the largest line item.** [`../operational-surface.md`](../operational-surface.md) lists the recurring obligation and the failure-response requirement of every component. Those columns are the labour half of this bill. A cost model can price instances and leave these columns out. Sovereignty then looks cheapest where it costs the most: a small team, few services, and the same fixed floor.
 
 The useful ratio is not cost per month. It is **platform work against product work**. With many services the ratio is comfortable. With a handful of services it comes close to one to one, per [ADR-0000](../adr/0000-foundations.md). Fewer services make the platform heavier in proportion, and no infrastructure line item shows this.
 
 ## Using this
 
 1. Price the inventory above with your provider, for each environment.
-2. Add the removed per-seat fees as a credit, honestly. Include the ones that a smaller team would not have bought.
+2. Add the removed per-seat fees as a credit. Count only the fees that your team would pay, and leave out the ones that a smaller team would not buy.
 3. Add up the obligation columns in [`../operational-surface.md`](../operational-surface.md) against your own coverage hours.
 4. Compare against [`../adoption-path.md`](../adoption-path.md) Band 2. It is ranked by **capacity returned per unit of sovereignty conceded**. This is the same unit as step 3, not step 1.
 

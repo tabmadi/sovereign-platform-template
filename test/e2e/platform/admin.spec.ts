@@ -186,7 +186,7 @@ test.describe("admin ops dashboard", () => {
       { path: "/charges", control: "Amount", role: "text" }, // list-only table header
       { path: "/refundCharge", control: "Refund charge", role: "button" }, // action form
       { path: "/cancelOrder", control: "Cancel order", role: "button" }, // action form
-      { path: "/endIdentitySessions", control: "End identity sessions", role: "button" }, // action form, AUZ-014
+      { path: "/endIdentitySessions", control: "End identity sessions", role: "button" }, // action form
     ];
 
     for (const p of pages) {

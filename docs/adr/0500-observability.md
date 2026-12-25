@@ -1,9 +1,7 @@
 # ADR-0500: Observability
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0201](0201-gitops.md), [ADR-0206](0206-cluster-networking.md), [ADR-0207](0207-cluster-storage.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** Every service sends all four signals to Grafana through one `obs.Init` call, errors group by fingerprint, and each operator UI answers one question.
 
 ## Context
@@ -17,7 +15,7 @@ This ADR decides four things:
 - how the signals are collected
 - what a service author must do
 
-**The requirement of zero work per service is load-bearing.** Without it, observability falls behind the fleet and never catches up. A new service does not need a new collector pipeline, a new dashboard, or a new alert.
+**Observability depends on zero work per service.** Without it, observability falls behind the fleet and never catches up. A new service does not need a new collector pipeline, a new dashboard, or a new alert.
 
 ## Decision drivers
 
@@ -64,7 +62,7 @@ The table above chose a stack. Each member was also compared with the strongest 
 | --- | --- | --- | --- |
 | **OTel Collector as a DaemonSet** | one per node | at the node, from the kubelet | **Chosen.** Every service emits to `localhost:4317`. So the destination is a collector concern, not an application concern *(reasoned)* |
 | DaemonSet and a gateway Deployment | one per node, and a tier | as above | The right shape once spans must be held to sample on outcome. It is the deferral below, and adding it changes no service |
-| A gateway Deployment only | one tier | **no.** The collector is off-node, so the workload must send pod attributes | Every service then owns resource-attribute correctness. Driver 3 removes exactly that |
+| A gateway Deployment only | one tier | **no.** The collector is off-node, so the workload must send pod attributes | Every service then owns resource-attribute correctness. Driver 3 removes that |
 | Grafana Alloy for everything | one per node | yes | It already runs for `pprof` scraping, and it is a Grafana distribution of the same collector. Using it for OTLP too trades the vendor-neutral collector for a vendor's build, against driver 2 |
 | Vector | one per node | yes for logs | Good at logs, but not an OTLP-native path for traces or profiles. So it covers one signal of four |
 | Direct from SDK to backend | none | in each service | Every service learns every backend's address and protocol. A backend change becomes a fleet-wide redeploy |
@@ -102,7 +100,7 @@ func main() {
 5. Serves `/livez` and `/readyz` on the admin port.
 6. Returns a shutdown function that flushes all signals.
 
-**Liveness never checks dependencies.** So a short dependency failure takes the pod out of Service rotation through `/readyz`, **without** a restart. The shared dependency wiring registers its own checks. So each service gets exactly the checks for the dependencies it opens, with no per-service code. Servers probe both endpoints. Workers probe liveness only.
+**Liveness never checks dependencies.** So a short dependency failure takes the pod out of Service rotation through `/readyz`, **without** a restart. The shared dependency wiring registers its own checks. So each service gets only the checks for the dependencies it opens, with no per-service code. Servers probe both endpoints. Workers probe liveness only.
 
 Service authors never touch the OTel SDK. Custom spans and counters go through `obs` helpers.
 
@@ -325,7 +323,7 @@ Both candidate feeds fail by structure, so no Grafana service-map dashboard is b
 | Lens, or its OpenLens build | no, it is a desktop application | An install and credentials per workstation. So access comes from handing out kubeconfigs, not from an edge session |
 | Skooner | yes | A lighter in-cluster dashboard. It uses a service-account token model, not forward-auth, and has fewer maintainers than the chosen option |
 | Kubernetes Dashboard | yes | Its token-handling design and its CVE history are unwanted on an ops origin |
-| `kubectl` alone, the honest baseline | no | Cluster credentials on a workstation answer every question that Headlamp answers. That is the distribution problem: one credential per workstation, not one origin behind the edge, per [ADR-0304](0304-identity-and-authorization.md) |
+| `kubectl` alone, the baseline | no | Cluster credentials on a workstation answer every question that Headlamp answers. That is the distribution problem: one credential per workstation, not one origin behind the edge, per [ADR-0304](0304-identity-and-authorization.md) |
 
 ### Decision
 
@@ -452,7 +450,7 @@ Drivers 6 and 4 of this ADR hold here: an error must reach its trace, its logs, 
 | Highlight.io | ClickHouse and its own services | the same island | Apache-2.0 | Open and capable, with session replay. It is a second observability platform next to the Grafana stack. The backend table above already refused that consolidation when it rejected SigNoz |
 | [Bugsink](https://github.com/bugsink/bugsink) | one service and its database | a copied trace id, by hand | Polyform Shield: source-available, non-compete | The same shape as the row above, with a smaller footprint. Its licence is recorded, and it does not disqualify the tool, per principle 4. GlitchTip is MIT and has the longer operating history. That is the whole difference |
 | Sentry SaaS, Bugsnag, Rollbar | none | the same island | proprietary | Fails principle 3, and stack traces are the payload most likely to carry user data. It would join the swap list of [ADR-0000](0000-foundations.md), not the floor |
-| Do nothing | none | native | none | The honest baseline. Errors stay findable but cannot be grouped. A fault that fires all the time looks the same as a fault that fired once |
+| Do nothing | none | native | none | The baseline. Errors stay findable but cannot be grouped. A fault that fires all the time looks the same as a fault that fired once |
 
 Sources:
 

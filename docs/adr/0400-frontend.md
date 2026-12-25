@@ -1,9 +1,7 @@
 # ADR-0400: Frontend Stack and Conventions
 
 - **Status:** Accepted
-- **Date:** 2026-12-14
-- **Deciders:** Platform team
-- **Related:** [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0002](0002-tool-adoption.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0201](0201-gitops.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md), [ADR-0700](0700-analytics.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** One Next.js app with route groups, server components by default, and `shadcn/ui` on Tailwind wired CSS-first, with every screen reading its data through one seam.
 
 ## Context
@@ -46,7 +44,7 @@ Every option below is MIT and can be self-hosted as a container. So the importan
 | SvelteKit | server load functions, compiled output, the smallest bundles | none. Adapters target plain Node | Svelte, whose creator works for **Vercel** | The best bundle sizes in the field. It is not React, so the console of [ADR-0401](0401-internal-admin.md), the component library, and the hiring pool all change with it |
 | Nuxt | Vue, with server routes through Nitro | none. Nitro targets a plain Node server | Nuxt is MIT and independently governed. **Vercel acquired NuxtLabs in 2025** | The same as SvelteKit: a different component ecosystem, with no gain the panel can name. On driver 5, choosing it does not move away from Vercel |
 | Astro | islands, static by default | none | Astro Technology Company | Correct for the landing routes and wrong for the panel. Adopting it means two frameworks, against driver 1 |
-| A single-page app and a separate static site | none | none | not applicable | The honest baseline. It has two build pipelines and two deploy targets, and the API credential can live only in the browser |
+| A single-page app and a separate static site | none | none | not applicable | The baseline. It has two build pipelines and two deploy targets, and the API credential can live only in the browser |
 
 Sources:
 
@@ -68,7 +66,7 @@ By exit cost, this is Tier 1, per [ADR-0002](0002-tool-adoption.md). It is the d
 | Mantine | an installed package | a component API, not source. Edits are props and overrides, not markup | its own, good | MIT | A complete library with its own styling engine. That is a second engine next to Tailwind, against principle 5 |
 | Park UI | vendored as source, over Ark UI | similar to the choice, with a smaller ecosystem | Ark UI underneath | MIT | The closest structural match. Its primitive layer is younger, and much less is written about it |
 | Material UI | an installed package | theme objects and `sx`, and the markup belongs to the library | its own, mature | MIT | It carries a strong visual language that a product design system then fights. Emotion is a second styling engine |
-| Radix or React Aria and hand-written components | ours | the highest, because we wrote it | the primitives' | MIT or Apache-2.0 | The honest baseline. The chosen option is this baseline *plus* the components. Choosing the baseline means authoring the design system, which is the work the chosen option buys |
+| Radix or React Aria and hand-written components | ours | the highest, because we wrote it | the primitives' | MIT or Apache-2.0 | The baseline. The chosen option is this baseline *plus* the components. Choosing the baseline means authoring the design system, which is the work the chosen option buys |
 
 Sources:
 
@@ -88,7 +86,7 @@ By exit cost, this is Tier 2, per [ADR-0002](0002-tool-adoption.md). The message
 | react-i18next | works, through a provider and a client boundary | written by hand | ICU through a plugin | The most widely deployed i18n library in React. Its server model here is a provider that it was not designed for. Adopting it means we own the routing and the split between server and client |
 | Lingui | supported, with a compile step | written by hand | ICU, compiled to a runtime format | The best extraction in the field: messages come out of the source, not a catalogue kept by hand. It also adds a macro or compiler step to a build that this repo keeps free of one |
 | Next's own `i18n` config | none, because it is a Pages Router feature | yes, and only there | none | Not available. It is listed because a reader expects to find it. The App Router replaced it with nothing |
-| A hand-written dictionary and a hook | whatever we write | written by hand | whatever we write | The honest baseline. It is about 200 lines and no dependency. It stops being cheap at the first plural, the first date, and the first reader who needs `fa` |
+| A hand-written dictionary and a hook | whatever we write | written by hand | whatever we write | The baseline. It is about 200 lines and no dependency. It stops being cheap at the first plural, the first date, and the first reader who needs `fa` |
 
 Sources:
 
@@ -107,7 +105,7 @@ Sources:
 | Renderer of the internal projection | **None. The route group serves the projection as one file. The public contract uses RapiDoc, per [ADR-0303](0303-api-contracts-and-lifecycle.md)** | Scalar embeds a Vue app and an AI SDK in the React app. Redoc's request console is behind a paywall. A docs platform, such as Fern or Mintlify, is a separate stateful service that duplicates the SDK codegen |
 | Access-denial UI | **the framework's `unauthorized.js` and `forbidden.js` interrupts** | An error boundary carries no status, misses the return path of a Server Action, and shows every denial as a crash. A per-page check is the same branch written once per route, and the forgotten one fails silently |
 | Feature flags | **OpenFeature SDK, noop provider** | Vercel `flags` is specific to a hosting platform and wrong for an in-cluster server |
-| Component catalogue | **an in-repo kitchen-sink route**, which also shows the brand | Storybook is useful, but it is not load-bearing with one app. Design is authored in the repository, so there is no second place to see a primitive. So the route is the catalogue, not a copy of one. The deferral below holds the condition |
+| Component catalogue | **an in-repo kitchen-sink route**, which also shows the brand | Storybook is useful, but nothing depends on it with one app. Design is authored in the repository, so there is no second place to see a primitive. So the route is the catalogue, not a copy of one. The deferral below holds the condition |
 | Server-state fetching | **TanStack Query** for client-side reads | With RSC only, every interactive refetch becomes a route transition. SWR is lighter, but it lacks the mutation and invalidation model that the panel uses |
 | Client state | **None. URL state uses `nuqs`, and other state stays in the component tree** | Zustand, Jotai, and Valtio each add a store that the panel does not need. XState is a modelling commitment for flows with real state. Redux and MobX are larger still |
 | Forms | **`react-hook-form`** | TanStack Form is the closer competitor, and it is younger. Conform is server-action-first, which couples form code to one framework's action model |
@@ -137,7 +135,7 @@ The `server-fetch` directory has **no barrel**. Client code imports the client e
 
 ### Styling
 
-The app follows shadcn/ui's integration exactly, so a component that the CLI fetches works without change.
+The app follows shadcn/ui's integration as written, so a component that the CLI fetches works without change.
 
 | Element | Decision |
 | --- | --- |
@@ -151,7 +149,7 @@ Token edits are PRs. `lint-contrast` scores the pairs on both palettes before a 
 
 ### Code layout: one app, no first-party packages
 
-The frontend code has exactly one consumer. Route groups are folders in that app, with one bundle and one `node_modules`. They are not independent build targets.
+The frontend code has only one consumer. Route groups are folders in that app, with one bundle and one `node_modules`. They are not independent build targets.
 
 **A workspace package is worth its cost only for a second consumer, a generated artifact, or a contract shared with Go.** A shared contract is the TypeScript half of a Go library. The pair checks against the same vectors, so the two languages cannot drift apart. Splitting any other single-consumer code into packages gains nothing and costs real ceremony:
 
@@ -200,7 +198,7 @@ Localisation is enforced from day one, because the retrofit is the expensive ver
 
 **The proxy resolves the locale.** next-intl ships a middleware that does the job well, but it owns the rewrite. `src/proxy.ts` also owns the rewrite: it stamps a per-request CSP nonce onto the headers of the rewritten request, per [ADR-0304](0304-identity-and-authorization.md). Two middlewares cannot both rewrite one request, and the response of a second middleware discards those headers. The auth redirects settle the question. A German reader whose session expired belongs on `/de/auth/login`. Only code that already knows the locale can build that URL. The matching is *not* written by hand: `Accept-Language` is parsed and matched with the same library that next-intl uses inside.
 
-**The locale comes from `next/root-params`, not from `setRequestLocale`.** Four files render in every route's shell and receive no props: `loading.tsx`, `not-found.tsx`, `forbidden.tsx`, and `unauthorized.tsx`. They carry copy, so they read messages. next-intl caches its resolved configuration on the **first** call in a request. With `setRequestLocale`, the shell that renders first pins every later message on the page to the default locale. `/de` then serves German markup with English copy. `setRequestLocale` in a layout cannot prevent this, because a file with no props has no locale to pass. Root params are readable anywhere in the render. They fix the correctness bug and also keep prerendering per locale. Upstream deprecates `setRequestLocale` in favour of exactly this.
+**The locale comes from `next/root-params`, not from `setRequestLocale`.** Four files render in every route's shell and receive no props: `loading.tsx`, `not-found.tsx`, `forbidden.tsx`, and `unauthorized.tsx`. They carry copy, so they read messages. next-intl caches its resolved configuration on the **first** call in a request. With `setRequestLocale`, the shell that renders first pins every later message on the page to the default locale. `/de` then serves German markup with English copy. `setRequestLocale` in a layout cannot prevent this, because a file with no props has no locale to pass. Root params are readable anywhere in the render. They fix the correctness bug and also keep prerendering per locale. Upstream deprecates `setRequestLocale` in favour of this.
 
 **A catch-all under the segment**, `[locale]/[...rest]`, turns an unmatched path into a `notFound()` inside the locale tree. Without it, such a path falls out of the segment to Next's own built-in 404. That page is unstyled and English for every reader.
 
@@ -332,7 +330,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - **A third locale is a third translation of every string.** That is the cost of the decision, not a defect in it. `lint-i18n` shows it at the gate, not on a reader's screen.
 - **RTL support means every new class is logical.** `lint-i18n -- -fix` catches and fixes the mechanical cases. Some layouts are wrong only when mirrored, such as an icon that must not flip or a chart axis. No linter judges those.
 - **A green axe run is not WCAG conformance.** Automated scanning catches only the part of the success criteria that a machine can check. A tool cannot detect the rest: useful alt text, a sensible reading order, and whether a keyboard can complete a flow. The AA claim depends on correct primitives and on the keyboard pass. The gate only prevents regressions in the part a machine can see.
-- **AA is claimed for first-party surfaces and refused for vendored ones.** A user who needs it meets an accessible product panel and an inaccessible Grafana. This is honest, not good. It is the direct cost of not building operator tooling.
+- **AA is claimed for first-party surfaces and refused for vendored ones.** A user who needs it meets an accessible product panel and an inaccessible Grafana. This states the gap and does not close it. It is the direct cost of not building operator tooling.
 - **The Lighthouse thresholds move with the speed of the machine that runs them.** A comparison of two runs is valid only when one session measured both. `environment.benchmarkIndex` in each report shows whether that is true.
 - **The 401 page carries no `WWW-Authenticate` header**, which [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2) requires for a 401. No registered scheme names a login form, and a `Basic` challenge opens the browser's own credential dialog in place of the form. The mitigation is that the header has no consumer on this surface. A browser with a cookie reaches the page, not a client that could act on a challenge. The form that carries information is [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750#section-3) `Bearer error="invalid_token"`. It belongs to `/api`, where a client holds a refreshable token.
 - **A Server Action is an implicit endpoint.** What the function accepts defines its surface, not a spec. So it is limited to single-service mutations, and it never becomes an ad-hoc API for another consumer.

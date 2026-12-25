@@ -10,18 +10,7 @@ Every ADR has a **Decides** line in its header. It is one declarative sentence t
 
 Numbers come in **blocks of a hundred, one block per layer**. Inside a block, numbers are sequential. The first two digits give the layer, so a new ADR goes into its block without renumbering the set. The gaps are deliberate.
 
-**A number names one topic.** [`adr-numbers.md`](../reference/adr-numbers.md) gives each number below 1000 one slug and one topic. A number from 1000 up is local to this repo.
-
-| Block | Layer |
-| --- | --- |
-| `00xx` | Foundations and conventions |
-| `01xx` | Repository and delivery |
-| `02xx` | Infrastructure |
-| `03xx` | Application platform |
-| `04xx` | Interfaces |
-| `05xx` | Observability |
-| `06xx` | Development loop |
-| `07xx` | Product |
+**A number names one topic.** [`adr-numbers.md`](../reference/adr-numbers.md) gives each number below 1000 one slug and one topic, and it holds the map of the blocks. A number from 1000 up is local to this repo.
 
 Each layer has a hundred slots, not ten, so a layer can grow without renumbering the set. The index below is the set. This page does not count the ADRs in a block, so a new ADR changes one table only.
 
@@ -35,16 +24,16 @@ Each layer has a hundred slots, not ten, so a layer can grow without renumbering
 | [0001](0001-documentation-conventions.md) | Documentation Conventions | How docs, ADRs, logs, CLI output, and code comments are written |
 | [0002](0002-tool-adoption.md) | Tool Adoption and Comparison Requirement | The three exit-cost tiers, the depth of comparison each owes, and the tool register |
 | [0003](0003-naming-and-identifiers.md) | Naming and Identifiers | The resource slug grammar, entity identifiers, and casing per surface |
-| [0004](0004-periodic-review.md) | Periodic Review | The repo reviews itself in seven fixed stages, and each stage removes before it adds |
+| [0004](0004-periodic-review.md) | Periodic review | The repo reviews itself in seven fixed stages, and each stage removes before it adds |
 
 ### 01xx: Repository and delivery
 
-The shared toolchain is 0100 to 0109. This repo adds its own toolchain from 0110.
+The shared toolchain is 0100 to 0105. This repo adds its own toolchain from 0110.
 
 | ADR | Title | Decides |
 | --- | --- | --- |
 | [0100](0100-toolchain.md) | Toolchain | Nix with flakes pins every tool and runs every check, through tabkit |
-| [0101](0101-source-control-and-ci.md) | Source Control and CI | The git hooks, commit checks, secret scan, issue conventions, labels, and CI gate |
+| [0101](0101-source-control-and-ci.md) | Source Control and CI | Git hooks and the Actions runner of the forge run `just ci`, cocogitto checks every title, gitleaks blocks secrets, and two files hold the labels |
 | [0102](0102-dependency-updates.md) | Dependency Updates | Renovate proposes every update, and the CI gate decides |
 | [0103](0103-tasks.md) | Tasks | `just` runs every task, and the six recipe names are a contract |
 | [0104](0104-formatters-and-linters.md) | Formatters and Linters | One formatter for each file type, each with a check, and every tool config in `.config/` |
@@ -71,6 +60,7 @@ The shared toolchain is 0100 to 0109. This repo adds its own toolchain from 0110
 | [0207](0207-cluster-storage.md) | Cluster Storage and Backups | Node-local volumes, one object store everywhere, and where backups live |
 | [0208](0208-hypervisor-host.md) | Hypervisor Host | NixOS on the owned machine, its VMs, its network, its install, and its rollback |
 | [0213](0213-deploy-strategy.md) | Deploy Strategy | How the pods of a new version take over from the old ones, and when a canary is adopted |
+| [0214](0214-dns-zone.md) | DNS Zone as Code | Every DNS record declared in `infra/dns/` and applied with dnscontrol |
 
 ### 03xx: Application platform
 

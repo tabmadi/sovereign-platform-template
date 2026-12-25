@@ -1,9 +1,7 @@
 # ADR-0000: Platform Foundations
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
-- **Related:** [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md)
+- **Related:** [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0203](0203-policy-enforcement.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0206](0206-cluster-networking.md), [ADR-0207](0207-cluster-storage.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0307](0307-outbound-email.md), [ADR-0401](0401-internal-admin.md), [ADR-0500](0500-observability.md), [ADR-0502](0502-alerting-and-on-call.md), [ADR-0600](0600-local-development-loop.md), [ADR-0602](0602-behaviour-requirements.md)
 - **Decides:** This platform sits at decomposition-high, sovereignty-maximal, and stakes-high, and ten anchored principles with a recorded comparison admit every tool.
 
 ## Purpose
@@ -125,7 +123,7 @@ The principles below decide everything else in this repo. Every later ADR is che
 
 **The test for a place on this list:** a principle earns its place only if it has **rejected something we wanted**. A statement that cannot name a casualty is a virtue statement, not a criterion. It does not belong here.
 
-Each principle is **anchored** to an external standard, or is marked **local** where no standard applies. The distinction is load-bearing. A borrowed criterion survives a new debate, and a house rule is debated again every year. A reader can tell which is which without asking.
+Each principle is **anchored** to an external standard, or is marked **local** where no standard applies. The distinction decides how long a rule lasts. A borrowed criterion survives a new debate, and a house rule is debated again every year. A reader can tell which is which without asking.
 
 ### Selection: how a tool gets in
 
@@ -261,7 +259,7 @@ A deferral **with a seam** is additive: a later adoption changes configuration, 
 
 ### When to write an ADR
 
-An ADR is written when a decision is **load-bearing for more than one service** or **hard to reverse**. Examples:
+An ADR is written when **more than one service depends on a decision** or the decision is **hard to reverse**. Examples:
 
 - The choice or replacement of a platform-wide tool: a database, gateway, IdP, or observability backend.
 - The definition of a cross-service contract: auth headers, the error format, or the workflow handle shape.
@@ -362,7 +360,7 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 | **tier** | a *trust tier* of URLs, per [ADR-0304](0304-identity-and-authorization.md), and a *component tier*, per [`docs/operational-surface.md`](../operational-surface.md) |
 | **gate** | an *access gate*, such as the sign-in gate or the ops gate, per [ADR-0304](0304-identity-and-authorization.md) |
 
-- **Axis position**: this platform's load-bearing assumption, set in *Thesis* above: **A high, B maximal, C high**.
+- **Axis position**: the assumption that this platform's decisions rest on, set in *Thesis* above: **A high, B maximal, C high**.
 - **Seam**: a pre-built slot that a deferred capability drops into without restructuring. A deferral with a seam is additive. A deferral without one is a bet.
 - **Anchor**: the external standard that a principle rests on. A principle without one is marked **local**.
 - **Trigger**: the observable condition that makes a deferred capability due. A deferral states one, or it is indefinite.
@@ -371,7 +369,7 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 - **Ceiling**: the point where an approach stops working. A ceiling is stated as a trigger, never as a limit that is quietly tolerated.
 - **Escape hatch**: a sanctioned, bounded exception to a default. It names what is permitted and where. An unbounded escape hatch is a second default.
 - **Island**: a bounded region that runs something other than the platform default: a language, a runtime, or a signal store. An island pins its own tools and does not widen the exception around it.
-- **Load-bearing**: a fact that the decision rests on. If the fact is removed, the decision changes. A fact that survives removal is context.
+- **Deciding fact**: a fact that the decision rests on. If the fact is removed, the decision changes. A fact that survives removal is context.
 - **First-class**: served by the default path, not by a special case beside it.
 - **Tier**: a *local tier*, the inner loop or the full tier, per [ADR-0600](0600-local-development-loop.md).
 - **Gate**: a *CI gate*, a check that a change must pass, per [ADR-0116](0116-forge-and-pipelines.md).
@@ -400,7 +398,7 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 
 ### Negative and Risks
 
-- **The axis positions are the load-bearing assumption.** A system that sits much lower on axis A or B needs a new evaluation of several later ADRs. This risk is acknowledged and not mitigated. *Moving down axis B* above exists so that the new evaluation is guided, not improvised.
+- **Every later decision rests on the axis positions.** A system that sits much lower on axis A or B needs a new evaluation of several later ADRs. This risk is acknowledged and not mitigated. *Moving down axis B* above exists so that the new evaluation is guided, not improvised.
 - **The list is longer than most people hold in their head.** Two facts mitigate this. Most principles are anchored to standards that a reader may already know. Every principle names what it rejected, and a criterion with a casualty is easier to recall than an abstraction.
 - Strong opinions reduce flexibility. A team that needs to deviate justifies the deviation in a new ADR.
 

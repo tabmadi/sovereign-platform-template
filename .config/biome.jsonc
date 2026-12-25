@@ -27,7 +27,7 @@
       "!**/libs/ts/schemas/*.ts",
       "**/libs/ts/schemas/index.test.ts",
       "!**/apps/admin/_generated",
-      // The configuration language of dnscontrol, per ADR-0206. It is JavaScript in syntax only: its globals belong to the tool.
+      // The configuration language of dnscontrol, per ADR-0214. It is JavaScript in syntax only: its globals belong to the tool.
       "!**/infra/dns/dnsconfig.js",
       // tabkit-ops gen-openapi-public generates the merged devportal spec projections. ci-gen drift-checks them.
       "!**/apps/frontend/public/devportal",
@@ -144,6 +144,11 @@
     },
   },
   "overrides": [
+    {
+      // Colour values live only in the token file, per ADR-0701. A hex literal in any other stylesheet of the frontend is a token that escaped.
+      "includes": ["**/apps/frontend/src/**/*.css", "!**/apps/frontend/src/styles/theme.css"],
+      "linter": { "rules": { "style": { "noHexColors": "error" } } },
+    },
     {
       // libs/ts/id packs a 128-bit value into 26 base32 characters, five bits at a time, per ADR-0003.
       // Bitwise operators and an index counter are correct here. The rules that ban them target React code.

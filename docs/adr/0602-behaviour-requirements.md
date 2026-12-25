@@ -1,16 +1,14 @@
 # ADR-0602: Behaviour Requirements
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** A service's behaviour is a list of EARS requirements with IDs in its `requirements.md`, and a test that CI finds cites each one.
 
 ## Context
 
-Three questions about a service have a home. An ADR says why the platform works as it does. The OpenAPI spec says the exact shape of every request and response, per [ADR-0303](0303-api-contracts-and-lifecycle.md). A guide says how to do a task. The fourth question has no home: what a service must do. Examples are which caller gets a 403, and what a failed charge leaves behind.
+Three questions about a service have a home. An ADR says why the platform works as it does. The OpenAPI spec says the shape of every request and response, per [ADR-0303](0303-api-contracts-and-lifecycle.md). A guide says how to do a task. The fourth question has no home: what a service must do. Examples are which caller gets a 403, and what a failed charge leaves behind.
 
-Today that answer lives in handler code, in test names, and in the head of the person who wrote them. A human reader and a coding agent both rebuild it from the code before each change. They rebuild it differently, and a change that breaks an unstated rule passes review because nobody wrote the rule down.
+Without this decision, that answer lives in handler code, in test names, and in the head of the person who wrote them. A human reader and a coding agent both rebuild it from the code before each change. They rebuild it differently, and a change that breaks an unstated rule passes review because nobody wrote the rule down.
 
 An ADR is the wrong home for it. An ADR is stable law about the platform. Service behaviour changes with every feature, and one service's behaviour binds no other service, per [ADR-0000](0000-foundations.md).
 
@@ -76,7 +74,7 @@ Each artefact answers one question, and a requirement does not repeat another ar
 | --- | --- |
 | Why does the platform work this way | the ADR |
 | What must the service do | the requirement |
-| What exact shape does the request have | `openapi.yaml` |
+| What shape does the request have | `openapi.yaml` |
 | How does a person do a task | `docs/guide/` |
 
 A requirement states observable behaviour: a status code, a state change, an order of effects, or what a failure leaves behind. A requirement that restates a field, a type, or a format of the contract is deleted.
@@ -138,14 +136,14 @@ A new service starts from `services/_template/requirements.md`. Its placeholder 
 
 - Behaviour lives in a `requirements.md` beside its code, or in a file under `docs/requirements/`. Behaviour across parts lives in `docs/requirements/`. `(CI: lint-prose)`
 - A requirement is one table row: its ID, then one EARS sentence in the present tense. `(CI: lint-prose)`
+- An EARS sentence starts with `The`, `When`, `While`, `If`, or `Where`. `(CI: lint-prose)`
 - Each requirements file declares one prefix of two to four capital letters, and no two files share it. `(CI: lint-prose)`
 - An ID is the prefix, a hyphen, and three digits, and it is unique in the repo. `(CI: lint-prose)`
 - An ID names one meaning. A requirement whose meaning changes gets a new ID, and a retired ID is not used again.
 - Every requirement has a test that cites its ID in the test name, and every cited ID exists. `(CI: lint-prose)`
-- A requirement states observable behaviour. It does not restate the shape of the data or the reason of an ADR.
 - A pull request that changes behaviour changes the requirements, the tests, and the code together. No proposal, plan, or task file is committed.
 - What a service must do is written in `services/<name>/requirements.md`. What a journey across services must do is written in `docs/requirements/<journey>.md`. `(CI: lint-service-contract)`
-- A requirement uses one EARS pattern, in the present tense, and starts with `The`, `When`, `While`, `If`, or `Where`. `(CI: lint-prose)`
-- A requirement states observable behaviour. It does not restate a field, a type, or a format of the OpenAPI spec, or the reason for an ADR.
+- A requirement states observable behaviour. It does not restate the shape of the data or the reason of an ADR.
+- A requirement does not restate a field, a type, or a format of the OpenAPI spec.
 - A test cites a requirement by its ID in the test name: a Go subtest or case name, or a Playwright tag. A Go test function with no subtest cites it in its doc comment.
 - No file outside `services/_template/` uses the prefix `TPL`. `(CI: lint-prose)`

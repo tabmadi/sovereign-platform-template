@@ -1,14 +1,12 @@
 # ADR-0701: Product Design and Discovery
 
 - **Status:** Accepted
-- **Date:** 2026-09-19
-- **Deciders:** Platform team
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0205](0205-environment-parity.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md), [ADR-0700](0700-analytics.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md), [ADR-0602](0602-behaviour-requirements.md)
 - **Decides:** Design is authored in this repository against one data seam, and product research is dated evidence that binds nothing until an ADR cites it.
 
 ## Context
 
-On any product, two kinds of work come before code: finding what to build, and deciding how it looks. Neither had a home here. The ADR set pinned the frontend stack and the testing gates. It also named an external design tool as the source of truth for the visual design. This platform has no path to receive a hand-off from that tool.
+On any product, two kinds of work come before code: finding what to build, and deciding how it looks. Without a decision, neither has a home. An external design tool as source of truth has no path into this repository.
 
 This ADR decides three things:
 
@@ -32,7 +30,7 @@ The question is where design is authored. By exit cost this is Tier 2, per [ADR-
 
 | Option | Cost of the first screen | 2 Cost of the tenth redesign | 1 How a design becomes code | Verdict |
 | --- | --- | --- | --- | --- |
-| **In this repository, at the screen's final URL** | a route, its fixtures, and the gates that already run | the same as the first: branch, edit, preview | it is already code *(reasoned)* | **Chosen.** Driver 2 is the whole decision. This is the only option where the second year costs the same as the first week |
+| **In this repository, at the screen's final URL** | a route, its fixtures, and the gates that already run | the same as the first: branch, edit, preview | it is already code *(reasoned)* | **Chosen.** Driver 2 decides. This is the only option where the second year costs the same as the first week |
 | An external design tool, handed over | the lowest, with no toolchain at all | low in the tool, then paid again in translation, every time | a person reads the file and writes markup that is close to it | **The runner-up, on the first half of driver 1 only.** Every screen is authored twice, and the copies diverge. The platform also cannot gate what it cannot read |
 | A separate prototype repository | the lowest of the three in week one: an empty repo and no gates | **the highest.** The components have diverged and the brand has changed. A new mock of a mature product is a rewrite | a port: markup is translated and tokens are matched again | Loses on driver 2, which describes most of a product's life |
 | A prototype app or route group inside this repository | low | low | a file move and new wiring | The closest to the choice. The difference is a permanent exception zone in every gate. The data seam gives the same result without one |
@@ -41,7 +39,7 @@ Sources:
 
 - [Figma Dev Mode](https://www.figma.com/dev-mode/), [Storybook](https://storybook.js.org/docs), [Penpot](https://penpot.app/).
 
-**The chosen option's cost is not zero.** Sketching happens under strict TypeScript, Biome, and an axe scan. A throwaway sketch has none of these. This cost is accepted. The accessibility gates change layout decisions at the point where the change is still free. A hand-off lets exactly this class of defect through.
+**The chosen option's cost is not zero.** Sketching happens under strict TypeScript, Biome, and an axe scan. A throwaway sketch has none of these. This cost is accepted. The accessibility gates change layout decisions at the point where the change is still free. A hand-off lets this class of defect through.
 
 ## Decision
 
@@ -69,14 +67,7 @@ A screen under design differs from a finished screen only in where its data come
 | The production guard | that module throws when the switch is set in a production build. This fails the build during prerender. The one exception is the design build below, which also sets `NEXT_PUBLIC_DESIGN_BUILD=1` |
 | Enforcement | `noRestrictedImports` in `biome.jsonc`. Nothing under `app/` or `components/` imports `server-fetch`, a generated SDK, or a fixture |
 
-To promote a designed screen:
-
-1. Point the seam at the service.
-2. Key its copy in every message catalogue.
-3. Add the journey to the axe suite.
-4. Take a visual baseline.
-
-The markup does not change, because it was never a translation.
+[docs/guide/designing-a-screen.md](../guide/designing-a-screen.md) holds the steps that promote a designed screen, with the axe suite and the visual baseline of [ADR-0601](0601-testing-strategy.md). The markup does not change, because it was never a translation.
 
 ### From an accepted design to production
 
@@ -91,8 +82,6 @@ An accepted design merges. The design PR does not wait for its backend, because 
 The backend PR that adds the endpoint also types the fixture from the generated SDK and removes the marker, per [ADR-0303](0303-api-contracts-and-lifecycle.md). A fixture is one more caller. When the shapes differ, that PR fixes the fixture data, as it fixes any other caller.
 
 The frontend then promotes the page and removes the `designOnly()` call. The code holds the state, not the tracker. `lint-fixtures` lists every design-only page, and `just release` prints that list before it tags. A design-only page answers 404 in production, so the list never blocks a release.
-
-**Two designs are compared as two design previews** of the real application. There is no menu of mock screens, and no prototype route to delete before launch.
 
 **Two designs are compared as two design previews** of the real application. There is no menu of mock screens, and no prototype route to delete before launch.
 
@@ -114,13 +103,13 @@ A reviewer opens a pull request's design at its own URL and clicks through it be
 
 A fork's code runs here, so the namespace is a sandbox. Its pods reach nothing but DNS. The edge strips the session cookie before the request reaches the pod. It also replaces the page's Content Security Policy with one that allows no other origin. Admission keeps a `design/` image out of every other namespace, per [ADR-0113](0113-supply-chain-security.md). A push after the label rebuilds the preview with no second review. The sandbox bounds that code, and the maintainer removes the label to stop it.
 
-Screenshots attached to the pull request were rejected. A picture cannot be clicked, and the artifact upload of the forge refuses them, per `infra/helm/platform/forgejo/values.yaml`. The full-platform preview of [ADR-0205](0205-environment-parity.md) stays for smoke tests. It is too large to keep for the life of a pull request.
+Screenshots attached to the pull request were rejected. A picture cannot be clicked. The full-platform preview of [ADR-0205](0205-environment-parity.md) stays for smoke tests. It is too large to keep for the life of a pull request.
 
 ### Product research is evidence
 
 Research lives in `docs/research/`, and it is a genre of its own: dated observations of the outside world, with sources. It is not a decision, and it has no authority. A research document is never the reason for a change. A finding becomes binding when an ADR cites it in its Context. From then on, the decision is the law, not the evidence, per [ADR-0001](0001-documentation-conventions.md).
 
-The repo holds only that directory's README and a starting file. A product adds the files it needs, and no file is required. Examples are:
+The repo ships no file in that directory. A product adds the files it needs, and no file is required. Examples are:
 
 - landscape
 - terminology
@@ -153,14 +142,14 @@ Who the product serves, the problem, the outcome, the scope, the positioning, an
 | The `17xx` ADRs alone, with no current page | Rejected. A reader puts the product together from many ADRs *(reasoned)* |
 | **`1700-product.md`, updated by each later product ADR** | **Chosen.** One current page, and each change still has its own ADR *(reasoned)* |
 
-**A document from a client, a regulator, or a provider lives in `docs/research/sources/`, word for word.** Each original sits beside its translation, and the original wins when they differ. A change corrects only a translation error or removes a credential. The linters skip this folder and no other. A summary in `docs/research/` gives each requirement of a source an ID and the section it came from, so an ADR can cite it.
+**A document from a client, a regulator, or a provider lives in `docs/research/sources/`, word for word.** Each original sits beside its translation, and the original wins when they differ. A change corrects only a translation error or removes a credential. tabkit and rumdl skip this folder. A summary in `docs/research/` gives each requirement of a source an ID and the section it came from, so an ADR can cite it.
 
 | Option | Verdict |
 | --- | --- |
 | Rewrite each translation in Simple English | Rejected. The rewrite changes the words of the source, and a reader cannot trust it as a copy *(reasoned)* |
 | Keep only the originals | Rejected. Coding agents and most readers need a translation of a source in another language *(reasoned)* |
 | Keep the sources outside the repo | Rejected. [ADR-0001](0001-documentation-conventions.md) bans a link to an untracked file *(reasoned)* |
-| **Keep each original and its translation word for word, and the linters skip the folder** | **Chosen.** ADR-0001 exempts a text adopted word for word from a third party *(reasoned)* |
+| **Keep each original and its translation word for word, and the prose linters skip the folder** | **Chosen.** ADR-0001 exempts a text adopted word for word from a third party *(reasoned)* |
 
 **The words the product adopts live in `docs/reference/glossary.md`.** Each row holds a term, its meaning, and the words not to use for it, like the preferred and deprecated terms of ISO 10241-1. Research records the words of a domain as it finds them. Only the glossary adopts one.
 
@@ -181,11 +170,11 @@ Who the product serves, the problem, the outcome, the scope, the positioning, an
 
 ### Negative and Risks
 
-- **Sketching is slower than in a throwaway.** Strict types, Biome, and the axe scan all apply. This is accepted, and the options table states the trade: the port step disappears completely.
+- **Sketching is slower than in a throwaway.** Strict types, Biome, and the axe scan all apply. This is accepted, and the options table states the trade: the port step disappears.
 - **The seam decays as soon as a screen bypasses it.** A screen wired straight to the SDK can never be designed against a fixture again. The import restriction mitigates this: it fails `lint-ts`, so review does not have to catch it.
 - **`1700-product.md` changes after it is accepted,** unlike other ADRs in the MADR practice. The gain is one current page of the product. Git keeps each earlier version.
-- **The linters do not check a source,** so a style fault in a translation stays.
-- **A fixture looks exactly like real data.** That makes it useful, and it also makes a shipped fixture invisible. The build-time guard mitigates this, not discipline.
+- **The prose linters do not check a source,** so a style fault in a translation stays.
+- **A fixture looks like real data.** That makes it useful, and it also makes a shipped fixture invisible. The build-time guard mitigates this, not discipline.
 - **A design preview runs a fork's code under the parent host.** The sandbox removes its network, the session cookie, and its calls to other origins. Its script can still set a cookie for the parent host. The maintainer's reading of the code before the label is the control for that, and for every push after it.
 - **Research goes stale without a signal.** A competitor's UI changes without notice. The only mitigation is the `as-of` line on every research document. This is a convention, and nothing enforces it.
 - **`docs/research/` can stay empty for the life of a project.** This is accepted. An empty optional directory costs one line in an index. The alternative is six files about someone else's product.
@@ -193,7 +182,7 @@ Who the product serves, the problem, the outcome, the scope, the positioning, an
 ## Rules
 
 - Design is authored in this repository. No external design tool is a source of truth, and no file outside the repository specifies a screen.
-- The design system's values live only in `apps/frontend/src/styles/theme.css`. What the roles are for lives only in [docs/brand.md](../brand.md). `(CI: lint-contrast)`
+- The design system's values live only in `apps/frontend/src/styles/theme.css`. What the roles are for lives only in [docs/brand.md](../brand.md).
 - A screen reads and writes through `src/lib/data/`. It does not import `src/lib/server-fetch/`, a generated SDK, or `src/fixtures/` directly. `(CI: lint-ts)`
 - Fixtures are deterministic: no `Math.random()`, and no `new Date()` evaluated at render.
 - Every value exported from `src/fixtures/*.ts` ends with `satisfies <T>`, and `T` is imported from `@sdks/*`. `(CI: lint-fixtures)`
@@ -211,8 +200,8 @@ Who the product serves, the problem, the outcome, the scope, the positioning, an
 - A design-preview pod reaches nothing but DNS. `(enforced: NetworkPolicy design-preview)`
 - Product research lives in `docs/research/` and carries an `as-of` date and its sources. It binds nothing until an ADR cites it.
 - A product decision is an ADR in the `17xx` block: who the product serves, the problem, the outcome, the scope, and the price. It cites the research behind it.
-- `1700-product.md` states who the product serves, the problem, the scope, and the main flow. A product ADR that changes one of them updates it in the same change.
-- A document from a client, a regulator, or a provider lives word for word in `docs/research/sources/`, beside its translation, and the original wins. The linters skip that folder and no other.
-- The words the product adopts live in `docs/reference/glossary.md`, each with its meaning and the words not to use.
+- A product that has `1700-product.md` states in it who the product serves, the problem, the scope, and the main flow. A product ADR that changes one of them updates it in the same change.
+- A document from a client, a regulator, or a provider lives word for word in `docs/research/sources/`, beside its translation, and the original wins. tabkit and rumdl skip that folder.
+- A product that adopts words keeps them in `docs/reference/glossary.md`, each with its meaning and the words not to use.
 - No research document is mandatory, and none is generated into a repo that did not ask for it.
 - Third-party screenshots and copy kept as research are not reachable from any public surface.

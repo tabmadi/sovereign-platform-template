@@ -1,8 +1,6 @@
 # ADR-0002: Tool Adoption and Comparison Requirement
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md)
 - **Decides:** Exit cost sorts every tool into three tiers, each tier owes a fixed depth of recorded comparison, and one register lists every tool.
 
@@ -16,10 +14,10 @@ This ADR sets the tiers, the depth each tier owes, the single register, and the 
 
 ## Decision drivers
 
-1. **Depth follows exit cost, not interest.** Principle 4 of [ADR-0000](0000-foundations.md) already measures adoption by what abandonment costs. The record applies that measure to itself: the effort to write a comparison is proportional to the effort to act on it later.
+1. **Depth follows exit cost, not interest.** Principle 4 of [ADR-0000](0000-foundations.md) measures adoption by what abandonment costs. The record applies that measure to itself: the effort to write a comparison is proportional to the effort to act on it later.
 2. **A machine can check the record.** A rule that a reviewer applies from memory decays. A parse can tell whether a tool has a register row, and whether the ADR of that row holds a comparison table.
 3. **A comparison is evidence that an evaluation happened.** It lets a later reader argue the decision again correctly. That needs the losing options and what each one was judged on. A justification of the winner does not give that.
-4. **One home per fact.** [ADR-0001](0001-documentation-conventions.md) puts a fact in exactly one place. A tool's tier, licence, governing body, and maturity are one fact each. They belong together in one registry, not spread across the ADRs that use the tool.
+4. **One home per fact.** [ADR-0001](0001-documentation-conventions.md) puts a fact in one place. A tool's tier, licence, governing body, and maturity are one fact each. They belong together in one registry, not spread across the ADRs that use the tool.
 
 ## Considered options
 
@@ -28,9 +26,9 @@ This ADR sets the tiers, the depth each tier owes, the single register, and the 
 | Option | 1 What decides depth | Failure mode | Verdict |
 | --- | --- | --- | --- |
 | **Tiers by exit cost** | how long removal takes and what it touches | a tier assignment can be argued, and the argument is the useful part | **Chosen.** It is principle 4 applied to the record, so the same judgement produces both the adoption and its documentation *(reasoned)* |
-| Principle 7 alone, no tiers | the author | depth follows novelty and enthusiasm, and the boring expensive choice gets the thinnest record *(reasoned)* | The observed failure of the rule with no qualifier |
-| One depth for every tool | nothing | either every linter gets an ADR, or the database gets a line | Uniformity at the cost of the property that is measured |
-| Tiers by component tier: Core, Scale, Opt-in | operational obligation | independent of exit cost. An Opt-in library can need a rewrite to remove, and a Core component can be a chart swap | It measures the wrong axis. [`docs/operational-surface.md`](../operational-surface.md) keeps that tiering for its own purpose |
+| Principle 7 alone, no tiers | the author | depth follows novelty and enthusiasm, and the boring expensive choice gets the thinnest record *(reasoned)* | Rejected. The observed failure of the rule with no qualifier |
+| One depth for every tool | nothing | either every linter gets an ADR, or the database gets a line | Rejected. Uniformity at the cost of the property that is measured |
+| Tiers by component tier: Core, Scale, Opt-in | operational obligation | independent of exit cost. An Opt-in library can need a rewrite to remove, and a Core component can be a chart swap | Rejected. It measures the wrong axis. [`docs/operational-surface.md`](../operational-surface.md) keeps that tiering for its own purpose |
 | Weighted scoring matrix | a numeric total | it creates false precision from qualitative trade-offs, and the author chooses the weights after the answer is known | Rejected on the same grounds as scoring grids in [ADR-0001](0001-documentation-conventions.md) |
 
 Sources:
@@ -43,7 +41,7 @@ Sources:
 | --- | --- | --- |
 | **Comparison in the owning ADR, one register row per tool** | reading the decision, or the register | **Chosen.** The reasoning sits beside what it decides. The register answers `what is in here and why` in one file *(reasoned)* |
 | Register only, with no ADR table | the register | A row cannot carry what each option was judged on. The comparison becomes a list of names *(reasoned)* |
-| ADR only, no register | reading all of the ADRs | A tool with no ADR is invisible. That is the exact failure that principle 7 exists to catch |
+| ADR only, no register | reading all of the ADRs | A tool with no ADR is invisible. Principle 7 exists to catch that failure |
 | A separate document per comparison | a directory listing | It splits the decision from its reasoning, and [ADR-0001](0001-documentation-conventions.md) gives an ADR both |
 
 ## Decision
@@ -54,7 +52,7 @@ One question sets a tool's tier: **what does its removal cost, and what does it 
 
 | Tier | Exit cost | Touches | Owes |
 | --- | --- | --- | --- |
-| **1: structural** | months, and possibly customer data | the architecture, or state that must be migrated | a full comparison table in the owning ADR, a **named runner-up**, and a register row |
+| **1: structural** | months, and possibly user data | the architecture, or state that must be migrated | a full comparison table in the owning ADR, a **named runner-up**, and a register row |
 | **2: substitutable** | weeks | one interface, one chart, or the output of one generator | a short comparison table in the owning ADR, with the decisive question and the options that answered it differently, and a register row |
 | **3: library** | days | code inside one package or one build step | a register row that names what the tool was picked over |
 
@@ -69,12 +67,12 @@ A comparison cell that produces a verdict states where its claim comes from. The
 | Grade | Means | Obligation |
 | --- | --- | --- |
 | *(measured)* | a number that this platform produced | states its conditions and how to derive it again, per *Numbers* in [ADR-0001](0001-documentation-conventions.md) |
-| *(documented)* | read from the option's own documentation, licence, or governing body | carries a citation, because it can become false without notice. Load-bearing instances are dated in [`reference/upstream-status.md`](../reference/upstream-status.md) |
-| *(reasoned)* | follows from a property that this set already establishes | carries no citation. There is nothing external to check, and that is the purpose of the mark |
+| *(documented)* | read from the option's own documentation, licence, or governing body | carries a citation, because it can become false without notice. A claim that decides a Tier 1 or Tier 2 verdict is dated in [`upstream-status.md`](../reference/upstream-status.md) |
+| *(reasoned)* | follows from a property that this set establishes | carries no citation. There is nothing external to check, and that is the purpose of the mark |
 
 **Only the decisive cell is graded**: the one that the verdict rests on. A grade on every cell brings back the density that the tables exist to avoid. A reader who cannot tell which cell decided the row reads a table that has not finished deciding.
 
-The grade lets a reader argue the decision again correctly. A *(documented)* claim is checked again against upstream. A *(measured)* claim is run again. A *(reasoned)* claim is argued with. When the three are mixed, a stale table still reads as rigorous.
+The grade lets a reader argue the decision again correctly. A *(documented)* claim is checked again against upstream. A *(measured)* claim is run again. A *(reasoned)* claim is argued with. When the three are mixed, a stale table reads as rigorous.
 
 ### The register
 
@@ -119,4 +117,4 @@ It is not a second place for decisions. A row states facts about a tool and poin
 - Licence, governing body, and maturity are recorded for every tool and do not veto a choice.
 - The register row above a transitive dependency governs it. A direct dependency on one makes it a Tier 3 adoption and gives it a row.
 - A comparison is a table with prose cells, never a weighted scoring matrix.
-- A load-bearing *(documented)* claim is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md).
+- A *(documented)* claim that decides a Tier 1 or Tier 2 verdict is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md).

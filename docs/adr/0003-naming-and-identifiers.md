@@ -1,8 +1,6 @@
 # ADR-0003: Naming and Identifiers
 
 - **Status:** Accepted
-- **Date:** 2026-08-06
-- **Deciders:** Platform team
 - **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0300](0300-data.md), [ADR-0302](0302-temporal.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0500](0500-observability.md)
 - **Decides:** Every named resource derives from one dash-joined `{project}-{env}-{role}` slug, and every entity identifier is a UUIDv7 carried on the wire with a type prefix.
 
@@ -34,7 +32,7 @@ This ADR owns the **grammar and charset** of every name that the platform assign
 
 ## Decision drivers
 
-1. **File and console parity.** A name written in the repo is the exact string that the provider's console shows.
+1. **File and console parity.** A name written in the repo is the same string that the provider's console shows.
 2. **Provider agnostic.** The scheme rests on published standards, not on a survey of one set of providers. A project may run anywhere.
 3. **The project name is globally unique.** Each project picks a slug that is distinctive enough to stand alone in the global namespace of any provider. So no org prefix is ever needed.
 4. **Mechanical, not conditional.** The scheme applies with no judgement call per resource, per principle 5 of [ADR-0000](0000-foundations.md). A vocabulary that this ADR does not close is a vocabulary that the next engineer invents.
@@ -46,12 +44,12 @@ This ADR owns the **grammar and charset** of every name that the platform assign
 
 | Option | 1 File-console parity | 2 Provider agnostic | Verdict |
 | --- | --- | --- | --- |
-| **One slug on a standards-derived charset, plus one mechanical compact form** | exact | yes: the charset is RFC 1123, not a provider survey | **Chosen** *(reasoned)* |
-| One slug on the intersection of a named provider set | exact | no: the intersection changes when the provider set changes, and a template cannot name its provider set | Only a new survey of providers can derive it again, and nobody does that. The cap becomes folklore |
+| **One slug on a standards-derived charset, plus one mechanical compact form** | yes | yes: the charset is RFC 1123, not a provider survey | **Chosen** *(reasoned)* |
+| One slug on the intersection of a named provider set | yes | no: the intersection changes when the provider set changes, and a template cannot name its provider set | Only a new survey of providers can derive it again, and nobody does that. The cap becomes folklore |
 | Per-provider name variants | broken by construction | yes | Every name needs a translation table, and a grep across the boundary fails |
-| Org prefix on every name, such as `acme-corp-` | exact | yes | It spends characters of a tight budget on a constant, and the project slug already tells projects apart |
-| Descriptive per-resource suffixes on collision, such as `-eu` or `-2` | exact | yes | A meaningful suffix is itself a guess that can collide again. It brings back the per-resource judgement that this ADR removes |
-| Generated opaque names: a UUID, or a name the provider assigns | exact | yes | They are unreadable, so a command in the wrong context is invisible. That is the failure this ADR exists to prevent |
+| Org prefix on every name, such as `acme-corp-` | yes | yes | It spends characters of a tight budget on a constant, and the project slug already tells projects apart |
+| Descriptive per-resource suffixes on collision, such as `-eu` or `-2` | yes | yes | A meaningful suffix is itself a guess that can collide again. It brings back the per-resource judgement that this ADR removes |
+| Generated opaque names: a UUID, or a name the provider assigns | yes | yes | They are unreadable, so a command in the wrong context is invisible. That is the failure this ADR exists to prevent |
 
 Sources:
 
@@ -169,7 +167,7 @@ A name records what does not change for the life of the resource. This is the ru
 
 ### In-cluster names drop implied segments
 
-A single cluster holds exactly one project and one environment. So node hostnames and namespaces omit `{project}-{env}`. A node is `cp-1`, and a service namespace is its service name. The labels and resource attributes above hold the dropped segments. They are omitted, not lost.
+A single cluster holds only one project and one environment. So node hostnames and namespaces omit `{project}-{env}`. A node is `cp-1`, and a service namespace is its service name. The labels and resource attributes above hold the dropped segments. They are omitted, not lost.
 
 The full slug is required only where names **cross the cluster boundary**: provider resources, Kubernetes *context* names, SSH aliases, and `age` recipients. The operator already selected the context to be inside the cluster. The project name on every in-cluster object is noise.
 
