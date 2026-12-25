@@ -33,11 +33,19 @@ select
   name,
   created_at
 from items
-order by created_at desc limit 100
+where $1::uuid is null or id < $1::uuid
+order by id desc
+limit $2::bigint
 `
 
-func (q *Queries) ListItems(ctx context.Context) ([]Item, error) {
-	rows, err := q.db.Query(ctx, listItems)
+type ListItemsParams struct {
+	After    pgtype.UUID `json:"after"`
+	PageSize int64       `json:"page_size"`
+}
+
+// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+func (q *Queries) ListItems(ctx context.Context, arg ListItemsParams) ([]Item, error) {
+	rows, err := q.db.Query(ctx, listItems, arg.After, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}

@@ -120,3 +120,17 @@ parameters:
       type: string
       enum: ["2026-12-24"]
     example: "2026-12-24"
+  # Cursor paging, per ADR-0303. Every list takes these two, and answers one page of `items` with a `next_cursor`.
+  Limit:
+    name: limit
+    in: query
+    required: false
+    description: The most items in one page. A value above 100 is a 400.
+    schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    example: 20
+  Cursor:
+    name: cursor
+    in: query
+    required: false
+    description: The `next_cursor` of the page before. Absent for the first page.
+    schema: { type: string, minLength: 1, maxLength: 512 }

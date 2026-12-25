@@ -13,6 +13,7 @@ import (
 
 	"github.com/tabmadi/sovereign-platform-template/libs/go/apierr"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/id"
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	tmpl "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/_template"
 	"github.com/tabmadi/sovereign-platform-template/services/_template/internal/store"
 )
@@ -40,16 +41,25 @@ func mintID() (pgtype.UUID, error) {
 	return pgtype.UUID{Bytes: v.UUID(), Valid: true}, nil
 }
 
-func (h *Handlers) ListItems(ctx context.Context) ([]tmpl.Item, error) {
-	rows, err := h.q.ListItems(ctx)
+func (h *Handlers) ListItems(ctx context.Context, params tmpl.ListItemsParams) (*tmpl.ItemPage, error) {
+	limit := params.Limit.Or(paging.DefaultLimit)
+	after, err := paging.After("item", params.Cursor.Or(""))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := h.q.ListItems(ctx, store.ListItemsParams{After: after, PageSize: paging.Fetch(limit)})
 	if err != nil {
 		return nil, fmt.Errorf("list items: %w", err)
 	}
-	out := make([]tmpl.Item, 0, len(rows))
+	rows, more := paging.Rows(rows, limit)
+	page := &tmpl.ItemPage{Items: make([]tmpl.Item, 0, len(rows))}
 	for _, r := range rows {
-		out = append(out, tmpl.Item{ID: itemID(r.ID), Name: r.Name, CreatedAt: tmpl.Timestamp(r.CreatedAt.Time)})
+		page.Items = append(page.Items, tmpl.Item{ID: itemID(r.ID), Name: r.Name, CreatedAt: tmpl.Timestamp(r.CreatedAt.Time)})
 	}
-	return out, nil
+	if more {
+		page.NextCursor = tmpl.NewOptString(string(page.Items[len(page.Items)-1].ID))
+	}
+	return page, nil
 }
 
 func (h *Handlers) CreateItem(ctx context.Context, req *tmpl.ItemInput) (*tmpl.Item, error) {

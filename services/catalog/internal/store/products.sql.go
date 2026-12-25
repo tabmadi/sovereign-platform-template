@@ -93,8 +93,15 @@ select
   price,
   currency
 from products
-order by created_at desc limit 100
+where $1::uuid is null or id < $1::uuid
+order by id desc
+limit $2::bigint
 `
+
+type ListProductsParams struct {
+	After    pgtype.UUID `json:"after"`
+	PageSize int64       `json:"page_size"`
+}
 
 type ListProductsRow struct {
 	ID       pgtype.UUID    `json:"id"`
@@ -103,8 +110,9 @@ type ListProductsRow struct {
 	Currency string         `json:"currency"`
 }
 
-func (q *Queries) ListProducts(ctx context.Context) ([]ListProductsRow, error) {
-	rows, err := q.db.Query(ctx, listProducts)
+// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]ListProductsRow, error) {
+	rows, err := q.db.Query(ctx, listProducts, arg.After, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}

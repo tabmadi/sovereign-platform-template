@@ -143,6 +143,9 @@ func fakeKratos(t *testing.T, gotPut *map[string]any) *httptest.Server {
 				"id": "id-2", "schema_id": kratos.SchemaUserV1, "state": stateValue,
 				"traits": map[string]any{traitEmail: "user@example.com", traitName: "User Two"},
 			}
+			if r.URL.Query().Get("page_token") == "" {
+				w.Header().Set("Link", `</admin/identities?page_size=2&page_token=t2>; rel="next"`)
+			}
 			writeJSON(w, []any{full, user})
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/identities/id-1":
 			writeJSON(w, full)
@@ -173,10 +176,24 @@ func TestListIdentities(t *testing.T) {
 	defer srv.Close()
 	h := newKratosHandlers(srv.URL)
 
-	ids, err := h.ListIdentities(context.Background(), authzsdk.ListIdentitiesParams{})
+	page, err := h.ListIdentities(context.Background(), authzsdk.ListIdentitiesParams{})
 	if err != nil {
 		t.Fatalf("ListIdentities: %v", err)
 	}
+	if page.NextCursor.Value != "t2" {
+		t.Errorf("next_cursor = %q, want the page token of the next link", page.NextCursor.Value)
+	}
+	last, err := h.ListIdentities(
+		context.Background(),
+		authzsdk.ListIdentitiesParams{Cursor: authzsdk.NewOptString("t2")},
+	)
+	if err != nil {
+		t.Fatalf("ListIdentities, second page: %v", err)
+	}
+	if last.NextCursor.Set {
+		t.Errorf("the last page has a next_cursor %q", last.NextCursor.Value)
+	}
+	ids := page.Items
 	if len(ids) != 2 {
 		t.Fatalf("len = %d, want 2", len(ids))
 	}

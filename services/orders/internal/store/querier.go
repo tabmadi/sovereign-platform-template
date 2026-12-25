@@ -22,7 +22,8 @@ type Querier interface {
 	GetOrderByIdempotencyKey(ctx context.Context, idempotencyKey string) (GetOrderByIdempotencyKeyRow, error)
 	// One page of the owners that this store holds orders for, after a cursor. An erased owner is not a subject.
 	ListOrderSubjects(ctx context.Context, arg ListOrderSubjectsParams) ([]string, error)
-	ListOrders(ctx context.Context) ([]ListOrdersRow, error)
+	// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+	ListOrders(ctx context.Context, arg ListOrdersParams) ([]ListOrdersRow, error)
 	SetOrderTotal(ctx context.Context, arg SetOrderTotalParams) error
 	UpdateOrderStatus(ctx context.Context, arg UpdateOrderStatusParams) error
 }

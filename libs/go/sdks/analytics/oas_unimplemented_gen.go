@@ -69,7 +69,7 @@ func (UnimplementedHandler) GetConsent(ctx context.Context, params GetConsentPar
 // Read a funnel's computed rollup, in bucket and then step order.
 //
 // GET /analytics/funnels/{funnel}/rollup
-func (UnimplementedHandler) GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) (r []FunnelRollupRow, _ error) {
+func (UnimplementedHandler) GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) (r *FunnelRollup, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -105,7 +105,7 @@ func (UnimplementedHandler) RecordEvents(ctx context.Context, req *EventBatch) (
 // Event counts over a window. Every funnel question starts from this aggregate.
 //
 // GET /analytics/summary
-func (UnimplementedHandler) SummariseEvents(ctx context.Context, params SummariseEventsParams) (r []EventSummary, _ error) {
+func (UnimplementedHandler) SummariseEvents(ctx context.Context, params SummariseEventsParams) (r *EventSummaryReport, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

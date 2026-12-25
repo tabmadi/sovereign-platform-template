@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-faster/errors"
+	"github.com/ogen-go/ogen/conv"
 	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/otelogen"
 	"github.com/ogen-go/ogen/uri"
@@ -38,7 +39,7 @@ type Invoker interface {
 	// List all items.
 	//
 	// GET /items
-	ListItems(ctx context.Context) ([]Item, error)
+	ListItems(ctx context.Context, params ListItemsParams) (*ItemPage, error)
 }
 
 // Client implements OAS client.
@@ -168,12 +169,12 @@ func (c *Client) sendCreateItem(ctx context.Context, request *ItemInput) (res *I
 // List all items.
 //
 // GET /items
-func (c *Client) ListItems(ctx context.Context) ([]Item, error) {
-	res, err := c.sendListItems(ctx)
+func (c *Client) ListItems(ctx context.Context, params ListItemsParams) (*ItemPage, error) {
+	res, err := c.sendListItems(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListItems(ctx context.Context) (res []Item, err error) {
+func (c *Client) sendListItems(ctx context.Context, params ListItemsParams) (res *ItemPage, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listItems"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -213,6 +214,44 @@ func (c *Client) sendListItems(ctx context.Context) (res []Item, err error) {
 	var pathParts [1]string
 	pathParts[0] = "/items"
 	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "limit" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "limit",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Limit.Get(); ok {
+				return e.EncodeValue(conv.IntToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)

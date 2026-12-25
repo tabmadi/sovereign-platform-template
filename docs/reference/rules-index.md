@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 232 |
+| Machine-enforced | 233 |
 | Review-enforced | 486 |
-| **Total** | **718** |
+| **Total** | **719** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -659,6 +659,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Cross-service shapes come from `.config/shared-components.yaml`, and a spec's copy is checked against it. The fragment changes first. A spec's copy is never edited on its own. | `lint-openapi` in CI |
 | Errors are RFC 9457 problem details served as `application/problem+json`, by services and by the edge alike. `type` is `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a `urn:problem-type:` URN. Every service error carries `trace_id`. `detail` contains no stack trace, query, or internal hostname. | `lint-openapi` in CI, standard: RFC 9457 |
 | Timestamps on the wire are RFC 3339 in UTC with a literal `Z`, and a non-`Z` offset is rejected. A duration is an integer field named for its unit. Entity identifiers are the type-prefixed UUIDv7 of [ADR-0003](../adr/0003-naming-and-identifiers.md), and a bare UUID is a lint failure. | `lint-openapi` in CI, standard: RFC 3339, RFC 9562 |
+| A list pages with an opaque cursor. It takes the shared `Limit` and `Cursor` parameters, and answers `items` newest first with `next_cursor` while more follow. A GET never answers a bare array, and no list takes an offset. | `lint-openapi` in CI |
 | An edge-exposed spec's `servers` url is `/api`, and its paths are globally unique resource nouns. The exposed URL carries no service segment and no version segment. A service with only `cluster` operations uses `servers: /`. | review |
 | Every spec declares `info.x-audience` on the ladder `cluster`, `internal`, `public`, with `cluster` as the default. An operation can override it. It scopes documentation and is not access control. | `lint-api-audience` in CI |
 | A service is edge-exposed if it has an `internal` or `public` operation, and only then. A service with only `cluster` operations has no `/api` route. | `lint-api-audience` in CI |

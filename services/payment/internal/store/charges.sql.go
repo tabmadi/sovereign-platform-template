@@ -124,8 +124,15 @@ select
   currency,
   status
 from charges
-order by created_at desc limit 100
+where $1::uuid is null or id < $1::uuid
+order by id desc
+limit $2::bigint
 `
+
+type ListChargesParams struct {
+	After    pgtype.UUID `json:"after"`
+	PageSize int64       `json:"page_size"`
+}
 
 type ListChargesRow struct {
 	ID       pgtype.UUID    `json:"id"`
@@ -135,8 +142,9 @@ type ListChargesRow struct {
 	Status   string         `json:"status"`
 }
 
-func (q *Queries) ListCharges(ctx context.Context) ([]ListChargesRow, error) {
-	rows, err := q.db.Query(ctx, listCharges)
+// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+func (q *Queries) ListCharges(ctx context.Context, arg ListChargesParams) ([]ListChargesRow, error) {
+	rows, err := q.db.Query(ctx, listCharges, arg.After, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}

@@ -177,18 +177,18 @@ export interface components {
          */
         OrgId: string;
         /**
-         * @description One page of subjects. `next` is absent on the last page.
+         * @description One page of subjects, in identity order, per ADR-0303. `next_cursor` is absent on the last page.
          * @example {
-         *       "subjects": [
+         *       "items": [
          *         "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
          *       ],
-         *       "next": "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
+         *       "next_cursor": "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
          *     }
          */
         SubjectPage: {
-            subjects: string[];
-            /** @description The cursor for the next page. */
-            next?: string;
+            items: string[];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
         };
         /** @description The value that replaces the identity in every row. The workflow chooses one per erasure. */
         ErasureRequest: {
@@ -226,6 +226,50 @@ export interface components {
             memberships: components["schemas"]["SubjectMembership"][];
         };
         /**
+         * @description One page of orgs, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+         * @example {
+         *       "items": [
+         *         {
+         *           "id": "org_01kztn9tsrea7b1597q3yjdeav",
+         *           "name": "Northwind Trading"
+         *         },
+         *         {
+         *           "id": "org_01kztne0k0e96sgmrw4bd27ydx",
+         *           "name": "Contoso Rail"
+         *         },
+         *         {
+         *           "id": "org_01kzve0j7e51h3yvekzr1y2cg4",
+         *           "name": "Tehran Municipal Water and Wastewater Engineering Consultants"
+         *         },
+         *         {
+         *           "id": "org_01kzv9q5z7f44q4kpethnzfsn2",
+         *           "name": "Fabrikam"
+         *         },
+         *         {
+         *           "id": "org_01kzvwyj9n9p1bk70pt2v9ebv0",
+         *           "name": "Bluebird Analytics"
+         *         },
+         *         {
+         *           "id": "org_01kzvrw4mvpzgsqdqmpmptqvgg",
+         *           "name": "Adatum Health"
+         *         },
+         *         {
+         *           "id": "org_01kzvv2xxyxjk87t74z83amk0b",
+         *           "name": "Litware Labs"
+         *         },
+         *         {
+         *           "id": "org_01kzv830p54hygkdhk8emqxj0w",
+         *           "name": "Woodgrove Bank, research sandbox"
+         *         }
+         *       ]
+         *     }
+         */
+        OrgPage: {
+            items: components["schemas"]["Org"][];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
+        };
+        /**
          * @description An organization.
          * @example {
          *       "id": "org_01kztn9tsrea7b1597q3yjdeav",
@@ -258,6 +302,13 @@ export interface components {
          * @example 2026-12-24
          */
         ApiVersion: "2026-12-24";
+        /**
+         * @description The most items in one page. A value above 100 is a 400.
+         * @example 20
+         */
+        Limit: number;
+        /** @description The `next_cursor` of the page before. Absent for the first page. */
+        Cursor: string;
     };
     requestBodies: never;
     headers: never;
@@ -267,7 +318,15 @@ export type $defs = Record<string, never>;
 export interface operations {
     listOrgs: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
             header: {
                 /**
                  * @description The contract date that the caller is written against. The response echoes it.
@@ -286,7 +345,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Org"][];
+                    "application/json": components["schemas"]["OrgPage"];
                 };
             };
             default: components["responses"]["Error"];
@@ -415,10 +474,13 @@ export interface operations {
     listMemberSubjects: {
         parameters: {
             query?: {
-                /** @description The last identity of the previous page. */
-                after?: string;
-                /** @description The page size. */
-                limit?: number;
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
             };
             header?: never;
             path?: never;

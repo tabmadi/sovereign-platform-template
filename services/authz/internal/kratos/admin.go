@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 
 	authzsdk "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/authz"
 )
@@ -99,27 +100,39 @@ func (k *Identity) Flatten() authzsdk.Identity {
 	return id
 }
 
-// ListIdentities forwards only per_page. This Kratos paginates by keyset: `page` is an opaque token, and a numeric
-// page returns an empty set.
-func (a *Admin) ListIdentities(ctx context.Context, perPage int) ([]authzsdk.Identity, error) {
-	u := a.baseURL + "/admin/identities"
-	q := url.Values{}
-	if perPage > 0 {
-		q.Set("per_page", strconv.Itoa(perPage))
-	}
-	if len(q) > 0 {
-		u += "?" + q.Encode()
+// ListIdentities reads one page of the keyset pagination of Kratos. The page token is the cursor of ADR-0303,
+// and Kratos names the token of the next page in its Link header, per RFC 8288. The last page has no next link.
+func (a *Admin) ListIdentities(ctx context.Context, size int, token string) ([]authzsdk.Identity, string, error) {
+	q := url.Values{"page_size": {strconv.Itoa(size)}}
+	if token != "" {
+		q.Set("page_token", token)
 	}
 	var raw []Identity
-	err := a.do(ctx, http.MethodGet, u, nil, &raw)
+	header, err := a.send(ctx, http.MethodGet, a.baseURL+"/admin/identities?"+q.Encode(), nil, &raw)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	out := make([]authzsdk.Identity, 0, len(raw))
 	for i := range raw {
 		out = append(out, raw[i].Flatten())
 	}
-	return out, nil
+	return out, nextToken(header.Get("Link")), nil
+}
+
+// nextToken reads the page token of the `rel="next"` link. It is empty when there is no next page.
+func nextToken(link string) string {
+	for part := range strings.SplitSeq(link, ",") {
+		target, params, ok := strings.Cut(part, ";")
+		if !ok || !strings.Contains(params, `rel="next"`) {
+			continue
+		}
+		u, err := url.Parse(strings.Trim(strings.TrimSpace(target), "<>"))
+		if err != nil {
+			return ""
+		}
+		return u.Query().Get("page_token")
+	}
+	return ""
 }
 
 func (a *Admin) GetIdentity(ctx context.Context, id string) (*Identity, error) {
@@ -165,24 +178,30 @@ func (a *Admin) identityURL(id string) string {
 // response. It requires a 200. A nil reqBody sends no body, and a nil out skips
 // decoding.
 func (a *Admin) do(ctx context.Context, method, u string, reqBody any, out any) error {
+	_, err := a.send(ctx, method, u, reqBody, out)
+	return err
+}
+
+// send is do that also returns the response headers.
+func (a *Admin) send(ctx context.Context, method, u string, reqBody any, out any) (http.Header, error) {
 	var reader io.Reader
 	if reqBody != nil {
 		b, err := json.Marshal(reqBody)
 		if err != nil {
-			return fmt.Errorf("marshal request: %w", err)
+			return nil, fmt.Errorf("marshal request: %w", err)
 		}
 		reader = bytes.NewReader(b)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, u, reader)
 	if err != nil {
-		return fmt.Errorf("build request: %w", err)
+		return nil, fmt.Errorf("build request: %w", err)
 	}
 	if reqBody != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("call kratos: %w", err)
+		return nil, fmt.Errorf("call kratos: %w", err)
 	}
 	defer func() {
 		closeErr := resp.Body.Close()
@@ -192,14 +211,14 @@ func (a *Admin) do(ctx context.Context, method, u string, reqBody any, out any) 
 	}()
 	if resp.StatusCode != http.StatusOK {
 		b, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("kratos %d: %s", resp.StatusCode, b)
+		return nil, fmt.Errorf("kratos %d: %s", resp.StatusCode, b)
 	}
 	if out == nil {
-		return nil
+		return resp.Header, nil
 	}
 	err = json.NewDecoder(resp.Body).Decode(out)
 	if err != nil {
-		return fmt.Errorf("decode kratos response: %w", err)
+		return nil, fmt.Errorf("decode kratos response: %w", err)
 	}
-	return nil
+	return resp.Header, nil
 }

@@ -8,13 +8,11 @@ import (
 
 	"github.com/go-faster/jx"
 
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	analytics "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/analytics"
 	"github.com/tabmadi/sovereign-platform-template/services/analytics/internal/retention"
 	"github.com/tabmadi/sovereign-platform-template/services/analytics/internal/store"
 )
-
-// defaultSubjectPage is the page size when the caller names none.
-const defaultSubjectPage = 500
 
 // ApplyAnalyticsRetention runs from the platform worker's daily RetentionPass, per ADR-0300.
 func (h *Handlers) ApplyAnalyticsRetention(ctx context.Context) (*analytics.RetentionResult, error) {
@@ -43,20 +41,24 @@ func (h *Handlers) ApplyAnalyticsRetention(ctx context.Context) (*analytics.Rete
 func (h *Handlers) ListAnalyticsSubjects(
 	ctx context.Context, params analytics.ListAnalyticsSubjectsParams,
 ) (*analytics.SubjectPage, error) {
-	limit := params.Limit.Or(defaultSubjectPage)
+	limit := params.Limit.Or(paging.DefaultLimit)
 	ids, err := h.q.ListAnalyticsSubjects(
 		ctx,
 		store.ListAnalyticsSubjectsParams{
-			After:    params.After.Or(""),
-			PageSize: int64(limit),
+			After:    params.Cursor.Or(""),
+			PageSize: paging.Fetch(limit),
 		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("list analytics subjects: %w", err)
 	}
-	page := &analytics.SubjectPage{Subjects: nonNil(ids)}
-	if len(ids) == limit {
-		page.Next = analytics.NewOptString(ids[len(ids)-1])
+	ids, more := paging.Rows(ids, limit)
+	page := &analytics.SubjectPage{Items: ids}
+	if page.Items == nil {
+		page.Items = []string{}
+	}
+	if more {
+		page.NextCursor = analytics.NewOptString(ids[len(ids)-1])
 	}
 	return page, nil
 }

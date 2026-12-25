@@ -26,78 +26,12 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Order" }
-                # The API mock serves this exactly as written, per ADR-0600. The statuses
-                # vary on purpose. With one status in a list example, a UI ships with an
-                # unstyled badge for every other status.
-                example:
-                  - id: order_01kztnj6c8e0jt7vzw0cn1wxvd
-                    product_id: product_01kztmx9e0fq1r13w5d1aerqw6
-                    quantity: 2
-                    total:
-                      amount: "2598.00"
-                      currency: EUR
-                    status: confirmed
-                  - id: order_01kztnpc5gfx2a9kkhxe1h4ar3
-                    product_id: product_01kztn1f78evjtsk2gbgjk5hs3
-                    quantity: 1
-                    total:
-                      amount: "899.00"
-                      currency: EUR
-                    status: pending
-                  - id: order_01kztnthyrfsj8a9pjx1md2pqs
-                    product_id: product_01kztn5n0gfphac1fsep3b64nj
-                    quantity: 4
-                    total:
-                      amount: "596.00"
-                      currency: EUR
-                    status: cancelled
-                  - id: order_01kzv6z1c1ghsqm42k2rb22jhs
-                    product_id: product_01kzvy4fkbjz656ba0mn1mdt7z
-                    quantity: 1
-                    total:
-                      amount: "389.95"
-                      currency: EUR
-                    status: failed
-                  - id: order_01kzv2mykq8rsnn8vy1jp2tzra
-                    product_id: product_01kzvm62apvkm46fh4th40j8n5
-                    quantity: 250
-                    total:
-                      amount: "247.50"
-                      currency: EUR
-                    status: confirmed
-                  - id: order_01kzvehcxtna6bgas6wn4jpd7w
-                    product_id: product_01kzvta0scdnke55xj4ebfaezd
-                    quantity: 1
-                    total:
-                      amount: "1240.00"
-                      currency: EUR
-                    status: confirmed
-                  - id: order_01kzvtnqpy147w91stdhf4yhh6
-                    product_id: product_01kzvf91es1yz8r61av9ndt036
-                    quantity: 3
-                    total:
-                      amount: "193.50"
-                      currency: EUR
-                    status: pending
-                  - id: order_01kzvn0t6kqw3fnqz3815a1547
-                    product_id: product_01kzvn4yw1yan6wq7yqa2pancw
-                    quantity: 12
-                    total:
-                      amount: "505.20"
-                      currency: EUR
-                    status: confirmed
-                  - id: order_01kzvc6ys2b1hj85yf0gp0fa92
-                    product_id: product_01kzvz03k31wssdwkbmknwbm1x
-                    quantity: 40
-                    total:
-                      amount: "760.00"
-                      currency: EUR
-                    status: cancelled
+                $ref: "#/components/schemas/OrderPage"
         default: { $ref: "#/components/responses/Error" }
       parameters:
         - $ref: "#/components/parameters/ApiVersion"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
     post:
       operationId: checkout
       tags: [orders]
@@ -188,20 +122,8 @@ paths:
       tags: [cluster]
       description: One page of the identities that own orders, in identity order.
       parameters:
-        - {
-            name: after,
-            in: query,
-            required: false,
-            description: The last identity of the previous page.,
-            schema: { type: string },
-          }
-        - {
-            name: limit,
-            in: query,
-            required: false,
-            description: The page size.,
-            schema: { type: integer, minimum: 1, maximum: 1000, default: 500 },
-          }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: The page.
@@ -284,6 +206,20 @@ components:
         type: string
         enum: ["2026-12-24"]
       example: "2026-12-24"
+    # Cursor paging, per ADR-0303. Every list takes these two, and answers one page of `items` with a `next_cursor`.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: The most items in one page. A value above 100 is a 400.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      example: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The `next_cursor` of the page before. Absent for the first page.
+      schema: { type: string, minLength: 1, maxLength: 512 }
     # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
@@ -434,14 +370,16 @@ components:
         quantity: { type: integer, minimum: 1 }
     SubjectPage:
       type: object
-      description: One page of subjects. `next` is absent on the last page.
-      required: [subjects]
+      description: One page of subjects, in identity order, per ADR-0303. `next_cursor` is absent on the last page.
+      required: [items]
       properties:
-        subjects: { type: array, items: { type: string } }
-        next: { type: string, description: The cursor for the next page. }
+        items: { type: array, items: { type: string } }
+        next_cursor:
+          type: string
+          description: The cursor of the next page. Send it back as `cursor`. Absent on the last page.
       example: {
-        subjects: [0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40],
-        next: 0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40,
+        items: [0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40],
+        next_cursor: 0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40,
       }
     ErasureRequest:
       type: object
@@ -471,6 +409,83 @@ components:
               total: { amount: "2598.00", currency: EUR },
               status: confirmed,
             }
+    OrderPage:
+      type: object
+      description: One page of orders, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Order" }
+        next_cursor:
+          type: string
+          description: The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+      example:
+        items:
+          - id: order_01kztnj6c8e0jt7vzw0cn1wxvd
+            product_id: product_01kztmx9e0fq1r13w5d1aerqw6
+            quantity: 2
+            total:
+              amount: "2598.00"
+              currency: EUR
+            status: confirmed
+          - id: order_01kztnpc5gfx2a9kkhxe1h4ar3
+            product_id: product_01kztn1f78evjtsk2gbgjk5hs3
+            quantity: 1
+            total:
+              amount: "899.00"
+              currency: EUR
+            status: pending
+          - id: order_01kztnthyrfsj8a9pjx1md2pqs
+            product_id: product_01kztn5n0gfphac1fsep3b64nj
+            quantity: 4
+            total:
+              amount: "596.00"
+              currency: EUR
+            status: cancelled
+          - id: order_01kzv6z1c1ghsqm42k2rb22jhs
+            product_id: product_01kzvy4fkbjz656ba0mn1mdt7z
+            quantity: 1
+            total:
+              amount: "389.95"
+              currency: EUR
+            status: failed
+          - id: order_01kzv2mykq8rsnn8vy1jp2tzra
+            product_id: product_01kzvm62apvkm46fh4th40j8n5
+            quantity: 250
+            total:
+              amount: "247.50"
+              currency: EUR
+            status: confirmed
+          - id: order_01kzvehcxtna6bgas6wn4jpd7w
+            product_id: product_01kzvta0scdnke55xj4ebfaezd
+            quantity: 1
+            total:
+              amount: "1240.00"
+              currency: EUR
+            status: confirmed
+          - id: order_01kzvtnqpy147w91stdhf4yhh6
+            product_id: product_01kzvf91es1yz8r61av9ndt036
+            quantity: 3
+            total:
+              amount: "193.50"
+              currency: EUR
+            status: pending
+          - id: order_01kzvn0t6kqw3fnqz3815a1547
+            product_id: product_01kzvn4yw1yan6wq7yqa2pancw
+            quantity: 12
+            total:
+              amount: "505.20"
+              currency: EUR
+            status: confirmed
+          - id: order_01kzvc6ys2b1hj85yf0gp0fa92
+            product_id: product_01kzvz03k31wssdwkbmknwbm1x
+            quantity: 40
+            total:
+              amount: "760.00"
+              currency: EUR
+            status: cancelled
+        next_cursor: order_01kzvc6ys2b1hj85yf0gp0fa92
     Order:
       type: object
       description: A customer order.

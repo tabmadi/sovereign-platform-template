@@ -49,6 +49,24 @@ test.describe("an external machine client", () => {
     expect(res.headers()["vary"]).toContain("Api-Version");
   });
 
+  test("the product list pages with a cursor", { tag: ["@CAT-006", "@CAT-007", "@CAT-008"] }, async ({ request }) => {
+    type Page = { items: Array<{ id: string }>; next_cursor?: string };
+    const first = await request.get(`${BASE_URL}/api/products?limit=1`, { headers: API_HEADERS });
+    expect(first.status()).toBe(200);
+    const one = await readJson<Page>(first);
+    expect(one.items).toHaveLength(1);
+    expect(one.next_cursor, "the seed holds more than one product").toBeTruthy();
+    const second = await request.get(`${BASE_URL}/api/products?limit=1&cursor=${one.next_cursor ?? ""}`, {
+      headers: API_HEADERS,
+    });
+    const two = await readJson<Page>(second);
+    expect(two.items).toHaveLength(1);
+    expect(two.items[0]?.id).not.toBe(one.items[0]?.id);
+    const tooMany = await request.get(`${BASE_URL}/api/products?limit=101`, { headers: API_HEADERS });
+    expect(tooMany.status()).toBe(400);
+    expect(tooMany.headers()["content-type"]).toContain("application/problem+json");
+  });
+
   test("the client orders for its org and reads its own order", async ({ browser, request }) => {
     const ops = await browser.newContext({ ignoreHTTPSErrors: true, storageState: OPERATOR_STATE });
     let productId = "";

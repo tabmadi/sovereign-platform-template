@@ -14,3 +14,11 @@ What this service must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirem
 | CAT-003 | When an operator creates a product, the product list includes it. |
 | CAT-004 | When an operator renames a product, a read and the list return the new name, and the old name is gone. |
 | CAT-005 | When an operator deletes a product, the list no longer includes it. |
+
+## Reading products
+
+| ID | Requirement |
+| --- | --- |
+| CAT-006 | When a caller lists products, the service returns at most `limit` products, newest first, and a `next_cursor` while more products follow. |
+| CAT-007 | When a caller sends the `next_cursor` of a page as `cursor`, the service returns the products that follow that page. |
+| CAT-008 | If the `limit` of a list is above 100, the service returns 400 as a problem document. |

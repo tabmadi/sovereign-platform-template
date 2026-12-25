@@ -60,12 +60,15 @@ async function List({
   query: Query;
   notice: React.ReactNode;
 }) {
-  const res = await call(page.service, page.list.method, page.list.path);
-  const rows = res.ok ? rowsOf(res.data) : [];
-  const size = manifest.pageSize;
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  const at = Math.min(Math.max(1, Number.parseInt(one(query["p"]), 10) || 1), pages);
-  const shown = rows.slice((at - 1) * size, at * size);
+  // Every list answers one page and the cursor of the next, per ADR-0303.
+  const cursor = one(query["cursor"]);
+  const ask = new URLSearchParams({ limit: String(manifest.pageSize) });
+  if (cursor) {
+    ask.set("cursor", cursor);
+  }
+  const res = await call(page.service, page.list.method, `${page.list.path}?${ask.toString()}`);
+  const shown = res.ok ? rowsOf(res.data) : [];
+  const next = res.ok ? show(read(res.data, "next_cursor")) : "";
   return (
     <>
       <h1>{page.title}</h1>
@@ -103,11 +106,12 @@ async function List({
           ))}
         </tbody>
       </table>
-      {pages > 1 ? (
+      {cursor || next ? (
         <p className="buttons">
-          {at > 1 ? <Link href={`/${page.id}?p=${at - 1}`}>{text.previous}</Link> : null}
-          <span>{text.pageOf(at, pages)}</span>
-          {at < pages ? <Link href={`/${page.id}?p=${at + 1}`}>{text.next}</Link> : null}
+          {cursor ? <Link href={`/${page.id}`}>{text.first}</Link> : null}
+          {next ? (
+            <Link href={`/${page.id}?cursor=${encodeURIComponent(next)}`}>{text.next}</Link>
+          ) : null}
         </p>
       ) : null}
     </>

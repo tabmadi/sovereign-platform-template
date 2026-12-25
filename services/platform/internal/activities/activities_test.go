@@ -132,7 +132,7 @@ func (f *fake) store(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
-		_, _ = w.Write(append(append([]byte(`{"subjects":`), ids...), '}'))
+		_, _ = w.Write(append(append([]byte(`{"items":`), ids...), '}'))
 	case parts[len(parts)-1] == "erase":
 		_, _ = io.WriteString(w, `{"rows":1}`)
 	default:

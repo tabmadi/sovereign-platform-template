@@ -265,12 +265,27 @@ func (s *Server) handleListItemsRequest(args [0]string, argsEscaped bool, w http
 
 			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
 		}
-		err error
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: ListItemsOperation,
+			ID:   "listItems",
+		}
 	)
+	params, err := decodeListItemsParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		if encodeErr := encodeErrorResponse(s.h.NewError(ctx, err), w, span); encodeErr != nil {
+			defer recordError("DecodeParams", err)
+		}
+		return
+	}
 
 	var rawBody []byte
 
-	var response []Item
+	var response *ItemPage
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -279,15 +294,24 @@ func (s *Server) handleListItemsRequest(args [0]string, argsEscaped bool, w http
 			OperationID:      "listItems",
 			Body:             nil,
 			RawBody:          rawBody,
-			Params:           middleware.Parameters{},
-			ParamsStruct:     nil,
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "limit",
+					In:   "query",
+				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
+			},
+			ParamsStruct: params,
+			Raw:          r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = struct{}
-			Response = []Item
+			Params   = ListItemsParams
+			Response = *ItemPage
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -296,14 +320,14 @@ func (s *Server) handleListItemsRequest(args [0]string, argsEscaped bool, w http
 		](
 			m,
 			mreq,
-			nil,
+			unpackListItemsParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.ListItems(ctx)
+				response, err = s.h.ListItems(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.ListItems(ctx)
+		response, err = s.h.ListItems(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorStatusCode](err); ok {

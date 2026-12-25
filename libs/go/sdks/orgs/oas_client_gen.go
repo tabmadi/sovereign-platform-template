@@ -63,7 +63,7 @@ type Invoker interface {
 	// List all organizations.
 	//
 	// GET /orgs
-	ListOrgs(ctx context.Context, params ListOrgsParams) ([]Org, error)
+	ListOrgs(ctx context.Context, params ListOrgsParams) (*OrgPage, error)
 	// OnIdentityCreated invokes onIdentityCreated operation.
 	//
 	// Kratos post-registration webhook. Creates a personal org for the new identity.
@@ -601,23 +601,6 @@ func (c *Client) sendListMemberSubjects(ctx context.Context, params ListMemberSu
 	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
-		// Encode "after" parameter.
-		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "after",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.After.Get(); ok {
-				return e.EncodeValue(conv.StringToString(val))
-			}
-			return nil
-		}); err != nil {
-			return res, errors.Wrap(err, "encode query")
-		}
-	}
-	{
 		// Encode "limit" parameter.
 		cfg := uri.QueryParameterEncodingConfig{
 			Name:    "limit",
@@ -628,6 +611,23 @@ func (c *Client) sendListMemberSubjects(ctx context.Context, params ListMemberSu
 		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
 			if val, ok := params.Limit.Get(); ok {
 				return e.EncodeValue(conv.IntToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
 			}
 			return nil
 		}); err != nil {
@@ -670,12 +670,12 @@ func (c *Client) sendListMemberSubjects(ctx context.Context, params ListMemberSu
 // List all organizations.
 //
 // GET /orgs
-func (c *Client) ListOrgs(ctx context.Context, params ListOrgsParams) ([]Org, error) {
+func (c *Client) ListOrgs(ctx context.Context, params ListOrgsParams) (*OrgPage, error) {
 	res, err := c.sendListOrgs(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListOrgs(ctx context.Context, params ListOrgsParams) (res []Org, err error) {
+func (c *Client) sendListOrgs(ctx context.Context, params ListOrgsParams) (res *OrgPage, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listOrgs"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -715,6 +715,44 @@ func (c *Client) sendListOrgs(ctx context.Context, params ListOrgsParams) (res [
 	var pathParts [1]string
 	pathParts[0] = "/orgs"
 	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "limit" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "limit",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Limit.Get(); ok {
+				return e.EncodeValue(conv.IntToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)

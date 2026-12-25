@@ -31,7 +31,7 @@ type Handler interface {
 	// List identities from Kratos, both product users and operators, paginated.
 	//
 	// GET /identities
-	ListIdentities(ctx context.Context, params ListIdentitiesParams) ([]Identity, error)
+	ListIdentities(ctx context.Context, params ListIdentitiesParams) (*IdentityPage, error)
 	// TokenHook implements tokenHook operation.
 	//
 	// Add the org of a machine client to its access token.

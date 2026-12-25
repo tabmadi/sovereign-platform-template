@@ -589,6 +589,38 @@ func (s *EventSummary) SetSessions(val int) {
 	s.Sessions = val
 }
 
+// A report over a bounded window, not a list to page, per ADR-0303.
+// Ref: #/components/schemas/EventSummaryReport
+type EventSummaryReport struct {
+	Events []EventSummary `json:"events"`
+}
+
+// GetEvents returns the value of Events.
+func (s *EventSummaryReport) GetEvents() []EventSummary {
+	return s.Events
+}
+
+// SetEvents sets the value of Events.
+func (s *EventSummaryReport) SetEvents(val []EventSummary) {
+	s.Events = val
+}
+
+// A report over a bounded window, not a list to page, per ADR-0303.
+// Ref: #/components/schemas/FunnelRollup
+type FunnelRollup struct {
+	Rows []FunnelRollupRow `json:"rows"`
+}
+
+// GetRows returns the value of Rows.
+func (s *FunnelRollup) GetRows() []FunnelRollupRow {
+	return s.Rows
+}
+
+// SetRows sets the value of Rows.
+func (s *FunnelRollup) SetRows(val []FunnelRollupRow) {
+	s.Rows = val
+}
+
 // One funnel step's session count in one bucket.
 // Ref: #/components/schemas/FunnelRollupRow
 type FunnelRollupRow struct {
@@ -1353,30 +1385,30 @@ func (s *SubjectEventProperties) init() SubjectEventProperties {
 	return m
 }
 
-// One page of subjects. `next` is absent on the last page.
+// One page of subjects, in identity order, per ADR-0303. `next_cursor` is absent on the last page.
 // Ref: #/components/schemas/SubjectPage
 type SubjectPage struct {
-	Subjects []string `json:"subjects"`
-	// The cursor for the next page.
-	Next OptString `json:"next"`
+	Items []string `json:"items"`
+	// The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+	NextCursor OptString `json:"next_cursor"`
 }
 
-// GetSubjects returns the value of Subjects.
-func (s *SubjectPage) GetSubjects() []string {
-	return s.Subjects
+// GetItems returns the value of Items.
+func (s *SubjectPage) GetItems() []string {
+	return s.Items
 }
 
-// GetNext returns the value of Next.
-func (s *SubjectPage) GetNext() OptString {
-	return s.Next
+// GetNextCursor returns the value of NextCursor.
+func (s *SubjectPage) GetNextCursor() OptString {
+	return s.NextCursor
 }
 
-// SetSubjects sets the value of Subjects.
-func (s *SubjectPage) SetSubjects(val []string) {
-	s.Subjects = val
+// SetItems sets the value of Items.
+func (s *SubjectPage) SetItems(val []string) {
+	s.Items = val
 }
 
-// SetNext sets the value of Next.
-func (s *SubjectPage) SetNext(val OptString) {
-	s.Next = val
+// SetNextCursor sets the value of NextCursor.
+func (s *SubjectPage) SetNextCursor(val OptString) {
+	s.NextCursor = val
 }

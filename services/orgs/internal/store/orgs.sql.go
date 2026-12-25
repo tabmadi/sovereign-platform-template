@@ -197,16 +197,24 @@ select
   id,
   name
 from orgs
-order by created_at desc limit 100
+where $1::uuid is null or id < $1::uuid
+order by id desc
+limit $2::bigint
 `
+
+type ListOrgsParams struct {
+	After    pgtype.UUID `json:"after"`
+	PageSize int64       `json:"page_size"`
+}
 
 type ListOrgsRow struct {
 	ID   pgtype.UUID `json:"id"`
 	Name string      `json:"name"`
 }
 
-func (q *Queries) ListOrgs(ctx context.Context) ([]ListOrgsRow, error) {
-	rows, err := q.db.Query(ctx, listOrgs)
+// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+func (q *Queries) ListOrgs(ctx context.Context, arg ListOrgsParams) ([]ListOrgsRow, error) {
+	rows, err := q.db.Query(ctx, listOrgs, arg.After, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}

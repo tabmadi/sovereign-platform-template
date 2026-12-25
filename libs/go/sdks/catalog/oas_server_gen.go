@@ -31,7 +31,7 @@ type Handler interface {
 	// List all products.
 	//
 	// GET /products
-	ListProducts(ctx context.Context, params ListProductsParams) ([]Product, error)
+	ListProducts(ctx context.Context, params ListProductsParams) (*ProductPage, error)
 	// UpdateProduct implements updateProduct operation.
 	//
 	// Update a product.

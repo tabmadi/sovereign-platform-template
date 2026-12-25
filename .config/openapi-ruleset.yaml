@@ -69,6 +69,25 @@ rules:
               if: { type: array }
               then: { minItems: 8 }
 
+  # Cursor paging, per ADR-0303. A list answers one page of `items` with `next_cursor`, never a bare array.
+  # A bounded report names its rows in an object, so it can gain a field without a breaking change.
+  list-is-a-page:
+    description: a GET 200 body is an object, never a top-level array. A list answers `items` and `next_cursor`
+    given: $.paths.*.get.responses['200'].content.*.schema
+    resolved: true
+    severity: error
+    then:
+      - field: type
+        function: pattern
+        functionOptions:
+          notMatch: "^array$"
+      - field: properties
+        function: schema
+        functionOptions:
+          schema:
+            if: { required: [items] }
+            then: { required: [next_cursor] }
+
   # The mock serves an example unchanged, per ADR-0600. An example that fails validation gives the UI a shape the real API cannot return.
   oas3-valid-schema-example: error
   oas3-example-external-check: error

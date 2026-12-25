@@ -69,7 +69,7 @@ type Invoker interface {
 	// Read a funnel's computed rollup, in bucket and then step order.
 	//
 	// GET /analytics/funnels/{funnel}/rollup
-	GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) ([]FunnelRollupRow, error)
+	GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) (*FunnelRollup, error)
 	// ListAnalyticsSubjects invokes listAnalyticsSubjects operation.
 	//
 	// One page of the identities that this store holds data for, in identity order.
@@ -93,7 +93,7 @@ type Invoker interface {
 	// Event counts over a window. Every funnel question starts from this aggregate.
 	//
 	// GET /analytics/summary
-	SummariseEvents(ctx context.Context, params SummariseEventsParams) ([]EventSummary, error)
+	SummariseEvents(ctx context.Context, params SummariseEventsParams) (*EventSummaryReport, error)
 }
 
 // Client implements OAS client.
@@ -626,12 +626,12 @@ func (c *Client) sendGetConsent(ctx context.Context, params GetConsentParams) (r
 // Read a funnel's computed rollup, in bucket and then step order.
 //
 // GET /analytics/funnels/{funnel}/rollup
-func (c *Client) GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) ([]FunnelRollupRow, error) {
+func (c *Client) GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) (*FunnelRollup, error) {
 	res, err := c.sendGetFunnelRollup(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendGetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) (res []FunnelRollupRow, err error) {
+func (c *Client) sendGetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) (res *FunnelRollup, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("getFunnelRollup"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -806,23 +806,6 @@ func (c *Client) sendListAnalyticsSubjects(ctx context.Context, params ListAnaly
 	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
-		// Encode "after" parameter.
-		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "after",
-			Style:   uri.QueryStyleForm,
-			Explode: true,
-		}
-
-		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.After.Get(); ok {
-				return e.EncodeValue(conv.StringToString(val))
-			}
-			return nil
-		}); err != nil {
-			return res, errors.Wrap(err, "encode query")
-		}
-	}
-	{
 		// Encode "limit" parameter.
 		cfg := uri.QueryParameterEncodingConfig{
 			Name:    "limit",
@@ -833,6 +816,23 @@ func (c *Client) sendListAnalyticsSubjects(ctx context.Context, params ListAnaly
 		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
 			if val, ok := params.Limit.Get(); ok {
 				return e.EncodeValue(conv.IntToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
 			}
 			return nil
 		}); err != nil {
@@ -1041,12 +1041,12 @@ func (c *Client) sendRecordEvents(ctx context.Context, request *EventBatch) (res
 // Event counts over a window. Every funnel question starts from this aggregate.
 //
 // GET /analytics/summary
-func (c *Client) SummariseEvents(ctx context.Context, params SummariseEventsParams) ([]EventSummary, error) {
+func (c *Client) SummariseEvents(ctx context.Context, params SummariseEventsParams) (*EventSummaryReport, error) {
 	res, err := c.sendSummariseEvents(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendSummariseEvents(ctx context.Context, params SummariseEventsParams) (res []EventSummary, err error) {
+func (c *Client) sendSummariseEvents(ctx context.Context, params SummariseEventsParams) (res *EventSummaryReport, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("summariseEvents"),
 		semconv.HTTPRequestMethodKey.String("GET"),

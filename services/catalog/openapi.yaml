@@ -23,60 +23,12 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Product" }
-                # List examples matter, per ADR-0600. The API mock serves them exactly as
-                # written. An unconstrained array schema generates an empty list, and a UI
-                # built against it has no rows, no pagination, and no truncation.
-                example:
-                  - id: product_01kztmx9e0fq1r13w5d1aerqw6
-                    name: Aeron chair
-                    price:
-                      amount: "1299.00"
-                      currency: EUR
-                  - id: product_01kztn1f78evjtsk2gbgjk5hs3
-                    name: Standing desk
-                    price:
-                      amount: "899.00"
-                      currency: EUR
-                  - id: product_01kztn5n0gfphac1fsep3b64nj
-                    name: Monitor arm
-                    price:
-                      amount: "149.00"
-                      currency: EUR
-                  - id: product_01kzvy4fkbjz656ba0mn1mdt7z
-                    name: Ergonomic split keyboard with tenting kit, wrist rests, and a carrying case
-                    price:
-                      amount: "389.95"
-                      currency: EUR
-                  - id: product_01kzvm62apvkm46fh4th40j8n5
-                    name: USB-C dock
-                    price:
-                      amount: "0.99"
-                      currency: EUR
-                  - id: product_01kzvf91es1yz8r61av9ndt036
-                    name: Desk lamp
-                    price:
-                      amount: "64.50"
-                      currency: EUR
-                  - id: product_01kzvta0scdnke55xj4ebfaezd
-                    name: Acoustic panel set of 12
-                    price:
-                      amount: "1240.00"
-                      currency: EUR
-                  - id: product_01kzvz03k31wssdwkbmknwbm1x
-                    name: Cable tray
-                    price:
-                      amount: "19.00"
-                      currency: EUR
-                  - id: product_01kzvn4yw1yan6wq7yqa2pancw
-                    name: Footrest
-                    price:
-                      amount: "42.10"
-                      currency: EUR
+                $ref: "#/components/schemas/ProductPage"
         default: { $ref: "#/components/responses/Error" }
       parameters:
         - $ref: "#/components/parameters/ApiVersion"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
     post:
       operationId: createProduct
       # First-party edge op. A catalog write is an internal admin action, so the edge
@@ -196,6 +148,20 @@ components:
         type: string
         enum: ["2026-12-24"]
       example: "2026-12-24"
+    # Cursor paging, per ADR-0303. Every list takes these two, and answers one page of `items` with a `next_cursor`.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: The most items in one page. A value above 100 is a 400.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      example: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The `next_cursor` of the page before. Absent for the first page.
+      schema: { type: string, minLength: 1, maxLength: 512 }
     # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
@@ -305,6 +271,65 @@ components:
         a UUID has 128. It is opaque to a consumer: nothing parses, orders, or builds one.
       pattern: "^product_[0-7][0-9abcdefghjkmnpqrstvwxyz]{25}$"
       example: product_01kztmx9e0fq1r13w5d1aerqw6
+    ProductPage:
+      type: object
+      description: One page of products, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Product" }
+        next_cursor:
+          type: string
+          description: The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+      example:
+        items:
+          - id: product_01kztmx9e0fq1r13w5d1aerqw6
+            name: Aeron chair
+            price:
+              amount: "1299.00"
+              currency: EUR
+          - id: product_01kztn1f78evjtsk2gbgjk5hs3
+            name: Standing desk
+            price:
+              amount: "899.00"
+              currency: EUR
+          - id: product_01kztn5n0gfphac1fsep3b64nj
+            name: Monitor arm
+            price:
+              amount: "149.00"
+              currency: EUR
+          - id: product_01kzvy4fkbjz656ba0mn1mdt7z
+            name: Ergonomic split keyboard with tenting kit, wrist rests, and a carrying case
+            price:
+              amount: "389.95"
+              currency: EUR
+          - id: product_01kzvm62apvkm46fh4th40j8n5
+            name: USB-C dock
+            price:
+              amount: "0.99"
+              currency: EUR
+          - id: product_01kzvf91es1yz8r61av9ndt036
+            name: Desk lamp
+            price:
+              amount: "64.50"
+              currency: EUR
+          - id: product_01kzvta0scdnke55xj4ebfaezd
+            name: Acoustic panel set of 12
+            price:
+              amount: "1240.00"
+              currency: EUR
+          - id: product_01kzvz03k31wssdwkbmknwbm1x
+            name: Cable tray
+            price:
+              amount: "19.00"
+              currency: EUR
+          - id: product_01kzvn4yw1yan6wq7yqa2pancw
+            name: Footrest
+            price:
+              amount: "42.10"
+              currency: EUR
+        next_cursor: product_01kzvn4yw1yan6wq7yqa2pancw
     Product:
       type: object
       description: A catalog product.

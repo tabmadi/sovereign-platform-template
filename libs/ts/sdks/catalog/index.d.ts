@@ -132,6 +132,91 @@ export interface components {
          */
         ProductId: string;
         /**
+         * @description One page of products, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+         * @example {
+         *       "items": [
+         *         {
+         *           "id": "product_01kztmx9e0fq1r13w5d1aerqw6",
+         *           "name": "Aeron chair",
+         *           "price": {
+         *             "amount": "1299.00",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kztn1f78evjtsk2gbgjk5hs3",
+         *           "name": "Standing desk",
+         *           "price": {
+         *             "amount": "899.00",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kztn5n0gfphac1fsep3b64nj",
+         *           "name": "Monitor arm",
+         *           "price": {
+         *             "amount": "149.00",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kzvy4fkbjz656ba0mn1mdt7z",
+         *           "name": "Ergonomic split keyboard with tenting kit, wrist rests, and a carrying case",
+         *           "price": {
+         *             "amount": "389.95",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kzvm62apvkm46fh4th40j8n5",
+         *           "name": "USB-C dock",
+         *           "price": {
+         *             "amount": "0.99",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kzvf91es1yz8r61av9ndt036",
+         *           "name": "Desk lamp",
+         *           "price": {
+         *             "amount": "64.50",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kzvta0scdnke55xj4ebfaezd",
+         *           "name": "Acoustic panel set of 12",
+         *           "price": {
+         *             "amount": "1240.00",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kzvz03k31wssdwkbmknwbm1x",
+         *           "name": "Cable tray",
+         *           "price": {
+         *             "amount": "19.00",
+         *             "currency": "EUR"
+         *           }
+         *         },
+         *         {
+         *           "id": "product_01kzvn4yw1yan6wq7yqa2pancw",
+         *           "name": "Footrest",
+         *           "price": {
+         *             "amount": "42.10",
+         *             "currency": "EUR"
+         *           }
+         *         }
+         *       ],
+         *       "next_cursor": "product_01kzvn4yw1yan6wq7yqa2pancw"
+         *     }
+         */
+        ProductPage: {
+            items: components["schemas"]["Product"][];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
+        };
+        /**
          * @description A catalog product.
          * @example {
          *       "id": "product_01kztmx9e0fq1r13w5d1aerqw6",
@@ -170,6 +255,13 @@ export interface components {
          * @example 2026-12-24
          */
         ApiVersion: "2026-12-24";
+        /**
+         * @description The most items in one page. A value above 100 is a 400.
+         * @example 20
+         */
+        Limit: number;
+        /** @description The `next_cursor` of the page before. Absent for the first page. */
+        Cursor: string;
     };
     requestBodies: never;
     headers: never;
@@ -179,7 +271,15 @@ export type $defs = Record<string, never>;
 export interface operations {
     listProducts: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
             header: {
                 /**
                  * @description The contract date that the caller is written against. The response echoes it.
@@ -198,7 +298,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Product"][];
+                    "application/json": components["schemas"]["ProductPage"];
                 };
             };
             default: components["responses"]["Error"];

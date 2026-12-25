@@ -36,9 +36,10 @@ linters:
     errorlint:
       comparison: false
     wrapcheck:
-      # libs/go/apierr makes a new API error, per ADR-0303. It wraps nothing.
+      # libs/go/apierr makes a new API error, per ADR-0303. It wraps nothing. libs/go/paging returns only those errors.
       ignore-package-globs:
         - github.com/tabmadi/sovereign-platform-template/libs/go/apierr
+        - github.com/tabmadi/sovereign-platform-template/libs/go/paging
     gocritic:
       enabled-checks:
         - ruleguard

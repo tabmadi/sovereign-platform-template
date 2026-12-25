@@ -3,7 +3,6 @@
 package template
 
 import (
-	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -115,7 +114,7 @@ func decodeCreateItemResponse(resp *http.Response) (res *Item, _ error) {
 	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeListItemsResponse(resp *http.Response) (res []Item, _ error) {
+func decodeListItemsResponse(resp *http.Response) (res *ItemPage, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -131,17 +130,9 @@ func decodeListItemsResponse(resp *http.Response) (res []Item, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response []Item
+			var response ItemPage
 			if err := func() error {
-				response = make([]Item, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem Item
-					if err := elem.Decode(d); err != nil {
-						return err
-					}
-					response = append(response, elem)
-					return nil
-				}); err != nil {
+				if err := response.Decode(d); err != nil {
 					return err
 				}
 				if err := d.Skip(); err != io.EOF {
@@ -158,31 +149,14 @@ func decodeListItemsResponse(resp *http.Response) (res []Item, _ error) {
 			}
 			// Validate response.
 			if err := func() error {
-				if response == nil {
-					return errors.New("nil is invalid value")
-				}
-				var failures []validate.FieldError
-				for i, elem := range response {
-					if err := func() error {
-						if err := elem.Validate(); err != nil {
-							return err
-						}
-						return nil
-					}(); err != nil {
-						failures = append(failures, validate.FieldError{
-							Name:  fmt.Sprintf("[%d]", i),
-							Error: err,
-						})
-					}
-				}
-				if len(failures) > 0 {
-					return &validate.Error{Fields: failures}
+				if err := response.Validate(); err != nil {
+					return err
 				}
 				return nil
 			}(); err != nil {
 				return res, errors.Wrap(err, "validate")
 			}
-			return response, nil
+			return &response, nil
 		default:
 			return res, validate.InvalidContentType(ct)
 		}

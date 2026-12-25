@@ -797,13 +797,13 @@ func (s *Server) handleListMemberSubjectsRequest(args [0]string, argsEscaped boo
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
-					Name: "after",
-					In:   "query",
-				}: params.After,
-				{
 					Name: "limit",
 					In:   "query",
 				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -949,7 +949,7 @@ func (s *Server) handleListOrgsRequest(args [0]string, argsEscaped bool, w http.
 
 	var rawBody []byte
 
-	var response []Org
+	var response *OrgPage
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -963,6 +963,14 @@ func (s *Server) handleListOrgsRequest(args [0]string, argsEscaped bool, w http.
 					Name: "Api-Version",
 					In:   "header",
 				}: params.APIVersion,
+				{
+					Name: "limit",
+					In:   "query",
+				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -971,7 +979,7 @@ func (s *Server) handleListOrgsRequest(args [0]string, argsEscaped bool, w http.
 		type (
 			Request  = struct{}
 			Params   = ListOrgsParams
-			Response = []Org
+			Response = *OrgPage
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

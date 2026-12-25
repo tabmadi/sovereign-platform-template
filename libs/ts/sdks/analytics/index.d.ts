@@ -236,18 +236,18 @@ export interface components {
             default_rows_deleted: number;
         };
         /**
-         * @description One page of subjects. `next` is absent on the last page.
+         * @description One page of subjects, in identity order, per ADR-0303. `next_cursor` is absent on the last page.
          * @example {
-         *       "subjects": [
+         *       "items": [
          *         "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
          *       ],
-         *       "next": "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
+         *       "next_cursor": "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
          *     }
          */
         SubjectPage: {
-            subjects: string[];
-            /** @description The cursor for the next page. */
-            next?: string;
+            items: string[];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
         };
         /** @description The value that replaces the identity in every row. The workflow chooses one per erasure. */
         ErasureRequest: {
@@ -346,6 +346,26 @@ export interface components {
             dropped: number;
         };
         /**
+         * @description A report over a bounded window, not a list to page, per ADR-0303.
+         * @example {
+         *       "events": [
+         *         {
+         *           "name": "signup.started",
+         *           "occurrences": 128,
+         *           "sessions": 96
+         *         },
+         *         {
+         *           "name": "signup.completed",
+         *           "occurrences": 71,
+         *           "sessions": 68
+         *         }
+         *       ]
+         *     }
+         */
+        EventSummaryReport: {
+            events: components["schemas"]["EventSummary"][];
+        };
+        /**
          * @description One event name's volume over the window.
          * @example {
          *       "name": "signup.started",
@@ -394,6 +414,32 @@ export interface components {
             buckets: number;
             /** @description Rows written */
             rows: number;
+        };
+        /**
+         * @description A report over a bounded window, not a list to page, per ADR-0303.
+         * @example {
+         *       "rows": [
+         *         {
+         *           "funnel": "checkout",
+         *           "step_index": 0,
+         *           "step_name": "product_viewed",
+         *           "bucket_start": "2026-08-19T00:00:00Z",
+         *           "bucket_end": "2026-08-20T00:00:00Z",
+         *           "sessions": 412
+         *         },
+         *         {
+         *           "funnel": "checkout",
+         *           "step_index": 1,
+         *           "step_name": "cart_item_added",
+         *           "bucket_start": "2026-08-19T00:00:00Z",
+         *           "bucket_end": "2026-08-20T00:00:00Z",
+         *           "sessions": 178
+         *         }
+         *       ]
+         *     }
+         */
+        FunnelRollup: {
+            rows: components["schemas"]["FunnelRollupRow"][];
         };
         /**
          * @description One funnel step's session count in one bucket.
@@ -469,7 +515,15 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /**
+         * @description The most items in one page. A value above 100 is a 400.
+         * @example 20
+         */
+        Limit: number;
+        /** @description The `next_cursor` of the page before. Absent for the first page. */
+        Cursor: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -525,7 +579,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventSummary"][];
+                    "application/json": components["schemas"]["EventSummaryReport"];
                 };
             };
             default: components["responses"]["Error"];
@@ -554,7 +608,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FunnelRollupRow"][];
+                    "application/json": components["schemas"]["FunnelRollup"];
                 };
             };
             default: components["responses"]["Error"];
@@ -663,10 +717,13 @@ export interface operations {
     listAnalyticsSubjects: {
         parameters: {
             query?: {
-                /** @description The last identity of the previous page. */
-                after?: string;
-                /** @description The page size. */
-                limit?: number;
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
             };
             header?: never;
             path?: never;

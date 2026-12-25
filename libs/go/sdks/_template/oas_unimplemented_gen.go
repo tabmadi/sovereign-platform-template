@@ -27,7 +27,7 @@ func (UnimplementedHandler) CreateItem(ctx context.Context, req *ItemInput) (r *
 // List all items.
 //
 // GET /items
-func (UnimplementedHandler) ListItems(ctx context.Context) (r []Item, _ error) {
+func (UnimplementedHandler) ListItems(ctx context.Context, params ListItemsParams) (r *ItemPage, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

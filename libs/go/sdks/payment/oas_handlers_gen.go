@@ -469,7 +469,7 @@ func (s *Server) handleListChargesRequest(args [0]string, argsEscaped bool, w ht
 
 	var rawBody []byte
 
-	var response []Charge
+	var response *ChargePage
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -483,6 +483,14 @@ func (s *Server) handleListChargesRequest(args [0]string, argsEscaped bool, w ht
 					Name: "Api-Version",
 					In:   "header",
 				}: params.APIVersion,
+				{
+					Name: "limit",
+					In:   "query",
+				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -491,7 +499,7 @@ func (s *Server) handleListChargesRequest(args [0]string, argsEscaped bool, w ht
 		type (
 			Request  = struct{}
 			Params   = ListChargesParams
-			Response = []Charge
+			Response = *ChargePage
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

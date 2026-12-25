@@ -293,28 +293,24 @@ func (a *Activities) subjects(ctx context.Context, service string) ([]string, er
 		return nil, err
 	}
 	var out []string
-	after := ""
+	cursor := ""
 	for {
 		var page struct {
-			Subjects []string `json:"subjects"`
-			Next     string   `json:"next"`
+			Items      []string `json:"items"`
+			NextCursor string   `json:"next_cursor"`
 		}
-		err = a.do(
-			ctx,
-			http.MethodGet,
-			endpoint+"?limit=1000&after="+url.QueryEscape(after),
-			nil,
-			nil,
-			&page,
-			http.StatusOK,
-		)
+		query := url.Values{"limit": {"100"}}
+		if cursor != "" {
+			query.Set("cursor", cursor)
+		}
+		err = a.do(ctx, http.MethodGet, endpoint+"?"+query.Encode(), nil, nil, &page, http.StatusOK)
 		if err != nil {
 			return nil, fmt.Errorf("list %s subjects: %w", service, err)
 		}
-		out = append(out, page.Subjects...)
-		if page.Next == "" {
+		out = append(out, page.Items...)
+		if page.NextCursor == "" {
 			return out, nil
 		}
-		after = page.Next
+		cursor = page.NextCursor
 	}
 }

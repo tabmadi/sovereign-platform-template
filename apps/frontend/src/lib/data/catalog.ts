@@ -6,14 +6,16 @@ import { createServerClient } from "@/lib/server-fetch/server";
 import { fixturesEnabled } from "./mode";
 
 export type Product = components["schemas"]["Product"];
+export type ProductPage = components["schemas"]["ProductPage"];
 
-export async function listProducts(): Promise<Product[]> {
+// One page of products, newest first, per ADR-0303. The cursor is the `next_cursor` of the page before.
+export async function listProducts(cursor?: string): Promise<ProductPage> {
   if (fixturesEnabled) {
-    return fixtureProducts;
+    return { items: fixtureProducts };
   }
   const catalog = await createServerClient<paths>();
   const { data } = await catalog.GET("/products", {
-    params: { header: { "Api-Version": API_VERSION } },
+    params: { header: { "Api-Version": API_VERSION }, query: cursor ? { cursor } : {} },
   });
-  return data ?? [];
+  return data ?? { items: [] };
 }

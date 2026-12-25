@@ -18,6 +18,7 @@ import (
 	"github.com/tabmadi/sovereign-platform-template/libs/go/id"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/money"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/observability"
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/sdks/catalog"
 	"github.com/tabmadi/sovereign-platform-template/services/catalog/internal/store"
 )
@@ -97,20 +98,29 @@ func storedID(v catalog.ProductId) (pgtype.UUID, error) {
 	return pgtype.UUID{Bytes: parsed.UUID(), Valid: true}, nil
 }
 
-func (h *Handlers) ListProducts(ctx context.Context, _ catalog.ListProductsParams) ([]catalog.Product, error) {
-	rows, err := h.q.ListProducts(ctx)
+func (h *Handlers) ListProducts(ctx context.Context, params catalog.ListProductsParams) (*catalog.ProductPage, error) {
+	limit := params.Limit.Or(paging.DefaultLimit)
+	after, err := paging.After("product", params.Cursor.Or(""))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := h.q.ListProducts(ctx, store.ListProductsParams{After: after, PageSize: paging.Fetch(limit)})
 	if err != nil {
 		return nil, fmt.Errorf("list products: %w", err)
 	}
-	out := make([]catalog.Product, 0, len(rows))
+	rows, more := paging.Rows(rows, limit)
+	page := &catalog.ProductPage{Items: make([]catalog.Product, 0, len(rows))}
 	for _, r := range rows {
 		price, err := wirePrice(r.Price, r.Currency)
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, catalog.Product{ID: productID(r.ID), Name: r.Name, Price: price})
+		page.Items = append(page.Items, catalog.Product{ID: productID(r.ID), Name: r.Name, Price: price})
 	}
-	return out, nil
+	if more {
+		page.NextCursor = catalog.NewOptString(string(page.Items[len(page.Items)-1].ID))
+	}
+	return page, nil
 }
 
 func (h *Handlers) GetProduct(ctx context.Context, params catalog.GetProductParams) (*catalog.Product, error) {

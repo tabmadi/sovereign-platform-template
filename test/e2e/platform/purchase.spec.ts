@@ -78,7 +78,8 @@ test.describe("full purchase scenario", () => {
 
       // Find the new product's id from catalog, because the checkout form takes a UUID.
       const res = await fetch(`http://127.0.0.1:${CATALOG_PORT}/products`, { headers: API_HEADERS });
-      const products = await readJson<Array<{ id: string; name: string }>>(res);
+      // The product is the newest, so it is on the first page, per ADR-0303.
+      const { items: products } = await readJson<{ items: Array<{ id: string; name: string }> }>(res);
       productId = products.find((p) => p.name === PRODUCT_NAME)?.id ?? "";
       expect(productId, "created product resolvable in catalog").toBeTruthy();
     });
@@ -116,8 +117,11 @@ test.describe("full purchase scenario", () => {
     const ordersRes = await fetch(`http://127.0.0.1:${ORDERS_PORT}/orders`, {
       headers: { ...API_HEADERS, "x-user-id": "admin-console" },
     });
-    const orders = await readJson<Array<{ id: string; product_id: string; status: string }>>(ordersRes);
-    const last = orders.filter((o) => o.product_id === productId).at(-1);
+    // The list is newest first, so the order of this run is on the first page, per ADR-0303.
+    const { items: orders } = await readJson<{ items: Array<{ id: string; product_id: string; status: string }> }>(
+      ordersRes,
+    );
+    const last = orders.find((o) => o.product_id === productId);
     if (last === undefined) {
       throw new Error("checkout created no order for this product");
     }

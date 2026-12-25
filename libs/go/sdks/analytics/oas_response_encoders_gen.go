@@ -77,16 +77,12 @@ func encodeGetConsentResponse(response *Consent, w http.ResponseWriter, span tra
 	return nil
 }
 
-func encodeGetFunnelRollupResponse(response []FunnelRollupRow, w http.ResponseWriter, span trace.Span) error {
+func encodeGetFunnelRollupResponse(response *FunnelRollup, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(200)
 
 	e := new(jx.Encoder)
-	e.ArrStart()
-	for _, elem := range response {
-		elem.Encode(e)
-	}
-	e.ArrEnd()
+	response.Encode(e)
 	if _, err := e.WriteTo(w); err != nil {
 		return errors.Wrap(err, "write")
 	}
@@ -133,16 +129,12 @@ func encodeRecordEventsResponse(response *RecordResult, w http.ResponseWriter, s
 	return nil
 }
 
-func encodeSummariseEventsResponse(response []EventSummary, w http.ResponseWriter, span trace.Span) error {
+func encodeSummariseEventsResponse(response *EventSummaryReport, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(200)
 
 	e := new(jx.Encoder)
-	e.ArrStart()
-	for _, elem := range response {
-		elem.Encode(e)
-	}
-	e.ArrEnd()
+	response.Encode(e)
 	if _, err := e.WriteTo(w); err != nil {
 		return errors.Wrap(err, "write")
 	}

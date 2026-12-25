@@ -316,6 +316,34 @@ func (s *Order) SetStatus(val OrderStatus) {
 
 type OrderId string
 
+// One page of orders, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+// Ref: #/components/schemas/OrderPage
+type OrderPage struct {
+	Items []Order `json:"items"`
+	// The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+	NextCursor OptString `json:"next_cursor"`
+}
+
+// GetItems returns the value of Items.
+func (s *OrderPage) GetItems() []Order {
+	return s.Items
+}
+
+// GetNextCursor returns the value of NextCursor.
+func (s *OrderPage) GetNextCursor() OptString {
+	return s.NextCursor
+}
+
+// SetItems sets the value of Items.
+func (s *OrderPage) SetItems(val []Order) {
+	s.Items = val
+}
+
+// SetNextCursor sets the value of NextCursor.
+func (s *OrderPage) SetNextCursor(val OptString) {
+	s.NextCursor = val
+}
+
 type OrderStatus string
 
 const (
@@ -498,32 +526,32 @@ func (s *SubjectOrders) SetOrders(val []Order) {
 	s.Orders = val
 }
 
-// One page of subjects. `next` is absent on the last page.
+// One page of subjects, in identity order, per ADR-0303. `next_cursor` is absent on the last page.
 // Ref: #/components/schemas/SubjectPage
 type SubjectPage struct {
-	Subjects []string `json:"subjects"`
-	// The cursor for the next page.
-	Next OptString `json:"next"`
+	Items []string `json:"items"`
+	// The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+	NextCursor OptString `json:"next_cursor"`
 }
 
-// GetSubjects returns the value of Subjects.
-func (s *SubjectPage) GetSubjects() []string {
-	return s.Subjects
+// GetItems returns the value of Items.
+func (s *SubjectPage) GetItems() []string {
+	return s.Items
 }
 
-// GetNext returns the value of Next.
-func (s *SubjectPage) GetNext() OptString {
-	return s.Next
+// GetNextCursor returns the value of NextCursor.
+func (s *SubjectPage) GetNextCursor() OptString {
+	return s.NextCursor
 }
 
-// SetSubjects sets the value of Subjects.
-func (s *SubjectPage) SetSubjects(val []string) {
-	s.Subjects = val
+// SetItems sets the value of Items.
+func (s *SubjectPage) SetItems(val []string) {
+	s.Items = val
 }
 
-// SetNext sets the value of Next.
-func (s *SubjectPage) SetNext(val OptString) {
-	s.Next = val
+// SetNextCursor sets the value of NextCursor.
+func (s *SubjectPage) SetNextCursor(val OptString) {
+	s.NextCursor = val
 }
 
 // Handle to an async Temporal workflow run.

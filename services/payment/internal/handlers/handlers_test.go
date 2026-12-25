@@ -39,7 +39,7 @@ func (f fakeQ) GetCharge(context.Context, pgtype.UUID) (store.GetChargeRow, erro
 	return f.charge, f.getErr
 }
 
-func (f fakeQ) ListCharges(context.Context) ([]store.ListChargesRow, error) {
+func (f fakeQ) ListCharges(context.Context, store.ListChargesParams) ([]store.ListChargesRow, error) {
 	return f.list, f.listErr
 }
 
@@ -322,8 +322,8 @@ func TestListCharges(t *testing.T) {
 			}
 			// The stored numeric reaches the wire as a decimal string with its
 			// currency, never as a number and never as minor units, per ADR-0300.
-			if len(got) != 1 || got[0].Amount.Amount != "9.99" ||
-				got[0].Amount.Currency != testCurrency || got[0].Status != payment.ChargeStatusSettled {
+			if len(got.Items) != 1 || got.Items[0].Amount.Amount != "9.99" ||
+				got.Items[0].Amount.Currency != testCurrency || got.Items[0].Status != payment.ChargeStatusSettled {
 				t.Fatalf("mapping = %+v", got)
 			}
 		},

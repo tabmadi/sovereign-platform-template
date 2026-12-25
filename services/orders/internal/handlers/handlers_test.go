@@ -72,7 +72,7 @@ func (f fakeQ) GetOrderByIdempotencyKey(
 	return f.byKey, nil
 }
 
-func (f fakeQ) ListOrders(context.Context) ([]store.ListOrdersRow, error) {
+func (f fakeQ) ListOrders(context.Context, store.ListOrdersParams) ([]store.ListOrdersRow, error) {
 	return f.list, f.listErr
 }
 
@@ -409,6 +409,47 @@ func TestListOrders(t *testing.T) {
 	)
 
 	t.Run(
+		"ORD-021 a full page names the cursor of the next one",
+		func(t *testing.T) {
+			t.Parallel()
+			var total pgtype.Numeric
+			err := total.Scan("5.00")
+			if err != nil {
+				t.Fatalf("scan total: %v", err)
+			}
+			rows := make([]store.ListOrdersRow, 3)
+			for i := range rows {
+				key, err := mintOrderID()
+				if err != nil {
+					t.Fatalf("mint: %v", err)
+				}
+				rows[i] = store.ListOrdersRow{ID: key, Total: total, Currency: testCurrency, Status: statusPending}
+			}
+			h := &Handlers{q: fakeQ{list: rows}, checker: okChecker()}
+			got, err := h.ListOrders(opCtx(), orders.ListOrdersParams{Limit: orders.NewOptInt(2)})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if len(got.Items) != 2 || got.NextCursor.Value != string(got.Items[1].ID) {
+				t.Fatalf("page = %d items, next %q, want 2 items and the id of the last", len(got.Items), got.NextCursor.Value)
+			}
+		},
+	)
+
+	t.Run(
+		"ORD-022 a cursor of another type is a bad request",
+		func(t *testing.T) {
+			t.Parallel()
+			h := &Handlers{q: fakeQ{}, checker: okChecker()}
+			_, err := h.ListOrders(
+				opCtx(),
+				orders.ListOrdersParams{Cursor: orders.NewOptString("product_01kztmx9e0fq1r13w5d1aerqw6")},
+			)
+			assertStatus(t, err, 400)
+		},
+	)
+
+	t.Run(
 		"rows map to the API schema",
 		func(t *testing.T) {
 			t.Parallel()
@@ -426,8 +467,8 @@ func TestListOrders(t *testing.T) {
 			}
 			// The stored numeric reaches the wire as a decimal string with its
 			// currency, never as a number and never as minor units, per ADR-0300.
-			if len(got) != 1 || got[0].Quantity != 2 || got[0].Total.Amount != "5" ||
-				got[0].Total.Currency != testCurrency || got[0].Status != orders.OrderStatusPending {
+			if len(got.Items) != 1 || got.Items[0].Quantity != 2 || got.Items[0].Total.Amount != "5" ||
+				got.Items[0].Total.Currency != testCurrency || got.Items[0].Status != orders.OrderStatusPending {
 				t.Fatalf("mapping = %+v", got)
 			}
 		},

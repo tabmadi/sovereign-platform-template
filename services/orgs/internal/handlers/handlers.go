@@ -16,6 +16,7 @@ import (
 	"github.com/tabmadi/sovereign-platform-template/libs/go/authmw"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/authz"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/id"
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	orgs "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/orgs"
 	"github.com/tabmadi/sovereign-platform-template/services/orgs/internal/store"
 	"github.com/tabmadi/sovereign-platform-template/services/orgs/internal/workflows"
@@ -93,22 +94,31 @@ func (h *Handlers) OnIdentityCreated(ctx context.Context, req *orgs.OnIdentityCr
 	return nil
 }
 
-func (h *Handlers) ListOrgs(ctx context.Context, _ orgs.ListOrgsParams) ([]orgs.Org, error) {
-	// Every org, not only the caller's. It is a back-office view with
-	// `x-audience: internal`, so it is operator-gated and not scoped.
+// ListOrgs lists every org, not only the caller's. It is a back-office view with `x-audience: internal`, so it is
+// operator-gated and not scoped.
+func (h *Handlers) ListOrgs(ctx context.Context, params orgs.ListOrgsParams) (*orgs.OrgPage, error) {
 	err := h.requireOperator(ctx, "listing every org")
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.q.ListOrgs(ctx)
+	limit := params.Limit.Or(paging.DefaultLimit)
+	after, err := paging.After("org", params.Cursor.Or(""))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := h.q.ListOrgs(ctx, store.ListOrgsParams{After: after, PageSize: paging.Fetch(limit)})
 	if err != nil {
 		return nil, fmt.Errorf("list orgs: %w", err)
 	}
-	out := make([]orgs.Org, 0, len(rows))
+	rows, more := paging.Rows(rows, limit)
+	page := &orgs.OrgPage{Items: make([]orgs.Org, 0, len(rows))}
 	for _, r := range rows {
-		out = append(out, orgs.Org{ID: orgID(r.ID), Name: r.Name})
+		page.Items = append(page.Items, orgs.Org{ID: orgID(r.ID), Name: r.Name})
 	}
-	return out, nil
+	if more {
+		page.NextCursor = orgs.NewOptString(string(page.Items[len(page.Items)-1].ID))
+	}
+	return page, nil
 }
 
 func (h *Handlers) UpdateOrg(ctx context.Context, req *orgs.OrgInput, params orgs.UpdateOrgParams) (*orgs.Org, error) {

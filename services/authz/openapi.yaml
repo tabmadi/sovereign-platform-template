@@ -47,39 +47,17 @@ paths:
       # operator is a registered user that the update's operator toggle promotes, per ADR-0304.
       description: List identities from Kratos, both product users and operators, paginated.
       tags: [identities]
-      # per_page limits the Kratos admin page. The changelist paginates on the client inside that page.
-      # No page offset: this Kratos uses keyset pagination, so a forwarded numeric page returns an empty set.
+      # The cursor is the page token of the Kratos keyset pagination. Kratos has no page offset.
       parameters:
-        - {
-            name: per_page,
-            in: query,
-            required: false,
-            description: Page size.,
-            schema: { type: integer, minimum: 1, maximum: 1000, default: 250 },
-          }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: The identities.
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Identity" }
-                # An unconstrained array generates an empty list. Nobody can build a
-                # changelist against an empty list, per ADR-0600.
-                example:
-                  - {
-                      id: 019a3f8c-6d21-7c4b-8e55-0f27f7f0b001,
-                      email: operator@e2e.localtest.me,
-                      name: Test Operator,
-                      operator: true,
-                    }
-                  - {
-                      id: 019a3f8c-6d21-7c4b-8e55-0f27f7f0b002,
-                      email: user@e2e.localtest.me,
-                      name: Test User,
-                      operator: false,
-                    }
+                $ref: "#/components/schemas/IdentityPage"
         default: { $ref: "#/components/responses/Error" }
   /identities/{id}:
     get:
@@ -189,6 +167,23 @@ paths:
           }
         default: { $ref: "#/components/responses/Error" }
 components:
+  parameters:
+    # >>> shared-components: parameters. Generated from .config/shared-components.yaml. Do not edit
+    # Cursor paging, per ADR-0303. Every list takes these two, and answers one page of `items` with a `next_cursor`.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: The most items in one page. A value above 100 is a 400.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      example: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The `next_cursor` of the page before. Absent for the first page.
+      schema: { type: string, minLength: 1, maxLength: 512 }
+    # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
     Error:
@@ -344,6 +339,31 @@ components:
       properties:
         allowed: { type: boolean }
       example: { allowed: true }
+    IdentityPage:
+      type: object
+      description: One page of identities, in the order of Kratos, per ADR-0303. `next_cursor` is absent on the last page.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Identity" }
+        next_cursor:
+          type: string
+          description: The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+      example:
+        items:
+          - {
+              id: 019a3f8c-6d21-7c4b-8e55-0f27f7f0b001,
+              email: operator@e2e.localtest.me,
+              name: Test Operator,
+              operator: true,
+            }
+          - {
+              id: 019a3f8c-6d21-7c4b-8e55-0f27f7f0b002,
+              email: user@e2e.localtest.me,
+              name: Test User,
+              operator: false,
+            }
     Identity:
       type: object
       description: A Kratos identity, flattened from its traits for the admin changelist.

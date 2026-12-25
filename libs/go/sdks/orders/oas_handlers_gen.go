@@ -979,13 +979,13 @@ func (s *Server) handleListOrderSubjectsRequest(args [0]string, argsEscaped bool
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
-					Name: "after",
-					In:   "query",
-				}: params.After,
-				{
 					Name: "limit",
 					In:   "query",
 				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -1131,7 +1131,7 @@ func (s *Server) handleListOrdersRequest(args [0]string, argsEscaped bool, w htt
 
 	var rawBody []byte
 
-	var response []Order
+	var response *OrderPage
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -1145,6 +1145,14 @@ func (s *Server) handleListOrdersRequest(args [0]string, argsEscaped bool, w htt
 					Name: "Api-Version",
 					In:   "header",
 				}: params.APIVersion,
+				{
+					Name: "limit",
+					In:   "query",
+				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -1153,7 +1161,7 @@ func (s *Server) handleListOrdersRequest(args [0]string, argsEscaped bool, w htt
 		type (
 			Request  = struct{}
 			Params   = ListOrdersParams
-			Response = []Order
+			Response = *OrderPage
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

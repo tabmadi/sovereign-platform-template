@@ -19,7 +19,7 @@ type Handler interface {
 	// List all items.
 	//
 	// GET /items
-	ListItems(ctx context.Context) ([]Item, error)
+	ListItems(ctx context.Context, params ListItemsParams) (*ItemPage, error)
 	// NewError creates *ErrorStatusCode from error returned by handler.
 	//
 	// Used for common default response.

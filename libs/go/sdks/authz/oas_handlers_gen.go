@@ -603,7 +603,7 @@ func (s *Server) handleListIdentitiesRequest(args [0]string, argsEscaped bool, w
 
 	var rawBody []byte
 
-	var response []Identity
+	var response *IdentityPage
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -614,9 +614,13 @@ func (s *Server) handleListIdentitiesRequest(args [0]string, argsEscaped bool, w
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
-					Name: "per_page",
+					Name: "limit",
 					In:   "query",
-				}: params.PerPage,
+				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -625,7 +629,7 @@ func (s *Server) handleListIdentitiesRequest(args [0]string, argsEscaped bool, w
 		type (
 			Request  = struct{}
 			Params   = ListIdentitiesParams
-			Response = []Identity
+			Response = *IdentityPage
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

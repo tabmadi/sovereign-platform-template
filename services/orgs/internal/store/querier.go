@@ -22,7 +22,8 @@ type Querier interface {
 	GetOrg(ctx context.Context, id pgtype.UUID) (GetOrgRow, error)
 	// One page of the users that this store holds memberships for, after a cursor. An erased user is not a subject.
 	ListMemberSubjects(ctx context.Context, arg ListMemberSubjectsParams) ([]string, error)
-	ListOrgs(ctx context.Context) ([]ListOrgsRow, error)
+	// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+	ListOrgs(ctx context.Context, arg ListOrgsParams) ([]ListOrgsRow, error)
 	// Serialises the writes for one identity until the transaction ends, so two activity attempts cannot both insert.
 	LockIdentity(ctx context.Context, identityID string) error
 	UpdateOrg(ctx context.Context, arg UpdateOrgParams) (UpdateOrgRow, error)

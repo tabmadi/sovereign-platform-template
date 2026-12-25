@@ -37,84 +37,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Product"
-                  },
-                  "example": [
-                    {
-                      "id": "product_01kztmx9e0fq1r13w5d1aerqw6",
-                      "name": "Aeron chair",
-                      "price": {
-                        "amount": "1299.00",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kztn1f78evjtsk2gbgjk5hs3",
-                      "name": "Standing desk",
-                      "price": {
-                        "amount": "899.00",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kztn5n0gfphac1fsep3b64nj",
-                      "name": "Monitor arm",
-                      "price": {
-                        "amount": "149.00",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kzvy4fkbjz656ba0mn1mdt7z",
-                      "name": "Ergonomic split keyboard with tenting kit, wrist rests, and a carrying case",
-                      "price": {
-                        "amount": "389.95",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kzvm62apvkm46fh4th40j8n5",
-                      "name": "USB-C dock",
-                      "price": {
-                        "amount": "0.99",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kzvf91es1yz8r61av9ndt036",
-                      "name": "Desk lamp",
-                      "price": {
-                        "amount": "64.50",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kzvta0scdnke55xj4ebfaezd",
-                      "name": "Acoustic panel set of 12",
-                      "price": {
-                        "amount": "1240.00",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kzvz03k31wssdwkbmknwbm1x",
-                      "name": "Cable tray",
-                      "price": {
-                        "amount": "19.00",
-                        "currency": "EUR"
-                      }
-                    },
-                    {
-                      "id": "product_01kzvn4yw1yan6wq7yqa2pancw",
-                      "name": "Footrest",
-                      "price": {
-                        "amount": "42.10",
-                        "currency": "EUR"
-                      }
-                    }
-                  ]
+                  "$ref": "#/components/schemas/ProductPage"
                 }
               }
             }
@@ -126,6 +49,12 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/ApiVersion"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
           }
         ]
       }
@@ -383,6 +312,45 @@
     }
   },
   "components": {
+    "parameters": {
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "The most items in one page. A value above 100 is a 400.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        },
+        "example": 20
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "required": false,
+        "description": "The `next_cursor` of the page before. Absent for the first page.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "ApiVersion": {
+        "name": "Api-Version",
+        "in": "header",
+        "required": true,
+        "description": "The contract date that the caller is written against. The response echoes it.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "2026-12-24"
+          ]
+        },
+        "example": "2026-12-24"
+      }
+    },
     "responses": {
       "Error": {
         "description": "An error, as RFC 9457 problem details.",
@@ -560,6 +528,104 @@
           }
         }
       },
+      "EventSummary": {
+        "type": "object",
+        "description": "One event name's volume over the window.",
+        "required": [
+          "name",
+          "occurrences",
+          "sessions"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "occurrences": {
+            "type": "integer"
+          },
+          "sessions": {
+            "type": "integer",
+            "description": "Distinct sessions. This number counts people, not times."
+          }
+        },
+        "example": {
+          "name": "signup.started",
+          "occurrences": 128,
+          "sessions": 96
+        }
+      },
+      "FunnelRollupRow": {
+        "type": "object",
+        "description": "One funnel step's session count in one bucket.",
+        "required": [
+          "funnel",
+          "step_index",
+          "step_name",
+          "bucket_start",
+          "bucket_end",
+          "sessions"
+        ],
+        "properties": {
+          "funnel": {
+            "type": "string"
+          },
+          "step_index": {
+            "type": "integer",
+            "description": "Zero-based position in the funnel."
+          },
+          "step_name": {
+            "type": "string"
+          },
+          "bucket_start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bucket_end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sessions": {
+            "type": "integer",
+            "description": "Sessions that reached this step IN ORDER, after every earlier step. A\nsession that arrives at a later step directly is not counted, because it\ndid not traverse the funnel.\n"
+          }
+        },
+        "example": {
+          "funnel": "checkout",
+          "step_index": 0,
+          "step_name": "product_viewed",
+          "bucket_start": "2026-08-19T00:00:00Z",
+          "bucket_end": "2026-08-20T00:00:00Z",
+          "sessions": 412
+        }
+      },
+      "Identity": {
+        "type": "object",
+        "description": "A Kratos identity, flattened from its traits for the admin changelist.",
+        "required": [
+          "id",
+          "email"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "boolean"
+          }
+        },
+        "example": {
+          "id": "019a3f8c-6d21-7c4b-8e55-0f27f7f0b002",
+          "email": "user@e2e.localtest.me",
+          "name": "Test User",
+          "operator": false
+        }
+      },
       "Money": {
         "type": "object",
         "description": "A monetary amount. The amount is a decimal string, because a JSON number becomes\na double in the TypeScript client, and a double cannot hold a decimal amount\nexactly. The currency goes with the amount, because an amount without one is\nnot a quantity of anything.\n",
@@ -591,6 +657,102 @@
         "description": "A product identifier: `product_` and the UUIDv7 in 26 characters of Crockford\nbase32. It is opaque to a consumer: nothing parses, orders, or builds one.\n",
         "pattern": "^product_[0-7][0-9abcdefghjkmnpqrstvwxyz]{25}$",
         "example": "product_01kztmx9e0fq1r13w5d1aerqw6"
+      },
+      "ProductPage": {
+        "type": "object",
+        "description": "One page of products, newest first, per ADR-0303. `next_cursor` is absent on the last page.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "The cursor of the next page. Send it back as `cursor`. Absent on the last page."
+          }
+        },
+        "example": {
+          "items": [
+            {
+              "id": "product_01kztmx9e0fq1r13w5d1aerqw6",
+              "name": "Aeron chair",
+              "price": {
+                "amount": "1299.00",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kztn1f78evjtsk2gbgjk5hs3",
+              "name": "Standing desk",
+              "price": {
+                "amount": "899.00",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kztn5n0gfphac1fsep3b64nj",
+              "name": "Monitor arm",
+              "price": {
+                "amount": "149.00",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kzvy4fkbjz656ba0mn1mdt7z",
+              "name": "Ergonomic split keyboard with tenting kit, wrist rests, and a carrying case",
+              "price": {
+                "amount": "389.95",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kzvm62apvkm46fh4th40j8n5",
+              "name": "USB-C dock",
+              "price": {
+                "amount": "0.99",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kzvf91es1yz8r61av9ndt036",
+              "name": "Desk lamp",
+              "price": {
+                "amount": "64.50",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kzvta0scdnke55xj4ebfaezd",
+              "name": "Acoustic panel set of 12",
+              "price": {
+                "amount": "1240.00",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kzvz03k31wssdwkbmknwbm1x",
+              "name": "Cable tray",
+              "price": {
+                "amount": "19.00",
+                "currency": "EUR"
+              }
+            },
+            {
+              "id": "product_01kzvn4yw1yan6wq7yqa2pancw",
+              "name": "Footrest",
+              "price": {
+                "amount": "42.10",
+                "currency": "EUR"
+              }
+            }
+          ],
+          "next_cursor": "product_01kzvn4yw1yan6wq7yqa2pancw"
+        }
       },
       "Product": {
         "type": "object",
@@ -834,21 +996,6 @@
           },
           "status": "settled"
         }
-      }
-    },
-    "parameters": {
-      "ApiVersion": {
-        "name": "Api-Version",
-        "in": "header",
-        "required": true,
-        "description": "The contract date that the caller is written against. The response echoes it.",
-        "schema": {
-          "type": "string",
-          "enum": [
-            "2026-12-24"
-          ]
-        },
-        "example": "2026-12-24"
       }
     }
   }

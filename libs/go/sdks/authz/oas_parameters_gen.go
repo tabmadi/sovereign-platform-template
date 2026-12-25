@@ -82,18 +82,29 @@ func decodeGetIdentityParams(args [1]string, argsEscaped bool, r *http.Request) 
 
 // ListIdentitiesParams is parameters of listIdentities operation.
 type ListIdentitiesParams struct {
-	// Page size.
-	PerPage OptInt `json:",omitempty,omitzero"`
+	// The most items in one page. A value above 100 is a 400.
+	Limit OptInt `json:",omitempty,omitzero"`
+	// The `next_cursor` of the page before. Absent for the first page.
+	Cursor OptString `json:",omitempty,omitzero"`
 }
 
 func unpackListIdentitiesParams(packed middleware.Parameters) (params ListIdentitiesParams) {
 	{
 		key := middleware.ParameterKey{
-			Name: "per_page",
+			Name: "limit",
 			In:   "query",
 		}
 		if v, ok := packed[key]; ok {
-			params.PerPage = v.(OptInt)
+			params.Limit = v.(OptInt)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "cursor",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.Cursor = v.(OptString)
 		}
 	}
 	return params
@@ -101,22 +112,22 @@ func unpackListIdentitiesParams(packed middleware.Parameters) (params ListIdenti
 
 func decodeListIdentitiesParams(args [0]string, argsEscaped bool, r *http.Request) (params ListIdentitiesParams, _ error) {
 	q := uri.NewQueryDecoder(r.URL.Query())
-	// Set default value for query: per_page.
+	// Set default value for query: limit.
 	{
-		val := int(250)
-		params.PerPage.SetTo(val)
+		val := int(20)
+		params.Limit.SetTo(val)
 	}
-	// Decode query: per_page.
+	// Decode query: limit.
 	if err := func() error {
 		cfg := uri.QueryParameterDecodingConfig{
-			Name:    "per_page",
+			Name:    "limit",
 			Style:   uri.QueryStyleForm,
 			Explode: true,
 		}
 
 		if err := q.HasParam(cfg); err == nil {
 			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
-				var paramsDotPerPageVal int
+				var paramsDotLimitVal int
 				if err := func() error {
 					val, err := d.DecodeValue()
 					if err != nil {
@@ -128,24 +139,24 @@ func decodeListIdentitiesParams(args [0]string, argsEscaped bool, r *http.Reques
 						return err
 					}
 
-					paramsDotPerPageVal = c
+					paramsDotLimitVal = c
 					return nil
 				}(); err != nil {
 					return err
 				}
-				params.PerPage.SetTo(paramsDotPerPageVal)
+				params.Limit.SetTo(paramsDotLimitVal)
 				return nil
 			}); err != nil {
 				return err
 			}
 			if err := func() error {
-				if value, ok := params.PerPage.Get(); ok {
+				if value, ok := params.Limit.Get(); ok {
 					if err := func() error {
 						if err := (validate.Int{
 							MinSet:        true,
 							Min:           1,
 							MaxSet:        true,
-							Max:           1000,
+							Max:           100,
 							MinExclusive:  false,
 							MaxExclusive:  false,
 							MultipleOfSet: false,
@@ -167,7 +178,75 @@ func decodeListIdentitiesParams(args [0]string, argsEscaped bool, r *http.Reques
 		return nil
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
-			Name: "per_page",
+			Name: "limit",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	// Decode query: cursor.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotCursorVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotCursorVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.Cursor.SetTo(paramsDotCursorVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+			if err := func() error {
+				if value, ok := params.Cursor.Get(); ok {
+					if err := func() error {
+						if err := (validate.String{
+							MinLength:     1,
+							MinLengthSet:  true,
+							MaxLength:     512,
+							MaxLengthSet:  true,
+							Email:         false,
+							Hostname:      false,
+							Regex:         nil,
+							MinNumeric:    0,
+							MinNumericSet: false,
+							MaxNumeric:    0,
+							MaxNumericSet: false,
+						}).Validate(string(value)); err != nil {
+							return errors.Wrap(err, "string")
+						}
+						return nil
+					}(); err != nil {
+						return err
+					}
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "cursor",
 			In:   "query",
 			Err:  err,
 		}

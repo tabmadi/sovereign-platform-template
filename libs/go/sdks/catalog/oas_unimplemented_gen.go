@@ -45,7 +45,7 @@ func (UnimplementedHandler) GetProduct(ctx context.Context, params GetProductPar
 // List all products.
 //
 // GET /products
-func (UnimplementedHandler) ListProducts(ctx context.Context, params ListProductsParams) (r []Product, _ error) {
+func (UnimplementedHandler) ListProducts(ctx context.Context, params ListProductsParams) (r *ProductPage, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

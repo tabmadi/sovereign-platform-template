@@ -25,33 +25,12 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Org" }
-                # The API mock serves this exactly as written, per ADR-0600.
-                example:
-                  - {
-                      id: org_01kztn9tsrea7b1597q3yjdeav,
-                      name: Northwind Trading,
-                    }
-                  - { id: org_01kztne0k0e96sgmrw4bd27ydx, name: Contoso Rail }
-                  - {
-                      id: org_01kzve0j7e51h3yvekzr1y2cg4,
-                      name: Tehran Municipal Water and Wastewater Engineering Consultants,
-                    }
-                  - { id: org_01kzv9q5z7f44q4kpethnzfsn2, name: Fabrikam }
-                  - {
-                      id: org_01kzvwyj9n9p1bk70pt2v9ebv0,
-                      name: Bluebird Analytics,
-                    }
-                  - { id: org_01kzvrw4mvpzgsqdqmpmptqvgg, name: Adatum Health }
-                  - { id: org_01kzvv2xxyxjk87t74z83amk0b, name: Litware Labs }
-                  - {
-                      id: org_01kzv830p54hygkdhk8emqxj0w,
-                      name: "Woodgrove Bank, research sandbox",
-                    }
+                $ref: "#/components/schemas/OrgPage"
         default: { $ref: "#/components/responses/Error" }
       parameters:
         - $ref: "#/components/parameters/ApiVersion"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
     # There is no POST. The registration flow creates an org. Its webhook writes the org, the membership, and the
     # OpenFGA admin tuple as one dual write, per ADR-0304. A bare insert would produce an org with no admin.
   /orgs/{id}:
@@ -158,20 +137,8 @@ paths:
       tags: [cluster]
       description: One page of the identities that hold memberships, in identity order.
       parameters:
-        - {
-            name: after,
-            in: query,
-            required: false,
-            description: The last identity of the previous page.,
-            schema: { type: string },
-          }
-        - {
-            name: limit,
-            in: query,
-            required: false,
-            description: The page size.,
-            schema: { type: integer, minimum: 1, maximum: 1000, default: 500 },
-          }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
       responses:
         "200":
           description: The page.
@@ -252,6 +219,20 @@ components:
         type: string
         enum: ["2026-12-24"]
       example: "2026-12-24"
+    # Cursor paging, per ADR-0303. Every list takes these two, and answers one page of `items` with a `next_cursor`.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: The most items in one page. A value above 100 is a 400.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      example: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The `next_cursor` of the page before. Absent for the first page.
+      schema: { type: string, minLength: 1, maxLength: 512 }
     # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
@@ -339,14 +320,16 @@ components:
       example: org_01kztn9tsrea7b1597q3yjdeav
     SubjectPage:
       type: object
-      description: One page of subjects. `next` is absent on the last page.
-      required: [subjects]
+      description: One page of subjects, in identity order, per ADR-0303. `next_cursor` is absent on the last page.
+      required: [items]
       properties:
-        subjects: { type: array, items: { type: string } }
-        next: { type: string, description: The cursor for the next page. }
+        items: { type: array, items: { type: string } }
+        next_cursor:
+          type: string
+          description: The cursor of the next page. Send it back as `cursor`. Absent on the last page.
       example: {
-        subjects: [0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40],
-        next: 0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40,
+        items: [0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40],
+        next_cursor: 0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40,
       }
     ErasureRequest:
       type: object
@@ -384,6 +367,39 @@ components:
               org_id: org_01kztnj6c8e0jt7vzw0cn1wxvd,
               org_name: Personal,
               role: admin,
+            }
+    OrgPage:
+      type: object
+      description: One page of orgs, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Org" }
+        next_cursor:
+          type: string
+          description: The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+      example:
+        items:
+          - {
+              id: org_01kztn9tsrea7b1597q3yjdeav,
+              name: Northwind Trading,
+            }
+          - { id: org_01kztne0k0e96sgmrw4bd27ydx, name: Contoso Rail }
+          - {
+              id: org_01kzve0j7e51h3yvekzr1y2cg4,
+              name: Tehran Municipal Water and Wastewater Engineering Consultants,
+            }
+          - { id: org_01kzv9q5z7f44q4kpethnzfsn2, name: Fabrikam }
+          - {
+              id: org_01kzvwyj9n9p1bk70pt2v9ebv0,
+              name: Bluebird Analytics,
+            }
+          - { id: org_01kzvrw4mvpzgsqdqmpmptqvgg, name: Adatum Health }
+          - { id: org_01kzvv2xxyxjk87t74z83amk0b, name: Litware Labs }
+          - {
+              id: org_01kzv830p54hygkdhk8emqxj0w,
+              name: "Woodgrove Bank, research sandbox",
             }
     Org:
       type: object

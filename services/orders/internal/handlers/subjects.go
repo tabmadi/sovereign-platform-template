@@ -4,37 +4,37 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	orders "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/orders"
 	"github.com/tabmadi/sovereign-platform-template/services/orders/internal/store"
 )
 
-// defaultSubjectPage is the page size when the caller names none.
-const defaultSubjectPage = 500
-
 // The three handlers below answer the platform worker, east-west, per ADR-0300. They have no edge route, and a
 // NetworkPolicy admits only the worker. So they carry no Checker call, like the Kratos webhook of orgs.
 
-// ListOrderSubjects returns at most `limit` owners after `after`, in order. A full page sets `next`.
+// ListOrderSubjects returns at most `limit` owners after `cursor`, in order. A page with more after it sets
+// `next_cursor`.
 func (h *Handlers) ListOrderSubjects(
 	ctx context.Context, params orders.ListOrderSubjectsParams,
 ) (*orders.SubjectPage, error) {
-	limit := params.Limit.Or(defaultSubjectPage)
+	limit := params.Limit.Or(paging.DefaultLimit)
 	ids, err := h.q.ListOrderSubjects(
 		ctx,
 		store.ListOrderSubjectsParams{
-			After:    params.After.Or(""),
-			PageSize: int64(limit),
+			After:    params.Cursor.Or(""),
+			PageSize: paging.Fetch(limit),
 		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("list order subjects: %w", err)
 	}
-	page := &orders.SubjectPage{Subjects: ids}
-	if page.Subjects == nil {
-		page.Subjects = []string{}
+	ids, more := paging.Rows(ids, limit)
+	page := &orders.SubjectPage{Items: ids}
+	if page.Items == nil {
+		page.Items = []string{}
 	}
-	if len(ids) == limit {
-		page.Next = orders.NewOptString(ids[len(ids)-1])
+	if more {
+		page.NextCursor = orders.NewOptString(ids[len(ids)-1])
 	}
 	return page, nil
 }

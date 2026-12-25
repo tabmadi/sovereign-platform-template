@@ -500,7 +500,7 @@ func decodeGetConsentResponse(resp *http.Response) (res *Consent, _ error) {
 	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeGetFunnelRollupResponse(resp *http.Response) (res []FunnelRollupRow, _ error) {
+func decodeGetFunnelRollupResponse(resp *http.Response) (res *FunnelRollup, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -516,17 +516,9 @@ func decodeGetFunnelRollupResponse(resp *http.Response) (res []FunnelRollupRow, 
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response []FunnelRollupRow
+			var response FunnelRollup
 			if err := func() error {
-				response = make([]FunnelRollupRow, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem FunnelRollupRow
-					if err := elem.Decode(d); err != nil {
-						return err
-					}
-					response = append(response, elem)
-					return nil
-				}); err != nil {
+				if err := response.Decode(d); err != nil {
 					return err
 				}
 				if err := d.Skip(); err != io.EOF {
@@ -543,14 +535,14 @@ func decodeGetFunnelRollupResponse(resp *http.Response) (res []FunnelRollupRow, 
 			}
 			// Validate response.
 			if err := func() error {
-				if response == nil {
-					return errors.New("nil is invalid value")
+				if err := response.Validate(); err != nil {
+					return err
 				}
 				return nil
 			}(); err != nil {
 				return res, errors.Wrap(err, "validate")
 			}
-			return response, nil
+			return &response, nil
 		default:
 			return res, validate.InvalidContentType(ct)
 		}
@@ -903,7 +895,7 @@ func decodeRecordEventsResponse(resp *http.Response) (res *RecordResult, _ error
 	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeSummariseEventsResponse(resp *http.Response) (res []EventSummary, _ error) {
+func decodeSummariseEventsResponse(resp *http.Response) (res *EventSummaryReport, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -919,17 +911,9 @@ func decodeSummariseEventsResponse(resp *http.Response) (res []EventSummary, _ e
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response []EventSummary
+			var response EventSummaryReport
 			if err := func() error {
-				response = make([]EventSummary, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem EventSummary
-					if err := elem.Decode(d); err != nil {
-						return err
-					}
-					response = append(response, elem)
-					return nil
-				}); err != nil {
+				if err := response.Decode(d); err != nil {
 					return err
 				}
 				if err := d.Skip(); err != io.EOF {
@@ -946,14 +930,14 @@ func decodeSummariseEventsResponse(resp *http.Response) (res []EventSummary, _ e
 			}
 			// Validate response.
 			if err := func() error {
-				if response == nil {
-					return errors.New("nil is invalid value")
+				if err := response.Validate(); err != nil {
+					return err
 				}
 				return nil
 			}(); err != nil {
 				return res, errors.Wrap(err, "validate")
 			}
-			return response, nil
+			return &response, nil
 		default:
 			return res, validate.InvalidContentType(ct)
 		}

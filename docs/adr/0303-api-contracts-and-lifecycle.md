@@ -84,6 +84,19 @@ Sources:
 - [Google AIP-180](https://google.aip.dev/180), for backward compatible changes.
 - [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745), for `Deprecation`, and [RFC 8594](https://www.rfc-editor.org/rfc/rfc8594), for `Sunset`.
 
+### Paging a list
+
+| Option | A row added during a read | Cost on Postgres | Verdict |
+| --- | --- | --- | --- |
+| **An opaque cursor of the last item** | **no row is skipped or read twice** | an index range scan, at any depth | **Chosen.** The way Stripe and GitHub page a list. No jump to page N and no total count *(reasoned)* |
+| `offset` and `limit` | a row moves to the next page, so a reader skips or repeats it | the database reads and drops every row before the offset | Jumps to page N. Deep pages get slow |
+| A page number | the same as `offset` | the same as `offset` | A friendlier URL for a UI, with the same faults |
+
+| Option for the body | Verdict |
+| --- | --- |
+| **An object with `items` and the cursor of the next page** | **Chosen.** One shape for every list, so a generated client shares one pager, and the body can gain a field later |
+| A bare array, and the next page in a `Link` header, per RFC 8288 | The body never changes shape, but a client must read a header, and a generated client handles it poorly |
+
 ### Go code generation
 
 | Option | 5 Direction | What it generates | 2 Where request validation lives | Verdict |
@@ -146,6 +159,8 @@ The edge also produces errors: Oathkeeper denies a request before a handler runs
 **Timestamps are [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339) with a literal `Z`.** The wire uses `format: date-time`, always in UTC. An offset other than `Z` is rejected, not converted. Columns are Postgres `timestamptz`. A duration is an integer field named for its unit, such as `timeout_seconds`. It is not an ISO 8601 duration string, because no generator maps that string to a useful type.
 
 **Entity identifiers are the type-prefixed UUIDv7 of [ADR-0003](0003-naming-and-identifiers.md).** Each is a `string`, and the schema declares the prefix pattern. A bare UUID on the wire is a lint failure.
+
+**A list pages with a cursor.** It takes the shared `Limit` and `Cursor` parameters: `limit` is at most 100 and 20 when absent. It answers an object of `items`, newest first, and `next_cursor` while more follow. `next_cursor` is the identifier of the last item, and a client sends it back as `cursor` and never reads it. A UUIDv7 orders by time, so the query is a keyset on the id, and `libs/go/paging` holds the helpers. A cursor of another type is a 400. A bounded report, such as a summary over a window, is not a list. It answers an object that names its rows. `list-is-a-page` in `.config/openapi-ruleset.yaml` fails a GET whose body is a bare array, and a body with `items` and no `next_cursor`.
 
 The canonical fragment that keeps these identical is `.config/shared-components.yaml`. It is the source, and the copy in a spec is only a copy. `lint-openapi` fails when the two differ. The duplication is deliberate, and it is not trusted. The check makes the shapes identical as a fact, not as a habit.
 
@@ -308,6 +323,7 @@ The anonymous page `/docs/api` renders the public contract with RapiDoc, read-on
 - Cross-service shapes come from `.config/shared-components.yaml`, and a spec's copy is checked against it. The fragment changes first. A spec's copy is never edited on its own. `(CI: lint-openapi)`
 - Errors are RFC 9457 problem details served as `application/problem+json`, by services and by the edge alike. `type` is `about:blank`, except where two errors share a status code and a client handles them differently. That case takes a `urn:problem-type:` URN. Every service error carries `trace_id`. `detail` contains no stack trace, query, or internal hostname. `(CI: lint-openapi; ref: RFC 9457)`
 - Timestamps on the wire are RFC 3339 in UTC with a literal `Z`, and a non-`Z` offset is rejected. A duration is an integer field named for its unit. Entity identifiers are the type-prefixed UUIDv7 of [ADR-0003](0003-naming-and-identifiers.md), and a bare UUID is a lint failure. `(CI: lint-openapi; ref: RFC 3339, RFC 9562)`
+- A list pages with an opaque cursor. It takes the shared `Limit` and `Cursor` parameters, and answers `items` newest first with `next_cursor` while more follow. A GET never answers a bare array, and no list takes an offset. `(CI: lint-openapi)`
 - An edge-exposed spec's `servers` url is `/api`, and its paths are globally unique resource nouns. The exposed URL carries no service segment and no version segment. A service with only `cluster` operations uses `servers: /`.
 - Every spec declares `info.x-audience` on the ladder `cluster`, `internal`, `public`, with `cluster` as the default. An operation can override it. It scopes documentation and is not access control. `(CI: lint-api-audience)`
 - A service is edge-exposed if it has an `internal` or `public` operation, and only then. A service with only `cluster` operations has no `/api` route. `(CI: lint-api-audience)`

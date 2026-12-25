@@ -13,5 +13,5 @@ export async function eventSummary(windowDays: number): Promise<EventSummary[]> 
   const analytics = createInternalClient<paths>("ANALYTICS_URL");
   const since = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000).toISOString();
   const { data } = await analytics.GET("/analytics/summary", { params: { query: { since } } });
-  return data ?? [];
+  return data?.events ?? [];
 }

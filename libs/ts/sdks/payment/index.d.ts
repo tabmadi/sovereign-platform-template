@@ -185,6 +185,100 @@ export interface components {
             reason: string;
         };
         /**
+         * @description One page of charges, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+         * @example {
+         *       "items": [
+         *         {
+         *           "id": "charge_01kztnyqr0f13shqqnx8028xx5",
+         *           "order_id": "order_01kztnj6c8e0jt7vzw0cn1wxvd",
+         *           "amount": {
+         *             "amount": "2598.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "settled"
+         *         },
+         *         {
+         *           "id": "charge_01kztp2xh8e6nr9gh2xr7ryye5",
+         *           "order_id": "order_01kztnpc5gfx2a9kkhxe1h4ar3",
+         *           "amount": {
+         *             "amount": "899.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "pending"
+         *         },
+         *         {
+         *           "id": "charge_01kztp73agejgvn558snqmna6f",
+         *           "order_id": "order_01kztnthyrfsj8a9pjx1md2pqs",
+         *           "amount": {
+         *             "amount": "596.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "refunded"
+         *         },
+         *         {
+         *           "id": "charge_01kzvkf6npy6g7r6hsmd6004mm",
+         *           "order_id": "order_01kzv6z1c1ghsqm42k2rb22jhs",
+         *           "amount": {
+         *             "amount": "389.95",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "failed"
+         *         },
+         *         {
+         *           "id": "charge_01kzv8megwg8j4bzdr5y83fj7h",
+         *           "order_id": "order_01kzv2mykq8rsnn8vy1jp2tzra",
+         *           "amount": {
+         *             "amount": "247.50",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "settled"
+         *         },
+         *         {
+         *           "id": "charge_01kzv58qqrj18g5a6cgwrc9d4b",
+         *           "order_id": "order_01kzvehcxtna6bgas6wn4jpd7w",
+         *           "amount": {
+         *             "amount": "1240.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "settled"
+         *         },
+         *         {
+         *           "id": "charge_01kzvwsasbwes5mknq8b90yews",
+         *           "order_id": "order_01kzvtnqpy147w91stdhf4yhh6",
+         *           "amount": {
+         *             "amount": "193.50",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "pending"
+         *         },
+         *         {
+         *           "id": "charge_01kzvxy70ndhetx7xdxq6xk7yt",
+         *           "order_id": "order_01kzvn0t6kqw3fnqz3815a1547",
+         *           "amount": {
+         *             "amount": "505.20",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "settled"
+         *         },
+         *         {
+         *           "id": "charge_01kzvjgve3tjzx2059bv0q9q6a",
+         *           "order_id": "order_01kzvc6ys2b1hj85yf0gp0fa92",
+         *           "amount": {
+         *             "amount": "760.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "refunded"
+         *         }
+         *       ],
+         *       "next_cursor": "charge_01kzvjgve3tjzx2059bv0q9q6a"
+         *     }
+         */
+        ChargePage: {
+            items: components["schemas"]["Charge"][];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
+        };
+        /**
          * @description A payment charge against an order.
          * @example {
          *       "id": "charge_01kztnyqr0f13shqqnx8028xx5",
@@ -221,6 +315,13 @@ export interface components {
          * @example 2026-12-24
          */
         ApiVersion: "2026-12-24";
+        /**
+         * @description The most items in one page. A value above 100 is a 400.
+         * @example 20
+         */
+        Limit: number;
+        /** @description The `next_cursor` of the page before. Absent for the first page. */
+        Cursor: string;
     };
     requestBodies: never;
     headers: never;
@@ -230,7 +331,15 @@ export type $defs = Record<string, never>;
 export interface operations {
     listCharges: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
             header: {
                 /**
                  * @description The contract date that the caller is written against. The response echoes it.
@@ -249,7 +358,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Charge"][];
+                    "application/json": components["schemas"]["ChargePage"];
                 };
             };
             default: components["responses"]["Error"];

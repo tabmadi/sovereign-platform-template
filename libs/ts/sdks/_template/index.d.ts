@@ -98,6 +98,28 @@ export interface components {
          */
         ItemId: string;
         /**
+         * @description One page of items, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+         * @example {
+         *       "items": [
+         *         {
+         *           "id": "item_01kztpb93repgs8w9k8cj837vr",
+         *           "name": "First item",
+         *           "created_at": "2026-08-12T09:30:00Z"
+         *         },
+         *         {
+         *           "id": "item_01kztpfex0ew4atkhwb6zev40b",
+         *           "name": "Second item",
+         *           "created_at": "2026-08-12T09:31:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        ItemPage: {
+            items: components["schemas"]["Item"][];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
+        };
+        /**
          * @description A template item.
          * @example {
          *       "id": "item_01kztpb93repgs8w9k8cj837vr",
@@ -126,7 +148,15 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /**
+         * @description The most items in one page. A value above 100 is a 400.
+         * @example 20
+         */
+        Limit: number;
+        /** @description The `next_cursor` of the page before. Absent for the first page. */
+        Cursor: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -135,7 +165,15 @@ export type $defs = Record<string, never>;
 export interface operations {
     listItems: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -148,7 +186,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Item"][];
+                    "application/json": components["schemas"]["ItemPage"];
                 };
             };
             default: components["responses"]["Error"];

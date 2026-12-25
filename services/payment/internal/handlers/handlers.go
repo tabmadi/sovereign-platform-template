@@ -19,6 +19,7 @@ import (
 	"github.com/tabmadi/sovereign-platform-template/libs/go/id"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/money"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/observability"
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/sdks/payment"
 	"github.com/tabmadi/sovereign-platform-template/services/payment/internal/store"
 	"github.com/tabmadi/sovereign-platform-template/services/payment/internal/workflows"
@@ -182,32 +183,43 @@ func (h *Handlers) RefundCharge(
 	return handle("refund-"+cid, cid), nil
 }
 
-func (h *Handlers) ListCharges(ctx context.Context, _ payment.ListChargesParams) ([]payment.Charge, error) {
-	// Every charge, not only the caller's. It is a back-office view with
-	// `x-audience: internal`, so it is operator-gated and not scoped.
+// ListCharges lists every charge, not only the caller's. It is a back-office view with `x-audience: internal`, so it
+// is operator-gated and not scoped.
+func (h *Handlers) ListCharges(ctx context.Context, params payment.ListChargesParams) (*payment.ChargePage, error) {
 	err := h.requireOperator(ctx, "listing every charge")
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.q.ListCharges(ctx)
+	limit := params.Limit.Or(paging.DefaultLimit)
+	after, err := paging.After("charge", params.Cursor.Or(""))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := h.q.ListCharges(ctx, store.ListChargesParams{After: after, PageSize: paging.Fetch(limit)})
 	if err != nil {
 		return nil, fmt.Errorf("list charges: %w", err)
 	}
-	out := make([]payment.Charge, 0, len(rows))
+	rows, more := paging.Rows(rows, limit)
+	page := &payment.ChargePage{Items: make([]payment.Charge, 0, len(rows))}
 	for _, r := range rows {
 		wire, err := wireAmount(r.Amount, r.Currency)
 		if err != nil {
 			return nil, err
 		}
-		c := payment.Charge{
-			ID:      chargeID(r.ID),
-			OrderID: orderID(r.OrderID),
-			Amount:  wire,
-			Status:  payment.ChargeStatus(r.Status),
-		}
-		out = append(out, c)
+		page.Items = append(
+			page.Items,
+			payment.Charge{
+				ID:      chargeID(r.ID),
+				OrderID: orderID(r.OrderID),
+				Amount:  wire,
+				Status:  payment.ChargeStatus(r.Status),
+			},
+		)
 	}
-	return out, nil
+	if more {
+		page.NextCursor = payment.NewOptString(string(page.Items[len(page.Items)-1].ID))
+	}
+	return page, nil
 }
 
 func (h *Handlers) GetCharge(ctx context.Context, params payment.GetChargeParams) (*payment.Charge, error) {

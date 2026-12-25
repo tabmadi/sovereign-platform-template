@@ -12,6 +12,7 @@ import (
 
 	"github.com/tabmadi/sovereign-platform-template/libs/go/apierr"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/authz"
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	authzsdk "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/authz"
 	"github.com/tabmadi/sovereign-platform-template/services/authz/internal/hydra"
 	"github.com/tabmadi/sovereign-platform-template/services/authz/internal/kratos"
@@ -120,12 +121,16 @@ func (h *Handlers) CheckRelation(
 // console fetches through here and does not call Kratos directly, per ADR-0401.
 func (h *Handlers) ListIdentities(
 	ctx context.Context, params authzsdk.ListIdentitiesParams,
-) ([]authzsdk.Identity, error) {
-	ids, err := h.identities.ListIdentities(ctx, params.PerPage.Or(0))
+) (*authzsdk.IdentityPage, error) {
+	ids, next, err := h.identities.ListIdentities(ctx, params.Limit.Or(paging.DefaultLimit), params.Cursor.Or(""))
 	if err != nil {
 		return nil, fmt.Errorf("list identities: %w", err)
 	}
-	return ids, nil
+	page := &authzsdk.IdentityPage{Items: ids}
+	if next != "" {
+		page.NextCursor = authzsdk.NewOptString(next)
+	}
+	return page, nil
 }
 
 // GetIdentity returns one identity by id. The console fills its edit form with it, per ADR-0401.

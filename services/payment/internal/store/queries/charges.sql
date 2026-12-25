@@ -4,6 +4,7 @@ values ($1, $2, $3, $4, 'pending', $5)
 returning id, order_id, amount, currency, status;
 
 -- name: ListCharges :many
+-- One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
 select
   id,
   order_id,
@@ -11,7 +12,9 @@ select
   currency,
   status
 from charges
-order by created_at desc limit 100;
+where sqlc.narg(after)::uuid is null or id < sqlc.narg(after)::uuid
+order by id desc
+limit sqlc.arg(page_size)::bigint;
 
 -- name: GetCharge :one
 select

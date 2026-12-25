@@ -236,18 +236,18 @@ export interface components {
             quantity: number;
         };
         /**
-         * @description One page of subjects. `next` is absent on the last page.
+         * @description One page of subjects, in identity order, per ADR-0303. `next_cursor` is absent on the last page.
          * @example {
-         *       "subjects": [
+         *       "items": [
          *         "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
          *       ],
-         *       "next": "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
+         *       "next_cursor": "0b6f6f2e-5d3b-4f39-9a5e-3c7a1d1e2f40"
          *     }
          */
         SubjectPage: {
-            subjects: string[];
-            /** @description The cursor for the next page. */
-            next?: string;
+            items: string[];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
         };
         /** @description The value that replaces the identity in every row. The workflow chooses one per erasure. */
         ErasureRequest: {
@@ -281,6 +281,109 @@ export interface components {
          */
         SubjectOrders: {
             orders: components["schemas"]["Order"][];
+        };
+        /**
+         * @description One page of orders, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+         * @example {
+         *       "items": [
+         *         {
+         *           "id": "order_01kztnj6c8e0jt7vzw0cn1wxvd",
+         *           "product_id": "product_01kztmx9e0fq1r13w5d1aerqw6",
+         *           "quantity": 2,
+         *           "total": {
+         *             "amount": "2598.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "confirmed"
+         *         },
+         *         {
+         *           "id": "order_01kztnpc5gfx2a9kkhxe1h4ar3",
+         *           "product_id": "product_01kztn1f78evjtsk2gbgjk5hs3",
+         *           "quantity": 1,
+         *           "total": {
+         *             "amount": "899.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "pending"
+         *         },
+         *         {
+         *           "id": "order_01kztnthyrfsj8a9pjx1md2pqs",
+         *           "product_id": "product_01kztn5n0gfphac1fsep3b64nj",
+         *           "quantity": 4,
+         *           "total": {
+         *             "amount": "596.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "cancelled"
+         *         },
+         *         {
+         *           "id": "order_01kzv6z1c1ghsqm42k2rb22jhs",
+         *           "product_id": "product_01kzvy4fkbjz656ba0mn1mdt7z",
+         *           "quantity": 1,
+         *           "total": {
+         *             "amount": "389.95",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "failed"
+         *         },
+         *         {
+         *           "id": "order_01kzv2mykq8rsnn8vy1jp2tzra",
+         *           "product_id": "product_01kzvm62apvkm46fh4th40j8n5",
+         *           "quantity": 250,
+         *           "total": {
+         *             "amount": "247.50",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "confirmed"
+         *         },
+         *         {
+         *           "id": "order_01kzvehcxtna6bgas6wn4jpd7w",
+         *           "product_id": "product_01kzvta0scdnke55xj4ebfaezd",
+         *           "quantity": 1,
+         *           "total": {
+         *             "amount": "1240.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "confirmed"
+         *         },
+         *         {
+         *           "id": "order_01kzvtnqpy147w91stdhf4yhh6",
+         *           "product_id": "product_01kzvf91es1yz8r61av9ndt036",
+         *           "quantity": 3,
+         *           "total": {
+         *             "amount": "193.50",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "pending"
+         *         },
+         *         {
+         *           "id": "order_01kzvn0t6kqw3fnqz3815a1547",
+         *           "product_id": "product_01kzvn4yw1yan6wq7yqa2pancw",
+         *           "quantity": 12,
+         *           "total": {
+         *             "amount": "505.20",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "confirmed"
+         *         },
+         *         {
+         *           "id": "order_01kzvc6ys2b1hj85yf0gp0fa92",
+         *           "product_id": "product_01kzvz03k31wssdwkbmknwbm1x",
+         *           "quantity": 40,
+         *           "total": {
+         *             "amount": "760.00",
+         *             "currency": "EUR"
+         *           },
+         *           "status": "cancelled"
+         *         }
+         *       ],
+         *       "next_cursor": "order_01kzvc6ys2b1hj85yf0gp0fa92"
+         *     }
+         */
+        OrderPage: {
+            items: components["schemas"]["Order"][];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
         };
         /**
          * @description A customer order.
@@ -321,6 +424,13 @@ export interface components {
          * @example 2026-12-24
          */
         ApiVersion: "2026-12-24";
+        /**
+         * @description The most items in one page. A value above 100 is a 400.
+         * @example 20
+         */
+        Limit: number;
+        /** @description The `next_cursor` of the page before. Absent for the first page. */
+        Cursor: string;
     };
     requestBodies: never;
     headers: never;
@@ -330,7 +440,15 @@ export type $defs = Record<string, never>;
 export interface operations {
     listOrders: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
+            };
             header: {
                 /**
                  * @description The contract date that the caller is written against. The response echoes it.
@@ -349,7 +467,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Order"][];
+                    "application/json": components["schemas"]["OrderPage"];
                 };
             };
             default: components["responses"]["Error"];
@@ -452,10 +570,13 @@ export interface operations {
     listOrderSubjects: {
         parameters: {
             query?: {
-                /** @description The last identity of the previous page. */
-                after?: string;
-                /** @description The page size. */
-                limit?: number;
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
             };
             header?: never;
             path?: never;

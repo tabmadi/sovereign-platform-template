@@ -213,6 +213,30 @@ export interface components {
             allowed: boolean;
         };
         /**
+         * @description One page of identities, in the order of Kratos, per ADR-0303. `next_cursor` is absent on the last page.
+         * @example {
+         *       "items": [
+         *         {
+         *           "id": "019a3f8c-6d21-7c4b-8e55-0f27f7f0b001",
+         *           "email": "operator@e2e.localtest.me",
+         *           "name": "Test Operator",
+         *           "operator": true
+         *         },
+         *         {
+         *           "id": "019a3f8c-6d21-7c4b-8e55-0f27f7f0b002",
+         *           "email": "user@e2e.localtest.me",
+         *           "name": "Test User",
+         *           "operator": false
+         *         }
+         *       ]
+         *     }
+         */
+        IdentityPage: {
+            items: components["schemas"]["Identity"][];
+            /** @description The cursor of the next page. Send it back as `cursor`. Absent on the last page. */
+            next_cursor?: string;
+        };
+        /**
          * @description A Kratos identity, flattened from its traits for the admin changelist.
          * @example {
          *       "id": "019a3f8c-6d21-7c4b-8e55-0f27f7f0b002",
@@ -244,7 +268,15 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /**
+         * @description The most items in one page. A value above 100 is a 400.
+         * @example 20
+         */
+        Limit: number;
+        /** @description The `next_cursor` of the page before. Absent for the first page. */
+        Cursor: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -287,8 +319,13 @@ export interface operations {
     listIdentities: {
         parameters: {
             query?: {
-                /** @description Page size. */
-                per_page?: number;
+                /**
+                 * @description The most items in one page. A value above 100 is a 400.
+                 * @example 20
+                 */
+                limit?: components["parameters"]["Limit"];
+                /** @description The `next_cursor` of the page before. Absent for the first page. */
+                cursor?: components["parameters"]["Cursor"];
             };
             header?: never;
             path?: never;
@@ -302,7 +339,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Identity"][];
+                    "application/json": components["schemas"]["IdentityPage"];
                 };
             };
             default: components["responses"]["Error"];

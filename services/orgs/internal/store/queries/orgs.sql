@@ -1,9 +1,12 @@
 -- name: ListOrgs :many
+-- One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
 select
   id,
   name
 from orgs
-order by created_at desc limit 100;
+where sqlc.narg(after)::uuid is null or id < sqlc.narg(after)::uuid
+order by id desc
+limit sqlc.arg(page_size)::bigint;
 
 -- name: CreateOrg :one
 insert into orgs (id, name) values ($1, $2) returning id, name;

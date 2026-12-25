@@ -627,7 +627,7 @@ func (s *Server) handleListProductsRequest(args [0]string, argsEscaped bool, w h
 
 	var rawBody []byte
 
-	var response []Product
+	var response *ProductPage
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -641,6 +641,14 @@ func (s *Server) handleListProductsRequest(args [0]string, argsEscaped bool, w h
 					Name: "Api-Version",
 					In:   "header",
 				}: params.APIVersion,
+				{
+					Name: "limit",
+					In:   "query",
+				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -649,7 +657,7 @@ func (s *Server) handleListProductsRequest(args [0]string, argsEscaped bool, w h
 		type (
 			Request  = struct{}
 			Params   = ListProductsParams
-			Response = []Product
+			Response = *ProductPage
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

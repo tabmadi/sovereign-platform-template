@@ -27,22 +27,12 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items: { $ref: "#/components/schemas/Item" }
-                # Every 2xx response schema carries an `example`, per ADR-0600. The API mock serves it, and the portal renders it. A list needs its own example.
-                example:
-                  - {
-                      id: item_01kztpb93repgs8w9k8cj837vr,
-                      name: First item,
-                      created_at: "2026-08-12T09:30:00Z",
-                    }
-                  - {
-                      id: item_01kztpfex0ew4atkhwb6zev40b,
-                      name: Second item,
-                      created_at: "2026-08-12T09:31:00Z",
-                    }
+                $ref: "#/components/schemas/ItemPage"
         "default":
           $ref: "#/components/responses/Error"
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
     post:
       operationId: createItem
       description: Create an item.
@@ -63,6 +53,23 @@ paths:
           $ref: "#/components/responses/Error"
 
 components:
+  parameters:
+    # >>> shared-components: parameters. Generated from .config/shared-components.yaml. Do not edit
+    # Cursor paging, per ADR-0303. Every list takes these two, and answers one page of `items` with a `next_cursor`.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: The most items in one page. A value above 100 is a 400.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      example: 20
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The `next_cursor` of the page before. Absent for the first page.
+      schema: { type: string, minLength: 1, maxLength: 512 }
+    # <<< shared-components
   responses:
     # >>> shared-components: responses. Generated from .config/shared-components.yaml. Do not edit
     Error:
@@ -156,6 +163,29 @@ components:
         a UUID has 128. It is opaque to a consumer: nothing parses, orders, or builds one.
       pattern: "^item_[0-7][0-9abcdefghjkmnpqrstvwxyz]{25}$"
       example: item_01kztpb93repgs8w9k8cj837vr
+    ItemPage:
+      type: object
+      description: One page of items, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Item" }
+        next_cursor:
+          type: string
+          description: The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+      example:
+        items:
+          - {
+              id: item_01kztpb93repgs8w9k8cj837vr,
+              name: First item,
+              created_at: "2026-08-12T09:30:00Z",
+            }
+          - {
+              id: item_01kztpfex0ew4atkhwb6zev40b,
+              name: Second item,
+              created_at: "2026-08-12T09:31:00Z",
+            }
     Item:
       type: object
       description: A template item.

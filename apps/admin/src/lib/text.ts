@@ -10,11 +10,10 @@ export const text = {
   save: "Save",
   remove: "Delete",
   back: "Back to list",
-  previous: "Previous",
-  next: "Next",
+  first: "First page",
+  next: "Next page",
   editing: "Editing id:",
   saved: "Saved changes",
   noStep: "This page has no such step",
-  pageOf: (at: number, of: number) => `Page ${at} of ${of}`,
   succeeded: (title: string) => `${title} succeeded`,
 } as const;

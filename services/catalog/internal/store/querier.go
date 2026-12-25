@@ -14,7 +14,8 @@ type Querier interface {
 	CreateProduct(ctx context.Context, arg CreateProductParams) (CreateProductRow, error)
 	DeleteProduct(ctx context.Context, id pgtype.UUID) error
 	GetProduct(ctx context.Context, id pgtype.UUID) (GetProductRow, error)
-	ListProducts(ctx context.Context) ([]ListProductsRow, error)
+	// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+	ListProducts(ctx context.Context, arg ListProductsParams) ([]ListProductsRow, error)
 	UpdateProduct(ctx context.Context, arg UpdateProductParams) (UpdateProductRow, error)
 }
 

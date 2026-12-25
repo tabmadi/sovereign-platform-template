@@ -49,7 +49,7 @@ type Handler interface {
 	// Read a funnel's computed rollup, in bucket and then step order.
 	//
 	// GET /analytics/funnels/{funnel}/rollup
-	GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) ([]FunnelRollupRow, error)
+	GetFunnelRollup(ctx context.Context, params GetFunnelRollupParams) (*FunnelRollup, error)
 	// ListAnalyticsSubjects implements listAnalyticsSubjects operation.
 	//
 	// One page of the identities that this store holds data for, in identity order.
@@ -73,7 +73,7 @@ type Handler interface {
 	// Event counts over a window. Every funnel question starts from this aggregate.
 	//
 	// GET /analytics/summary
-	SummariseEvents(ctx context.Context, params SummariseEventsParams) ([]EventSummary, error)
+	SummariseEvents(ctx context.Context, params SummariseEventsParams) (*EventSummaryReport, error)
 	// NewError creates *ErrorStatusCode from error returned by handler.
 	//
 	// Used for common default response.

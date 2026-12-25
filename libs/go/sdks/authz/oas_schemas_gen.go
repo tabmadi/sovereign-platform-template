@@ -143,6 +143,35 @@ func (s *Identity) SetOperator(val OptBool) {
 	s.Operator = val
 }
 
+// One page of identities, in the order of Kratos, per ADR-0303. `next_cursor` is absent on the last
+// page.
+// Ref: #/components/schemas/IdentityPage
+type IdentityPage struct {
+	Items []Identity `json:"items"`
+	// The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+	NextCursor OptString `json:"next_cursor"`
+}
+
+// GetItems returns the value of Items.
+func (s *IdentityPage) GetItems() []Identity {
+	return s.Items
+}
+
+// GetNextCursor returns the value of NextCursor.
+func (s *IdentityPage) GetNextCursor() OptString {
+	return s.NextCursor
+}
+
+// SetItems sets the value of Items.
+func (s *IdentityPage) SetItems(val []Identity) {
+	s.Items = val
+}
+
+// SetNextCursor sets the value of NextCursor.
+func (s *IdentityPage) SetNextCursor(val OptString) {
+	s.NextCursor = val
+}
+
 // The editable fields of an identity. Email is the login identifier and is not editable here. operator
 // promotes or demotes through a dual write, per ADR-0304.
 // Ref: #/components/schemas/IdentityUpdate

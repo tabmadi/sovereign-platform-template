@@ -51,7 +51,7 @@ type Invoker interface {
 	// List all products.
 	//
 	// GET /products
-	ListProducts(ctx context.Context, params ListProductsParams) ([]Product, error)
+	ListProducts(ctx context.Context, params ListProductsParams) (*ProductPage, error)
 	// UpdateProduct invokes updateProduct operation.
 	//
 	// Update a product.
@@ -431,12 +431,12 @@ func (c *Client) sendGetProduct(ctx context.Context, params GetProductParams) (r
 // List all products.
 //
 // GET /products
-func (c *Client) ListProducts(ctx context.Context, params ListProductsParams) ([]Product, error) {
+func (c *Client) ListProducts(ctx context.Context, params ListProductsParams) (*ProductPage, error) {
 	res, err := c.sendListProducts(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListProducts(ctx context.Context, params ListProductsParams) (res []Product, err error) {
+func (c *Client) sendListProducts(ctx context.Context, params ListProductsParams) (res *ProductPage, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listProducts"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -476,6 +476,44 @@ func (c *Client) sendListProducts(ctx context.Context, params ListProductsParams
 	var pathParts [1]string
 	pathParts[0] = "/products"
 	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "limit" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "limit",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Limit.Get(); ok {
+				return e.EncodeValue(conv.IntToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)

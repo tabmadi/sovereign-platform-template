@@ -939,7 +939,7 @@ func (s *Server) handleGetFunnelRollupRequest(args [1]string, argsEscaped bool, 
 
 	var rawBody []byte
 
-	var response []FunnelRollupRow
+	var response *FunnelRollup
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -969,7 +969,7 @@ func (s *Server) handleGetFunnelRollupRequest(args [1]string, argsEscaped bool, 
 		type (
 			Request  = struct{}
 			Params   = GetFunnelRollupParams
-			Response = []FunnelRollupRow
+			Response = *FunnelRollup
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -1117,13 +1117,13 @@ func (s *Server) handleListAnalyticsSubjectsRequest(args [0]string, argsEscaped 
 			RawBody:          rawBody,
 			Params: middleware.Parameters{
 				{
-					Name: "after",
-					In:   "query",
-				}: params.After,
-				{
 					Name: "limit",
 					In:   "query",
 				}: params.Limit,
+				{
+					Name: "cursor",
+					In:   "query",
+				}: params.Cursor,
 			},
 			ParamsStruct: params,
 			Raw:          r,
@@ -1587,7 +1587,7 @@ func (s *Server) handleSummariseEventsRequest(args [0]string, argsEscaped bool, 
 
 	var rawBody []byte
 
-	var response []EventSummary
+	var response *EventSummaryReport
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -1609,7 +1609,7 @@ func (s *Server) handleSummariseEventsRequest(args [0]string, argsEscaped bool, 
 		type (
 			Request  = struct{}
 			Params   = SummariseEventsParams
-			Response = []EventSummary
+			Response = *EventSummaryReport
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

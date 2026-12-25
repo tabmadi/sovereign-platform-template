@@ -10,7 +10,8 @@ import (
 
 type Querier interface {
 	CreateItem(ctx context.Context, arg CreateItemParams) (Item, error)
-	ListItems(ctx context.Context) ([]Item, error)
+	// One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
+	ListItems(ctx context.Context, arg ListItemsParams) ([]Item, error)
 }
 
 var _ Querier = (*Queries)(nil)

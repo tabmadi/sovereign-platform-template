@@ -33,6 +33,8 @@ What this service must do, per [ADR-0602](../../docs/adr/0602-behaviour-requirem
 | ORD-012 | When an operator reads any order, the service returns it. |
 | ORD-013 | If a caller with no session lists every order, the service returns 401. |
 | ORD-014 | If a signed-in caller who is not an operator lists every order, the service returns 403. |
+| ORD-021 | When more orders exist than the `limit` of a list, the service returns `limit` orders, newest first, and a `next_cursor` that names the last one. |
+| ORD-022 | If the `cursor` of a list is not an order identifier, the service returns 400. |
 
 ## Cancelling an order
 

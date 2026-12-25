@@ -21,6 +21,7 @@ import (
 	"github.com/tabmadi/sovereign-platform-template/libs/go/id"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/money"
 	"github.com/tabmadi/sovereign-platform-template/libs/go/observability"
+	"github.com/tabmadi/sovereign-platform-template/libs/go/paging"
 	orders "github.com/tabmadi/sovereign-platform-template/libs/go/sdks/orders"
 	"github.com/tabmadi/sovereign-platform-template/services/orders/internal/store"
 	"github.com/tabmadi/sovereign-platform-template/services/orders/internal/workflows"
@@ -206,25 +207,31 @@ func (h *Handlers) GetOrder(ctx context.Context, params orders.GetOrderParams) (
 	}, nil
 }
 
-func (h *Handlers) ListOrders(ctx context.Context, _ orders.ListOrdersParams) ([]orders.Order, error) {
-	// Every order, not only the caller's. It is a back-office view with
-	// `x-audience: internal`, so it is operator-gated and not scoped.
+// ListOrders lists every order, not only the caller's. It is a back-office view with `x-audience: internal`, so it is
+// operator-gated and not scoped.
+func (h *Handlers) ListOrders(ctx context.Context, params orders.ListOrdersParams) (*orders.OrderPage, error) {
 	err := h.requireOperator(ctx, "listing every order")
 	if err != nil {
 		return nil, err
 	}
-	rows, err := h.q.ListOrders(ctx)
+	limit := params.Limit.Or(paging.DefaultLimit)
+	after, err := paging.After("order", params.Cursor.Or(""))
+	if err != nil {
+		return nil, err
+	}
+	rows, err := h.q.ListOrders(ctx, store.ListOrdersParams{After: after, PageSize: paging.Fetch(limit)})
 	if err != nil {
 		return nil, fmt.Errorf("list orders: %w", err)
 	}
-	out := make([]orders.Order, 0, len(rows))
+	rows, more := paging.Rows(rows, limit)
+	page := &orders.OrderPage{Items: make([]orders.Order, 0, len(rows))}
 	for _, r := range rows {
 		total, err := wireTotal(r.Total, r.Currency)
 		if err != nil {
 			return nil, err
 		}
-		out = append(
-			out,
+		page.Items = append(
+			page.Items,
 			orders.Order{
 				ID:        orderID(r.ID),
 				ProductID: productID(r.ProductID),
@@ -234,7 +241,10 @@ func (h *Handlers) ListOrders(ctx context.Context, _ orders.ListOrdersParams) ([
 			},
 		)
 	}
-	return out, nil
+	if more {
+		page.NextCursor = orders.NewOptString(string(page.Items[len(page.Items)-1].ID))
+	}
+	return page, nil
 }
 
 func (h *Handlers) CancelOrder(ctx context.Context, params orders.CancelOrderParams) (*orders.WorkflowHandle, error) {

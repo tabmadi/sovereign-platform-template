@@ -9,11 +9,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Link } from "@/i18n/navigation";
 import { listProducts } from "@/lib/data/catalog";
 
-export default async function Products() {
+export default async function Products({
+  searchParams,
+}: {
+  searchParams: Promise<{ cursor?: string }>;
+}) {
   const t = await getTranslations("panel.products");
-  const products = await listProducts();
+  const { cursor } = await searchParams;
+  const page = await listProducts(cursor);
+  const products = page.items;
 
   return (
     <main className="mx-auto max-w-3xl p-6">
@@ -37,6 +44,21 @@ export default async function Products() {
           ))}
         </TableBody>
       </Table>
+      <p className="mt-4 flex gap-4">
+        {cursor ? (
+          <Link href="/panel/products" className="text-primary hover:underline">
+            {t("first")}
+          </Link>
+        ) : null}
+        {page.next_cursor ? (
+          <Link
+            href={{ pathname: "/panel/products", query: { cursor: page.next_cursor } }}
+            className="text-primary hover:underline"
+          >
+            {t("next")}
+          </Link>
+        ) : null}
+      </p>
     </main>
   );
 }

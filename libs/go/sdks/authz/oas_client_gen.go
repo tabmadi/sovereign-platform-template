@@ -51,7 +51,7 @@ type Invoker interface {
 	// List identities from Kratos, both product users and operators, paginated.
 	//
 	// GET /identities
-	ListIdentities(ctx context.Context, params ListIdentitiesParams) ([]Identity, error)
+	ListIdentities(ctx context.Context, params ListIdentitiesParams) (*IdentityPage, error)
 	// TokenHook invokes tokenHook operation.
 	//
 	// Add the org of a machine client to its access token.
@@ -374,12 +374,12 @@ func (c *Client) sendGetIdentity(ctx context.Context, params GetIdentityParams) 
 // List identities from Kratos, both product users and operators, paginated.
 //
 // GET /identities
-func (c *Client) ListIdentities(ctx context.Context, params ListIdentitiesParams) ([]Identity, error) {
+func (c *Client) ListIdentities(ctx context.Context, params ListIdentitiesParams) (*IdentityPage, error) {
 	res, err := c.sendListIdentities(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListIdentities(ctx context.Context, params ListIdentitiesParams) (res []Identity, err error) {
+func (c *Client) sendListIdentities(ctx context.Context, params ListIdentitiesParams) (res *IdentityPage, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listIdentities"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -423,16 +423,33 @@ func (c *Client) sendListIdentities(ctx context.Context, params ListIdentitiesPa
 	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
-		// Encode "per_page" parameter.
+		// Encode "limit" parameter.
 		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "per_page",
+			Name:    "limit",
 			Style:   uri.QueryStyleForm,
 			Explode: true,
 		}
 
 		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.PerPage.Get(); ok {
+			if val, ok := params.Limit.Get(); ok {
 				return e.EncodeValue(conv.IntToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
 			}
 			return nil
 		}); err != nil {

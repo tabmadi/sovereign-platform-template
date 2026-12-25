@@ -93,6 +93,80 @@ func (s *ItemInput) SetName(val string) {
 	s.Name = val
 }
 
+// One page of items, newest first, per ADR-0303. `next_cursor` is absent on the last page.
+// Ref: #/components/schemas/ItemPage
+type ItemPage struct {
+	Items []Item `json:"items"`
+	// The cursor of the next page. Send it back as `cursor`. Absent on the last page.
+	NextCursor OptString `json:"next_cursor"`
+}
+
+// GetItems returns the value of Items.
+func (s *ItemPage) GetItems() []Item {
+	return s.Items
+}
+
+// GetNextCursor returns the value of NextCursor.
+func (s *ItemPage) GetNextCursor() OptString {
+	return s.NextCursor
+}
+
+// SetItems sets the value of Items.
+func (s *ItemPage) SetItems(val []Item) {
+	s.Items = val
+}
+
+// SetNextCursor sets the value of NextCursor.
+func (s *ItemPage) SetNextCursor(val OptString) {
+	s.NextCursor = val
+}
+
+// NewOptInt returns new OptInt with value set to v.
+func NewOptInt(v int) OptInt {
+	return OptInt{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptInt is optional int.
+type OptInt struct {
+	Value int
+	Set   bool
+}
+
+// IsSet returns true if OptInt was set.
+func (o OptInt) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptInt) Reset() {
+	var v int
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptInt) SetTo(v int) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptInt) Get() (v int, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptString returns new OptString with value set to v.
 func NewOptString(v string) OptString {
 	return OptString{

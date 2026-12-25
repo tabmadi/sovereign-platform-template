@@ -301,7 +301,7 @@ func decodeGetIdentityResponse(resp *http.Response) (res *Identity, _ error) {
 	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeListIdentitiesResponse(resp *http.Response) (res []Identity, _ error) {
+func decodeListIdentitiesResponse(resp *http.Response) (res *IdentityPage, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -317,17 +317,9 @@ func decodeListIdentitiesResponse(resp *http.Response) (res []Identity, _ error)
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response []Identity
+			var response IdentityPage
 			if err := func() error {
-				response = make([]Identity, 0)
-				if err := d.Arr(func(d *jx.Decoder) error {
-					var elem Identity
-					if err := elem.Decode(d); err != nil {
-						return err
-					}
-					response = append(response, elem)
-					return nil
-				}); err != nil {
+				if err := response.Decode(d); err != nil {
 					return err
 				}
 				if err := d.Skip(); err != io.EOF {
@@ -344,14 +336,14 @@ func decodeListIdentitiesResponse(resp *http.Response) (res []Identity, _ error)
 			}
 			// Validate response.
 			if err := func() error {
-				if response == nil {
-					return errors.New("nil is invalid value")
+				if err := response.Validate(); err != nil {
+					return err
 				}
 				return nil
 			}(); err != nil {
 				return res, errors.Wrap(err, "validate")
 			}
-			return response, nil
+			return &response, nil
 		default:
 			return res, validate.InvalidContentType(ct)
 		}

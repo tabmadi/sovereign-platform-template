@@ -1,4 +1,5 @@
 -- name: ListOrders :many
+-- One page, newest first, per ADR-0303. The id is a UUIDv7, so its order is the order of creation.
 select
   id,
   product_id,
@@ -7,7 +8,9 @@ select
   currency,
   status
 from orders
-order by created_at desc limit 100;
+where sqlc.narg(after)::uuid is null or id < sqlc.narg(after)::uuid
+order by id desc
+limit sqlc.arg(page_size)::bigint;
 
 -- name: CreateOrder :one
 -- The order starts with a zero total. The saga sets it when the price is known.

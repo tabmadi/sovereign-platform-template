@@ -3,6 +3,7 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"testing"
@@ -71,11 +72,32 @@ func TestProductLifecycle(t *testing.T) {
 	require.Equal(t, "Desk lamp", got.Name)
 
 	require.NoError(t, q.DeleteProduct(ctx, id))
-	list, err := q.ListProducts(ctx)
+	list, err := q.ListProducts(ctx, ListProductsParams{PageSize: 1000})
 	require.NoError(t, err)
 	for _, p := range list {
 		require.NotEqual(t, id, p.ID)
 	}
+}
+
+// A page starts below its cursor and runs newest first, per ADR-0303. Other tests write in parallel, so this checks the
+// order and the bound, not the exact rows.
+func TestListProductsKeyset(t *testing.T) {
+	t.Parallel()
+	q, ctx := queries(t, "CATALOG_TEST_DATABASE_URL")
+
+	ids := make([]pgtype.UUID, 3)
+	for i := range ids {
+		ids[i] = pgtype.UUID{Bytes: uuid.Must(uuid.NewV7()), Valid: true}
+	}
+	for _, id := range ids {
+		_, err := q.CreateProduct(ctx, CreateProductParams{ID: id, Name: lamp, Price: amount(t, "1"), Currency: euro})
+		require.NoError(t, err)
+	}
+	page, err := q.ListProducts(ctx, ListProductsParams{After: ids[2], PageSize: 2})
+	require.NoError(t, err)
+	require.Len(t, page, 2)
+	require.Equal(t, -1, bytes.Compare(page[1].ID.Bytes[:], page[0].ID.Bytes[:]), "newest first")
+	require.Equal(t, -1, bytes.Compare(page[0].ID.Bytes[:], ids[2].Bytes[:]), "below the cursor")
 }
 
 // The money constraints of ADR-0300: no negative price, and a three-letter ISO 4217 currency.

@@ -63,7 +63,7 @@ func (UnimplementedHandler) ListMemberSubjects(ctx context.Context, params ListM
 // List all organizations.
 //
 // GET /orgs
-func (UnimplementedHandler) ListOrgs(ctx context.Context, params ListOrgsParams) (r []Org, _ error) {
+func (UnimplementedHandler) ListOrgs(ctx context.Context, params ListOrgsParams) (r *OrgPage, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

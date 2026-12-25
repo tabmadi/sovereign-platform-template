@@ -46,7 +46,7 @@ type Invoker interface {
 	// List all charges.
 	//
 	// GET /charges
-	ListCharges(ctx context.Context, params ListChargesParams) ([]Charge, error)
+	ListCharges(ctx context.Context, params ListChargesParams) (*ChargePage, error)
 	// RefundCharge invokes refundCharge operation.
 	//
 	// Refund a settled charge. Starts the Refund workflow, per ADR-0302.
@@ -323,12 +323,12 @@ func (c *Client) sendGetCharge(ctx context.Context, params GetChargeParams) (res
 // List all charges.
 //
 // GET /charges
-func (c *Client) ListCharges(ctx context.Context, params ListChargesParams) ([]Charge, error) {
+func (c *Client) ListCharges(ctx context.Context, params ListChargesParams) (*ChargePage, error) {
 	res, err := c.sendListCharges(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendListCharges(ctx context.Context, params ListChargesParams) (res []Charge, err error) {
+func (c *Client) sendListCharges(ctx context.Context, params ListChargesParams) (res *ChargePage, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("listCharges"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -368,6 +368,44 @@ func (c *Client) sendListCharges(ctx context.Context, params ListChargesParams) 
 	var pathParts [1]string
 	pathParts[0] = "/charges"
 	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "limit" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "limit",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Limit.Get(); ok {
+				return e.EncodeValue(conv.IntToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "cursor" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "cursor",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Cursor.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)

@@ -77,7 +77,7 @@ func (h *Handlers) RecordEvents(ctx context.Context, req *analytics.EventBatch) 
 // authoritative check in its render layer, and a browser cannot reach this service.
 func (h *Handlers) SummariseEvents(
 	ctx context.Context, params analytics.SummariseEventsParams,
-) ([]analytics.EventSummary, error) {
+) (*analytics.EventSummaryReport, error) {
 	since := pgtype.Timestamptz{Time: params.Since.UTC(), Valid: true}
 	rows, err := h.q.SummariseEvents(ctx, since)
 	if err != nil {
@@ -93,7 +93,7 @@ func (h *Handlers) SummariseEvents(
 		}
 		out = append(out, summary)
 	}
-	return out, nil
+	return &analytics.EventSummaryReport{Events: out}, nil
 }
 
 // RecordConsent stores every field that proves the consent later, per GDPR Art. 7(1). The purpose version matters,
@@ -211,7 +211,7 @@ func (h *Handlers) ComputeFunnelRollup(
 
 func (h *Handlers) GetFunnelRollup(
 	ctx context.Context, params analytics.GetFunnelRollupParams,
-) ([]analytics.FunnelRollupRow, error) {
+) (*analytics.FunnelRollup, error) {
 	_, ok := h.funnels.Get(params.Funnel)
 	if !ok {
 		return nil, apierr.NotFound("no funnel with that id")
@@ -242,7 +242,7 @@ func (h *Handlers) GetFunnelRollup(
 			},
 		)
 	}
-	return out, nil
+	return &analytics.FunnelRollup{Rows: out}, nil
 }
 
 // A session with no row never answered, so the answer is no. Any other error means the database is unreachable.
