@@ -12,6 +12,8 @@ test.describe("grafana ops dashboard", () => {
   test("login: operator authenticates through Kratos with the AAL2 step-up @smoke", async ({
     browser,
   }) => {
+    // The sign-in can wait for the auth rate limit, per the retry of operatorLogin.
+    test.setTimeout(180_000);
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     // An unauthenticated request to the dashboard redirects an html browser to Kratos.

@@ -2,7 +2,8 @@
   "common": {
     "language": "زبان",
     "home": "خانه",
-    "close": "بستن"
+    "close": "بستن",
+    "signOut": "خروج"
   },
   "landing": {
     "title": "پلتفرم",

@@ -2,7 +2,8 @@
   "common": {
     "language": "Language",
     "home": "Home",
-    "close": "Close"
+    "close": "Close",
+    "signOut": "Sign out"
   },
   "landing": {
     "title": "Platform",

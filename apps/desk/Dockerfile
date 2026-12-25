@@ -15,6 +15,7 @@ COPY apps/admin/package.json apps/admin/
 COPY apps/desk/package.json apps/desk/
 COPY apps/frontend/package.json apps/frontend/
 COPY libs/ts/api-version/package.json libs/ts/api-version/
+COPY libs/ts/csp/package.json libs/ts/csp/
 COPY libs/ts/id/package.json libs/ts/id/
 COPY libs/ts/money/package.json libs/ts/money/
 COPY libs/ts/schemas/package.json libs/ts/schemas/
@@ -24,6 +25,7 @@ COPY test/e2e/package.json test/e2e/
 # The packages come from the bun-cache output of the flake, per the egress ADR of tabkit. So the install fetches nothing.
 # The mount is gone after this step, so the install copies each file and links none.
 RUN --mount=type=bind,from=nix-bun-cache,target=/root/.bun/install/cache,rw bun install --frozen-lockfile --backend=copyfile --filter=desk
+COPY libs/ts/csp/ libs/ts/csp/
 COPY apps/desk/ apps/desk/
 ARG SERVICE_VERSION=dev
 ENV SERVICE_VERSION=$SERVICE_VERSION NEXT_TELEMETRY_DISABLED=1

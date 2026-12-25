@@ -16,6 +16,7 @@
     "@grafana/faro-web-tracing": "2.16.0",
     "@hookform/resolvers": "7.0.12",
     "@libs/api-version": "workspace:*",
+    "@libs/csp": "workspace:*",
     "@libs/id": "workspace:*",
     "@libs/money": "workspace:*",
     "@libs/schemas": "workspace:*",

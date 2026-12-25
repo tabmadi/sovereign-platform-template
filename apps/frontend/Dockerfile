@@ -16,6 +16,7 @@ COPY apps/admin/package.json apps/admin/
 COPY apps/desk/package.json apps/desk/
 COPY apps/frontend/package.json apps/frontend/
 COPY libs/ts/api-version/package.json libs/ts/api-version/
+COPY libs/ts/csp/package.json libs/ts/csp/
 COPY libs/ts/id/package.json libs/ts/id/
 COPY libs/ts/money/package.json libs/ts/money/
 COPY libs/ts/schemas/package.json libs/ts/schemas/

@@ -1,12 +1,13 @@
 // Kratos session gate and a CSP nonce for each request, per ADR-0304 and ADR-0400.
 import { match as matchLocale } from "@formatjs/intl-localematcher";
+import { contentSecurityPolicy, newNonce, withNonce } from "@libs/csp";
 import { type NextRequest, NextResponse } from "next/server";
 import { isLocale, LOCALE_COOKIE, type Locale, routing } from "@/i18n/routing";
 import { KRATOS_PUBLIC } from "@/lib/auth/kratos-public";
 import { fixturesEnabled } from "@/lib/data/mode";
 import { readJson } from "@/lib/json";
 
-const SESSION_COOKIE = "ory_kratos_session";
+const SESSION_COOKIE = "__Secure-ory_kratos_session";
 
 // `/analytics` is here only for the session part. The route group does the authoritative check itself, per ADR-0700, and a redirect is a better first experience than a 403.
 const PROTECTED = ["/panel", "/devportal", "/analytics"];
@@ -73,33 +74,6 @@ function negotiateLocale(req: NextRequest): Locale {
 /** Prefix a path for a locale. The default locale has no prefix, per the as-needed mode. */
 function localised(path: string, locale: Locale): string {
   return locale === routing.defaultLocale ? path : `/${locale}${path}`;
-}
-
-function makeNonce(): string {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  return btoa(String.fromCharCode(...bytes));
-}
-
-function contentSecurityPolicy(nonce: string): string {
-  const connectSrc = ["'self'", INGEST_ORIGIN].filter(Boolean).join(" ");
-  // `next dev` injects inline HMR scripts with no nonce and needs eval. strict-dynamic makes the browser ignore 'unsafe-inline', so the dev server gets a policy that allows inline code.
-  const scriptSrc =
-    process.env.NODE_ENV === "production"
-      ? ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"]
-      : ["'self'", "'unsafe-inline'", "'unsafe-eval'"];
-  return [
-    "default-src 'self'",
-    `script-src ${scriptSrc.join(" ")}`,
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    `connect-src ${connectSrc}`,
-    "font-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join("; ");
 }
 
 // An attacker can control a `return_to`, so only a same-site absolute path or an ops origin of this host is followed. Kratos checks it on the flow side, and this function also reads it from a URL that Kratos never saw.
@@ -228,14 +202,6 @@ function redirectToLogin(req: NextRequest, locale: Locale): NextResponse {
   return NextResponse.redirect(login);
 }
 
-/** The root layout sets this nonce on its own `<script>` tags, so the nonce goes on the request. */
-function requestHeadersWithNonce(req: NextRequest, nonce: string, csp: string): Headers {
-  const headers = new Headers(req.headers);
-  headers.set("x-nonce", nonce);
-  headers.set("content-security-policy", csp);
-  return headers;
-}
-
 /**
  * The `[locale]` segment is always present internally. So an unprefixed request is rewritten to the negotiated locale, and the address bar keeps the clean URL.
  * A prefixed request already matches and needs no rewrite. A path with a file extension is a file of `public`, and a rewrite would answer it with a page.
@@ -301,9 +267,10 @@ export async function proxy(req: NextRequest) {
     }
   }
 
-  const nonce = makeNonce();
-  const csp = contentSecurityPolicy(nonce);
-  const headers = requestHeadersWithNonce(req, nonce, csp);
+  // The root layout sets this nonce on its own `<script>` tags, so the nonce goes on the request.
+  const nonce = newNonce();
+  const csp = contentSecurityPolicy(nonce, [INGEST_ORIGIN]);
+  const headers = withNonce(req.headers, nonce, csp);
   const rewriteTo = localeRewriteTarget(req, prefix, locale, path);
   const res = rewriteTo
     ? NextResponse.rewrite(rewriteTo, { request: { headers } })

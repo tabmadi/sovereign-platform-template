@@ -17,7 +17,7 @@ oathkeeper:
             check_session_url: http://ory-kratos-public.platform.svc.cluster.local/sessions/whoami
             preserve_path: true
             preserve_query: true
-            only: [ory_kratos_session]
+            only: [__Secure-ory_kratos_session]
             # Kratos `whoami` has no top-level `subject` or `extra`. Map them explicitly: `.Subject` is the identity id, and
             # `.Extra` is the whole session body.
             subject_from: identity.id

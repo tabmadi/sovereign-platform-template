@@ -454,6 +454,7 @@
     hash = "sha512-+hiBITsPkxtMnHJLuL7K6I3DPzanfsfPoBobj24ThdcB/eqgkuqjyXU6PmujObPofx1fWNxMJFq2LdHabzgDAA==";
   };
   "@libs/api-version" = copyPathToStore ./libs/ts/api-version;
+  "@libs/csp" = copyPathToStore ./libs/ts/csp;
   "@libs/id" = copyPathToStore ./libs/ts/id;
   "@libs/money" = copyPathToStore ./libs/ts/money;
   "@libs/schemas" = copyPathToStore ./libs/ts/schemas;

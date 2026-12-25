@@ -13,6 +13,9 @@ const submitFor = (method: string) => `button[name="method"][value="${method}"]`
 // Kratos then shows a message about the flow, not the code.
 // So this remembers each code it gives out, and waits for the next window if the window has not changed.
 const usedCodes = new Set<string>();
+
+// The Kratos session cookie, per the `session.cookie.name` of the Kratos values.
+const SESSION_COOKIE = "__Secure-ory_kratos_session";
 async function freshTotp(page: Page, secret: string): Promise<string> {
   let code = generateSync({ secret });
   if (usedCodes.has(code)) {
@@ -89,7 +92,7 @@ async function notOnLogin(page: Page): Promise<void> {
 // Without this wait, a later flow init, for example settings, can run before the Set-Cookie and go to the return URL.
 async function waitForSession(page: Page): Promise<void> {
   await expect
-    .poll(async () => (await page.context().cookies()).some((c) => c.name === "ory_kratos_session"), {
+    .poll(async () => (await page.context().cookies()).some((c) => c.name === SESSION_COOKIE), {
       timeout: 15_000,
     })
     .toBe(true);
@@ -190,7 +193,12 @@ export async function operatorLogin(
     }
     return page.url().includes("/auth/login") ? "" : "away";
   };
+  const hasSession = async () => (await page.context().cookies()).some((c) => c.name === SESSION_COOKIE);
   const prompted = await throughRateLimit(page, async () => {
+    // A try after a 429 can find the password step done. Kratos then refuses a new login flow, and the step-up below finishes.
+    if (await hasSession()) {
+      return false;
+    }
     await gotoFlow(page, init("login"), 'input[name="identifier"]');
     await page.fill('input[name="identifier"]', email);
     await page.fill('input[name="password"]', password);
@@ -205,8 +213,8 @@ export async function operatorLogin(
   if (prompted) {
     await totp.fill(await freshTotp(page, secret));
     await page.click(submitFor("totp"));
+    await notOnLogin(page);
   }
-  await notOnLogin(page);
   await waitForSession(page);
   await settle(page);
 

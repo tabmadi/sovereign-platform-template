@@ -47,6 +47,11 @@ kratos:
             # Step-up, per ADR-0304: a change to credentials or MFA requires a recent login.
             privileged_session_max_age: 15m
             required_aal: highest_available
+            # A changed factor ends every other session, per OWASP ASVS 5.0 V7.4.3. A thief who knew the old factor is out.
+            after:
+              password: { hooks: [{ hook: revoke_active_sessions }] }
+              totp: { hooks: [{ hook: revoke_active_sessions }] }
+              webauthn: { hooks: [{ hook: revoke_active_sessions }] }
         # Authentication methods, per ADR-0304. Password is the first factor. TOTP and WebAuthn passkeys are the operator
         # second factor. `services/authz` enforces AAL2 on the ops tier. It is not forced on B2C product users here.
         methods:
@@ -79,6 +84,9 @@ kratos:
         # Scope the session cookie to the parent host, so subdomains share it. An example is `hubble.ops.<host>`, which
         # has its own origin.
         cookie:
+          # The `__Secure-` prefix makes a browser refuse the cookie without `Secure`, per OWASP ASVS 5.0 V3.3.1. `__Host-`
+          # cannot carry a domain, and the ops tier needs one.
+          name: __Secure-ory_kratos_session
           domain: dev.example.com
           same_site: Lax
       # Transactional mail for recovery and verification.

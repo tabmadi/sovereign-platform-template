@@ -2,7 +2,8 @@
   "common": {
     "language": "Sprache",
     "home": "Startseite",
-    "close": "Schließen"
+    "close": "Schließen",
+    "signOut": "Abmelden"
   },
   "landing": {
     "title": "Plattform",

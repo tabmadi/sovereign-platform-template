@@ -1,6 +1,7 @@
 // Every page passes here first, per DSK-001, DSK-006, and DSK-007. A person with no session goes to sign in, and a
 // session near its end is renewed before the page reads the forge.
 
+import { contentSecurityPolicy, newNonce, withNonce } from "@libs/csp";
 import { type NextRequest, NextResponse } from "next/server";
 import { oauthConfig, readConfig } from "./lib/config";
 import { refreshTokens } from "./lib/oauth";
@@ -22,10 +23,10 @@ function toSignIn(request: NextRequest): NextResponse {
   return res;
 }
 
-export async function proxy(request: NextRequest): Promise<NextResponse> {
+async function gate(request: NextRequest, headers: Headers): Promise<NextResponse> {
   const cfg = readConfig();
   if (cfg.fixtures || isOpenPath(request.nextUrl.pathname)) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers } });
   }
   const key = await importKey(cfg.sessionKey);
   const session = await unseal<Session>(key, request.cookies.get(SESSION_COOKIE)?.value);
@@ -42,18 +43,28 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     );
   } catch {
     // The forge did not answer the renewal. The page then reads the forge and shows that it is unavailable.
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers } });
   }
   if (!fresh.session) {
     return toSignIn(request);
   }
   if (!fresh.renewed) {
-    return NextResponse.next();
+    return NextResponse.next({ request: { headers } });
   }
   const sealed = await seal(key, fresh.session);
   request.cookies.set(SESSION_COOKIE, sealed);
-  const res = NextResponse.next({ request: { headers: request.headers } });
+  headers.set("cookie", request.headers.get("cookie") ?? "");
+  const res = NextResponse.next({ request: { headers } });
   res.cookies.set(SESSION_COOKIE, sealed, cookieOptions);
+  return res;
+}
+
+// A CSP nonce for each request, per ADR-0400. Every answer of the gate carries the policy.
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const nonce = newNonce();
+  const csp = contentSecurityPolicy(nonce);
+  const res = await gate(request, withNonce(request.headers, nonce, csp));
+  res.headers.set("content-security-policy", csp);
   return res;
 }
 

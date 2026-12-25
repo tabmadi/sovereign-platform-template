@@ -6,6 +6,7 @@
     "apps/desk",
     "apps/frontend",
     "libs/ts/api-version",
+    "libs/ts/csp",
     "libs/ts/id",
     "libs/ts/money",
     "libs/ts/schemas",

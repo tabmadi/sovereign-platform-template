@@ -1,0 +1,14 @@
+{
+  "name": "@libs/csp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The Content-Security-Policy of the first-party Next.js apps, per ADR-0400.",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "types": "./index.ts",
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

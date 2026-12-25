@@ -6,3 +6,4 @@ What a journey across services must do, per [ADR-0602](../adr/0602-behaviour-req
 | --- | --- | --- |
 | [purchase](purchase.md) | `PUR` | an operator adds a product, and a shopper buys it |
 | [registration](registration.md) | `REG` | a person registers, and cannot grant themselves the operator role |
+| [sessions](sessions.md) | `SES` | a person signs out, or changes a password and ends their other sessions |
