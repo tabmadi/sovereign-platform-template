@@ -9,6 +9,10 @@
         {
           "page": "identities",
           "title": "Identities"
+        },
+        {
+          "page": "endIdentitySessions",
+          "title": "End identity sessions"
         }
       ]
     },
@@ -117,6 +121,24 @@
         }
       ],
       "back": "identities"
+    },
+    {
+      "kind": "action",
+      "id": "endIdentitySessions",
+      "service": "authz",
+      "title": "End identity sessions",
+      "run": {
+        "method": "post",
+        "path": "/identities/{id}/end-sessions"
+      },
+      "params": [
+        {
+          "name": "id",
+          "label": "Id",
+          "kind": "string"
+        }
+      ],
+      "fields": []
     },
     {
       "kind": "list",

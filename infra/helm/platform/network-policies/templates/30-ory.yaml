@@ -40,8 +40,14 @@ spec:
         - matchLabels: { k8s:io.kubernetes.pod.namespace: platform, app.kubernetes.io/name: first-operator }
       toPorts:
         - ports: [{ port: "4434", protocol: TCP }]
-  # No egress rules. The baseline in `00-baseline.yaml` already grants Kratos everything it needs: DNS, reach inside
-  # the namespace to Postgres and the orgs registration webhook, and the API server.
+  # The baseline in `00-baseline.yaml` grants DNS, reach inside the namespace to Postgres and the orgs registration
+  # webhook, and the API server. Kratos also asks the common-password API on the apex through the edge, per ADR-0304.
+  # 443 is the Service port, and 8443 is the pod port that a policy sees after the Service translation.
+  egress:
+    - toEndpoints:
+        - matchLabels: { k8s:io.kubernetes.pod.namespace: kube-system, app.kubernetes.io/name: traefik }
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }, { port: "8443", protocol: TCP }]
 ---
 ## Hydra, per ADR-0304. Traefik reaches the public port for the token endpoint, and Oathkeeper reads the keys there.
 ## The admin port has two callers: hydra-maester, which registers the clients, and authz, whose token hook reads one.

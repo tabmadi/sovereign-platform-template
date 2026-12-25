@@ -128,7 +128,20 @@ func Resolved(ctx context.Context, err error) *Error {
 	if !ok {
 		e = internal(ctx, err)
 	}
+	refused(ctx, e)
 	return e.WithTrace(ctx)
+}
+
+// refused logs a refused request as a security event, per ADR-0304 and OWASP ASVS 5.0 V16.3.2. The record carries the
+// trace of the request, so an alert leads to the caller. The detail never holds a credential.
+func refused(ctx context.Context, e *Error) {
+	logRefused(ctx, slog.Default(), e)
+}
+
+func logRefused(ctx context.Context, log *slog.Logger, e *Error) {
+	if e.Status == http.StatusUnauthorized || e.Status == http.StatusForbidden {
+		log.WarnContext(ctx, "security: request refused", "event.type", "security", "status", e.Status, "detail", e.Detail)
+	}
 }
 
 // ServeError is the ogen server's ErrorHandler. It answers a request that the generated server rejected before any

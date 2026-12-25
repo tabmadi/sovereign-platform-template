@@ -191,7 +191,7 @@ describe("sign-out", () => {
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe("https://desk.test/auth/signed-out");
     const cookie = res.headers.get("set-cookie") ?? "";
-    expect(cookie).toContain("desk_session=;");
+    expect(cookie).toContain("__Host-desk_session=;");
     expect(cookie).toMatch(EXPIRED);
   });
 });

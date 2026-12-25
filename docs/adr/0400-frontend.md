@@ -193,7 +193,7 @@ Localisation is enforced from day one, because the retrofit is the expensive ver
 | URL shape | `localePrefix: "as-needed"`. The default locale has no prefix, as in `/panel`. Every other locale carries its tag, as in `/de/panel`. There is one URL per language, and the English addresses, e2e paths, and Lighthouse targets do not change |
 | Catalogues | `src/messages/<locale>.json`, one file per locale, ICU MessageFormat |
 | Locale resolution | `next/root-params` in `src/i18n/request.ts`, not `setRequestLocale`. The reason is below |
-| Negotiation | the `NEXT_LOCALE` cookie first. Then `Accept-Language`, matched by RFC 4647 lookup. Then the default. An explicit choice ranks above a header the reader never set |
+| Negotiation | the `__Host-locale` cookie first. Then `Accept-Language`, matched by RFC 4647 lookup. Then the default. An explicit choice ranks above a header the reader never set |
 | Middleware | the proxy owns locale resolution and the rewrite. next-intl's middleware is not used |
 | Fonts | one token, two faces: Inter for Latin locales and Vazirmatn for `fa`, chosen in the locale layout. Inter has no Persian coverage. A translated page in a fallback face is only half localised |
 | Direction | `dir` on `<html>` comes from the locale. Layout classes are logical, so the mirror is free |

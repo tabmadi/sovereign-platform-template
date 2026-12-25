@@ -320,3 +320,22 @@ spec:
           port: 80
   tls:
     secretName: wildcard-ops-tls
+---
+# TRACE is refused at the edge, per OWASP ASVS 5.0 V13.4.4. Next.js cannot build a request for it and answers 500,
+# which reads as a server fault. busybox httpd of edge-errors answers 501 to a method that it does not support.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: refuse-trace
+  namespace: platform
+spec:
+  entryPoints: [websecure]
+  routes:
+    - kind: Rule
+      match: Method(`TRACE`)
+      priority: 100000
+      middlewares:
+        - name: security-headers
+      services:
+        - name: edge-errors
+          port: 80

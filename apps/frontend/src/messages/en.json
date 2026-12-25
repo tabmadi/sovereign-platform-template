@@ -62,7 +62,8 @@
     "home": {
       "title": "Customer panel",
       "products": "Products",
-      "checkout": "Checkout"
+      "checkout": "Checkout",
+      "sessions": "Sessions"
     },
     "products": {
       "title": "Products",
@@ -81,6 +82,15 @@
       "error": "error",
       "running": "running: {id}",
       "idle": "idle"
+    },
+    "sessions": {
+      "title": "Sessions",
+      "intro": "Every other device where you are signed in. End one that you do not know.",
+      "none": "You are not signed in anywhere else.",
+      "unknownDevice": "Unknown device",
+      "signedIn": "Signed in at {at}",
+      "end": "End",
+      "endAll": "End every other session"
     }
   },
   "devportal": {

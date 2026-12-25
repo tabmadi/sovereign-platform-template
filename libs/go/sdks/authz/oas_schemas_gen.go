@@ -68,6 +68,9 @@ func (s *AuthorizeRequest) SetOperator(val string) {
 	s.Operator = val
 }
 
+// EndIdentitySessionsNoContent is response for EndIdentitySessions operation.
+type EndIdentitySessionsNoContent struct{}
+
 // ErrorStatusCode wraps Problem with StatusCode.
 type ErrorStatusCode struct {
 	StatusCode int

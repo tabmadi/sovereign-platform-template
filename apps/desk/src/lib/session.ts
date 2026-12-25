@@ -1,8 +1,9 @@
 // The session and the sign-in flow, per DSK-001 to DSK-009. Every function here is pure, so the proxy, the routes, and
 // the tests share one logic.
 
-export const SESSION_COOKIE = "desk_session";
-export const FLOW_COOKIE = "desk_flow";
+// `__Host-` binds each cookie to the desk host with `Secure` and no domain, per OWASP ASVS 5.0 V3.3.3.
+export const SESSION_COOKIE = "__Host-desk_session";
+export const FLOW_COOKIE = "__Host-desk_flow";
 
 export type Session = {
   login: string;

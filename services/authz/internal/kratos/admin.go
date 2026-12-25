@@ -170,12 +170,17 @@ func (a *Admin) SetOperatorFlag(ctx context.Context, id string, op bool) error {
 	return a.do(ctx, http.MethodPatch, a.identityURL(id), patch, nil)
 }
 
+// DeleteSessions ends every session of an identity. Kratos answers 204.
+func (a *Admin) DeleteSessions(ctx context.Context, id string) error {
+	return a.do(ctx, http.MethodDelete, a.identityURL(id)+"/sessions", nil, nil)
+}
+
 func (a *Admin) identityURL(id string) string {
 	return a.baseURL + "/admin/identities/" + url.PathEscape(id)
 }
 
 // kratosJSON sends a JSON request to the Kratos admin API and decodes a JSON
-// response. It requires a 200. A nil reqBody sends no body, and a nil out skips
+// response. It requires a 2xx status. A nil reqBody sends no body, and a nil out skips
 // decoding.
 func (a *Admin) do(ctx context.Context, method, u string, reqBody any, out any) error {
 	_, err := a.send(ctx, method, u, reqBody, out)
@@ -209,7 +214,7 @@ func (a *Admin) send(ctx context.Context, method, u string, reqBody any, out any
 			a.log.Error("close kratos response body", "err", closeErr)
 		}
 	}()
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		b, _ := io.ReadAll(resp.Body)
 		return nil, fmt.Errorf("kratos %d: %s", resp.StatusCode, b)
 	}

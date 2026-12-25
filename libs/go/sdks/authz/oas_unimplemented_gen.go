@@ -31,6 +31,15 @@ func (UnimplementedHandler) CheckRelation(ctx context.Context, req *RelationChec
 	return r, ht.ErrNotImplemented
 }
 
+// EndIdentitySessions implements endIdentitySessions operation.
+//
+// End every session of an identity. The next request of that person asks for a sign-in.
+//
+// POST /identities/{id}/end-sessions
+func (UnimplementedHandler) EndIdentitySessions(ctx context.Context, params EndIdentitySessionsParams) error {
+	return ht.ErrNotImplemented
+}
+
 // GetIdentity implements getIdentity operation.
 //
 // Fetch one identity by id.

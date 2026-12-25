@@ -5,7 +5,8 @@ import { defineRouting } from "next-intl/routing";
  * The cookie that stores the chosen locale. It is a plain constant because the proxy reads and writes it.
  * `routing.localeCookie` has the type of the library's cookie configuration, not of a name.
  */
-export const LOCALE_COOKIE = "NEXT_LOCALE";
+// `__Host-` binds the cookie to this host with `Secure` and no domain, per OWASP ASVS 5.0 V3.3.3.
+export const LOCALE_COOKIE = "__Host-locale";
 
 export const routing = defineRouting({
   locales: ["en", "de", "fa"],

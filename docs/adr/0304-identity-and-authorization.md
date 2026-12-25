@@ -269,35 +269,39 @@ The Next.js login UI lives at `apps/frontend/src/app/[locale]/(landing)/auth/` a
 
 The session cookie is `SameSite=Lax`, `Secure`, and `HttpOnly`, with the meaning that [RFC 6265bis](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis) gives those attributes. This is the first line of CSRF defence. The built-in anti-CSRF token of Kratos covers the self-service flows. The edge Origin check backs up other cookie-authenticated mutations, per *Security headers and Origin policy* below. Browser-side CSP and Server-Actions handling belong to [ADR-0400](0400-frontend.md).
 
+### Session limits
+
+A session lasts at most 30 days, by `session.lifespan` of Kratos. The limit is easy for a start, because many products are simple tools whose users do not want to sign in each day. A product that holds sensitive data shortens it, per OWASP ASVS 5.0 V7.1.1.
+
+Kratos has no timeout for an idle session, so the absolute limit is the only one. The ops tier asks for AAL2 on each request, and a change of a password, a TOTP, or a WebAuthn key ends every other session.
+
 ### Password policy
 
-Two local controls are on in every environment, with no dependency outside the pod:
+Three controls are on in every environment, with no dependency outside the cluster:
 
 - **`min_password_length: 12`**
 - **`identifier_similarity_check_enabled: true`**, which rejects a password that resembles the email or username
+- **The common-password check.** A password among the 10,000 most common of 12 or more characters is rejected
 
 The shape follows [NIST SP 800-63B](https://pages.nist.gov/800-63-3/sp800-63b.html):
 
 - Length carries the strength.
 - Composition rules and forced rotation are absent, because they push users toward predictable patterns.
-- The breach check below is the compromised-credential screening of 800-63B.
+- The common-password check is the screening against commonly used values of 800-63B and of OWASP ASVS 5.0 V6.2.4.
 
 That document also defines the **AAL** levels that this ADR uses.
 
-**The HaveIBeenPwned breach check is off by default.** It is a real control. It catches the one class that a length rule cannot catch: a long passphrase that is already in a breach corpus. Its cost is not the network policy:
+**The check uses the breach-check protocol of Kratos against a list that ships in the frontend image.** Kratos sends the first five hex digits of the SHA-1 of a new password to `https://<haveibeenpwned_host>/range/<prefix>`, and reads `SUFFIX:COUNT` lines. `haveibeenpwned_host` names the apex and the path `common-passwords`. The frontend answers from `apps/frontend/src/lib/auth/common-passwords.json`, which holds the SHA-1 of each password, from the Pwdb top million of SecLists, MIT. So the repo holds no password in clear text.
 
-- **It needs world egress on every password operation.** Each registration, password login, and password change does a k-anonymity range lookup over HTTPS. Some deployments run on a closed network with no route to the internet. There, the control cannot work, whatever the manifest says.
-- **It fails open, silently.** `ignore_network_errors` defaults to true. So an unreachable endpoint does not fail the flow and does not log an error. Measured on a default-deny cluster, each registration had about 160 dropped SYNs over 20 seconds of retries. This added 20 seconds of latency, and Kratos accepted the breached password anyway.
+| Option | Verdict |
+| --- | --- |
+| **The list in the frontend, through the edge** | **Chosen.** No egress and no new component. The edge already has a certificate that Kratos trusts, and `ignore_network_errors: false` makes the check fail closed *(reasoned)* |
+| The public HaveIBeenPwned API | It needs world egress on every password operation, and a closed network has none. With the default `ignore_network_errors`, it fails open silently: on a default-deny cluster each registration waited 20 seconds and then accepted the breached password *(measured)* |
+| A separate k-anonymity service | A component to run for one lookup, and a certificate that the Kratos container trusts |
 
-A control that looks enabled in the manifest but does nothing on the wire is worse than a control that is off and says so. It invites the reviewer to stop looking.
+**An update needs no network at run time.** `just common-passwords <file>` rebuilds the list from a local copy of a list in frequency order, and the next image ships it. A project that has the egress can still point `haveibeenpwned_host` at the public API for the full breach corpus.
 
-The check is most useful in the B2C tier, whose users are AAL1 with no forced second factor. Operators carry [TOTP](https://www.rfc-editor.org/rfc/rfc6238) or [WebAuthn](https://www.w3.org/TR/webauthn-3/) in any case.
-
-An environment with the egress turns the check on, by the comment beside `haveibeenpwned_enabled` in `infra/auth/kratos/values.yaml`. It also needs a network rule that lets Kratos reach the breach API.
-
-A closed network can instead point `haveibeenpwned_host` at a self-hosted k-anonymity API. Kratos has no setting for a custom CA chain. So that host must serve a certificate that the container already trusts.
-
-This is a per-environment security posture, not a parity violation. The policy is identical in every environment that can enforce it. [ADR-0205](0205-environment-parity.md) forbids the opposite pattern: a control enabled in production and quietly disabled locally. Local then enforces a weaker policy and looks the same.
+Locally, the edge certificate comes from the mkcert CA. The local values mount its `ca.crt` and set `SSL_CERT_DIR`, so Kratos trusts it like the browser does.
 
 ### OAuth2 server: Ory Hydra, for machine clients
 
@@ -825,8 +829,12 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 - Ory Hydra issues external tokens in the `public` api mode. No service issues its own tokens. Access tokens are JWTs. Machine clients use the client-credentials grant, and PKCE is enforced for every client. Implicit and resource-owner-password grants are disabled. `(ref: RFC 9068, RFC 7636, OIDC Core)`
 - A machine client acts for the one org that its registration names. The token hook of `authz` puts that org into the token, and a client with no org gets no token.
 - The login UI is the Next.js app that drives Kratos self-service flows. Hosted pages are not used.
-- The password policy is `min_password_length: 12` plus `identifier_similarity_check_enabled: true` in every environment. The breach check is off by default and enabled per environment where the egress exists. It is never enabled where the egress does not exist, because it then fails open silently. `(ref: NIST SP 800-63B)`
+- The password policy is `min_password_length: 12`, `identifier_similarity_check_enabled: true`, and the common-password check in every environment. The check reads the list of the frontend through the edge and fails closed. `(ref: NIST SP 800-63B, OWASP ASVS 5.0 V6.2.4)`
 - The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. `(ref: RFC 6265bis)`
+- A cookie that no other host reads takes the `__Host-` prefix. The Kratos session cookie takes `__Secure-`, because the ops tier shares it. `(ref: OWASP ASVS 5.0 V3.3.1, V3.3.3)`
+- A service logs each 401 and 403 as a security event through `libs/go/apierr`, and Oathkeeper logs each denial at the edge. Kratos writes no audit event for a sign-in, so its request log is the record of each sign-in attempt. `(ref: OWASP ASVS 5.0 V16.3)`
+- TRACE is refused at the edge. `(ref: OWASP ASVS 5.0 V13.4.4)`
+- A session lasts at most 30 days. A change of a password, a TOTP, or a WebAuthn key ends every other session of the identity. `(ref: OWASP ASVS 5.0 V7.3.2, V7.4.3)`
 - `services/orgs/` owns B2B organisations. Other services consult its HTTP API. `(CI: ci-lint)`
 - Every protected resource belongs to an `org`, and a user acts only through a role in an org. Every identity gets a personal org at registration through the `RegisterUser` dual write. A single shared default org is not used.
 - A change to the tenancy model edits the registration webhook path, and in the B2C case also the ownership relations of the model. It is a deliberate decision per project.

@@ -329,7 +329,7 @@ The application's authentication path is **byte-identical to production**. It ha
 
 ### Identity comes from a seeded real login
 
-`just up` and `cluster-up` seed the committed deterministic test identities that [ADR-0601](0601-testing-strategy.md) defines. It does not invent a second, development-only identity. `tabkit-ops auth-token` logs in through the real native flow. Kratos sessions last **7 days**, so a human logs in about once a week. The seed exists so that a fresh tier is usable at once, and CI never types a password.
+`just up` and `cluster-up` seed the committed deterministic test identities that [ADR-0601](0601-testing-strategy.md) defines. It does not invent a second, development-only identity. `tabkit-ops auth-token` logs in through the real native flow. Kratos sessions last **30 days**, so a human logs in about once a month. The seed exists so that a fresh tier is usable at once, and CI never types a password.
 
 ### The mock is local tooling only
 

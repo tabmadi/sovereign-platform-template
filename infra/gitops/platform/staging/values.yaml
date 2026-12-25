@@ -81,6 +81,9 @@ kratos:
           }
           settings: { ui_url: https://staging.example.com/auth/settings }
         methods:
+          password:
+            config:
+              haveibeenpwned_host: staging.example.com/common-passwords
           totp:
             config:
               issuer: staging.example.com

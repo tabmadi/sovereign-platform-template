@@ -46,12 +46,14 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        {/* No prefetch here: the header also shows to a person with no session, and a prefetch would follow the sign-in
+        redirect to the forge, which the CSP blocks. */}
         <header className="top">
-          <Link href="/" className="brand">
+          <Link href="/" prefetch={false} className="brand">
             {text.brand}
           </Link>
           <Nav />
-          <Link href="/new" className="button primary small">
+          <Link href="/new" prefetch={false} className="button primary small">
             {text.newTask}
           </Link>
           <Account />

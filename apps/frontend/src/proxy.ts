@@ -227,6 +227,7 @@ function rememberLocale(req: NextRequest, res: NextResponse, locale: Locale): vo
   }
   res.cookies.set(LOCALE_COOKIE, locale, {
     path: "/",
+    secure: true,
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 365,
   });

@@ -62,7 +62,8 @@
     "home": {
       "title": "Kundenbereich",
       "products": "Produkte",
-      "checkout": "Kasse"
+      "checkout": "Kasse",
+      "sessions": "Sitzungen"
     },
     "products": {
       "title": "Produkte",
@@ -81,6 +82,15 @@
       "error": "Fehler",
       "running": "läuft: {id}",
       "idle": "bereit"
+    },
+    "sessions": {
+      "title": "Sitzungen",
+      "intro": "Jedes andere Gerät, auf dem Sie angemeldet sind. Beenden Sie eines, das Sie nicht kennen.",
+      "none": "Sie sind nirgends sonst angemeldet.",
+      "unknownDevice": "Unbekanntes Gerät",
+      "signedIn": "Angemeldet am {at}",
+      "end": "Beenden",
+      "endAll": "Alle anderen Sitzungen beenden"
     }
   },
   "devportal": {

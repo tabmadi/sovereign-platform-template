@@ -20,6 +20,12 @@ type Handler interface {
 	//
 	// POST /authorize/relation
 	CheckRelation(ctx context.Context, req *RelationCheck) (*RelationDecision, error)
+	// EndIdentitySessions implements endIdentitySessions operation.
+	//
+	// End every session of an identity. The next request of that person asks for a sign-in.
+	//
+	// POST /identities/{id}/end-sessions
+	EndIdentitySessions(ctx context.Context, params EndIdentitySessionsParams) error
 	// GetIdentity implements getIdentity operation.
 	//
 	// Fetch one identity by id.

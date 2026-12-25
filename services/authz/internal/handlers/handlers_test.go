@@ -120,12 +120,15 @@ func TestFineGrainedGate(t *testing.T) {
 	}
 }
 
+// fakeIdentity is the one identity that fakeKratos knows.
+const fakeIdentity = "id-1"
+
 // fakeKratos stands in for the Kratos admin identity API. list returns a fixed page, get returns one full identity,
 // and put returns the body it received.
 func fakeKratos(t *testing.T, gotPut *map[string]any) *httptest.Server {
 	t.Helper()
 	full := map[string]any{
-		"id": "id-1", "schema_id": kratos.SchemaUserV1, "state": stateValue,
+		"id": fakeIdentity, "schema_id": kratos.SchemaUserV1, "state": stateValue,
 		"traits":          map[string]any{traitEmail: opEmail, traitName: "Op One"},
 		"metadata_public": map[string]any{metaOperator: true, "org_id": "org-1"},
 	}
@@ -147,6 +150,10 @@ func fakeKratos(t *testing.T, gotPut *map[string]any) *httptest.Server {
 				w.Header().Set("Link", `</admin/identities?page_size=2&page_token=t2>; rel="next"`)
 			}
 			writeJSON(w, []any{full, user})
+		case r.Method == http.MethodDelete && r.URL.Path == "/admin/identities/"+fakeIdentity+"/sessions":
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodDelete && r.URL.Path == "/admin/identities/id-9/sessions":
+			w.WriteHeader(http.StatusNotFound)
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/identities/id-1":
 			writeJSON(w, full)
 		case r.Method == http.MethodPut && r.URL.Path == "/admin/identities/id-1":
@@ -205,6 +212,24 @@ func TestListIdentities(t *testing.T) {
 	}
 }
 
+// AUZ-014.
+// EndIdentitySessions asks Kratos to end every session of the identity, and Kratos answers 204.
+func TestEndIdentitySessions(t *testing.T) {
+	t.Parallel()
+	srv := fakeKratos(t, &map[string]any{})
+	defer srv.Close()
+	h := newKratosHandlers(srv.URL)
+
+	err := h.EndIdentitySessions(context.Background(), authzsdk.EndIdentitySessionsParams{ID: fakeIdentity})
+	if err != nil {
+		t.Fatalf("EndIdentitySessions: %v", err)
+	}
+	err = h.EndIdentitySessions(context.Background(), authzsdk.EndIdentitySessionsParams{ID: "id-9"})
+	if err == nil {
+		t.Fatal("an unknown identity must fail")
+	}
+}
+
 // AUZ-008.
 // UpdateIdentity puts only the changed fields onto the current identity. A Kratos PUT replaces the whole record, so
 // this keeps schema_id, state, email, and the metadata_public keys that the edge reads.
@@ -217,7 +242,7 @@ func TestUpdateIdentityPreservesRecord(t *testing.T) {
 
 	// The operator value does not change, so no workflow starts. This handler has no Temporal client to start one.
 	body := &authzsdk.IdentityUpdate{Name: authzsdk.NewOptString("Renamed"), Operator: authzsdk.NewOptBool(true)}
-	updated, err := h.UpdateIdentity(context.Background(), body, authzsdk.UpdateIdentityParams{ID: "id-1"})
+	updated, err := h.UpdateIdentity(context.Background(), body, authzsdk.UpdateIdentityParams{ID: fakeIdentity})
 	if err != nil {
 		t.Fatalf("UpdateIdentity: %v", err)
 	}

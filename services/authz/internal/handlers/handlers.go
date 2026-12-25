@@ -175,6 +175,15 @@ func (h *Handlers) UpdateIdentity(
 	return &id, nil
 }
 
+// EndIdentitySessions ends every session of an identity, per ADR-0304. The admin console calls it, per ADR-0401.
+func (h *Handlers) EndIdentitySessions(ctx context.Context, params authzsdk.EndIdentitySessionsParams) error {
+	err := h.identities.DeleteSessions(ctx, params.ID)
+	if err != nil {
+		return fmt.Errorf("end sessions, id %v: %w", params.ID, err)
+	}
+	return nil
+}
+
 // NewError maps a handler error onto the generated RFC 9457 response, per ADR-0303.
 func (h *Handlers) NewError(ctx context.Context, err error) *authzsdk.ErrorStatusCode {
 	e := apierr.Resolved(ctx, err)

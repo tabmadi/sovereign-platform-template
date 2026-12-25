@@ -11,3 +11,4 @@ What self-service registration must do across Kratos, orgs, and authz, per [ADR-
 | REG-002 | If a password is shorter than the length policy, registration refuses it, names the length rule, and creates no identity. |
 | REG-003 | If a registration carries an operator field, registration refuses it and creates no identity. |
 | REG-004 | If a settings update carries an operator field, the update is refused and the identity gains no operator trait or flag. |
+| REG-005 | If a password is one of the 10,000 most common passwords of 12 or more characters, registration refuses it and creates no identity. |

@@ -17,6 +17,11 @@ export default async function PanelHome() {
             {t("checkout")}
           </Link>
         </li>
+        <li>
+          <Link href="/panel/sessions" className="text-primary hover:underline">
+            {t("sessions")}
+          </Link>
+        </li>
       </ul>
     </main>
   );

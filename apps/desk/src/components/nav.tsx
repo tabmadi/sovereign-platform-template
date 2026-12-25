@@ -23,6 +23,7 @@ export function Nav() {
           <Link
             key={href}
             href={href}
+            prefetch={false}
             className="nav-link"
             aria-current={active ? "page" : undefined}
           >

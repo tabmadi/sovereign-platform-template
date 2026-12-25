@@ -6,10 +6,11 @@ package authz
 type OperationName = string
 
 const (
-	AuthorizeOperation      OperationName = "Authorize"
-	CheckRelationOperation  OperationName = "CheckRelation"
-	GetIdentityOperation    OperationName = "GetIdentity"
-	ListIdentitiesOperation OperationName = "ListIdentities"
-	TokenHookOperation      OperationName = "TokenHook"
-	UpdateIdentityOperation OperationName = "UpdateIdentity"
+	AuthorizeOperation           OperationName = "Authorize"
+	CheckRelationOperation       OperationName = "CheckRelation"
+	EndIdentitySessionsOperation OperationName = "EndIdentitySessions"
+	GetIdentityOperation         OperationName = "GetIdentity"
+	ListIdentitiesOperation      OperationName = "ListIdentities"
+	TokenHookOperation           OperationName = "TokenHook"
+	UpdateIdentityOperation      OperationName = "UpdateIdentity"
 )

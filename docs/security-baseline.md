@@ -140,8 +140,12 @@ These are the security controls that every instance of this platform holds. Each
 | Ory Hydra issues external tokens in the `public` api mode. No service issues its own tokens. Access tokens are JWTs. Machine clients use the client-credentials grant, and PKCE is enforced for every client. Implicit and resource-owner-password grants are disabled. | standard: RFC 9068, RFC 7636, OIDC Core |
 | A machine client acts for the one org that its registration names. The token hook of `authz` puts that org into the token, and a client with no org gets no token. | review |
 | The login UI is the Next.js app that drives Kratos self-service flows. Hosted pages are not used. | review |
-| The password policy is `min_password_length: 12` plus `identifier_similarity_check_enabled: true` in every environment. The breach check is off by default and enabled per environment where the egress exists. It is never enabled where the egress does not exist, because it then fails open silently. | standard: NIST SP 800-63B |
+| The password policy is `min_password_length: 12`, `identifier_similarity_check_enabled: true`, and the common-password check in every environment. The check reads the list of the frontend through the edge and fails closed. | standard: NIST SP 800-63B, OWASP ASVS 5.0 V6.2.4 |
 | The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. | standard: RFC 6265bis |
+| A cookie that no other host reads takes the `__Host-` prefix. The Kratos session cookie takes `__Secure-`, because the ops tier shares it. | standard: OWASP ASVS 5.0 V3.3.1, V3.3.3 |
+| A service logs each 401 and 403 as a security event through `libs/go/apierr`, and Oathkeeper logs each denial at the edge. Kratos writes no audit event for a sign-in, so its request log is the record of each sign-in attempt. | standard: OWASP ASVS 5.0 V16.3 |
+| TRACE is refused at the edge. | standard: OWASP ASVS 5.0 V13.4.4 |
+| A session lasts at most 30 days. A change of a password, a TOTP, or a WebAuthn key ends every other session of the identity. | standard: OWASP ASVS 5.0 V7.3.2, V7.4.3 |
 | `services/orgs/` owns B2B organisations. Other services consult its HTTP API. | `ci-lint` in CI |
 | Every protected resource belongs to an `org`, and a user acts only through a role in an org. Every identity gets a personal org at registration through the `RegisterUser` dual write. A single shared default org is not used. | review |
 | A change to the tenancy model edits the registration webhook path, and in the B2C case also the ownership relations of the model. It is a deliberate decision per project. | review |

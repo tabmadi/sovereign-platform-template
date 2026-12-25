@@ -115,6 +115,24 @@ paths:
           },
         }
         default: { $ref: "#/components/responses/Error" }
+  /identities/{id}/end-sessions:
+    post:
+      operationId: endIdentitySessions
+      # Operator action, per ADR-0401 and OWASP ASVS 5.0 V7.4.5. The console shows a button on the identity.
+      x-admin: action
+      description: End every session of an identity. The next request of that person asks for a sign-in.
+      tags: [identities]
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            description: The id of the identity whose sessions end.,
+            schema: { type: string },
+          }
+      responses:
+        "204": { description: Every session of the identity ended. }
+        default: { $ref: "#/components/responses/Error" }
   /authorize/relation:
     post:
       operationId: checkRelation

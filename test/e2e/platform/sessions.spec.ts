@@ -59,4 +59,26 @@ test.describe("sessions", () => {
     expect(await sessionStatus(there), "the other session ended").toBe(401);
     expect(await sessionStatus(here), "the session that changed the password stays").toBe(200);
   });
+  test("the sessions page ends another session", { tag: ["@SES-003"] }, async ({ browser }) => {
+    const email = `devices-${Date.now()}@e2e.localtest.me`;
+    const here = await freshPage(browser);
+    const there = await freshPage(browser);
+    await register(here, email, PASSWORD);
+    await passwordLogin(here, email, PASSWORD);
+    await passwordLogin(there, email, PASSWORD);
+    // Registration opens a session too. So the first step ends every other session, and then one other exists.
+    await here.goto(`${BASE_URL}/panel/sessions`);
+    await here.getByRole("button", { name: "End every other session" }).click();
+    await expect(here.getByText("You are not signed in anywhere else.")).toBeVisible({ timeout: 20_000 });
+    expect(await sessionStatus(there), "a session that ending all others ended").toBe(401);
+
+    await passwordLogin(there, email, PASSWORD);
+    await here.goto(`${BASE_URL}/panel/sessions`);
+    const end = here.getByRole("button", { name: "End", exact: true });
+    await expect(end).toHaveCount(1);
+    await end.click();
+    await expect(here.getByText("You are not signed in anywhere else.")).toBeVisible({ timeout: 20_000 });
+    expect(await sessionStatus(there), "the ended session").toBe(401);
+    expect(await sessionStatus(here), "this session").toBe(200);
+  });
 });

@@ -58,9 +58,12 @@ kratos:
           password:
             enabled: true
             config:
-              # The breach check is off, per ADR-0304. An environment that reaches the internet sets it to true with
-              # `max_breaches: 0`, and adds a network rule that lets Kratos reach api.pwnedpasswords.com on 443.
-              haveibeenpwned_enabled: false
+              # The common-password check, per ADR-0304. Kratos asks the range API of the frontend on the apex, which
+              # serves the list that ships in the image. So the check needs no egress, and it fails closed.
+              haveibeenpwned_enabled: true
+              haveibeenpwned_host: dev.example.com/common-passwords
+              max_breaches: 0
+              ignore_network_errors: false
               min_password_length: 12
               identifier_similarity_check_enabled: true
           totp:
@@ -76,9 +79,9 @@ kratos:
                 display_name: Platform
                 origins: ["https://dev.example.com"]
       session:
-        # The absolute lifespan is 7 days. `whoami` returns the highest AAL the identity has configured. So an operator
+        # The absolute lifespan is 30 days, an easy limit for a start, per ADR-0304. `whoami` returns the highest AAL the identity has configured. So an operator
         # who enrolled MFA must use it, and the ops edge requires `aal2`. B2C users with no second factor stay `aal1`.
-        lifespan: 168h
+        lifespan: 720h
         whoami:
           required_aal: highest_available
         # Scope the session cookie to the parent host, so subdomains share it. An example is `hubble.ops.<host>`, which

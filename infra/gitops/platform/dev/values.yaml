@@ -79,6 +79,9 @@ kratos:
           verification: { ui_url: https://dev.example.com/auth/verification }
           settings: { ui_url: https://dev.example.com/auth/settings }
         methods:
+          password:
+            config:
+              haveibeenpwned_host: dev.example.com/common-passwords
           totp:
             config:
               issuer: dev.example.com

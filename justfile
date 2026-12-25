@@ -855,6 +855,11 @@ helm-vendor: in-shell
       for file in "$charts/$dir"/*.tgz; do git add -f "$dir/$(basename "$file")"; done
     done < <(cd "$charts" && find infra -type d -name charts | sort)
 
+# Rebuild the common-password hashes from a local copy of a list in frequency order, per ADR-0304. It needs no network.
+# The file holds the SHA-1, in lowercase hex, of each lowercased password, so the repo holds no password in clear text
+common-passwords file: in-shell
+    LC_ALL=C awk 'length($0) >= 12 && /^[ -~]+$/ { p = tolower($0); if (!seen[p]++) { print p; if (++n == 10000) exit } }' "{{ file }}" | while IFS= read -r p; do printf '%s' "$p" | sha1sum | cut -c1-40; done | jq -R . | jq -s -c . > apps/frontend/src/lib/auth/common-passwords.json
+
 # Write the files that follow a dependency change, per ADR-0117
 deps-sync: playwright-sync bun-nix nix-hashes helm-vendor
 

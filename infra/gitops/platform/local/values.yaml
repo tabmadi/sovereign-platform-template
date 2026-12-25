@@ -65,6 +65,9 @@ kratos:
         # WebAuthn and TOTP are bound to a domain. The relying-party id and origins must
         # match the local edge host. The chart base uses `dev.example.com`.
         methods:
+          password:
+            config:
+              haveibeenpwned_host: dev.localtest.me/common-passwords
           totp:
             config:
               issuer: dev.localtest.me
@@ -83,6 +86,23 @@ kratos:
       courier:
         smtp:
           connection_uri: "smtp://mailpit.platform.svc.cluster.local:1025/?disable_starttls=true"
+  # Kratos calls the common-password API on the local edge, whose certificate comes from the mkcert CA. Go reads
+  # SSL_CERT_DIR besides the system bundle, so the CA of the wildcard Secret joins the trusted roots.
+  deployment:
+    extraEnv:
+      - name: SQA_OPT_OUT
+        value: "true"
+      - name: SSL_CERT_DIR
+        value: /etc/local-ca
+    extraVolumes:
+      - name: local-ca
+        secret:
+          secretName: wildcard-tls
+          items: [{ key: ca.crt, path: ca.crt }]
+    extraVolumeMounts:
+      - name: local-ca
+        mountPath: /etc/local-ca
+        readOnly: true
     # The cookie, cipher, and system secrets and the dsn come from the SOPS-managed `kratos-secrets` Secret in
     # `infra/gitops/platform/local/secrets/platform.enc.yaml`. `infra/auth/kratos/values.yaml` references it with
     # `secret.enabled=false` and `nameOverride`. They are never inline here, per ADR-0202, Phase 5.

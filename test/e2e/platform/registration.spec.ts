@@ -156,4 +156,17 @@ test.describe("password policy", () => {
       pf.stop();
     }
   });
+  // The common-password check of ADR-0304. Kratos asks the range API of the frontend through the edge, and fails closed.
+  const COMMON_EMAIL = `common-${Date.now()}@e2e.localtest.me`;
+
+  test("a common password is refused and creates no identity", { tag: ["@REG-005"] }, async ({ page }) => {
+    const rendered = await registerExpectingRejection(page, COMMON_EMAIL, "q1w2e3r4t5y6");
+    expect(rendered, "rejection must name the common-password rule").toMatch(/breach|common|been found/i);
+    const pf = await portForward("ory-kratos-admin", 4434, 80);
+    try {
+      expect(await kratosIdFor(COMMON_EMAIL), "a common password must not create an identity").toBeNull();
+    } finally {
+      pf.stop();
+    }
+  });
 });
