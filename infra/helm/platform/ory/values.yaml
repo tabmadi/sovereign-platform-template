@@ -15,6 +15,11 @@ oathkeeper:
 # No phone-home. Ory's SQA telemetry dials sqa.ory.sh on 443. The default-deny egress drops it correctly, and that
 # only adds noise to PolicyDropsDetected.
 kratos:
+  # The courier starts after the Kratos Deployment is Ready. On an empty database, a courier that starts first makes a
+  # second network row, and then it never sends the mail that the server queues under the first one.
+  statefulSet:
+    annotations:
+      argocd.argoproj.io/sync-wave: "1"
   # Migrations run as an init container before the service container, in every environment.
   # See `docs/guide/database-migrations.md`.
   kratos:
