@@ -14,7 +14,8 @@ shared 25
 "
 
 # The app's tsconfig leaves the tests out of `next build`. This one checks the MSW handlers against the generated SDK types.
-(cd apps/frontend && ../../node_modules/.bin/tsc --noEmit -p tsconfig.test.json && node ../../node_modules/vitest/vitest.mjs run --coverage)
+# next-env.d.ts is generated and not committed, so typegen writes it before the compiler reads it.
+(cd apps/frontend && node ../../node_modules/next/dist/bin/next typegen >/dev/null && ../../node_modules/.bin/tsc --noEmit -p tsconfig.test.json && node ../../node_modules/vitest/vitest.mjs run --coverage)
 
 lcov=apps/frontend/coverage/lcov.info
 [ -f "$lcov" ] || fail "frontend coverage: $lcov is missing"

@@ -70,6 +70,7 @@ coverage.*
 # Node and Bun
 node_modules/
 .next/
+next-env.d.ts
 coverage/
 out/
 .bun/
