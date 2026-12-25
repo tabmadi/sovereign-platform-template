@@ -46,33 +46,32 @@ export async function gotoFlow(page: Page, url: string, expectVisible?: string):
   }).toPass({ timeout: 90_000, intervals: [RATE_LIMIT_WAIT_MS] });
 }
 
+// One 429 has two forms: Traefik's bare body for a refused form POST, and the app's own error text for a refused flow fetch.
+async function rateLimited(page: Page): Promise<boolean> {
+  return await page
+    .locator("body")
+    .innerText()
+    .then((text) => text.trim() === "Too Many Requests" || /Could not start .*\. Try again\./.test(text))
+    .catch(() => false);
+}
+
 // `gotoFlow` waits for the request that starts a flow. The same limit covers every form POST after it.
 // Traefik answers a refused POST itself, so the next form is not on the page.
 // A retry repeats the whole flow: a POST that Traefik refused never reached Kratos, so it created nothing.
 export async function throughRateLimit<T>(page: Page, flow: () => Promise<T>): Promise<T> {
   const deadline = Date.now() + 120_000;
-  // One 429 has two forms: Traefik's bare body for a refused form POST, and the app's own error text for a refused flow fetch.
-  const rateLimited =  async () =>
-    await page
-      .locator("body")
-      .innerText()
-      .then(
-        (text) =>
-          text.trim() === "Too Many Requests" || /Could not start .*\. Try again\./.test(text),
-      )
-      .catch(() => false);
   for (;;) {
     let result: T;
     try {
       result = await flow();
     } catch (err) {
-      if (!(await rateLimited()) || Date.now() > deadline) {
+      if (!(await rateLimited(page)) || Date.now() > deadline) {
         throw err;
       }
       await page.waitForTimeout(RATE_LIMIT_WAIT_MS);
       continue;
     }
-    if (!(await rateLimited())) {
+    if (!(await rateLimited(page))) {
       return result;
     }
     if (Date.now() > deadline) {
@@ -179,19 +178,30 @@ export async function operatorLogin(
   password: string,
   secret: string,
 ): Promise<void> {
-  await throughRateLimit(page, async () => {
+  // With a second factor enrolled and required_aal highest_available, Kratos shows the TOTP challenge on the same /auth/login URL. A password-only identity redirects away.
+  // A 429 on the step after the password shows neither, so the wait for the outcome is inside the retry.
+  const totp = page.locator('input[name="totp_code"]');
+  const outcome = async (): Promise<string> => {
+    if (await totp.isVisible()) {
+      return "totp";
+    }
+    if (await rateLimited(page)) {
+      return "limited";
+    }
+    return page.url().includes("/auth/login") ? "" : "away";
+  };
+  const prompted = await throughRateLimit(page, async () => {
     await gotoFlow(page, init("login"), 'input[name="identifier"]');
     await page.fill('input[name="identifier"]', email);
     await page.fill('input[name="password"]', password);
     await page.click(submitFor("password"));
+    await expect.poll(outcome, { timeout: 15_000 }).not.toBe("");
+    const state = await outcome();
+    if (state === "limited") {
+      throw new Error("auth-ratelimit refused the sign-in");
+    }
+    return state === "totp";
   });
-
-  // With a second factor enrolled and required_aal highest_available, Kratos shows the TOTP challenge on the same /auth/login URL. A password-only identity redirects away.
-  const totp = page.locator('input[name="totp_code"]');
-  const prompted = await totp
-    .waitFor({ state: "visible", timeout: 15_000 })
-    .then(() => true)
-    .catch(() => false);
   if (prompted) {
     await totp.fill(await freshTotp(page, secret));
     await page.click(submitFor("totp"));
