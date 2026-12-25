@@ -431,7 +431,7 @@ The Job seeds only while the environment has no operator. The password alone ope
 
 **The design target is [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) Level 2**, pinned to version 5.0, for first-party surfaces, the admin console of [ADR-0401](0401-internal-admin.md) included. L1 asserts little, and L3 demands per-transaction reauthentication and full segregation of duties. Vendored operator tooling, such as Grafana and pgweb, is outside the target, as [ADR-0400](0400-frontend.md) draws the same line for accessibility.
 
-Many ADRs meet the target together. [The security standing](../reference/security-standing.md) names the ADR behind each ASVS chapter. The template records the design. The project that adopts it fills the Status and the Checked date of each row once it examines the deployed system.
+Many ADRs meet the target together. [The security standing](../reference/security-standing.md) names the ADR behind each ASVS chapter. This repo records the design. A project fills the Status and the Checked date of each row once it examines the deployed system.
 
 ### The edge: validate once, headers everywhere after
 
