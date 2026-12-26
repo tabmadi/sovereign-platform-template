@@ -70,7 +70,9 @@ In both copies, `just init` asks seven questions: the product name, the slug, th
 
 `template/shared.txt` lists the files that a project keeps identical to the template. Renovate proposes each new template commit as an update of `flake.lock`. The `template-drift` check then lists each shared file that differs, and `just template-sync` copies it.
 
-A coding agent takes every other change with [UPDATE.md](../UPDATE.md). It diffs the template between the two commits, applies each change with the names of the project, and keeps every choice that the project made. The update passes `just ci`.
+A coding agent takes every other change with [UPDATE.md](../UPDATE.md). It starts and ends with `tabkit template-drift`, which compares every file of the project with every version in the history of the template. So a change that an earlier update missed shows again, and the pin cannot hide it. The agent applies each change with the names of the project, and keeps every choice that the project made. The update passes `just ci`.
+
+The full check runs only in an update. A project is free to stay on its version, so no gate of the project runs it, and a project holds no file for it.
 
 ### What this template holds
 
@@ -97,3 +99,4 @@ An update is only as good as the agent and the gate. The gate catches what break
 - `template/shared.txt` lists every file that a project keeps identical to the template.
 - A project pins the template as the input `template` of `flake.nix`, and `flake.lock` holds the commit.
 - A project takes a change of a shared file with `just template-sync`, and any other change with `template/UPDATE.md`.
+- An update starts and ends with `tabkit template-drift`. No gate of a project runs it.
