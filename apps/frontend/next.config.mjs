@@ -34,9 +34,9 @@ const nextConfig = {
   // They are BUILD artefacts, not served files. Collect them from the build and keep them per release. A public source map gives an attacker the unminified app.
   // `just frontend-sourcemaps` collects them.
   productionBrowserSourceMaps: true,
-  // `cluster:full` serves the host-run `next dev` through the edge at dev.localtest.me:8443, which is a different origin from localhost.
+  // The edge serves the host-run `next dev` on the host of EDGE_PUBLIC_ORIGIN, which is a different origin from localhost.
   // Without this entry, Next blocks the cross-origin dev and HMR requests. Only the dev server reads it, and the prod build ignores it.
-  allowedDevOrigins: ["dev.localtest.me"],
+  allowedDevOrigins: edgeOrigin ? [new URL(edgeOrigin).hostname] : [],
   experimental: {
     agentUpgrade: false,
     serverActions: {

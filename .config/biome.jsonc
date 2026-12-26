@@ -129,10 +129,15 @@
               "generateMetadata",
               "viewport",
               "generateViewport",
+              "generateStaticParams",
               "dynamic",
               "revalidate",
               "fetchCache",
               "runtime",
+              // An Open Graph or icon image route describes its image next to the component.
+              "alt",
+              "size",
+              "contentType",
               // shadcn/ui exports the style variants of a primitive next to it.
               "badgeVariants",
               "buttonVariants",

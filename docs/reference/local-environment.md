@@ -43,6 +43,8 @@ OpenFGA is forwarded to `18080` and not to its own `8080`, because the host maps
 
 Everything is served from one origin, `https://dev.localtest.me:8443`. The hostname is real public DNS that resolves to `127.0.0.1`. A locally issued wildcard certificate covers it. The edge matches the longest prefix, so the specific routes win over the `/` catch-all.
 
+The host is the value of `DOMAIN`, and `dev.localtest.me` without it. Both tiers read it: the edge certificate, the CoreDNS rewrite, and the origin of `just dev-frontend`. Two projects on one machine need two hosts, because a cookie is scoped by host and not by port. A project on its own host sets `DOMAIN` and names the same host in its local values. The inner loop stops when a rendered file names another `localtest.me` host.
+
 Deployed environments terminate on `443` and leave out the port.
 
 | Path | Serves | Auth | Defined in |

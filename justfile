@@ -131,7 +131,7 @@ argo-track branch: in-shell
 
 # Run next dev on the host, where the local edge routes `/`, per ADR-0400
 dev-frontend: in-shell
-    EDGE_PUBLIC_ORIGIN=https://dev.localtest.me:8443 tabkit-ops dev-frontend
+    tabkit-ops dev-frontend
 
 # Show the internal API in a local RapiDoc page, per ADR-0400. Stop it with Ctrl+C
 api-docs: in-shell
