@@ -228,7 +228,7 @@ The field follows Zalando's `x-audience` convention. The three values simplify Z
 
 ### Versioning: a required date, one live shape
 
-Every edge operation declares the shared `ApiVersion` header parameter of `.config/shared-components.yaml`. Its enum lists the dates that the API serves, and the first is `2026-12-24`. The generated server rejects a missing or unknown date with a 400 of type `urn:problem-type:api:invalid_api_version`. So a client never drifts onto a new shape. A response below 400 echoes the date, and every response sends `Vary: Api-Version`, from `libs/go/httpmw`. East-west `cluster` operations carry no date.
+Every edge operation declares the shared `ApiVersion` header parameter of `.config/shared-components.yaml`. Its enum lists the dates that the API serves, and the first is `2026-12-24`. The generated server rejects a missing or unknown date with a 400 of type `urn:problem-type:api:invalid_api_version`. So a client never drifts onto a new shape. A response below 400 echoes the date, and every response sends `Vary: Api-Version`, from `libs/go/httpmw`. East-west `cluster` operations carry no date. A client of another protocol, such as the SDK of an OpenAI-compatible endpoint, never sends the header. Its operation sets `x-api-version: none` and carries no date.
 
 The first-party TypeScript callers send the date of `@libs/api-version`. A machine client sends the date that it was written against, per [ADR-0304](0304-identity-and-authorization.md).
 
