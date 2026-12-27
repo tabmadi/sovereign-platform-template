@@ -20,7 +20,7 @@ export const erasureRequestSchema = z.object({
 export const eventSchema = z.object({
   name: z.string().min(1),
   occurred_at: z.iso.datetime(),
-  properties: z.object({}).optional(),
+  properties: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const eventBatchSchema = z.object({
