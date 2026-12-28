@@ -96,7 +96,7 @@ The installer is an ISO that holds the host and its VM images. It changes no dis
 
 ### The install and the deploy
 
-`just hypervisor-install` installs the host from the rescue system with nixos-anywhere. Every later change is `just hypervisor-deploy`, and the host rolls back when no new SSH connection comes. A rollback of deploy-rs returns only to a generation that deploy-rs made, so the first deploy changes nothing. [infra/hypervisor/README.md](../../infra/hypervisor/README.md) gives the steps.
+`just hypervisor-install` installs the host from the rescue system with nixos-anywhere. Every later change is `just hypervisor-deploy`, and the host rolls back when no new SSH connection comes. A rollback of deploy-rs returns only to a generation that deploy-rs made, so the first deploy changes nothing. `infra/hypervisor/README.md` gives the steps, in the hypervisor mode.
 
 deploy-rs can report a deploy as confirmed after the host has rolled back, once SSH is back. The generation of the host is the proof of a rollback, not the exit code.
 

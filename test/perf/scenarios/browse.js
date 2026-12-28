@@ -34,7 +34,8 @@ export function setup() {
   if (res.status !== 200) {
     throw new Error(`catalog unreachable at ${API}/products: HTTP ${res.status}`);
   }
-  const products = res.json();
+  // One page of `items`, newest first, per ADR-0303.
+  const products = res.json()?.items;
   if (!Array.isArray(products) || products.length === 0) {
     throw new Error("catalog is empty. Run `just perf-seed` first, or this measures 404s");
   }

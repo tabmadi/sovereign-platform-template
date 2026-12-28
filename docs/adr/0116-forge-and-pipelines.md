@@ -114,7 +114,7 @@ The cost is a host. Someone patches it, backs it up, and monitors it outside the
 
 ### The forge and the runner machines
 
-Both machines are NixOS configurations of this flake, on the server base of tabkit, per [ADR-0100](0100-toolchain.md). `infra/forge-host/forge.nix` runs Forgejo and its Postgres. `infra/runner/runner.nix` runs Docker and one forgejo-runner unit for each instance. `flake.lock` pins every version on both, so no machine downloads a release of its own. A deploy applies every change, and [infra/forge-host/README.md](../../infra/forge-host/README.md) gives the steps.
+Both machines are NixOS configurations of this flake, on the server base of tabkit, per [ADR-0100](0100-toolchain.md). `infra/forge-host/forge.nix` runs Forgejo and its Postgres. `infra/runner/runner.nix` runs Docker and one forgejo-runner unit for each instance. `flake.lock` pins every version on both, so no machine downloads a release of its own. A deploy applies every change, and `infra/forge-host/README.md` gives the steps, in the forgejo mode.
 
 A secret of either machine never enters the Nix store. The signing key and the tokens are files that a data step writes on the machine.
 
