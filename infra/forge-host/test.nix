@@ -31,7 +31,11 @@ in
     };
     runner = {
       imports = [ ../runner/runner.nix ];
-      services.gitea-actions-runner.instances."1".url = lib.mkForce "http://forge:3000";
+      # Two slots, so the test starts them at once, as a deploy does.
+      runner.instances = 2;
+      services.gitea-actions-runner.instances = lib.genAttrs [ "1" "2" ] (_: {
+        url = lib.mkForce "http://forge:3000";
+      });
     };
   };
   testScript = ''
@@ -40,20 +44,24 @@ in
     forge.wait_for_open_port(3000)
     forge.wait_for_open_port(2222)
 
-    # The runner unit waits for its token, so a fresh machine starts no runner.
+    # The runner units wait for their token, so a fresh machine starts no runner.
     runner.wait_for_unit("docker.service")
-    runner.fail("systemctl is-active gitea-runner-1")
+    runner.fail("systemctl is-active gitea-runner-1 gitea-runner-2")
 
     token = forge.succeed(
         "runuser -u forgejo -- forgejo --work-path /var/lib/forgejo actions generate-runner-token"
     ).strip().splitlines()[-1]
     runner.succeed(f"install -d -m 0700 /var/lib/forgejo-runner && echo TOKEN={token} > /var/lib/forgejo-runner/token")
-    runner.succeed("systemctl start gitea-runner-1")
+    # Both slots start in one transaction. They share the BuildKit configuration, and neither start may fail.
+    runner.succeed("systemctl start gitea-runner-1 gitea-runner-2")
     forge.wait_until_succeeds(
-        "runuser -u postgres -- psql -d forgejo -tAc 'select count(*) from action_runner' | grep -qx 1",
+        "runuser -u postgres -- psql -d forgejo -tAc 'select count(*) from action_runner' | grep -qx 2",
         timeout=180,
     )
-    runner.succeed("systemctl is-active gitea-runner-1")
+    for n in ("1", "2"):
+        runner.succeed(f"systemctl is-active gitea-runner-{n}")
+        runner.succeed(f"[ $(systemctl show gitea-runner-{n} -p NRestarts --value) = 0 ]")
+    runner.succeed("test -s /var/cache/runner-buildx/buildkitd.default.toml")
     # A job runs Docker directly.
     runner.succeed("systemctl show gitea-runner-1 -p SupplementaryGroups | grep -q docker")
     runner.succeed("systemctl list-timers runner-gc.timer | grep -q runner-gc")
@@ -69,8 +77,8 @@ in
     # containers of its jobs while Docker still runs. A failed unit would roll the deploy back.
     runner.succeed("tar cf - -T /dev/null | docker import - empty")
     runner.succeed("docker create --label platform.ci-job=1 empty /none")
-    runner.succeed("systemctl stop docker.socket docker.service gitea-runner-1")
-    runner.fail("systemctl is-failed gitea-runner-1")
+    runner.succeed("systemctl stop docker.socket docker.service gitea-runner-1 gitea-runner-2")
+    runner.fail("systemctl is-failed gitea-runner-1 gitea-runner-2")
     # With Docker down, the cleanup has nothing to reach, and it succeeds.
     runner.succeed("$(systemctl cat gitea-runner-1 | grep -o '/nix/store/[^ ]*/bin/runner-cluster-reset' | head -1)")
     runner.succeed("systemctl start docker.service")
