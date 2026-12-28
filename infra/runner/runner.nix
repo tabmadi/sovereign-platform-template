@@ -77,6 +77,8 @@ let
       if systemctl is-active --quiet ${
         lib.concatMapStringsSep " " (n: "gitea-runner-${n}") names
       }; then exit 0; fi
+      # With Docker down there is nothing to remove now, and runner-boot-reset removes it at the next boot.
+      if ! systemctl is-active --quiet docker.service; then exit 0; fi
       for label in io.x-k8s.kind.cluster platform.ci-job; do
         docker ps -aq --filter "label=$label" | xargs -r docker rm -f -v
       done
@@ -220,6 +222,10 @@ in
         name = "gitea-runner-${n}";
         value = {
           unitConfig.ConditionPathExists = tokenFile;
+          # A job runs Docker directly. The order also makes a stop end the runners before Docker, so the cleanup
+          # below still reaches Docker on a deploy.
+          requires = [ "docker.service" ];
+          after = [ "docker.service" ];
           serviceConfig = {
             # The token, and the egress file of the egress ADR of tabkit, so a job fetches as the machine does.
             EnvironmentFile = lib.mkForce [

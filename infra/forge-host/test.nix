@@ -64,5 +64,16 @@ in
         "pid=$(systemctl show gitea-runner-1 -p MainPID --value); "
         "tr '\\0' '\\n' < /proc/$pid/environ | grep -q '^NO_PROXY=localhost,127.0.0.1,'"
     )
+
+    # A deploy stops Docker and the runners in one transaction. The runner stops first, and its cleanup removes the
+    # containers of its jobs while Docker still runs. A failed unit would roll the deploy back.
+    runner.succeed("tar cf - -T /dev/null | docker import - empty")
+    runner.succeed("docker create --label platform.ci-job=1 empty /none")
+    runner.succeed("systemctl stop docker.socket docker.service gitea-runner-1")
+    runner.fail("systemctl is-failed gitea-runner-1")
+    # With Docker down, the cleanup has nothing to reach, and it succeeds.
+    runner.succeed("$(systemctl cat gitea-runner-1 | grep -o '/nix/store/[^ ]*/bin/runner-cluster-reset' | head -1)")
+    runner.succeed("systemctl start docker.service")
+    runner.succeed("[ -z \"$(docker ps -aq --filter label=platform.ci-job)\" ]")
   '';
 }
