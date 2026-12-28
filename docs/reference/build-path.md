@@ -137,7 +137,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-service-databases` | A service with migrations has a database, per ADR-0300 | flake.nix |
 | `lint-service-deps` | The dependency graph of the inner loop matches the code, per ADR-0600 and ADR-0205 | flake.nix |
 | `lint-shell` | shellcheck over every shell file, per ADR-0111 | flake.nix |
-| `lint-sql` | SQL with sqruff, and the pii class of each column with personal data, per ADR-0300 and ADR-0300 | flake.nix |
+| `lint-sql` | SQL with sqruff, and the pii class of each column with personal data, per ADR-0300 | flake.nix |
 | `lint-template-build` | Vet services/_template, which `go build ./...` cannot see behind its build tag | flake.nix |
 | `lint-thin-workflows` | Workflow YAML checks out, sets up the toolchain, and calls a recipe, per ADR-0116 | flake.nix |
 | `lint-tool-register` | The register rules of ADR-0002 | flake.nix |

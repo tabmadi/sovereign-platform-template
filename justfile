@@ -334,7 +334,7 @@ lint-helm-deps: in-shell
 lint-app-versions: in-shell
     tabkit check --only helm/app-version
 
-# SQL with sqruff, and the pii class of each column with personal data, per ADR-0300 and ADR-0300
+# SQL with sqruff, and the pii class of each column with personal data, per ADR-0300
 lint-sql: in-shell
     tabkit-ops lint-sql
 

@@ -35,7 +35,7 @@ test.describe("grafana datasources", () => {
   }
 });
 
-// Network-policy denials, per ADR-0500 and ADR-0500. A missing `hubble-drops` dashboard means that Grafana's provider config is wrong.
+// Network-policy denials, per ADR-0500. A missing `hubble-drops` dashboard means that Grafana's provider config is wrong.
 // Mounting JSON is not enough without a matching dashboardProviders entry.
 // No hubble_drop_total series means that the ingest path broke: Hubble metrics are off, or the scrape does not reach :9965.
 test.describe("network policy denials", () => {

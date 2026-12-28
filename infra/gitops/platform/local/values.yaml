@@ -169,8 +169,7 @@ grafana:
       root_url: "https://grafana.ops.dev.localtest.me:8443/"
 
 # Admin console, per ADR-0401. The image is built in this repo and pulled from the local registry, the CI
-# stand-in, at the stable `local` tag. `Always` makes a `cluster-up` run pick up a
-# rebuild.
+# stand-in, at the stable `local` tag.
 admin:
   replicas: 1
   image:
