@@ -110,6 +110,7 @@ spec:
       priorityClassName: {{ .Values.cluster.priorityClassName }}
       containers:
         - name: pgbouncer
+          image: {{ .Values.cluster.pooler.image }}
           resources: {{- toYaml .Values.cluster.pooler.resources | nindent 12 }}
   pgbouncer:
     poolMode: {{ .Values.cluster.pooler.poolMode }}

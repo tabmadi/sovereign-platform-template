@@ -22,6 +22,9 @@ else
 fi
 
 failed=0
+# The contract date of every /api call, per ADR-0303, from its one source. The edge refuses a call without it.
+api_version="$(sed -n 's/^export const API_VERSION = "\(.*\)";$/\1/p' "$(dirname "$0")/../libs/ts/api-version/index.ts")"
+[ -n "$api_version" ] || fail "no API_VERSION in libs/ts/api-version/index.ts"
 miss() {
   warn "$1: $2"
   failed=$((failed + 1))
@@ -30,7 +33,7 @@ expect() { # <label> <want> <got>
   if [ "$2" = "$3" ]; then ok "$1"; else miss "$1" "want ${2:-nothing}, got ${3:-nothing}"; fi
 }
 # Reached directly, because a workstation proxy would answer for the edge.
-edge() { curl -s --noproxy '*' --max-time 20 "${tls[@]}" "$@"; }
+edge() { curl -s --noproxy '*' --max-time 20 "${tls[@]}" -H "Api-Version: ${api_version}" "$@"; }
 code() { edge -o /dev/null -w '%{http_code}' "$@"; }
 has() { kc -n "$NS" get "$@" >/dev/null 2>&1; }
 

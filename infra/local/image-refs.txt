@@ -25,6 +25,7 @@ local docker.io/oryd/kratos:v26.2.0
 local docker.io/oryd/oathkeeper:v26.2.0
 local docker.io/traefik:v3.8.0
 local ghcr.io/cloudnative-pg/cloudnative-pg:1.30.2
+local ghcr.io/cloudnative-pg/pgbouncer:1.26.1
 local ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar:v0.16.0
 local ghcr.io/cloudnative-pg/plugin-barman-cloud:v0.16.0
 local ghcr.io/cloudnative-pg/postgresql:19.0-standard-trixie

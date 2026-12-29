@@ -3,6 +3,9 @@
 // The login runs once in `setup()`, not per iteration: the run does not measure it, and one Kratos login per VU would put the identity plane in the numbers.
 import http from "k6/http";
 
+// The session cookie that infra/auth/kratos/values.yaml names. The edge reads only this one.
+const SESSION_COOKIE = "__Secure-ory_kratos_session";
+
 // login drives the Kratos browser login flow through the edge and returns the session cookie value.
 // It throws on any failure and never returns empty. k6 stops the run when setup throws. A scenario that ran on 401s would report a healthy p95 for work the platform never did.
 export function login(baseURL, email, password) {
@@ -37,9 +40,9 @@ export function login(baseURL, email, password) {
     );
   }
 
-  const cookie = http.cookieJar().cookiesForURL(baseURL).ory_kratos_session;
+  const cookie = http.cookieJar().cookiesForURL(baseURL)[SESSION_COOKIE];
   if (!cookie || cookie.length === 0) {
-    throw new Error("login: succeeded but set no ory_kratos_session cookie");
+    throw new Error(`login: succeeded but set no ${SESSION_COOKIE} cookie`);
   }
   return cookie[0];
 }
@@ -49,7 +52,7 @@ export function login(baseURL, email, password) {
 // Like `login`, it fails in setup, where the message can name the cause, and does not produce a full run of numbers for work the platform never did.
 export function requireOrg(baseURL, session, email) {
   const res = http.get(`${baseURL}/auth/sessions/whoami`, {
-    headers: { Accept: "application/json", Cookie: `ory_kratos_session=${session}` },
+    headers: { Accept: "application/json", Cookie: `${SESSION_COOKIE}=${session}` },
   });
   if (res.status !== 200) {
     throw new Error(
@@ -70,5 +73,5 @@ export function requireOrg(baseURL, session, email) {
 // authHeaders is what a scenario adds to every request as the buyer. Each VU has its own cookie jar, and setup's jar is not shared with the VUs.
 // So the value passes through setup's return value and is sent explicitly.
 export function authHeaders(session) {
-  return { Cookie: `ory_kratos_session=${session}` };
+  return { Cookie: `${SESSION_COOKIE}=${session}` };
 }

@@ -269,7 +269,6 @@ in
         }) names
       )
       // {
-        # A reboot ends every job. This runs before the runners start, so no runner is active yet.
         # buildx reads this file when it creates a builder. The slots share it, so one unit writes it, before any slot
         # starts. Two slots that wrote it at once failed one start, and a failed start rolls a deploy back.
         runner-buildx-config = {
@@ -283,6 +282,7 @@ in
             ];
           };
         };
+        # A reboot ends every job. This runs before the runners start, so no runner is active yet.
         runner-boot-reset = {
           description = "Remove the clusters and registries of the jobs that a reboot ended";
           wantedBy = [ "multi-user.target" ];
