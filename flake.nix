@@ -136,7 +136,7 @@
             dontFixup = true;
             outputHashMode = "recursive";
             outputHashAlgo = "sha256";
-            outputHash = "sha256-acUVf11/CV5IxTjTOyZWo41cG+mM9+ApBaQeK4iMyUA=";
+            outputHash = "sha256-OekdlPryXc2g9Lo0KId77xoq/fS3YD7HRMlU4AQx0Ag=";
           };
 
           # The tools of every gate. The dev shell holds them too, so a recipe runs the same way in both.

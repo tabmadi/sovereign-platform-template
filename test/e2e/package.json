@@ -10,16 +10,16 @@
     "test:visual": "playwright test --project visual",
     "lighthouse": "lhci autorun --config=./lighthouserc.cjs"
   },
+  "dependencies": {
+    "@libs/api-version": "workspace:*"
+  },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@lhci/cli": "0.16.1",
-    "@playwright/test": "1.64.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "otplib": "13.6.0",
-    "playwright-core": "1.64.1",
+    "playwright-core": "1.65.2",
     "typescript": "7.0.2"
-  },
-  "dependencies": {
-    "@libs/api-version": "workspace:*"
   }
 }

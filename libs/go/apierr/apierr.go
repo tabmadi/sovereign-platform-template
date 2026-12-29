@@ -36,6 +36,16 @@ type Error struct {
 	Errors  []ValidationError `json:"errors,omitempty"`
 }
 
+// New builds an error with the status's reason phrase as its stable title.
+func New(status int, detail string) *Error {
+	return &Error{
+		Status: status,
+		Type:   TypeBlank,
+		Title:  http.StatusText(status),
+		Detail: detail,
+	}
+}
+
 func (e *Error) Error() string {
 	if e.Detail == "" {
 		return e.Title
@@ -80,16 +90,6 @@ func (e *Error) Write(w http.ResponseWriter) {
 
 func (e *Error) WriteContext(ctx context.Context, w http.ResponseWriter) {
 	e.WithTrace(ctx).Write(w)
-}
-
-// New builds an error with the status's reason phrase as its stable title.
-func New(status int, detail string) *Error {
-	return &Error{
-		Status: status,
-		Type:   TypeBlank,
-		Title:  http.StatusText(status),
-		Detail: detail,
-	}
 }
 
 // Service code calls these helpers and does not build the struct by hand. Then `title`

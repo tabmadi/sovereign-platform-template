@@ -15,12 +15,13 @@ where session_id = $1;
 -- was once given, and GDPR Art. 7(1) requires proof of that.
 insert into consent (session_id, identity_id, state, purpose_version, source)
 values ($1, $2, $3, $4, $5)
-on conflict (session_id) do update set
-identity_id = excluded.identity_id,
-state = excluded.state,
-purpose_version = excluded.purpose_version,
-source = excluded.source,
-updated_at = now()
+on conflict (session_id) do update
+  set
+    identity_id = excluded.identity_id,
+    state = excluded.state,
+    purpose_version = excluded.purpose_version,
+    source = excluded.source,
+    updated_at = now()
 returning session_id, identity_id, state, purpose_version, source, decided_at;
 
 -- name: InsertEvent :exec
@@ -54,7 +55,7 @@ from events
 where
   occurred_at >= $1
   and occurred_at < $2
-  and name = any($3::text [])
+  and name = any($3::text[])
 group by session_id, name;
 
 -- name: UpsertFunnelRollup :exec
@@ -66,10 +67,10 @@ insert into funnel_rollup (
 )
 values ($1, $2, $3, $4, $5, $6)
 on conflict (funnel, bucket_start, step_index) do update set
-step_name = excluded.step_name,
-bucket_end = excluded.bucket_end,
-sessions = excluded.sessions,
-computed_at = now();
+  step_name = excluded.step_name,
+  bucket_end = excluded.bucket_end,
+  sessions = excluded.sessions,
+  computed_at = now();
 
 -- name: GetFunnelRollup :many
 -- The panel's read: one funnel over a range of buckets, in bucket and then step

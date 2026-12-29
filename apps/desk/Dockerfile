@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.29
 # Desk, per ADR-0115. Bun installs it from the root lockfile, and Node.js builds and runs it, per ADR-0110.
-ARG NODE_VERSION=26.14.0
+ARG NODE_VERSION=26.15.1
 ARG BUN_VERSION=1.4.5
 
 FROM oven/bun:${BUN_VERSION}-alpine AS bun

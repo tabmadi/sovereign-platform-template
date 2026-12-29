@@ -266,7 +266,10 @@ func serveAdmin(addr string) {
 		"/version",
 		func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(buildinfo.Get())
+			err := json.NewEncoder(w).Encode(buildinfo.Get())
+			if err != nil {
+				slog.Error("observability: encode version", "error", err)
+			}
 		},
 	)
 	mux.HandleFunc("/debug/pprof/", pprof.Index)
