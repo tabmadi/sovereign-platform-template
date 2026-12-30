@@ -7,7 +7,7 @@ source "$(tabkit-ops lib)/bootstrap.sh"
 
 work="$(mktemp -d)"
 registry_pid=""
-trap 'reap "$registry_pid" || true; rm -rf "$work"' EXIT
+trap 'reap "$registry_pid"; rm -rf "$work"' EXIT
 export HOME="$work/home" DOCKER_CONFIG="$work/docker"
 mkdir -p "$HOME" "$DOCKER_CONFIG" "$work/stub" "$work/data"
 
