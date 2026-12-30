@@ -197,7 +197,9 @@ The version is pinned, not left at `latest`. A Kubernetes upgrade can add a crit
                      # Argo CD, one owns the CRDs that the edge's routes name,
                      # and one decrypts every SopsSecret. Then the forge
                      # credential of a private repository, and the root
-                     # Application. Argo CD reconciles the rest
+                     # Application. Argo CD reconciles the rest, and the
+                     # dev-traefik Application then keeps Traefik at the chart
+                     # in git
 ```
 
 **Step 2 is the bootstrap floor, and it is not optional.** Each of the three is a prerequisite of the thing that would otherwise deploy it:

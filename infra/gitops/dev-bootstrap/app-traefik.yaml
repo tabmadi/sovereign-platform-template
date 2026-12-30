@@ -1,0 +1,34 @@
+# The edge controller after bootstrap, per ADR-0304. `just argocd-bootstrap` installs Traefik first, because the gateway's
+# Middlewares resolve against its CRDs. This Application then owns the same release, so a chart bump in git reaches the
+# cluster on the next sync.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dev-traefik
+  namespace: argocd
+  labels:
+    env: dev
+    app.kubernetes.io/part-of: platform
+    app.kubernetes.io/component: traefik
+  annotations:
+    # Before the platform tiers at wave 0, because every route of the edge runs through it.
+    argocd.argoproj.io/sync-wave: "-5"
+spec:
+  project: dev
+  source:
+    repoURL: https://github.com/tabmadi/sovereign-platform-template.git
+    targetRevision: master
+    path: infra/helm/platform/traefik
+    helm:
+      # The release name of the bootstrap install, so the Application adopts its resources and renames none.
+      releaseName: traefik
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    # The CRDs of Traefik outgrow the annotation of a client-side apply.
+    syncOptions: [ServerSideApply=true]
+    retry:
+      limit: 20
+      backoff: { duration: 10s, maxDuration: 2m, factor: 2 }
