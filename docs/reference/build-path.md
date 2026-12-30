@@ -132,6 +132,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-readme-drift` | The README matches the decisions it summarizes | flake.nix |
 | `lint-resource-governance` | Render every chart and check its resources against the guardrails, per ADR-0204 | flake.nix |
 | `lint-rules-index` | The drift check of the generated rule documents | flake.nix |
+| `lint-scrape-keep` | Every metric that a dashboard or an alert reads from a scraped exporter passes the keep-list of its job, per ADR-0500 | flake.nix |
 | `lint-secrets-history` | The secret scan over the whole git history, per ADR-0202 | history.yml |
 | `lint-service-contract` | Every service provides the same artifacts, per ADR-0205 | flake.nix |
 | `lint-service-databases` | A service with migrations has a database, per ADR-0300 | flake.nix |

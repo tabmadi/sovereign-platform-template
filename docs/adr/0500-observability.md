@@ -193,7 +193,7 @@ An eBPF node-agent profiler was an option with zero instrumentation. It was reje
 
 High-cardinality labels destroy a metrics store. There are three layers of defence:
 
-1. **API-level enforcement.** The `obs` metric helpers take an allow-listed label set. They do not expose arbitrary attributes.
+1. **API-level enforcement.** The `obs` metric helpers take an allow-listed label set. They do not expose arbitrary attributes. A platform component has no such helper, so its scrape job can keep only the metrics that a dashboard or an alert reads. Temporal needs this list, because it publishes tens of thousands of series.
 2. **Live alerts.** The TSDB series count feeds an alert. It warns at 70% of the active-series ceiling and pages at 90%. Service-level alerts fire when a single metric grows past its budget.
 3. **Quarterly audit.** A Temporal `Schedule` opens a tracking issue with the top series counts per service.
 
@@ -540,6 +540,7 @@ The archive is never reachable from the product origin. A map served to a browse
 - Logs are structured JSON to stdout. `fmt.Println` and unstructured loggers are not used. `(CI: lint-log-vocab)`
 - Log levels follow the conventions table, and `DEBUG` is off in production.
 - Metrics use the `obs` helpers with allow-listed labels. High-cardinality attributes are not used as metric labels. `(CI: ci-lint)`
+- The Temporal scrape job keeps only the metrics that a dashboard or an alert reads. Every metric that a dashboard or an alert reads passes the keep-list of its scrape job. `(CI: lint-scrape-keep)`
 - Trace context propagates through W3C `traceparent`. The edge keeps it, and Temporal middleware propagates it. `(ref: W3C Trace Context)`
 - PII is never written to logs, metrics, traces, or profiles.
 - Sampling is configured centrally. Service authors do not set sampling rates.

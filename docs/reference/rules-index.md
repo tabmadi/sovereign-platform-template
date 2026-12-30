@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 236 |
+| Machine-enforced | 237 |
 | Review-enforced | 496 |
-| **Total** | **732** |
+| **Total** | **733** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -864,6 +864,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Logs are structured JSON to stdout. `fmt.Println` and unstructured loggers are not used. | `lint-log-vocab` in CI |
 | Log levels follow the conventions table, and `DEBUG` is off in production. | review |
 | Metrics use the `obs` helpers with allow-listed labels. High-cardinality attributes are not used as metric labels. | `ci-lint` in CI |
+| The Temporal scrape job keeps only the metrics that a dashboard or an alert reads. Every metric that a dashboard or an alert reads passes the keep-list of its scrape job. | `lint-scrape-keep` in CI |
 | Trace context propagates through W3C `traceparent`. The edge keeps it, and Temporal middleware propagates it. | standard: W3C Trace Context |
 | PII is never written to logs, metrics, traces, or profiles. | review |
 | Sampling is configured centrally. Service authors do not set sampling rates. | review |

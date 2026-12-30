@@ -125,6 +125,12 @@ subjects:
                 - source_labels: [__meta_kubernetes_pod_container_port_name]
                   action: keep
                   regex: metrics
+              # Temporal publishes tens of thousands of series, and this collector holds each one in memory. So the job
+              # keeps only what a dashboard or an alert reads. `lint-scrape-keep` checks the list against them.
+              metric_relabel_configs:
+                - source_labels: [__name__]
+                  action: keep
+                  regex: "(service_requests|persistence_requests|persistence_errors|workflow_success)(_total)?|(service_latency|task_schedule_to_start_latency)_(bucket|sum|count)"
             # Kyverno, per ADR-0113, in its OWN namespace. It excludes its own namespace from every policy, so it cannot
             # share `platform`.
             - job_name: kyverno
