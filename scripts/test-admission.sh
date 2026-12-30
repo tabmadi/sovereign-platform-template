@@ -11,7 +11,18 @@ trap 'reap "$registry_pid"; rm -rf "$work"' EXIT
 export HOME="$work/home" DOCKER_CONFIG="$work/docker"
 mkdir -p "$HOME" "$DOCKER_CONFIG" "$work/stub" "$work/data"
 
-host=127.0.0.1:5055
+# A port that nothing listens on, so a leftover registry or a second run on the same host does not answer for this one.
+listening() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+port=""
+for _ in $(seq 20); do
+  candidate=$((20000 + RANDOM % 40000))
+  if ! listening "$candidate"; then
+    port=$candidate
+    break
+  fi
+done
+[ -n "$port" ] || fail "no free port for the local registry"
+host=127.0.0.1:$port
 cat >"$work/registry.yml" <<EOF
 version: 0.1
 storage: { filesystem: { rootdirectory: $work/data } }
@@ -19,11 +30,23 @@ http: { addr: $host }
 EOF
 registry serve "$work/registry.yml" >"$work/registry.log" 2>&1 &
 registry_pid=$!
-for _ in $(seq 50); do
-  crane catalog "$host" >/dev/null 2>&1 && break
+# A loaded runner takes far longer than a laptop for the first start, so the wait is a minute.
+ready=""
+for _ in $(seq 300); do
+  if crane catalog "$host" >/dev/null 2>"$work/crane.log"; then
+    ready=1
+    break
+  fi
+  kill -0 "$registry_pid" 2>/dev/null || break
   sleep 0.2
 done
-crane catalog "$host" >/dev/null 2>&1 || fail "the local registry did not start: $(cat "$work/registry.log")"
+if [ -z "$ready" ]; then
+  if kill -0 "$registry_pid" 2>/dev/null; then state="is still running"; else state="has exited"; fi
+  if listening "$port"; then socket="is listening"; else socket="is not listening"; fi
+  fail "the local registry at $host did not answer. The process $state, and the port $socket.
+registry log: $(cat "$work/registry.log")
+last crane error: $(cat "$work/crane.log")"
+fi
 
 # The sandbox of a Nix check has no /usr/bin/env, so the stub names its shell by path.
 printf '#!%s\n' "$(command -v bash)" >"$work/stub/trivy"
