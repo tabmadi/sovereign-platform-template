@@ -161,6 +161,14 @@ This path needs no proxy, per [ADR-0208](../adr/0208-hypervisor-host.md#the-clos
 
 The bundle holds no build inputs of the CI checks. Seed them into the internal Nix cache before the runner works offline.
 
+### Bring in new images
+
+A chart bump or a new base image names images that the host registry lacks. A node pulls only from that registry, so the roll waits on them.
+
+1. Run `just gen-image-allowlist` and commit the new image list.
+2. On a machine that reaches both the internet and the host, run `just site-images`. It copies each missing image by its pin and skips the rest. It fails on an image that it cannot fetch.
+3. Then publish or let Argo CD sync. `tabkit-ops image-audit <env>` names any image that the cluster still runs at an older version.
+
 Use this path if the proxy cannot reach upstream sources. Use an import job with upstream access to stage the inputs. Mirror every pinned revision and image digest used by a job. Use the Nix installed on a self hosted runner.
 
 1. Stage the OS packages and installers if provisioning also runs on the closed network.

@@ -12,6 +12,10 @@ hypervisor-install: in-shell
 site-bundle file key: in-shell
     bash infra/hypervisor/bundle.sh "$1" "$2"
 
+# Copy each image of the site list that the registry of the host lacks, after a chart or base-image bump
+site-images: in-shell
+    bash infra/hypervisor/copy-images.sh
+
 # Print the Talos patch of the registry mirrors of a closed site
 site-mirrors: in-shell
     #!/usr/bin/env bash
