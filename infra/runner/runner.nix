@@ -97,10 +97,21 @@ let
       docker
       findutils
       procps
+      systemd
       config.nix.package
     ];
     text = ''
       cutoff=$(date -d '-3 hours' +%s)
+      # A job runs on the host, so a slot with a job has more than one process in its cgroup. A routine prune during
+      # a job removes a layer that the job's pull reuses as "Already exists", and the pull fails mid-extract.
+      busy_slot() {
+        slots=(${lib.concatStringsSep " " names})
+        for n in "''${slots[@]}"; do
+          cg=$(systemctl show "gitea-runner-$n" -p ControlGroup --value)
+          if [ -n "$cg" ] && [ "$(wc -l <"/sys/fs/cgroup$cg/cgroup.procs")" -gt 1 ]; then return 0; fi
+        done
+        return 1
+      }
       old() { [ "$(date -d "$(docker inspect -f '{{.Created}}' "$1")" +%s)" -lt "$cutoff" ]; }
       avail() { df --output=avail -B1G / | tail -1; }
       # An idle builder runs docker-init and buildkitd. Any other process is a build step of a live job.
@@ -140,9 +151,12 @@ let
           if [ -d "$d" ] && [ "$(du -s "$d" | cut -f1)" -gt 15000000 ]; then rm -rf "$d"; fi
         done
       fi
-      docker image prune -af --filter until=6h >/dev/null
-      # An `until` filter leaves records much older than its limit, so a size limit bounds the default build cache.
-      docker builder prune -af --max-used-space 5GB >/dev/null
+      # The routine prunes wait for a moment with no job. The low-disk prunes below do not wait.
+      if ! busy_slot; then
+        docker image prune -af --filter until=6h >/dev/null
+        # An `until` filter leaves records much older than its limit, so a size limit bounds the default build cache.
+        docker builder prune -af --max-used-space 5GB >/dev/null
+      fi
       # The Nix auto-GC deletes the dead paths that the next job needs, and it stalls a build. So Docker space goes
       # first, and dead store paths go only for what is still missing.
       if [ "$(avail)" -lt ${toString freeGB} ]; then

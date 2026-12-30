@@ -33,6 +33,9 @@ in
       imports = [ ../runner/runner.nix ];
       # Two slots, so the test starts them at once, as a deploy does.
       runner.instances = 2;
+      # Above the free space that runner-gc keeps, so a run takes the routine path and not the low-disk one. The disk
+      # image is sparse, so the size costs nothing.
+      virtualisation.diskSize = 48 * 1024;
       services.gitea-actions-runner.instances = lib.genAttrs [ "1" "2" ] (_: {
         url = lib.mkForce "http://forge:3000";
       });
@@ -65,6 +68,18 @@ in
     # A job runs Docker directly.
     runner.succeed("systemctl show gitea-runner-1 -p SupplementaryGroups | grep -q docker")
     runner.succeed("systemctl list-timers runner-gc.timer | grep -q runner-gc")
+
+    # runner-gc prunes an unused image only while no slot runs a job. A process in the cgroup of a slot stands in for
+    # a job. The clock moves past the age limit of the prune.
+    job = runner.succeed("setsid sleep 600 >/dev/null 2>&1 < /dev/null & echo $!").strip()
+    runner.succeed(f"echo {job} > /sys/fs/cgroup$(systemctl show gitea-runner-1 -p ControlGroup --value)/cgroup.procs")
+    runner.succeed("tar cf - -T /dev/null | docker import - stale")
+    runner.succeed("date -s '+7 hours'")
+    runner.succeed("systemctl start runner-gc")
+    runner.succeed("docker image inspect stale")
+    runner.succeed(f"kill {job}")
+    runner.succeed("systemctl start runner-gc")
+    runner.fail("docker image inspect stale")
 
     # The jobs and Docker fetch with the egress of the machine, per the egress ADR of tabkit.
     runner.succeed("docker info --format '{{.NoProxy}}' | grep -q '^localhost,127.0.0.1,'")
