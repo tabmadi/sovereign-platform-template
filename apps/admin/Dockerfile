@@ -33,6 +33,9 @@ ENV SERVICE_VERSION=$SERVICE_VERSION NEXT_TELEMETRY_DISABLED=1
 RUN --mount=type=cache,target=/app/apps/admin/.next/cache cd apps/admin && node --run build
 
 FROM node:${NODE_VERSION}-alpine AS runtime
+# The server runs on node alone. The package managers of the image carry their own dependencies, and a scan finds them.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /app/apps/admin/.next/standalone ./
