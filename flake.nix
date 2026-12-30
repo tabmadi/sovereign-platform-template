@@ -13,7 +13,7 @@
     };
     # A new version is a new tag here.
     tabkit = {
-      url = "github:tabmadi/tabkit/v0.67.1";
+      url = "github:tabmadi/tabkit/v0.68.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixos-stable.follows = "nixos";
@@ -64,18 +64,6 @@
 
           inherit (config.tabkit.bun) check;
 
-          # cosign stays on 2.x, per ADR-0113: cosign 3 writes only the Sigstore bundle format,
-          # and Kyverno verifies that format through the public TUF root, which ADR-0113 rejects.
-          # The release binary of sigstore, not a build from source: a build takes minutes in each CI job, and the
-          # public Nix cache has only cosign 3. The hash matches the cosign_checksums.txt of the release.
-          cosign = pkgs.runCommand "cosign-2.6.5" { meta.mainProgram = "cosign"; } ''
-            install -Dm755 ${
-              pkgs.fetchurl {
-                url = "https://github.com/sigstore/cosign/releases/download/v2.6.5/cosign-linux-amd64";
-                hash = "sha256-w7T1QQ5givA6XrCqrISkMT2NoTEkjgj/F1mscMedFkQ=";
-              }
-            } $out/bin/cosign
-          '';
           go = pkgs.go;
           tabkitPlatform = inputs.tabkit.packages.${system}.tabkit-platform;
 
@@ -226,7 +214,7 @@
               pkgs.age
               pkgs.sops
               pkgs.trivy
-              cosign
+              pkgs.cosign
               pkgs.oras
               pkgs.act
               pkgs.k6
@@ -386,6 +374,17 @@
             lint-ts = gate "lint-ts" "lint-ts admin-lint desk-lint";
             lint-platform = gate "lint-platform" "lint-platform";
             gen = gate "gen" "ci-gen";
+            # The image policy admits an image that ci-sign signed, and rejects the rest, per ADR-0113.
+            test-admission = config.tabkit.check "test-admission" [
+              pkgs.bashInteractive
+              pkgs.kubernetes-helm
+              pkgs.kyverno
+              pkgs.distribution
+              pkgs.crane
+              pkgs.procps
+              pkgs.cosign
+              tabkitPlatform
+            ] "HOME=$TMPDIR bash scripts/test-admission.sh";
             # The e2e shell runs the browsers of nixpkgs, so the test runner must be the same release, per ADR-0601.
             e2e-playwright = pkgs.runCommand "e2e-playwright" { nativeBuildInputs = [ pkgs.jq ]; } ''
               want=${pkgs.playwright-driver.version}

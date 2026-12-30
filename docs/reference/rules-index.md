@@ -8,9 +8,9 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 235 |
+| Machine-enforced | 236 |
 | Review-enforced | 496 |
-| **Total** | **731** |
+| **Total** | **732** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -320,6 +320,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A fixable HIGH or CRITICAL vulnerability fails the required `scan` check of a pull request, and `ci-sign` refuses to sign an image that has one. Neither the registry nor the cluster scans. | `ci-scan, ci-sign` in CI |
 | The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment. | review |
 | Kyverno rejects at admission any first-party image that lacks a valid signature, SBOM attestation, or provenance attestation, and any image referenced by a floating tag. | admission: Kyverno |
+| The image policy admits an image that `ci-sign` signed, and rejects one that is unsigned, unattested, or signed with another key. The `test-admission` check of flake.nix runs both. | `ci` in CI |
 | Every first-party image runs pinned by digest, per [ADR-0112](../adr/0112-release-and-versioning.md). CI rejects a moving tag, and a prod values file that sets a tag with no digest. | `lint-floating-tags` in CI, admission: Kyverno |
 | The one exception is the design image of [ADR-0701](../adr/0701-product-design-and-discovery.md). Its manifest names the commit tag `pr-<n>-<sha>`, and admission verifies its signature and pins the pod to that digest. | admission: Kyverno |
 | A `design/` image runs only in a `design-pr-<n>` namespace. | admission: Kyverno |

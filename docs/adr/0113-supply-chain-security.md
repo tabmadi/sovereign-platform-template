@@ -79,6 +79,7 @@ Sources:
 | Concern | Decision |
 | --- | --- |
 | Image signing | **cosign with a key pair**, generated at bootstrap and held in SOPS, per [ADR-0202](0202-secrets.md). Every first-party image is signed |
+| Signature format | **the Sigstore bundle of cosign 3**. `ci-sign` passes a signing config that names no transparency log and no timestamp authority. So the platform key alone vouches for each bundle, and signing reaches no outside service |
 | SBOM | generated with **Trivy** in [SPDX](https://spdx.dev/) form, and attached as a cosign attestation. So the bill of materials travels with the image |
 | Provenance | **[SLSA](https://slsa.dev/) build provenance**: what source and what builder. It is emitted as an [in-toto](https://github.com/in-toto/attestation) attestation, the envelope that SLSA and cosign both speak |
 | Admission | **Kyverno** verifies the signature, the SBOM attestation, and the provenance attestation of every first-party image. It also requires digest-pinned references |
@@ -112,7 +113,7 @@ The digest-pin rule supports [ADR-0112](0112-release-and-versioning.md). Product
 ### Negative and Risks
 
 - **Kyverno is a Core component**, with the operational surface of an admission controller. This is accepted: it is the enforcement point that makes the rest mandatory.
-- **This decision pins the signing tool to a major version, not inertia.** cosign 3 makes the Sigstore bundle format mandatory. The only path that verifies a bundle initialises the public Sigstore TUF root before it reads the key. That puts `tuf-repo-cdn.sigstore.dev` in the path of every admission. That is the third-party trust root that this decision refused. The pin is reviewed again when a bundle can be verified against a bare public key with no trust-root fetch. `(ref: cosign 3 --new-bundle-format; Kyverno verifyImages type: SigstoreBundle)`
+- **The signature format is the Sigstore bundle of cosign 3. This reverses an earlier pin to cosign 2.** That pin kept the legacy format, because Kyverno then verified a bundle only through the public Sigstore TUF root. Kyverno 1.20 verifies a bundle against a bare public key, with the log ignored, and fetches no trust root. It verifies a legacy attestation only against a log entry, so a legacy attestation with no log fails admission while its signature passes. An image signed in the legacy format must be signed again. `(ref: Kyverno 1.20 pkg/image/verifiers/ivpol/cosign; cosign signing-config create)`
 - **There is a key, and a key can be stolen.** A compromised signing key signs anything, and no independent log contradicts it. Keyless buys that property, and this option does not. Three things limit the risk: the key never leaves SOPS and the cluster, rotation is a documented procedure and not an improvisation, and Kyverno pins the public key. So a substituted key fails admission and does not pass quietly.
 - **Signature history is only as good as the history of the key.** Rotation invalidates nothing already signed. So the policy carries the current and the previous public keys through a rotation window.
 - **An admission gate can block a deploy during an incident.** [`docs/guide/break-glass.md`](../guide/break-glass.md) documents the break-glass path, so nobody improvises it.
@@ -272,6 +273,7 @@ This reduces the number of layers that need a proxy. It does not remove the prox
 - A fixable HIGH or CRITICAL vulnerability fails the required `scan` check of a pull request, and `ci-sign` refuses to sign an image that has one. Neither the registry nor the cluster scans. `(CI: ci-scan, ci-sign)`
 - The signing private key exists only as a SOPS-encrypted secret, and only CI decrypts it. The public key is committed, and the Kyverno policy names it. The private key is never held by a person and never stored unencrypted. There is one platform key pair, not one per environment, because an image is built once and the same digest goes through every environment.
 - Kyverno rejects at admission any first-party image that lacks a valid signature, SBOM attestation, or provenance attestation, and any image referenced by a floating tag. `(enforced: Kyverno)`
+- The image policy admits an image that `ci-sign` signed, and rejects one that is unsigned, unattested, or signed with another key. The `test-admission` check of flake.nix runs both. `(CI: ci)`
 - Every first-party image runs pinned by digest, per [ADR-0112](0112-release-and-versioning.md). CI rejects a moving tag, and a prod values file that sets a tag with no digest. `(CI: lint-floating-tags; enforced: Kyverno)`
 - The one exception is the design image of [ADR-0701](0701-product-design-and-discovery.md). Its manifest names the commit tag `pr-<n>-<sha>`, and admission verifies its signature and pins the pod to that digest. `(enforced: Kyverno)`
 - A `design/` image runs only in a `design-pr-<n>` namespace. `(enforced: Kyverno)`

@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# The image policy of ADR-0113 against images that `tabkit-ops ci-sign` signed, with no network. A local registry
+# holds the images, the policy is the chart's own template, and the Kyverno CLI is the release that the cluster runs.
+# Trivy is a stub here: the scan is not under test, and its database needs the network.
+set -euo pipefail
+source "$(tabkit-ops lib)/bootstrap.sh"
+
+work="$(mktemp -d)"
+registry_pid=""
+trap 'reap "$registry_pid" || true; rm -rf "$work"' EXIT
+export HOME="$work/home" DOCKER_CONFIG="$work/docker"
+mkdir -p "$HOME" "$DOCKER_CONFIG" "$work/stub" "$work/data"
+
+host=127.0.0.1:5055
+cat >"$work/registry.yml" <<EOF
+version: 0.1
+storage: { filesystem: { rootdirectory: $work/data } }
+http: { addr: $host }
+EOF
+registry serve "$work/registry.yml" >"$work/registry.log" 2>&1 &
+registry_pid=$!
+for _ in $(seq 50); do
+  crane catalog "$host" >/dev/null 2>&1 && break
+  sleep 0.2
+done
+crane catalog "$host" >/dev/null 2>&1 || fail "the local registry did not start: $(cat "$work/registry.log")"
+
+# The sandbox of a Nix check has no /usr/bin/env, so the stub names its shell by path.
+printf '#!%s\n' "$(command -v bash)" >"$work/stub/trivy"
+cat >>"$work/stub/trivy" <<'EOF'
+out=""
+while [ $# -gt 0 ]; do case "$1" in --output) out=$2; shift 2 ;; *) shift ;; esac; done
+[ -z "$out" ] && exit 0
+printf '%s' '{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","SPDXID":"SPDXRef-DOCUMENT","name":"test","documentNamespace":"https://example.invalid/test","creationInfo":{"created":"2026-01-01T00:00:00Z","creators":["Tool: test"]},"packages":[]}' >"$out"
+EOF
+chmod +x "$work/stub/trivy"
+export PATH="$work/stub:$PATH"
+
+# A new image for each case, so no case sees the signatures of another.
+image() {
+  printf '%s\n' "$1" >"$work/$1"
+  tar -C "$work" -cf "$work/$1.tar" "$1"
+  crane append -f "$work/$1.tar" -t "$host/first/$1:1" >/dev/null 2>&1
+  printf '%s/first/%s@%s' "$host" "$1" "$(crane digest "$host/first/$1:1")"
+}
+
+step "making the platform key pair and another one"
+for name in platform other; do
+  mkdir -p "$work/$name"
+  (cd "$work/$name" && COSIGN_PASSWORD=pw cosign generate-key-pair >/dev/null 2>&1)
+done
+export COSIGN_KEY_FILE="$work/platform/cosign.key" COSIGN_PASSWORD=pw
+
+helm template test infra/helm/platform/kyverno --set-string "policies.imagePrefix=$host/first/*" \
+  --set-file "policies.publicKey=$work/platform/cosign.pub" --show-only templates/verify-images.yaml >"$work/policy.yaml"
+cat >"$work/values.yaml" <<'EOF'
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Values
+namespaces:
+  - apiVersion: v1
+    kind: Namespace
+    metadata: { name: default }
+EOF
+
+# The verdict of the policy for a pod that runs the image, as PASS or FAIL. The CLI exits non-zero on a FAIL.
+verdict() {
+  cat >"$work/pod.yaml" <<EOF
+apiVersion: v1
+kind: Pod
+metadata: { name: app, namespace: default }
+spec:
+  containers: [{ name: app, image: "$1" }]
+EOF
+  { kyverno apply "$work/policy.yaml" --resource "$work/pod.yaml" --values-file "$work/values.yaml" --registry \
+    --output-format table --explain 2>&1 || true; } | tee "$work/verdict.log" | awk '$1 == "VERDICT" { print $2 }'
+}
+
+expect() {
+  local want=$1 what=$2 image=$3 got
+  got="$(verdict "$image")"
+  if [ "$got" != "$want" ]; then
+    cat "$work/verdict.log" >&2
+    fail "$what: the policy says ${got:-nothing}, and the test expects $want"
+  fi
+  ok "$what: $want"
+}
+
+step "signing an image the way CI does"
+signed="$(image signed)"
+tabkit-ops ci-sign "$signed" >"$work/sign.log" 2>&1 || fail "ci-sign failed: $(cat "$work/sign.log")"
+expect PASS "an image that ci-sign signed and attested" "$signed"
+
+expect FAIL "an unsigned image" "$(image unsigned)"
+
+bare="$(image bare)"
+cosign signing-config create --out "$work/signing-config.json" >/dev/null
+cosign sign --yes --signing-config "$work/signing-config.json" --key "$COSIGN_KEY_FILE" "$bare" >/dev/null 2>&1
+expect FAIL "an image signed with no SBOM and no provenance" "$bare"
+
+stranger="$(image stranger)"
+COSIGN_KEY_FILE="$work/other/cosign.key" tabkit-ops ci-sign "$stranger" >"$work/sign.log" 2>&1 ||
+  fail "ci-sign with the other key failed: $(cat "$work/sign.log")"
+expect FAIL "an image signed and attested with another key" "$stranger"
