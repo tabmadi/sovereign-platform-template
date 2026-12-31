@@ -1,6 +1,6 @@
 # Agent guide
 
-This guide is for any coding agent that works in this repo: Codex, Cursor, Claude Code, or another. `AGENTS.md` is the one standard. The repo has no per-tool files such as `CLAUDE.md` or `.cursor/rules/`. A tool that ignores `AGENTS.md` has a limitation, and the repo does not work around it.
+This guide is for any coding agent that works in this repo. Use `AGENTS.md` as the shared instructions file.
 
 ## The one rule above this file
 
