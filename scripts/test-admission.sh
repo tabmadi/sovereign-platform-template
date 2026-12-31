@@ -124,3 +124,26 @@ stranger="$(image stranger)"
 COSIGN_KEY_FILE="$work/other/cosign.key" tabkit-ops ci-sign "$stranger" >"$work/sign.log" 2>&1 ||
   fail "ci-sign with the other key failed: $(cat "$work/sign.log")"
 expect FAIL "an image signed and attested with another key" "$stranger"
+
+# The scheduled inventory verifies the SBOM of every pinned image with the same cosign, per ADR-0113.
+inventory() {
+  local repo="$work/inventory" name image
+  rm -rf "$repo"
+  mkdir -p "$repo/infra/auth/cosign" "$repo/infra/gitops/services/dev/values"
+  cp "$work/platform/cosign.pub" "$repo/infra/auth/cosign/cosign.pub"
+  for image in "$@"; do
+    name="${image##*/}"
+    name="${name%%@*}"
+    printf 'name: %s\nimage: { repository: "%s", digest: "%s" }\n' "$name" "${image%@*}" "${image#*@}" \
+      >"$repo/infra/gitops/services/dev/values/$name.yaml"
+  done
+  (cd "$repo" && tabkit-ops supply-chain-inventory) >"$work/inventory.log" 2>&1
+}
+inventory "$signed" || fail "the inventory did not verify the SBOM that ci-sign attached: $(cat "$work/inventory.log")"
+ok "the inventory verifies the SBOM of an image that ci-sign signed"
+if inventory "$signed" "$stranger"; then
+  fail "the inventory accepted an SBOM signed with another key: $(cat "$work/inventory.log")"
+fi
+grep -q "referrers: " "$work/inventory.log" ||
+  fail "the inventory did not say what the registry holds beside the image: $(cat "$work/inventory.log")"
+ok "the inventory rejects an SBOM signed with another key, and lists what the registry holds"

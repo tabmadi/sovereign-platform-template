@@ -13,7 +13,7 @@
     };
     # A new version is a new tag here.
     tabkit = {
-      url = "github:tabmadi/tabkit/v0.68.2";
+      url = "github:tabmadi/tabkit/v0.68.3";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixos-stable.follows = "nixos";
@@ -383,6 +383,7 @@
               pkgs.crane
               pkgs.procps
               pkgs.cosign
+              pkgs.oras
               tabkitPlatform
             ] "HOME=$TMPDIR bash scripts/test-admission.sh";
             # The e2e shell runs the browsers of nixpkgs, so the test runner must be the same release, per ADR-0601.
