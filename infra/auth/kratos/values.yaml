@@ -1,6 +1,12 @@
 # The canonical Kratos config, per ADR-0304. It is the single source of truth. It goes into the Ory umbrella chart
 # as a Helm values overlay: `-f` in `tabkit-ops cluster` locally, and Argo CD `valueFiles` per environment.
 kratos:
+  # Kratos calls the environment host for its leaked-password check. The chart has no `hostAliases` value, so the
+  # `edge-alias` policy of the kyverno chart adds the alias to every pod with this label, per ADR-0304.
+  deployment:
+    podMetadata:
+      labels:
+        edge.platform/alias: "true"
   kratos:
     config:
       dsn: "postgres://kratos@postgres-rw.platform.svc.cluster.local:5432/kratos?sslmode=disable"

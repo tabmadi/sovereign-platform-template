@@ -374,7 +374,8 @@
             lint-ts = gate "lint-ts" "lint-ts admin-lint desk-lint";
             lint-platform = gate "lint-platform" "lint-platform";
             gen = gate "gen" "ci-gen";
-            # The image policy admits an image that ci-sign signed, and rejects the rest, per ADR-0113.
+            # The image policy admits an image that ci-sign signed, and rejects the rest, per ADR-0113. The edge-alias policy
+            # maps the environment host to edge-internal in the Kratos pod, per ADR-0304.
             test-admission = config.tabkit.check "test-admission" [
               pkgs.bashInteractive
               pkgs.kubernetes-helm
@@ -384,6 +385,7 @@
               pkgs.procps
               pkgs.cosign
               pkgs.oras
+              pkgs.yq-go
               tabkitPlatform
             ] "HOME=$TMPDIR bash scripts/test-admission.sh";
             # The e2e shell runs the browsers of nixpkgs, so the test runner must be the same release, per ADR-0601.

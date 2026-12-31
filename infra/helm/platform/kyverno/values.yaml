@@ -85,6 +85,13 @@ policies:
   # the file to every chart in the tier.
   allowedImageSources: []
 
+  # The ClusterIP of `edge-internal` in `infra/gateway/edge-internal.yaml`. The `edge-alias` policy maps the
+  # environment host to it. `lint-edge-alias` keeps the two equal.
+  edgeInternalIP: "10.96.0.20"
+
   # The committed public half of the platform signing key, per ADR-0113. It is inlined into both image policies as a
   # cosign key attestor.
   publicKey: ""
+
+# The environment host, from `infra/gitops/platform/<env>/values.yaml`. Empty renders no `edge-alias` policy.
+envHost: ""

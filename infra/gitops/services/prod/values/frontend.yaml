@@ -21,6 +21,8 @@ ingress: { enabled: true, host: prod.example.com, pathPrefix: "/" }
 migrations: { enabled: false }
 # Server components fetch `/api` through the edge, per ADR-0304.
 networkPolicy: { egressEdge: true }
+# Server components call the environment host, so it resolves to `edge-internal`, per ADR-0304.
+hostAliases: [{ ip: "10.96.0.20", hostnames: [prod.example.com] }]
 # Server components call the edge, not a service directly. The `/api` routes match on
 # `Host(<env host>)`, and Oathkeeper injects identity there, per ADR-0304. It is the same
 # origin as `ingress.host`, so the browser and the server call the same URLs.

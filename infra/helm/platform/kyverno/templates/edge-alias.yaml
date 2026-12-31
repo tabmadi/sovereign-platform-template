@@ -1,0 +1,38 @@
+{{- if .Values.envHost }}
+# A pod that calls the environment host from inside the cluster reaches the edge through `edge-internal`, per ADR-0304.
+# A chart that renders `hostAliases` sets them itself. This policy gives the same alias to a pod whose chart has no
+# such value, such as Kratos, when the pod carries the label `edge.platform/alias: "true"`.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: edge-alias
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    policies.kyverno.io/title: An in-cluster caller of the environment host reaches the edge
+    policies.kyverno.io/category: Networking
+    policies.kyverno.io/severity: high
+spec:
+  # A pod admitted without the alias resolves the host to its public address, which its egress policy blocks.
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+    objectSelector:
+      matchLabels:
+        edge.platform/alias: "true"
+  variables:
+    - name: alias
+      expression: >-
+        Object.spec.hostAliases{ip: {{ .Values.policies.edgeInternalIP | quote }}, hostnames: [{{ .Values.envHost | quote }}]}
+  # A JSON patch, because the `hostnames` list of an alias is atomic and an apply configuration cannot merge into it.
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(object.spec.hostAliases)
+            ? [JSONPatch{op: "add", path: "/spec/hostAliases/-", value: variables.alias}]
+            : [JSONPatch{op: "add", path: "/spec/hostAliases", value: [variables.alias]}]
+{{- end }}

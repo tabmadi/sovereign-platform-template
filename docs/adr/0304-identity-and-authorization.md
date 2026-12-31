@@ -279,6 +279,8 @@ That document also defines the **AAL** levels that this ADR uses.
 | The public HaveIBeenPwned API | It needs world egress on every password operation, and a closed network has none. With the default `ignore_network_errors`, it fails open silently: on a default-deny cluster each registration waited 20 seconds and then accepted the breached password *(measured)* |
 | A separate k-anonymity service | A component to run for one lookup, and a certificate that the Kratos container trusts |
 
+**An in-cluster caller of the environment host reaches the edge through `edge-internal`.** DNS resolves the apex to its public address, and the egress policy of a caller allows only the edge. So a caller maps the host to the ClusterIP of `edge-internal` with a `hostAliases` entry. A chart with a `hostAliases` value sets it at render time, as the frontend does. The Kratos chart has none, so its pods carry the label `edge.platform/alias`. The `edge-alias` policy of the kyverno chart then adds the same entry at admission. The ClusterIP comes from `infra/gateway/edge-internal.yaml`, and the host is `<env>.<apex>`. The local cluster rewrites the host in CoreDNS, so only a check of the rendered pods catches a missing alias.
+
 **An update needs no network at run time.** `just common-passwords <file>` rebuilds the list from a local copy of a list in frequency order, and the next image ships it. A project that has the egress can still point `haveibeenpwned_host` at the public API for the full breach corpus.
 
 Locally, the edge certificate comes from the mkcert CA. The local values mount its `ca.crt` and set `SSL_CERT_DIR`, so Kratos trusts it like the browser does.
@@ -708,6 +710,7 @@ OIDC moves the forge's web login into the cluster's failure domain. After a clus
 - A machine client acts for the one org that its registration names. The token hook of `authz` puts that org into the token, and a client with no org gets no token.
 - The login UI is the Next.js app that drives Kratos self-service flows. Hosted pages are not used.
 - The password policy is `min_password_length: 12`, `identifier_similarity_check_enabled: true`, and the common-password check in every environment. The check reads the list of the frontend through the edge and fails closed. `(ref: NIST SP 800-63B, OWASP ASVS 5.0 V6.2.4)`
+- An in-cluster caller of the environment host resolves it to `edge-internal` through a `hostAliases` entry. It never dials the public address of the edge. `(CI: lint-edge-alias)`
 - The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. `(ref: RFC 6265bis)`
 - A cookie that no other host reads takes the `__Host-` prefix. The Kratos session cookie takes `__Secure-`, because the ops tier shares it. `(ref: OWASP ASVS 5.0 V3.3.1, V3.3.3)`
 - A service logs each 401 and 403 as a security event through `libs/go/apierr`, and Oathkeeper logs each denial at the edge. Kratos writes no audit event for a sign-in, so its request log is the record of each sign-in attempt. `(ref: OWASP ASVS 5.0 V16.3)`

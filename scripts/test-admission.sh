@@ -147,3 +147,23 @@ fi
 grep -q "referrers: " "$work/inventory.log" ||
   fail "the inventory did not say what the registry holds beside the image: $(cat "$work/inventory.log")"
 ok "the inventory rejects an SBOM signed with another key, and lists what the registry holds"
+
+# Kratos calls the environment host, and its chart has no hostAliases value. The edge-alias policy must give its pod
+# the alias to edge-internal, per ADR-0304. The pod is the one that the ory chart renders for dev.
+step "rendering the Kratos pod of dev"
+helm template kyverno infra/helm/platform/kyverno -f infra/gitops/platform/dev/values.yaml \
+  --show-only templates/edge-alias.yaml >"$work/edge-alias.yaml"
+helm template ory infra/helm/platform/ory -f infra/gitops/platform/shared-values.yaml -f infra/auth/kratos/values.yaml \
+  -f infra/auth/oathkeeper/values.yaml -f infra/gitops/platform/dev/values.yaml \
+  --set-file 'kratos.kratos.identitySchemas.user\.v1\.json=infra/auth/kratos/identity-schemas/user.v1.json' \
+  --set-file oathkeeper.oathkeeper.accessRules=infra/auth/oathkeeper/access-rules.json >"$work/ory.yaml"
+yq 'select(.kind == "Deployment" and .metadata.name == "ory-kratos") |
+  {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "kratos", "namespace": "platform",
+  "labels": .spec.template.metadata.labels}, "spec": .spec.template.spec}' "$work/ory.yaml" >"$work/kratos-pod.yaml"
+host="$(yq '.envHost' infra/gitops/platform/dev/values.yaml)"
+edge="$(yq '.spec.clusterIP' infra/gateway/edge-internal.yaml)"
+kyverno apply "$work/edge-alias.yaml" --resource "$work/kratos-pod.yaml" --output-file "$work/kratos-admitted.yaml" \
+  >"$work/alias.log" 2>&1 || true
+yq '.spec.hostAliases[] | select(.ip == "'"$edge"'") | .hostnames[]' "$work/kratos-admitted.yaml" 2>/dev/null |
+  grep -qx "$host" || fail "the Kratos pod of dev does not map $host to $edge: $(cat "$work/alias.log")"
+ok "the Kratos pod of dev resolves $host to edge-internal"
