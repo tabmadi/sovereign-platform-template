@@ -164,6 +164,6 @@ host="$(yq '.envHost' infra/gitops/platform/dev/values.yaml)"
 edge="$(yq '.spec.clusterIP' infra/gateway/edge-internal.yaml)"
 kyverno apply "$work/edge-alias.yaml" --resource "$work/kratos-pod.yaml" --output-file "$work/kratos-admitted.yaml" \
   >"$work/alias.log" 2>&1 || true
-yq '.spec.hostAliases[] | select(.ip == "'"$edge"'") | .hostnames[]' "$work/kratos-admitted.yaml" 2>/dev/null |
-  grep -qx "$host" || fail "the Kratos pod of dev does not map $host to $edge: $(cat "$work/alias.log")"
+aliases="$(yq '.spec.hostAliases[] | select(.ip == "'"$edge"'") | .hostnames[]' "$work/kratos-admitted.yaml" 2>/dev/null || true)"
+grep -qx "$host" <<<"$aliases" || fail "the Kratos pod of dev does not map $host to $edge: $(cat "$work/alias.log")"
 ok "the Kratos pod of dev resolves $host to edge-internal"
