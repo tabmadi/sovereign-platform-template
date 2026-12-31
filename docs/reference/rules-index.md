@@ -703,7 +703,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | A machine client acts for the one org that its registration names. The token hook of `authz` puts that org into the token, and a client with no org gets no token. | review |
 | The login UI is the Next.js app that drives Kratos self-service flows. Hosted pages are not used. | review |
 | The password policy is `min_password_length: 12`, `identifier_similarity_check_enabled: true`, and the common-password check in every environment. The check reads the list of the frontend through the edge and fails closed. | standard: NIST SP 800-63B, OWASP ASVS 5.0 V6.2.4 |
-| An in-cluster caller of the environment host resolves it to `edge-internal` through a `hostAliases` entry. It never dials the public address of the edge. | `lint-edge-alias` in CI |
+| An in-cluster caller of the environment host resolves it to `edge-internal` through a `hostAliases` entry in its pod template. It never dials the public address of the edge. | `lint-edge-alias` in CI |
 | The session cookie is `SameSite=Lax`, `Secure`, `HttpOnly`. | standard: RFC 6265bis |
 | A cookie that no other host reads takes the `__Host-` prefix. The Kratos session cookie takes `__Secure-`, because the ops tier shares it. | standard: OWASP ASVS 5.0 V3.3.1, V3.3.3 |
 | A service logs each 401 and 403 as a security event through `libs/go/apierr`, and Oathkeeper logs each denial at the edge. Kratos writes no audit event for a sign-in, so its request log is the record of each sign-in attempt. | standard: OWASP ASVS 5.0 V16.3 |

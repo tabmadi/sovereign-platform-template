@@ -95,6 +95,24 @@ if has clusters.postgresql.cnpg.io postgres; then
   expect "Postgres cluster" "Cluster in healthy state" \
     "$(kc -n "$NS" get clusters.postgresql.cnpg.io postgres -o jsonpath='{.status.phase}')"
 fi
+# An in-cluster caller of the environment host resolves it to edge-internal, per ADR-0304. The edge-alias policy
+# mutates a pod only at creation, so a pod that started before the policy served has no alias until it restarts.
+edge_ip="$(kc -n kube-system get svc edge-internal -o jsonpath='{.spec.clusterIP}' 2>/dev/null)"
+if [ -n "$edge_ip" ]; then
+  env_host="${HOST:-$DOMAIN}"
+  selectors=(edge.platform/alias=true)
+  # A deployed frontend sets the alias in its own values. The local one resolves the host through CoreDNS.
+  [ -n "$HOST" ] && selectors+=(app.kubernetes.io/name=frontend)
+  unaliased=""
+  for selector in "${selectors[@]}"; do
+    unaliased+="$(kc -n "$NS" get pods -l "$selector" -o json | jq -r --arg ip "$edge_ip" --arg host "$env_host" '
+      .items[] | select(.status.phase == "Running")
+      | select([.spec.hostAliases // [] | .[] | select(.ip == $ip) | .hostnames[]] | index($host) | not)
+      | .metadata.name')"$'\n'
+  done
+  expect "pods that call ${env_host} resolve it to edge-internal" 0 "$(printf '%s' "$unaliased" | grep -c .)"
+  [ -z "${unaliased//$'\n'/}" ] || printf '%s' "$unaliased" | sed '/^$/d; s/^/    restart: /' >&2
+fi
 
 step "edge"
 storefront="$(code "${base}/")"
