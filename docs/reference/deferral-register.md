@@ -71,7 +71,7 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 
 A deferral whose trigger could have an alert and has none looks the same as a deferral with no trigger. So a row reaches this state only when a rule names the condition that the ADR wrote down.
 
-**No row is `uncollected`.** The last one was the ClickHouse row. First something collected its signal, then a rule named it. The analytics service emits the current month's row count as a gauge, and `AnalyticsStorageGrowthTrigger` reads it. A rule added before the series would never fire. That is the same blindness with a green tick on it.
+**No row is `uncollected`.** A signal is collected before a rule names it. For example, the analytics service emits the current month's row count as a gauge, and `AnalyticsStorageGrowthTrigger` reads it. A rule added before the series would never fire. That is the same blindness with a green tick on it.
 
 **Query rows**: the data exists, and something has to ask. They use the quarterly `trigger-review` `Schedule` of [`schedules.yaml`](../../services/platform/internal/workflows/schedules.yaml). It opens one tracking issue that covers these rows and the rows of [`security-standing.md`](security-standing.md). A row's owner is the owner of its owning ADR. A query row is not walked until its answer is recorded.
 
