@@ -83,7 +83,7 @@ spec:
           resources: {{ toYaml .Values.seaweedfs.resources | nindent 12 }}
       volumes:
         - name: tmp
-          emptyDir: {}
+          emptyDir: { sizeLimit: 256Mi }
   volumeClaimTemplates:
     - metadata:
         name: data

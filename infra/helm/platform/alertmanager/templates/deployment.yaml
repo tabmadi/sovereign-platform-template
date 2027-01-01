@@ -55,7 +55,7 @@ spec:
         # Notification state is a de-duplication cache: see `values.yaml`. If it is lost,
         # Alertmanager notifies again and drops no alert. So it needs no PVC.
         - name: data
-          emptyDir: {}
+          emptyDir: { sizeLimit: 64Mi }
 ---
 apiVersion: v1
 kind: Service

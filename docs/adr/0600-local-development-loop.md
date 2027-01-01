@@ -116,6 +116,8 @@ Prism runs with `--multiprocess false`. With the flag on, `stoplight/prism:5.15.
 | **Inner loop** | `just up`, plus a service's own tasks | host processes under process-compose | **interface**. The auth stack and the edge run production's configuration | daily coding, UI work |
 | **Full platform** | `just cluster-up` | one kind node | **implementation**. The real charts at one replica, through Argo CD | e2e per [ADR-0601](0601-testing-strategy.md), pre-merge validation, CI, PR previews |
 
+The correctness layers of [ADR-0601](0601-testing-strategy.md#correctness-layers) name the tier that each layer runs on.
+
 **The inner loop has no second system definition.** `tabkit-ops native` renders the charts with `helm template` and the values files of the local ApplicationSets. It takes the Kratos and Oathkeeper configuration, the access rules, and the OpenFGA seed from the rendered objects. It rewrites only addresses, ports, and file paths. Each committed `IngressRoute` becomes a router of the inner loop's edge, and each `Middleware` is copied unchanged. Fakes honour the same wire contract: Postgres, `temporal server start-dev`, and in-memory OpenFGA.
 
 The inner loop does not show NetworkPolicy, the Cilium datapath, operators, sync order, or chart wiring. The full tier shows them, and it is the configuration that CI and PR previews use. Only one tier serves at a time, because both bind the edge port 8443. One mkcert CA per machine signs both tiers.

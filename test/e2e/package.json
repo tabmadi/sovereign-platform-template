@@ -3,10 +3,11 @@
   "private": true,
   "description": "The Playwright e2e and visual suite, per ADR-0601. A member of the root Bun workspace. Node.js runs it in the e2e dev shell.",
   "scripts": {
-    "test": "playwright test",
-    "test:smoke": "playwright test --grep @smoke",
+    "test": "playwright test --grep-invert @quarantine",
+    "test:smoke": "playwright test --grep @smoke --grep-invert @quarantine",
+    "test:quarantine": "playwright test --grep @quarantine --pass-with-no-tests",
     "install:browsers": "playwright install chromium",
-    "test:a11y": "playwright test --grep @a11y",
+    "test:a11y": "playwright test --grep @a11y --grep-invert @quarantine",
     "test:visual": "playwright test --project visual",
     "lighthouse": "lhci autorun --config=./lighthouserc.cjs"
   },

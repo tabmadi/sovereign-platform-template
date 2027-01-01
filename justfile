@@ -186,7 +186,7 @@ auth-seed: in-shell
     bash scripts/identity-seed.sh
 
 # Run every generator, then format the data files they write. The edge reads no OpenAPI spec, so it has no generator, per ADR-0304
-gen: gen-shared-components gen-openapi gen-openapi-public gen-zod gen-sqlc gen-admin gen-adr-rules gen-data-classes gen-image-allowlist gen-build-path gen-deferred-components
+gen: gen-shared-components gen-openapi gen-openapi-public gen-zod gen-sqlc gen-admin gen-adr-rules gen-data-classes gen-image-allowlist gen-build-path gen-deferred-components gen-smoke-paths gen-parity-gaps
     dprint fmt --excludes '**/templates/**' '**/*.enc.yaml' >/dev/null
 
 # Write the rules index and the security baseline from the Rules sections, per ADR-0203
@@ -200,6 +200,14 @@ gen-build-path: in-shell
 # Write the deferred components of docs/reference/deferral-register.md from the Scale table of docs/operational-surface.md
 gen-deferred-components: in-shell
     tabkit gen deferred-components
+
+# The table of integration-point paths in ADR-0111, from .config/tabkit.toml, per ADR-0601
+gen-smoke-paths: in-shell
+    tabkit gen smoke-paths
+
+# Write the permitted-gap table of ADR-0205 from infra/gitops/parity-gaps.yaml
+gen-parity-gaps: in-shell
+    bash scripts/gen-parity-gaps.sh
 
 # Write the registry of data classes and retention, per ADR-0300
 gen-data-classes: in-shell
@@ -272,7 +280,7 @@ format-data: in-shell
 lint: lint-go lint-gostyle lint-template-build lint-determinism lint-ts admin-lint desk-lint lint-prose lint-md lint-data lint-nix lint-just lint-secrets lint-platform
 
 # The gates of the platform that run with no network and no cluster. CI runs them in the sandbox
-lint-platform: lint-sql lint-service-deps lint-activity-register lint-authz-dual-write lint-money lint-naming lint-helm-deps lint-app-versions lint-openapi lint-api-audience lint-floating-tags lint-shell lint-node-scope lint-auth-inline lint-authz lint-log-vocab lint-resource-governance lint-ports lint-l7-routes lint-service-databases lint-workspace-copies lint-service-contract lint-adr-xref lint-readme-drift lint-rules-index lint-data-classes lint-image-allowlist lint-thin-workflows lint-workarounds lint-dns lint-contrast lint-i18n lint-fixtures lint-tool-register lint-alert-severity lint-parity lint-gitops-env-scope lint-native-versions lint-etcd-addresses lint-scrape-keep lint-edge-alias
+lint-platform: lint-sql lint-service-deps lint-activity-register lint-authz-dual-write lint-money lint-naming lint-helm-deps lint-app-versions lint-openapi lint-api-audience lint-floating-tags lint-shell lint-node-scope lint-auth-inline lint-authz lint-log-vocab lint-resource-governance lint-ports lint-l7-routes lint-service-databases lint-workspace-copies lint-service-contract lint-adr-xref lint-readme-drift lint-rules-index lint-data-classes lint-image-allowlist lint-thin-workflows lint-workarounds lint-dns lint-contrast lint-i18n lint-fixtures lint-tool-register lint-alert-severity lint-parity lint-gitops-env-scope lint-native-versions lint-etcd-addresses lint-scrape-keep lint-edge-alias lint-pod-storage
 
 # Go correctness and style with golangci-lint, per ADR-0110
 lint-go: in-shell
@@ -405,6 +413,7 @@ lint-native-versions: in-shell
 # Every key of a deployed environment exists in the local overlay, per ADR-0205
 lint-parity: in-shell
     tabkit check --only gitops/parity
+    bash scripts/gen-parity-gaps.sh --check
 
 # The etcd metric addresses match the node inventory, per ADR-0500
 lint-etcd-addresses: in-shell
@@ -441,6 +450,10 @@ lint-scrape-keep: in-shell
 # An in-cluster caller of the environment host resolves it to edge-internal through a hostAlias, per ADR-0304
 lint-edge-alias: in-shell
     bash scripts/lint-edge-alias.sh
+
+# Every emptyDir is bounded, every root is read-only, and a pod mounts only the CA of a TLS Secret, per ADR-0601
+lint-pod-storage: in-shell
+    bash scripts/lint-pod-storage.sh
 
 # The drift check of the data-class registry
 lint-data-classes: in-shell
@@ -625,6 +638,22 @@ ci-affected-adversarial: in-shell
 ci-e2e-gate: in-shell
     tabkit-ops ci-e2e-gate
 
+# Fail while the last nightly e2e run on master is red, unless the pull request fixes master or reverts, per ADR-0601
+ci-master-green: in-shell
+    tabkit-ops ci-master-green
+
+# Record the start of a CI stage, for ci-stage-budget, per ADR-0601
+ci-stage-start: in-shell
+    tabkit-ops ci-stage-start
+
+# Report the duration of a CI stage against .config/stage-budgets.yaml, per ADR-0601
+ci-stage-budget stage: in-shell
+    tabkit-ops ci-stage-budget {{ stage }}
+
+# Report a stage that was over its budget in every run of the last week, per ADR-0601
+ci-stage-report stage: in-shell
+    tabkit-ops ci-stage-report {{ stage }}
+
 # Whether a pull request runs Lighthouse, per ADR-0400
 ci-lighthouse-gate: in-shell
     tabkit-ops ci-lighthouse-gate
@@ -767,6 +796,14 @@ e2e-diagnose: in-shell
 # The @smoke subset of the browser suite, per ADR-0601
 e2e-smoke *args:
     nix develop .#e2e --command tabkit-ops e2e test:smoke "$@"
+
+# The quarantined tests, in a step that reports and does not gate, per ADR-0601
+e2e-quarantine *args:
+    nix develop .#e2e --command tabkit-ops e2e test:quarantine "$@"
+
+# List each test of the last run that passed only on retry, per ADR-0601
+e2e-flaky: in-shell
+    tabkit-ops e2e-flaky test/e2e/test-results/results.json
 
 # Only the axe scan, per ADR-0400
 e2e-a11y *args:

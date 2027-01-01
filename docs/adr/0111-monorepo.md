@@ -274,13 +274,17 @@ Every workflow but the shared gate takes its toolchain from the `./.github/actio
 
 `just ci-affected` produces a JSON manifest that the workflows consume, and tabkit tests it.
 
-**An integration-point path also selects the cluster smoke test.** A unit test does not reach an integration point, per [ADR-0601](0601-testing-strategy.md). So the manifest selects `e2e-smoke` when a change touches one of these paths:
+**An integration-point path also selects the cluster smoke test.** A unit test does not reach an integration point, per [ADR-0601](0601-testing-strategy.md). So the manifest selects `e2e-smoke` when a change touches one of these paths. Each integration point has one owner test in the smoke suite. The `[[rules.affected.smoke]]` rows of `.config/tabkit.toml` hold the table, and `tabkit gen` writes it here, so the doc and the selection cannot differ:
 
-| Change under | Integration point |
-| --- | --- |
-| `infra/helm/`, `infra/gitops/`, `infra/local/` | a chart, a policy, or the edge, and the workloads they shape |
-| `apps/frontend/src/proxy.ts`, `apps/frontend/src/lib/auth/` | the browser, the frontend server, and identity |
-| `apps/frontend/src/lib/server-fetch/` | the frontend server and the API behind the edge |
+<!-- smoke-paths:begin -->
+
+| Change under | Integration point | Owner test |
+| --- | --- | --- |
+| `infra/helm/`, `infra/gitops/`, `infra/local/` | a chart, a policy, or the edge, and the workloads they shape | `test/e2e/platform/registration.spec.ts` |
+| `apps/frontend/src/proxy.ts`, `apps/frontend/src/lib/auth/` | the browser, the frontend server, and identity | `test/e2e/platform/sessions.spec.ts` |
+| `apps/frontend/src/lib/server-fetch/` | the frontend server and the API behind the edge | `test/e2e/platform/purchase.spec.ts` |
+
+<!-- smoke-paths:end -->
 
 This is [test impact analysis](https://learn.microsoft.com/en-us/azure/devops/pipelines/test/test-impact-analysis) by path. Microsoft selects tests from code coverage, and [Meta](https://engineering.fb.com/2018/11/21/developer-tools/predictive-test-selection/) from a model of past results, per its [paper](https://arxiv.org/abs/1810.05286). A path list is coarser, and a reviewer reads it in one diff.
 

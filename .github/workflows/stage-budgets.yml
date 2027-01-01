@@ -1,0 +1,36 @@
+# The weekly verdict on the commit stage, per ADR-0601. The commit stage is the shared check.yml, so this job reads
+# its runs on master from the forge. A stage over its budget in every run of the last week is a defect.
+# The e2e stages report their own duration, in e2e.yml.
+name: stage-budgets
+
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # It reads the run history of check.yml.
+  actions: read
+
+env:
+  # The binary cache of ADR-0101, read by the setup action. Without the variables both are empty.
+  NIX_CACHE_URL: ${{ vars.NIX_CACHE_URL }}
+  NIX_CACHE_PUBLIC_KEY: ${{ vars.NIX_CACHE_PUBLIC_KEY }}
+  # Every checkout runs `git init`, which prints a hint on each job while git has no default branch name.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: master
+
+jobs:
+  commit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Report the commit stage against its budget
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: check.yml
+        run: nix develop .#gate --command just ci-stage-report commit

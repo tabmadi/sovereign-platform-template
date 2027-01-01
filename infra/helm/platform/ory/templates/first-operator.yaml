@@ -60,5 +60,5 @@ spec:
         - name: credential
           secret: { secretName: {{ .Values.firstOperator.secret }}, optional: true }
         - name: tmp
-          emptyDir: {}
+          emptyDir: { sizeLimit: 16Mi }
 {{- end }}

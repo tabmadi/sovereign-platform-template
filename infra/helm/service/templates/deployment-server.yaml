@@ -96,7 +96,7 @@ spec:
               readOnly: true
             {{- end }}
       volumes:
-        - { name: tmp, emptyDir: {} }
+        - { name: tmp, emptyDir: { sizeLimit: 128Mi } }
         {{- range $i, $w := .Values.server.writablePaths }}
         # The limit keeps a runaway cache from filling the node's ephemeral storage. The kubelet evicts the pod past it.
         - { name: writable-{{ $i }}, emptyDir: { sizeLimit: {{ $w.sizeLimit | default "256Mi" }} } }

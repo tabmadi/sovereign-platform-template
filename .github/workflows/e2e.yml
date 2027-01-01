@@ -66,6 +66,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      # The stage budget of ADR-0601 counts from here: the cluster setup and the suite.
+      - name: Start the stage clock
+        run: nix develop .#gate --command just ci-stage-start
       - name: Provision the local SOPS age key
         run: nix develop --command just secrets-age
       # Authenticated Docker Hub pulls for zot's sync. Anonymous pulls have a limit for each source IP, and the whole forge shares this IP.
@@ -106,6 +109,18 @@ jobs:
       - name: Print the ops path logs
         if: failure()
         run: nix develop --command just e2e-diagnose
+      # A retry never hides a flaky test, per ADR-0601. This step reports, and it never fails the job.
+      - name: List the tests that passed only on retry
+        if: always()
+        run: nix develop .#gate --command just e2e-flaky
+      # Quarantined tests run on the same cluster, and their result gates nothing, per ADR-0601.
+      - name: Run the quarantined tests
+        if: always()
+        continue-on-error: true
+        run: nix develop --command just e2e-quarantine
+      - name: Report the stage against its budget
+        if: always()
+        run: nix develop .#gate --command just ci-stage-budget e2e
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -161,6 +176,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      # The stage budget of ADR-0601 counts from here: the cluster setup and the suite.
+      - name: Start the stage clock
+        run: nix develop .#gate --command just ci-stage-start
       - name: Provision the local SOPS age key
         run: nix develop --command just secrets-age
       - name: Restore the registry mirror
@@ -186,6 +204,16 @@ jobs:
         run: nix develop --command just e2e-install
       - name: Run smoke suite
         run: nix develop --command just e2e-smoke
+      - name: Print the ops path logs
+        if: failure()
+        run: nix develop --command just e2e-diagnose
+      # A retry never hides a flaky test, per ADR-0601. This step reports, and it never fails the job.
+      - name: List the tests that passed only on retry
+        if: always()
+        run: nix develop .#gate --command just e2e-flaky
+      - name: Report the stage against its budget
+        if: always()
+        run: nix develop .#gate --command just ci-stage-budget e2e-smoke
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

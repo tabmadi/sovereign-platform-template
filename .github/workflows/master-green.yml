@@ -1,0 +1,44 @@
+# Fix broken builds immediately, per ADR-0601. A red nightly e2e run on master stops merges until a fix or a revert
+# turns it green. A pull request labelled `fixes-master`, or a revert, passes. A label event runs the check again.
+# The template repository runs its nightly suite in template.yml, on a generated project, so it reads that workflow.
+name: master-green
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # It reads the run history of the nightly workflow.
+  actions: read
+
+env:
+  # The binary cache of ADR-0101, read by the setup action. Without the variables both are empty.
+  NIX_CACHE_URL: ${{ vars.NIX_CACHE_URL }}
+  NIX_CACHE_PUBLIC_KEY: ${{ vars.NIX_CACHE_PUBLIC_KEY }}
+  # Every checkout runs `git init`, which prints a hint on each job while git has no default branch name.
+  GIT_CONFIG_COUNT: "1"
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: master
+
+jobs:
+  master-green:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - name: Check that master is green
+        # The title and the labels go through `env`, never into the script text, so they cannot inject shell.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          WORKFLOW_FILES: ${{ github.event.repository.is_template && 'template.yml' || 'e2e.yml' }}
+          BASE_REF: ${{ github.base_ref }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: nix develop .#gate --command just ci-master-green

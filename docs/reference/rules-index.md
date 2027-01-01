@@ -8,8 +8,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 
 | Enforcement | Rules |
 | --- | --- |
-| Machine-enforced | 238 |
-| Review-enforced | 507 |
+| Machine-enforced | 244 |
+| Review-enforced | 501 |
 | **Total** | **745** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
@@ -534,7 +534,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Nothing is promoted or released from a preview. | review |
 | A preview syncs `refs/pull/<n>/head`, never a branch name. | review |
 | A design preview runs only in the dev cluster, in the namespace `design-pr-<n>`, and only the frontend chart at a `design/` image runs there. It holds no data, and its only secret is the registry pull credential. | review |
-| Every row of the permitted-gap table names the check that covers the production path its gap hides. A gap with no check is a defect. | review |
+| Every row of the permitted-gap table names the check that covers the production path its gap hides, in `infra/gitops/parity-gaps.yaml`. A gap with no check, or a check that does not exist, is a defect. | `lint-parity` in CI |
 | cert-manager issues every certificate. A deployed environment uses ACME, and a local cluster uses the local CA. A certificate is verified, never bypassed. | standard: RFC 8555 |
 
 ## ADR-0206: Cluster Networking
@@ -819,7 +819,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Biome formats and lints, and Oxlint adds the type-aware rules. ESLint is not installed. | `ci-lint` in CI |
 | Vitest on Node.js covers unit and component tests, with at most two workers. Jest and `bun test` are not used. | review |
 | The frontend contains no development-only authentication code. | `lint-auth-inline` in CI |
-| Browser observability is OpenTelemetry web and Faro, exporting through the edge to the collector. Faro's session id is in memory and per page. The ops path writes nothing to client-side storage, per [ADR-0700](../adr/0700-analytics.md). | review |
+| Browser observability is OpenTelemetry web and Faro, exporting through the edge to the collector. Faro's session id is in memory and per page. The ops path writes nothing to client-side storage, per [ADR-0700](../adr/0700-analytics.md). | `e2e` in CI |
 | Server logs are structured JSON to stdout. | `ci-lint` in CI |
 | A client provider mounts at the route group that uses it. Only providers that must wrap every route belong in the root layout. | review |
 | A browser SDK that first paint does not need is loaded with a dynamic `import()`. A static import decides when a bundle is downloaded and parsed, and a deferred call does not change that. So nothing in the initial graph statically imports one. | review |
@@ -983,12 +983,12 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Load against a shared environment requires an explicit target. The only default target of `test/perf/` is the local edge. | review |
 | The full e2e and perf suites run nightly when there was activity, and before a release. `e2e-smoke` runs on a PR that changes an integration-point path, per [ADR-0111](../adr/0111-monorepo.md), or that has the label. `perf-smoke` runs only with the label. | review |
 | When a higher-level test finds a defect and no lower-level test fails, the fix adds the cheapest lower-level test that would catch it: a render check, a unit test of the framework's production behaviour, or a database test. The higher-level test stays. | review |
-| A red nightly `e2e` run or a red post-merge acceptance stage stops merges to `master`. Merges start again when a fix or a revert turns it green. A revert is the default fix. | review |
+| A red nightly `e2e` run stops merges to `master`: the `master-green` check fails each pull request that is not labelled `fixes-master` and is not a revert. Merges start again when a fix or a revert turns it green. A revert is the default fix. | `ci-master-green` in CI |
 | A failing full-platform suite runs `just e2e-diagnose`. It prints the events and the unfiltered recent logs of every workload on the request path to the job log. | review |
 | A diagnostic drops no line by status code or log level. | review |
-| A test that passes and fails on the same commit is flaky. It is fixed or quarantined within one working day, and a retry never hides it. | review |
-| A quarantined test runs in a job that does not gate, with an open issue. After 30 days without a fix, it is deleted and a lower-level test covers its integration point. | review |
-| Each CI stage has a time budget in `.config/stage-budgets.yaml`. A stage over its budget for a week is a defect. | review |
+| A test that passes and fails on the same commit is flaky. It is fixed or quarantined within one working day, and a retry never hides it: each e2e run lists the tests that passed only on retry. | `e2e-flaky` in CI |
+| A quarantined test carries the `@quarantine` tag and an `issue` annotation with the URL of its open issue. It runs in a step that does not gate. After 30 days without a fix, it is deleted and a lower-level test covers its integration point. | `lint-prose` in CI |
+| Each CI stage has a time budget in `.config/stage-budgets.yaml`. Each e2e job reports its duration against its budget, and a nightly job reports the commit stage over the last week. A stage over its budget in every run of a week is a defect. | `ci-stage-report` in CI |
 
 ## ADR-0602: Behaviour Requirements
 

@@ -1,0 +1,69 @@
+# The permitted gaps between the local tiers and the deployed environments, per ADR-0205.
+# `just gen-parity-gaps` writes the table of ADR-0205 from these rows, and `just lint-parity` checks that each
+# entry of `checks` exists: `just:<recipe>`, `check:<flake check>`, or `doc:<path>`. A gap with no check is a defect.
+gaps:
+  - concern: "Kubernetes distribution"
+    gap: "Ephemeral locally and persistent when deployed. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md)"
+    no-gap: "the charts and manifests applied, the distribution and its datastore in every cluster tier, and the machine config from the full tier upward"
+    covered-by: "the full tier for the charts, and `just verify` against each deployed environment"
+    checks: ["just:cluster-up", "just:verify"]
+  - concern: "Edge and identity"
+    gap: "the inner loop runs them as host processes, with local addresses"
+    no-gap: "the Kratos and Oathkeeper configuration, the access rules, and the edge middlewares, which the inner loop renders from the charts"
+    covered-by: "`lint-native-versions`, and the e2e suite on the full tier"
+    checks: ["just:lint-native-versions", "just:e2e"]
+  - concern: "Scale"
+    gap: "replicas, storage size, anti-affinity, and HPA"
+    no-gap: "which components the full tier runs"
+    covered-by: "the `perf` suites of [ADR-0601](0601-testing-strategy.md), and the capacity alerts of [ADR-0500](0500-observability.md)"
+    checks: ["just:perf"]
+  - concern: "Data-tier implementation"
+    gap: "inner-loop fakes in place of the real charts"
+    no-gap: "the wire contract, and the Postgres major version"
+    covered-by: "`just test-integration` on the production major version, and the operators of the full tier"
+    checks: ["just:test-integration", "just:cluster-up"]
+  - concern: "Object storage placement"
+    gap: "in the cluster in non-prod, outside the cluster in prod"
+    no-gap: "the implementation, and the S3 API contract"
+    covered-by: "the quarterly restore rehearsal of [ADR-0207](0207-cluster-storage.md)"
+    checks: ["doc:docs/guide/disaster-recovery.md"]
+  - concern: "Outbound mail"
+    gap: "the agent in production, and a sink in every environment below it, per [ADR-0307](0307-outbound-email.md)"
+    no-gap: "SMTP submission as the contract that every sender speaks"
+    covered-by: "the `mailpit` e2e journey for the contract. Deliverability has no check below production"
+    checks: ["just:e2e"]
+  - concern: "TLS issuer"
+    gap: "a local CA, or `Let's Encrypt`"
+    no-gap: "cert-manager as the mechanism, and certificates that are **verified**, never bypassed"
+    covered-by: "cert-manager in every tier, and the e2e page that a signed-in server component renders through the edge"
+    checks: ["just:e2e"]
+  - concern: "Secret plaintext"
+    gap: "throwaway locally, real when deployed"
+    no-gap: "SOPS as the decrypt mechanism"
+    covered-by: "the decrypt in every tier, which runs the production path"
+    checks: ["just:secrets-age"]
+  - concern: "Domain"
+    gap: "`*.localtest.me`, or `*.<env>.<project-domain>`"
+    no-gap: "the routing and edge shape"
+    covered-by: "the e2e suite, which reaches every route through the edge by host name"
+    checks: ["just:e2e"]
+  - concern: "In-cluster resolution of the environment host"
+    gap: "a CoreDNS rewrite to Traefik locally, and a host alias to `edge-internal` when deployed"
+    no-gap: "the edge that answers, its routes, and its certificate"
+    covered-by: "`lint-edge-alias`, the alias render in `test-admission`, and the alias check of `just verify`"
+    checks: ["just:lint-edge-alias", "check:test-admission", "just:verify"]
+  - concern: "Build mode"
+    gap: "the inner loop runs `next dev`. Every cluster tier runs the production build, with a deployment id"
+    no-gap: "the image of the full tier and of every deployed environment"
+    covered-by: "the full-tier e2e on an image built with `SERVICE_VERSION` set, and unit tests of the framework's production behaviour"
+    checks: ["just:e2e", "just:test-frontend"]
+  - concern: "CA delivery"
+    gap: "a local pod reads the local CA from the `wildcard-tls` Secret. A deployed pod trusts the public chain of its image"
+    no-gap: "verification stays on in every pod"
+    covered-by: "`lint-pod-storage`, which checks the mount of `ca.crt` in every render, and the e2e page that a signed-in server component renders through the edge"
+    checks: ["just:e2e", "just:lint-pod-storage"]
+  - concern: "Cluster history"
+    gap: "local and CI clusters start empty. A deployed cluster upgrades in place, with workloads that exist before each new policy or chart"
+    no-gap: "the end state that the charts and policies declare"
+    covered-by: "`test-admission`, which applies each mutating policy to a rendered workload twice, and `just verify` against the upgraded environment"
+    checks: ["check:test-admission", "just:verify"]

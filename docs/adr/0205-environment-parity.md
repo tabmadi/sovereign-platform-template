@@ -54,7 +54,9 @@ A divergence that a value cannot express is permitted **only** in the inner-loop
 
 ### Permitted gaps
 
-A gap, in the sense of 12-Factor X, hides the production path behind it. So every row names the check that covers that path. A gap with no such check is a defect.
+A gap, in the sense of 12-Factor X, hides the production path behind it. So every row names the check that covers that path. A gap with no such check is a defect. The rows live in `infra/gitops/parity-gaps.yaml`, and `just lint-parity` fails when a row names a check that does not exist.
+
+<!-- parity-gaps:begin -->
 
 | Concern | Permitted gap | No gap | Covered by |
 | --- | --- | --- | --- |
@@ -69,8 +71,10 @@ A gap, in the sense of 12-Factor X, hides the production path behind it. So ever
 | Domain | `*.localtest.me`, or `*.<env>.<project-domain>` | the routing and edge shape | the e2e suite, which reaches every route through the edge by host name |
 | In-cluster resolution of the environment host | a CoreDNS rewrite to Traefik locally, and a host alias to `edge-internal` when deployed | the edge that answers, its routes, and its certificate | `lint-edge-alias`, the alias render in `test-admission`, and the alias check of `just verify` |
 | Build mode | the inner loop runs `next dev`. Every cluster tier runs the production build, with a deployment id | the image of the full tier and of every deployed environment | the full-tier e2e on an image built with `SERVICE_VERSION` set, and unit tests of the framework's production behaviour |
-| CA delivery | a local pod reads the local CA from the `wildcard-tls` Secret. A deployed pod trusts the public chain of its image | verification stays on in every pod | the e2e page that a signed-in server component renders through the edge |
+| CA delivery | a local pod reads the local CA from the `wildcard-tls` Secret. A deployed pod trusts the public chain of its image | verification stays on in every pod | `lint-pod-storage`, which checks the mount of `ca.crt` in every render, and the e2e page that a signed-in server component renders through the edge |
 | Cluster history | local and CI clusters start empty. A deployed cluster upgrades in place, with workloads that exist before each new policy or chart | the end state that the charts and policies declare | `test-admission`, which applies each mutating policy to a rendered workload twice, and `just verify` against the upgraded environment |
+
+<!-- parity-gaps:end -->
 
 The **no gap** column is [12-Factor X](https://12factor.net/dev-prod-parity), made into a list. That factor says a twelve-factor app *resists the urge to use different backing services between development and production*. The **permitted gap** column is the deliberate scope. The factor says nothing about scale. An inner-loop fake behind an identical wire contract is not a different backing service.
 
@@ -166,5 +170,5 @@ The implementation differs because of production's defining property: it reaches
 - Nothing is promoted or released from a preview.
 - A preview syncs `refs/pull/<n>/head`, never a branch name.
 - A design preview runs only in the dev cluster, in the namespace `design-pr-<n>`, and only the frontend chart at a `design/` image runs there. It holds no data, and its only secret is the registry pull credential.
-- Every row of the permitted-gap table names the check that covers the production path its gap hides. A gap with no check is a defect.
+- Every row of the permitted-gap table names the check that covers the production path its gap hides, in `infra/gitops/parity-gaps.yaml`. A gap with no check, or a check that does not exist, is a defect. `(CI: lint-parity)`
 - cert-manager issues every certificate. A deployed environment uses ACME, and a local cluster uses the local CA. A certificate is verified, never bypassed. `(ref: RFC 8555)`

@@ -156,5 +156,6 @@ spec:
       volumes:
         - name: config
           configMap: { name: alloy }
+        # The write-ahead log, which grows while a backend is down.
         - name: data
-          emptyDir: {}
+          emptyDir: { sizeLimit: 2Gi }

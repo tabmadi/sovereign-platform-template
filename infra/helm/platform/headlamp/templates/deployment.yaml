@@ -62,8 +62,8 @@ spec:
             - { name: config, mountPath: /home/headlamp/.config }
             - { name: tmp,    mountPath: /tmp }
       volumes:
-        - { name: config, emptyDir: {} }
-        - { name: tmp,    emptyDir: {} }
+        - { name: config, emptyDir: { sizeLimit: 16Mi } }
+        - { name: tmp,    emptyDir: { sizeLimit: 64Mi } }
 ---
 apiVersion: v1
 kind: Service

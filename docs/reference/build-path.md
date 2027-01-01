@@ -73,6 +73,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-gen` | Generate and format everything, and fail on a change, per ADR-0111 and ADR-0303 | flake.nix |
 | `ci-image-audit` | The nightly image audit, per ADR-0208. IMAGE_AUDIT_KUBECONFIG holds a kubeconfig that may list the pods of the environment | image-audit.yml |
 | `ci-lighthouse-gate` | Whether a pull request runs Lighthouse, per ADR-0400 | lighthouse.yml |
+| `ci-master-green` | Fail while the last nightly e2e run on master is red, unless the pull request fixes master or reverts, per ADR-0601 | master-green.yml |
 | `ci-nightly-gate` | Whether the nightly suite runs tonight, per ADR-0601 | _nightly-gate.yml |
 | `ci-preview` | The preview environment of a pull request, per ADR-0205 | preview.yml |
 | `ci-prune-registry` | Delete the first-party image tags that nothing pins, per ADR-0113 | publish.yml |
@@ -82,6 +83,9 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `ci-release-publish` | Publish the forge release for $VER, per ADR-0112 | promote-on-release.yml |
 | `ci-renovate` | Run Renovate over this repository, per ADR-0117 | renovate.yml |
 | `ci-scan` | The vulnerability gate, per ADR-0113 | history.yml |
+| `ci-stage-budget` | Report the duration of a CI stage against .config/stage-budgets.yaml, per ADR-0601 | e2e.yml |
+| `ci-stage-report` | Report a stage that was over its budget in every run of the last week, per ADR-0601 | stage-budgets.yml |
+| `ci-stage-start` | Record the start of a CI stage, for ci-stage-budget, per ADR-0601 | e2e.yml |
 | `cluster-down` | Delete the cluster and its image cache | e2e.yml, perf.yml |
 | `cluster-up` | Create or resume the local cluster, which runs the platform charts, per ADR-0600 | e2e.yml, perf.yml |
 | `desk-build` | Build desk for production, per ADR-0115 | flake.nix |
@@ -89,7 +93,9 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `dns-apply` | Make the zones of the provider match infra/dns/dnsconfig.js, per ADR-0214 | dns.yml |
 | `e2e` | The full browser suite against a running full tier, per ADR-0601 | e2e.yml |
 | `e2e-diagnose` | Print the errors of the workloads on the path of an ops route, after a failed e2e run | e2e.yml |
+| `e2e-flaky` | List each test of the last run that passed only on retry, per ADR-0601 | e2e.yml |
 | `e2e-install` | The dependencies of the e2e suite from the root Bun lockfile, per ADR-0601. The browsers come from nixpkgs | e2e.yml, lighthouse.yml, preview.yml, publish.yml |
+| `e2e-quarantine` | The quarantined tests, in a step that reports and does not gate, per ADR-0601 | e2e.yml |
 | `e2e-smoke` | The @smoke subset of the browser suite, per ADR-0601 | e2e.yml, preview.yml |
 | `frontend-build` | Build the frontend for production, per ADR-0400 | flake.nix |
 | `lighthouse` | Web vitals and the bundle budget of each route, per ADR-0400 | lighthouse.yml, publish.yml |
@@ -128,6 +134,7 @@ This table lists every task that a workflow or a git hook reaches, and the failu
 | `lint-node-scope` | Bun installs every workspace, and no other package manager leaves a lockfile, per ADR-0110 | flake.nix |
 | `lint-openapi` | Every spec against the platform ruleset, and the owner of each resource prefix, per ADR-0303 | flake.nix |
 | `lint-parity` | Every key of a deployed environment exists in the local overlay, per ADR-0205 | flake.nix |
+| `lint-pod-storage` | Every emptyDir is bounded, every root is read-only, and a pod mounts only the CA of a TLS Secret, per ADR-0601 | flake.nix |
 | `lint-ports` | The local ports are unique and registered, per ADR-0205 | flake.nix |
 | `lint-pr-title` | The pull request title, which becomes the squash commit, per ADR-0101 | check.yml |
 | `lint-readme-drift` | The README matches the decisions it summarizes | flake.nix |

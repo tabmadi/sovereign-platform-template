@@ -32,7 +32,7 @@ test.describe("sessions", () => {
     test.setTimeout(240_000);
   });
 
-  test("sign-out ends the session", { tag: ["@SES-001"] }, async ({ page }) => {
+  test("sign-out ends the session @smoke", { tag: ["@SES-001"] }, async ({ page }) => {
     const email = `signout-${Date.now()}@e2e.localtest.me`;
     await register(page, email, PASSWORD);
     await passwordLogin(page, email, PASSWORD);

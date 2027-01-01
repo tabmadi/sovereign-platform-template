@@ -14,7 +14,8 @@ export default defineConfig({
   // Preflight readiness gate in Go. It separates `infra down` from `app broken` before any browser starts.
   // Skip it with E2E_SKIP_PREFLIGHT=1 when you work against a cluster that you know is healthy.
   globalSetup: "./preflight/preflight.setup.ts",
-  reporter: [["list"], ["html", { open: "never" }]],
+  // The JSON report lists each test that passed only on retry, for `just e2e-flaky`, per ADR-0601.
+  reporter: [["list"], ["html", { open: "never" }], ["json", { outputFile: "test-results/results.json" }]],
   use: {
     baseURL: BASE_URL,
     ignoreHTTPSErrors: true, // the local wildcard cert is self-signed

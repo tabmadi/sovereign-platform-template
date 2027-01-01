@@ -225,3 +225,26 @@ openfga = "image.repository=r image.tag=v"
 [rules."kube/resource-governance".cpu-limit-allow]
 "kyverno/kyverno-migrate-resources/kyverno-cli" = "An upstream hook Job with an undeletable default, which runs once"
 "cilium/cilium/install-cni-binaries" = "An upstream init container that runs once at pod start"
+
+# The integration-point paths that select the smoke suite, per ADR-0111 and ADR-0601. `tabkit gen` writes the table
+# of ADR-0111 from these rows.
+[rules.affected]
+smoke-doc = "docs/adr/0111-monorepo.md"
+
+[[rules.affected.smoke]]
+paths = ["infra/helm/", "infra/gitops/", "infra/local/"]
+point = "a chart, a policy, or the edge, and the workloads they shape"
+test = "test/e2e/platform/registration.spec.ts"
+
+[[rules.affected.smoke]]
+paths = ["apps/frontend/src/proxy.ts", "apps/frontend/src/lib/auth/"]
+point = "the browser, the frontend server, and identity"
+test = "test/e2e/platform/sessions.spec.ts"
+
+[[rules.affected.smoke]]
+paths = ["apps/frontend/src/lib/server-fetch/"]
+point = "the frontend server and the API behind the edge"
+test = "test/e2e/platform/purchase.spec.ts"
+
+[rules."e2e/quarantine-issue"]
+cite = "ADR-0601"

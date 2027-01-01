@@ -121,15 +121,16 @@ spec:
         {{- if .Values.zot.console.enabled }}
         - name: console-proxy-template
           configMap: { name: zot-console-proxy }
-        - { name: console-proxy-conf, emptyDir: {} }
-        - { name: console-proxy-cache, emptyDir: {} }
-        - { name: console-proxy-run, emptyDir: {} }
+        - { name: console-proxy-conf, emptyDir: { sizeLimit: 16Mi } }
+        - { name: console-proxy-cache, emptyDir: { sizeLimit: 256Mi } }
+        - { name: console-proxy-run, emptyDir: { sizeLimit: 16Mi } }
         {{- end }}
         - name: auth
           secret:
             secretName: {{ .Values.zot.credentialsSecret }}
             items:
               - { key: htpasswd, path: htpasswd }
+        # Syncs in progress stage here, and one large image fits.
         - name: cache
-          emptyDir: {}
+          emptyDir: { sizeLimit: 10Gi }
 {{- end }}

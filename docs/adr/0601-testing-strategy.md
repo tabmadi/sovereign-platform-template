@@ -26,16 +26,16 @@ An **integration point** is a place where one component calls another over a net
 
 A test of one integration point is [integration testing](https://glossary.istqb.org/en_US/term/integration-testing). In ISTQB's terms, a test inside one service is [component integration testing](https://glossary.istqb.org/en_US/term/component-integration-testing), and a test across services is [system integration testing](https://glossary.istqb.org/en_US/term/system-integration-testing). A cheap check of one side against the agreed interface is [contract testing](https://glossary.istqb.org/en_US/term/contract-testing).
 
-Worked examples of defects at integration points. The list is open, not a closed taxonomy:
+Worked examples of defects at integration points, each with the lower-level test that now catches it. The list is open, not a closed taxonomy:
 
-| Integration point | Defect |
-| --- | --- |
-| browser, frontend server, Kratos | the framework re-encodes the cookie header that the server forwards |
-| frontend server, edge certificate | the pod lacks the CA that signs the edge's certificate |
-| workload, name resolution, network policy | a name resolves to an address that the egress policy blocks |
-| admission, workload | a workload exists before the policy that must change it |
-| workload, container filesystem | a read-only root meets a framework that writes a cache |
-| service, database | a query returns rows in an order that the caller assumes |
+| Integration point | Defect | Lower-level test |
+| --- | --- | --- |
+| browser, frontend server, Kratos | the framework re-encodes the cookie header that the server forwards | `apps/frontend/src/lib/auth/cookie-header.test.ts` |
+| frontend server, edge certificate | the pod lacks the CA that signs the edge's certificate | `just lint-pod-storage` |
+| workload, name resolution, network policy | a name resolves to an address that the egress policy blocks | `just lint-edge-alias` |
+| admission, workload | a workload exists before the policy that must change it | the policy mutates the Deployment with `mutateExisting`, and review checks it |
+| workload, container filesystem | a read-only root meets a framework that writes a cache | `just lint-pod-storage` |
+| service, database | a query returns rows in an order that the caller assumes | `TestListProductsKeyset` in `services/catalog/internal/store/` |
 
 A unit test of one side does not reach an integration point. A test that runs both sides does.
 
@@ -135,6 +135,8 @@ So the runner never runs on Bun. It has its own workspace and dev shell, so its 
 ## Decision
 
 ### Correctness layers
+
+Each layer runs on a tier of [ADR-0600](0600-local-development-loop.md). `none` and the database layer need no cluster. `cluster-up` is the full-platform tier. [`docs/guide/testing-tiers.md`](../guide/testing-tiers.md) maps each integration point to its layer.
 
 | Layer | Tool | Runs on | Role |
 | --- | --- | --- | --- |
@@ -254,7 +256,7 @@ Affected detection scopes the cheap layers that run on each PR. It also selects 
 
 ### Fix broken builds immediately
 
-This is the practice of that name in [Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html) by Martin Fowler. A red nightly `e2e` run, or a red acceptance stage after a merge, stops merges to `master`. Merges start again when a fix or a revert turns the stage green. A revert is the default fix, because it restores the last green state at once. [Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch23.html) gives the same rule: no new work lands on top of a known failure. A red stage that blocks nothing stops being read.
+This is the practice of that name in [Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html) by Martin Fowler. A red nightly `e2e` run stops merges to `master`: the `master-green` check of each pull request fails while it is red. Merges start again when a fix or a revert turns the stage green. A revert is the default fix, because it restores the last green state at once. [Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch23.html) gives the same rule: no new work lands on top of a known failure. A red stage that blocks nothing stops being read.
 
 ### Clear failure output
 
@@ -272,7 +274,7 @@ A test is flaky when it passes and fails on the same commit, as [Google](https:/
 
 - A retry in CI reports a test that passes on its second run as flaky. The retry never hides it.
 - The owner fixes a flaky test within one working day, or quarantines it.
-- A quarantined test runs in its own job, which reports and does not gate. It leaves quarantine after a week of green runs.
+- A quarantined test carries the `@quarantine` tag. The gating runs skip it. The full run then runs it in a step that reports and does not gate. It leaves quarantine after a week of green runs.
 - A quarantined test has an open issue. A test without a fix after 30 days is deleted, and a lower-level test covers its integration point.
 
 ### Time budgets
@@ -346,9 +348,9 @@ The quality gate diffs committed, accepted snapshots against the baselines in `t
 - Load against a shared environment requires an explicit target. The only default target of `test/perf/` is the local edge.
 - The full e2e and perf suites run nightly when there was activity, and before a release. `e2e-smoke` runs on a PR that changes an integration-point path, per [ADR-0111](0111-monorepo.md), or that has the label. `perf-smoke` runs only with the label.
 - When a higher-level test finds a defect and no lower-level test fails, the fix adds the cheapest lower-level test that would catch it: a render check, a unit test of the framework's production behaviour, or a database test. The higher-level test stays.
-- A red nightly `e2e` run or a red post-merge acceptance stage stops merges to `master`. Merges start again when a fix or a revert turns it green. A revert is the default fix.
+- A red nightly `e2e` run stops merges to `master`: the `master-green` check fails each pull request that is not labelled `fixes-master` and is not a revert. Merges start again when a fix or a revert turns it green. A revert is the default fix. `(CI: ci-master-green)`
 - A failing full-platform suite runs `just e2e-diagnose`. It prints the events and the unfiltered recent logs of every workload on the request path to the job log.
 - A diagnostic drops no line by status code or log level.
-- A test that passes and fails on the same commit is flaky. It is fixed or quarantined within one working day, and a retry never hides it.
-- A quarantined test runs in a job that does not gate, with an open issue. After 30 days without a fix, it is deleted and a lower-level test covers its integration point.
-- Each CI stage has a time budget in `.config/stage-budgets.yaml`. A stage over its budget for a week is a defect.
+- A test that passes and fails on the same commit is flaky. It is fixed or quarantined within one working day, and a retry never hides it: each e2e run lists the tests that passed only on retry. `(CI: e2e-flaky)`
+- A quarantined test carries the `@quarantine` tag and an `issue` annotation with the URL of its open issue. It runs in a step that does not gate. After 30 days without a fix, it is deleted and a lower-level test covers its integration point. `(CI: lint-prose)`
+- Each CI stage has a time budget in `.config/stage-budgets.yaml`. Each e2e job reports its duration against its budget, and a nightly job reports the commit stage over the last week. A stage over its budget in every run of a week is a defect. `(CI: ci-stage-report)`

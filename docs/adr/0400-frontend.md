@@ -366,7 +366,7 @@ Locally, the dev server runs against `cluster-up`, and the edge is how a develop
 - Biome formats and lints, and Oxlint adds the type-aware rules. ESLint is not installed. `(CI: ci-lint)`
 - Vitest on Node.js covers unit and component tests, with at most two workers. Jest and `bun test` are not used.
 - The frontend contains no development-only authentication code. `(CI: lint-auth-inline)`
-- Browser observability is OpenTelemetry web and Faro, exporting through the edge to the collector. Faro's session id is in memory and per page. The ops path writes nothing to client-side storage, per [ADR-0700](0700-analytics.md).
+- Browser observability is OpenTelemetry web and Faro, exporting through the edge to the collector. Faro's session id is in memory and per page. The ops path writes nothing to client-side storage, per [ADR-0700](0700-analytics.md). `(CI: e2e)`
 - Server logs are structured JSON to stdout. `(CI: ci-lint)`
 - A client provider mounts at the route group that uses it. Only providers that must wrap every route belong in the root layout.
 - A browser SDK that first paint does not need is loaded with a dynamic `import()`. A static import decides when a bundle is downloaded and parsed, and a deferred call does not change that. So nothing in the initial graph statically imports one.

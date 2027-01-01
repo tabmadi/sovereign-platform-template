@@ -87,7 +87,7 @@ spec:
         - name: tls
           secret: { secretName: maddy-tls }
         - name: tmp
-          emptyDir: {}
+          emptyDir: { sizeLimit: 64Mi }
   volumeClaimTemplates:
     - metadata:
         name: state
