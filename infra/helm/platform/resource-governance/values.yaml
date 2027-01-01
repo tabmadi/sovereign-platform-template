@@ -83,6 +83,22 @@ podDisruptionBudgets:
       but never both.
 
   # Declared and off, because the local tier has a single replica.
+  cert-manager-webhook:
+    enabled: false
+    minAvailable: 1
+    selector: {
+      app.kubernetes.io/name: webhook,
+      app.kubernetes.io/instance: cert-manager,
+    }
+    rationale: A fail-closed webhook. Every Certificate and Issuer change waits for it.
+  cnpg-operator:
+    enabled: false
+    minAvailable: 1
+    selector: {
+      app.kubernetes.io/name: cloudnative-pg,
+      app.kubernetes.io/instance: postgres,
+    }
+    rationale: Its fail-closed webhook admits every change to a CNPG resource, such as a Cluster or a Backup.
   # Postgres itself is not in this list. CNPG creates and owns
   # `postgres-primary`, and a second PDB over the same pods would conflict.
   temporal-frontend:

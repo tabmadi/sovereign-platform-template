@@ -76,6 +76,10 @@ podDisruptionBudgets:
     enabled: true
   tempo:
     enabled: true
+  cert-manager-webhook:
+    enabled: true
+  cnpg-operator:
+    enabled: true
 
 # Admin console, per ADR-0401. It is the one platform image built in this repo. On a CalVer
 # release, promote-on-release pins it to the release commit by digest. Every prod service gets the same
@@ -184,3 +188,37 @@ hydra:
       urls:
         self:
           issuer: https://prod.example.com/
+
+# A webhook that fails closed blocks all it gates while its one replica restarts or loses its lease. Two replicas
+# on different nodes keep one serving, and a PodDisruptionBudget keeps one through a drain, per ADR-0204.
+kyverno:
+  admissionController:
+    replicas: 2 # the chart adds its PodDisruptionBudget above one replica, and spreads the pods by default
+cert-manager:
+  webhook:
+    replicaCount: 2
+    affinity:
+      podAntiAffinity:
+        preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {
+                  app.kubernetes.io/name: webhook,
+                  app.kubernetes.io/instance: cert-manager,
+                }
+cloudnative-pg:
+  # The operator elects a leader. Its webhook serves from every replica.
+  replicaCount: 2
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels: {
+                app.kubernetes.io/name: cloudnative-pg,
+                app.kubernetes.io/instance: postgres,
+              }

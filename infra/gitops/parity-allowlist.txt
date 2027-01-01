@@ -17,6 +17,11 @@ grafana.replicas                 # scale
 grafana.admin.existingSecret     # a SOPS Secret of the deployed tier. Local keeps a fixed adminPassword
 loki.singleBinary.replicas       # scale
 tempo.replicas                   # scale
+kyverno.admissionController.replicas   # scale
+cert-manager.webhook.replicaCount      # scale
+cert-manager.webhook.affinity          # HA exists only with more than 1 replica
+cloudnative-pg.replicaCount            # scale
+cloudnative-pg.affinity                # HA exists only with more than 1 replica
 podDisruptionBudgets             # HA exists only with more than 1 replica
 resourceQuotas                   # quotas sized for the full platform
 cluster.backup.serverName        # the archive that a restore writes to, per environment. See docs/guide/disaster-recovery.md
