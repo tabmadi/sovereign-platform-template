@@ -40,7 +40,7 @@ Sources:
 
 ### Detecting a plaintext secret
 
-Correct storage of secrets and detection of a secret stored wrongly are different questions. The second needs its own answer, because a rule that only review enforces has no gate.
+Correct storage of secrets and detection of a secret stored wrongly are different questions. The second needs its own answer, because a rule that only review enforces has no [quality gate](https://glossary.istqb.org/en_US/term/quality-gate).
 
 | Option | Runtime | What it costs to run in CI | Verdict |
 | --- | --- | --- | --- |

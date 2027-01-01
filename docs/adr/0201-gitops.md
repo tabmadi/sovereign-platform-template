@@ -100,7 +100,7 @@ With a single repo, one PR changes service code, its chart values, and its deplo
 | Field | Value |
 | --- | --- |
 | **Trigger** | Promotion commits outnumber code commits on `master`, or a code review opens against a diff that is more than half values bumps |
-| **Seam** | ✓ Deploy state is already one subtree, `infra/gitops/`. Every Application's `source` names a repo URL and a path. A move changes those URLs and the CI job that commits promotions |
+| **Extension point** | ✓ Deploy state is already one subtree, `infra/gitops/`. Every Application's `source` names a repo URL and a path. A move changes those URLs and the CI job that commits promotions |
 | **Cost if adopted late** | The history of the moved subtree splits or is rewritten. The cut invalidates every open prod promotion PR. The cost grows with the number of environments, not with time |
 
 ### Templating
@@ -250,7 +250,7 @@ Argo CD is the engine for the full local tier only, and it deploys from committe
 - **Staging batches by window**, so behaviour after each single merge is not visible there. Accepted: this is the explicit goal. A manual sync is available when the next window is too far away.
 - **A bad merge stays on `master` until the next staging window.** Full CI on PRs and dev running `master` continuously reduce the risk.
 - **Argo CD itself can fail.** An HA install in production reduces the risk. Downtime blocks new syncs, and running workloads are not affected.
-- **Sync waves gate on custom health checks that the platform team maintains.** A bug there gives a false ordering guarantee, which is worse than none. The checks are small and committed, and every local full-tier bring-up exercises them.
+- **Sync waves gate on custom health checks that the platform team maintains.** A bug there gives a false ordering guarantee, which is worse than none. The checks are small and committed, and every local full-tier setup exercises them.
 
 ## Rules
 

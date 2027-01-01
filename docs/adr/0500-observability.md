@@ -135,15 +135,15 @@ Service authors never touch the OTel SDK. Custom spans and counters go through `
 
 Sizing: every environment runs one replica of each backend and of Grafana. A project that needs failure tolerance raises Loki, Tempo, and Grafana in its own production overlay. Prometheus stays single, because its HA path is the Mimir swap, not a replica count.
 
-**Mimir is the metrics scale swap.** It beats Thanos and Cortex because its query API is Prometheus's, without a sidecar or a query layer in front. It beats a VictoriaMetrics cluster because that cluster changes the query dialect of the dashboards and alert rules.
+**Mimir is the deferred metrics store of the Scale tier.** It beats Thanos and Cortex because its query API is Prometheus's, without a sidecar or a query layer in front. It beats a VictoriaMetrics cluster because that cluster changes the query dialect of the dashboards and alert rules.
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | Prometheus's active-series count crosses the paging threshold below and more memory is no longer the cheap answer. Or a retention obligation needs more than one local TSDB holds |
-| **Seam** | ✓ Prometheus-compatible: the same query API, dashboards, and alert rules. The change is storage configuration, and no instrumentation moves |
+| **Extension point** | ✓ Prometheus-compatible: the same query API, dashboards, and alert rules. The change is storage configuration, and no instrumentation moves |
 | **Cost if adopted late** | the series that forced the change are already dropped, or the TSDB is already trimmed. So the history the migration was meant to keep is already lost |
 
-Loki and Tempo have the same seam into their own microservices modes. Object storage already holds the data, so the split is a values change, not a data migration.
+Loki and Tempo have the same extension point into their own microservices modes. Object storage already holds the data, so the split is a values change, not a data migration.
 
 ### Collection: one collector tier
 
@@ -162,7 +162,7 @@ There is no gateway deployment.
 | Field | Value |
 | --- | --- |
 | **Trigger** | a latency investigation fails twice because head sampling discarded the slow traces |
-| **Seam** | ✓ services only emit to `localhost:4317`. So the gateway tier is a deploy and a collector config change, and no service changes |
+| **Extension point** | ✓ services only emit to `localhost:4317`. So the gateway tier is a deploy and a collector config change, and no service changes |
 | **Cost if adopted late** | nothing structural. The investigations that caused it are already over, and tail sampling cannot recover a span that was never kept |
 
 **Logs take a separate path.** Services write structured JSON to **stdout**. The agent reads the pod log files, parses them, attaches attributes, and forwards them. Because logs go to stdout first, they survive even when the OTel SDK fails to start. That is [12-Factor XI](https://12factor.net/logs): the service writes an event stream and never handles routing or storage. The collector is the router.
@@ -240,7 +240,7 @@ Observability runs in the full tier, per [ADR-0600](0600-local-development-loop.
 
 Service code is the same locally and in production. The same `obs.Init` works against either. When neither runs, the exporter has no collector to reach.
 
-**Browser RUM needs a stand-in locally**, because the dev server runs on the host with no edge in front of it. A dev-only route handler does three things:
+**Browser RUM needs a fake locally**, because the dev server runs on the host with no edge in front of it. A dev-only route handler does three things:
 
 - it forwards beacons to a port-forwarded collector when one is configured
 - it returns `204` when none is configured, so the console gets no spam
@@ -260,7 +260,7 @@ Service code is the same locally and in production. The same `obs.Init` works ag
 
 - **The backend has a real operational cost**, even in monolithic mode. Each backend stays a system with its own runbook. The mitigations are single-binary deployments, bucket durability, a local TSDB with no dependencies for metrics, and single replicas in non-prod.
 - **Cardinality discipline depends on three layers of defence.** None of them is enough alone.
-- **No tail sampling by default.** Head sampling can drop a slow trace whose siblings looked healthy. This is accepted, and the gateway seam is documented.
+- **No tail sampling by default.** Head sampling can drop a slow trace whose siblings looked healthy. This is accepted, and the gateway extension point is documented.
 - **Profiling scrapes first-party services only.** Third-party components without pprof endpoints are not profiled. Metrics and logs cover their health.
 - **Alerts route, but nothing pages.** [ADR-0502](0502-alerting-and-on-call.md) ships the routing tree and leaves escalation as a recorded concession. So an overnight incident is found in the morning.
 
@@ -297,7 +297,7 @@ Driver 1 of this ADR holds here: dashboards are code. Four more apply:
 | Option | 1 Service map | Dashboards as code, driver 1 above | 2 Footprint | Verdict |
 | --- | --- | --- | --- | --- |
 | **Grafana stack and bundled Hubble UI** | Hubble UI, live | JSON in git | zero added, because both already run | **Chosen** *(reasoned)* |
-| [Coroot Community Edition](https://github.com/coroot/coroot/blob/main/LICENSE), Apache-2.0 | keyed by Deployment, with no name collapse | **UI-only click-ops state in ClickHouse**. It is not in git, not reviewable, and invisible to Argo | five always-on components and ClickHouse | Rejected. It fails driver 1 above completely and duplicates most of the Grafana stack. CE also has no SSO or RBAC and about 7 days of retention. It needs tracefs and debugfs mounts. It has no stable query API for the acceptance gauge of [ADR-0601](0601-testing-strategy.md). Its eBPF extras cover uninstrumented workloads, and instrumented services already give more through OTLP |
+| [Coroot Community Edition](https://github.com/coroot/coroot/blob/main/LICENSE), Apache-2.0 | keyed by Deployment, with no name collapse | **UI-only click-ops state in ClickHouse**. It is not in git, not reviewable, and invisible to Argo | five always-on components and ClickHouse | Rejected. It fails driver 1 above completely and duplicates most of the Grafana stack. CE also has no SSO or RBAC and about 7 days of retention. It needs tracefs and debugfs mounts. It has no stable query API for the acceptance test of [ADR-0601](0601-testing-strategy.md). Its eBPF extras cover uninstrumented workloads, and instrumented services already give more through OTLP |
 | Cisco Isovalent Enterprise Hubble | maintained, with no collapse defect | not applicable | not applicable | Commercial, per principle 3 of [ADR-0000](0000-foundations.md) |
 | No map at all | the `hubble` CLI answers only point queries | not applicable | zero | The UI is free once Hubble runs |
 
@@ -329,7 +329,7 @@ Both candidate feeds fail by structure, so no Grafana service-map dashboard is b
 
 #### Grafana owns application observability
 
-Dashboards form a funnel of three levels. Each level answers one question and links down. All are JSON under `infra/observability/dashboards/`.
+Dashboards form a funnel of three levels: a drill-down from a verdict to a cause. Each level answers one question and links down. The top applies the [four golden signals](https://sre.google/sre-book/monitoring-distributed-systems/) of Google SRE. The resource levels apply Brendan Gregg's [USE method](https://www.brendangregg.com/usemethod.html). All are JSON under `infra/observability/dashboards/`.
 
 | Level | Dashboard | Question | Home |
 | --- | --- | --- | --- |
@@ -445,7 +445,7 @@ Drivers 6 and 4 of this ADR hold here: an error must reach its trace, its logs, 
 | Option | 2 Added always-on components | Correlation with traces and logs, driver 6 above | Licence | Verdict |
 | --- | --- | --- | --- | --- |
 | **OTel `exception.*` records in the existing backends** | **none** | native: the same collector, the same trace ids, the same Grafana | none | **Chosen.** It gives grouping and novelty at no floor cost *(reasoned)* |
-| **GlitchTip** | Django app, Postgres, Redis | a copied trace id, by hand | MIT | The strongest self-hosted tracker for this platform's size. It is Sentry-SDK-compatible, so the ingest protocol is an exit. **Deferred to a Scale swap**, not rejected. The trigger is below |
+| **GlitchTip** | Django app, Postgres, Redis | a copied trace id, by hand | MIT | The strongest self-hosted tracker for this platform's size. It is Sentry-SDK-compatible, so the ingest protocol is an exit. **Deferred to the Scale tier**, not rejected. The trigger is below |
 | Sentry, [self-hosted](https://develop.sentry.dev/self-hosted/) | Kafka, ClickHouse, Snuba, Relay, Redis, Postgres, and several worker classes | the same island | **BUSL or FSL, not OSI open source** | Rejected for two reasons. It brings a datastore fleet and a message bus to the floor for one concern. Its licence also makes it a governance dependency, not a component we own. Upstream supports Compose. Kubernetes has only a community chart |
 | Highlight.io | ClickHouse and its own services | the same island | Apache-2.0 | Open and capable, with session replay. It is a second observability platform next to the Grafana stack. The backend table above already refused that consolidation when it rejected SigNoz |
 | [Bugsink](https://github.com/bugsink/bugsink) | one service and its database | a copied trace id, by hand | Polyform Shield: source-available, non-compete | The same shape as the row above, with a smaller footprint. Its licence is recorded, and it does not disqualify the tool, per principle 4. GlitchTip is MIT and has the longer operating history. That is the whole difference |
@@ -483,15 +483,15 @@ Grouping by fingerprint is a query. Knowing that a fingerprint is new is state, 
 
 The Errors dashboard compares the current window's fingerprints with the previous window, and shows the set difference. A person reads it: no alert fires on a new fault. The rate and burst alerts fire only when a fault is frequent. So a new fault that stays rare waits until someone opens the dashboard. It also misses a fault that appeared and stopped inside the window. That guarantee is narrower than a tracker's persistent fingerprint store, not equal to it.
 
-#### GlitchTip is the Scale swap
+#### GlitchTip is deferred to the Scale tier
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | fingerprint triage becomes routine work, not incident work, such as a recurring session to group errors by hand. Or the window comparison above misses a fault that reached a customer |
-| **Seam** | ✓ GlitchTip ingests the Sentry envelope protocol, and the collector can fan out to a second exporter. Adopting it adds a destination. It does not change how services record errors |
+| **Extension point** | ✓ GlitchTip ingests the Sentry envelope protocol, and the collector can fan out to a second exporter. Adopting it adds a destination. It does not change how services record errors |
 | **Cost if adopted late** | triage stays manual, and novelty stays bound to the window. Nothing needs new instrumentation, because the services already emit the `exception.*` records that GlitchTip needs |
 
-The seam is real and the cost of waiting has a bound. So this is a deferral, not a bet.
+The extension point is real and the cost of waiting has a bound. So this is a deferral, not a bet.
 
 #### What would change this decision
 

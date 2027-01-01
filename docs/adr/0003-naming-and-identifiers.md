@@ -193,7 +193,7 @@ One environment is one cluster, per [ADR-0200](0200-cluster-topology.md). A seco
 | Field | Value |
 | --- | --- |
 | **Trigger** | a second cluster provisioned inside one environment |
-| **Seam** | yes. The second cluster is its own project with its own slug. The Rules already require this of any infrastructure that is not tied to a single product. No new segment, and no renaming |
+| **Extension point** | yes. The second cluster is its own project with its own slug. The Rules already require this of any infrastructure that is not tied to a single product. No new segment, and no renaming |
 | **Cost if adopted late** | nothing structural. The two clusters carry unrelated project slugs. So cross-cluster tooling identifies them by their `service.namespace` attribute, not by a shared prefix |
 
 ### SSH keys

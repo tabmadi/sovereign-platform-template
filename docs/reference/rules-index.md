@@ -28,7 +28,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Every young component carries a named fallback and an observable trigger in its owning ADR. A novel adoption without one is a bet, and is labelled as one. | review |
 | An accepted ADR binds every service. A per-service deviation requires a new ADR. | review |
 | A decision is unambiguous: no `or Y in some cases` without a measurable trigger. | review |
-| Nothing is `temporary`. A solution is either committed or deferred behind a hard trigger. The deferral records the trigger, whether a **seam** exists, and the cost of a late adoption. A deferral without a seam is a **bet** and is labelled as one. | review |
+| Nothing is `temporary`. A solution is either committed or deferred behind a hard trigger. The deferral records the trigger, whether an **extension point** exists, and the cost of a late adoption. A deferral without an extension point is a **bet** and is labelled as one. | review |
 | Configuration lives in this repo, not in the component. UI-only state is not allowed for anything reconciled into a cluster, and not for the own configuration of a component either. | review |
 | Platform components are tiered Core, Scale, and Opt-in in [`docs/operational-surface.md`](../operational-surface.md). A component joins Core only when no existing Core component covers its concern. A Scale variant replaces its Core counterpart only on the measured trigger documented there. | review |
 | Every component runs on infrastructure we control. Managed services are not adopted to reclaim operational budget. | review |
@@ -166,7 +166,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | The flake builds for `x86_64-linux` only. No file works around another OS or CPU. | review |
 | Every tool comes from the dev shell of `flake.nix`, never from a second version manager. | review |
-| `flake.lock` is committed. Renovate updates it, and the CI gate decides. | review |
+| `flake.lock` is committed. Renovate updates it, and the quality gate decides. | review |
 | Every check is a derivation under `checks` in `flake.nix`. | `ci` in CI |
 | `just ci` builds the checks in parallel with `--max-jobs auto`. | review |
 | The shared Nix code comes from the tabkit module at a tag, never from a copy. | review |

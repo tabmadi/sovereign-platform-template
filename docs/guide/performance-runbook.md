@@ -76,7 +76,7 @@ A measurement on the local tier gave these results, with latency flat at a p95 o
 
 That is a straight line, not a knee. The generator limits its own pace, and the platform was never the constraint.
 
-To find the real ceiling, raise `PERF_VUS` well past the profile default. Stop when latency bends or when `Dropped iterations` goes above zero. At that point, see the trap above, and take the k6-operator swap. The other method is to remove think time. Do that in a separate scenario, not by an edit to these scenarios. The baseline stays comparable only while its shape stays fixed.
+To find the real ceiling, raise `PERF_VUS` well past the profile default. Stop when latency bends or when `Dropped iterations` goes above zero. At that point, see the trap above, and adopt the deferred k6-operator. The other method is to remove think time. Do that in a separate scenario, not by an edit to these scenarios. The baseline stays comparable only while its shape stays fixed.
 
 ### Seeding changes the server's work, not the response
 

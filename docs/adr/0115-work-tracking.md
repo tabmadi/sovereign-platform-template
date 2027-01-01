@@ -223,7 +223,7 @@ Desk is that app for the `forgejo` mode, per *Desk* below. A project turns it on
 | --- | --- |
 | **Trigger** | the team names a planning need that the forge cannot hold. Examples are a timeline across tasks, a custom field, or a locked timesheet |
 | **What fires** | a view layer over the forge's API is weighed first, when the gap is views and not data. Otherwise the differentiator table is read again at the team size of that day. Linear, Plane, and GitHub Projects are its first rows. OpenProject replaces them when sovereignty binds for the tracker |
-| **Seam** | ✗ none. No importer reads Forgejo, so a move is a script between two APIs. This is a **bet** |
+| **Extension point** | ✗ none. No importer reads Forgejo, so a move is a script between two APIs. This is a **bet** |
 | **Cost if adopted late** | the issue body to migrate grows for as long as the decision waits. Commit and pull request links stay in the forge and do not migrate. A managed tracker also loses rank 4: a merge no longer closes its task |
 
 ## Consequences

@@ -41,7 +41,7 @@ Sources:
 
 Every environment deploys the same charts under `infra/helm/platform/*` and `infra/helm/service`. The environments are **local, dev, staging, and prod**. The only sanctioned divergence is a values overlay per environment, and local is a first-class member.
 
-A divergence that a value cannot express is permitted **only** in the inner-loop tier, per [ADR-0600](0600-local-development-loop.md), and never silently. Examples are a host process in place of a chart, or a stand-in in place of an operator-managed component.
+A divergence that a value cannot express is permitted **only** in the inner-loop tier, per [ADR-0600](0600-local-development-loop.md), and never silently. Examples are a host process in place of a chart, or a [fake](https://martinfowler.com/bliki/TestDouble.html) in place of an operator-managed component.
 
 **The contract is the same in every tier.** These are identical everywhere:
 
@@ -61,7 +61,7 @@ A gap, in the sense of 12-Factor X, hides the production path behind it. So ever
 | Kubernetes distribution | Ephemeral locally and persistent when deployed. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md) | the charts and manifests applied, the distribution and its datastore in every cluster tier, and the machine config from the full tier upward | the full tier for the charts, and `just verify` against each deployed environment |
 | Edge and identity | the inner loop runs them as host processes, with local addresses | the Kratos and Oathkeeper configuration, the access rules, and the edge middlewares, which the inner loop renders from the charts | `lint-native-versions`, and the e2e suite on the full tier |
 | Scale | replicas, storage size, anti-affinity, and HPA | which components the full tier runs | the `perf` suites of [ADR-0601](0601-testing-strategy.md), and the capacity alerts of [ADR-0500](0500-observability.md) |
-| Data-tier implementation | inner-loop stand-ins in place of the real charts | the wire contract, and the Postgres major version | `just test-integration` on the production major version, and the operators of the full tier |
+| Data-tier implementation | inner-loop fakes in place of the real charts | the wire contract, and the Postgres major version | `just test-integration` on the production major version, and the operators of the full tier |
 | Object storage placement | in the cluster in non-prod, outside the cluster in prod | the implementation, and the S3 API contract | the quarterly restore rehearsal of [ADR-0207](0207-cluster-storage.md) |
 | Outbound mail | the agent in production, and a sink in every environment below it, per [ADR-0307](0307-outbound-email.md) | SMTP submission as the contract that every sender speaks | the `mailpit` e2e journey for the contract. Deliverability has no check below production |
 | TLS issuer | a local CA, or `Let's Encrypt` | cert-manager as the mechanism, and certificates that are **verified**, never bypassed | cert-manager in every tier, and the e2e page that a signed-in server component renders through the edge |
@@ -72,7 +72,7 @@ A gap, in the sense of 12-Factor X, hides the production path behind it. So ever
 | CA delivery | a local pod reads the local CA from the `wildcard-tls` Secret. A deployed pod trusts the public chain of its image | verification stays on in every pod | the e2e page that a signed-in server component renders through the edge |
 | Cluster history | local and CI clusters start empty. A deployed cluster upgrades in place, with workloads that exist before each new policy or chart | the end state that the charts and policies declare | `test-admission`, which applies each mutating policy to a rendered workload twice, and `just verify` against the upgraded environment |
 
-The **no gap** column is [12-Factor X](https://12factor.net/dev-prod-parity), made into a list. That factor says a twelve-factor app *resists the urge to use different backing services between development and production*. The **permitted gap** column is the deliberate scope. The factor says nothing about scale. An inner-loop stand-in behind an identical wire contract is not a different backing service.
+The **no gap** column is [12-Factor X](https://12factor.net/dev-prod-parity), made into a list. That factor says a twelve-factor app *resists the urge to use different backing services between development and production*. The **permitted gap** column is the deliberate scope. The factor says nothing about scale. An inner-loop fake behind an identical wire contract is not a different backing service.
 
 ### Distribution lifecycle
 
@@ -83,7 +83,7 @@ The **no gap** column is [12-Factor X](https://12factor.net/dev-prod-parity), ma
 | CI e2e and label-gated PR preview | the same as the local full tier | ephemeral, created and destroyed per run |
 | dev, staging, prod | as [ADR-0200](0200-cluster-topology.md) decides, provisioned on hosts | persistent |
 
-**Distribution parity is a floor, and the floor is the full tier.** From the full tier upward, the machine config is fixed, and the choice is about lifecycle, not architecture. The inner loop sits below the floor. It runs no cluster. It runs the auth stack and the edge on the configuration that the charts render. It spends its sanctioned divergence on host processes and on the stand-ins behind a wire contract.
+**Distribution parity is a floor, and the floor is the full tier.** From the full tier upward, the machine config is fixed, and the choice is about lifecycle, not architecture. The inner loop sits below the floor. It runs no cluster. It runs the auth stack and the edge on the configuration that the charts render. It spends its sanctioned divergence on host processes and on the fakes behind a wire contract.
 
 The local full tier and the CI preview tier are the **same configuration**. So work on one is work on the other, and neither is a second chance to catch what the other misses. Deployed environments stay persistent: they survive reboots and hold real storage and backups.
 
@@ -93,7 +93,7 @@ A preview is the full tier from [ADR-0600](0600-local-development-loop.md), brou
 
 | Concern | Decision |
 | --- | --- |
-| Trigger | A label on the pull request. Bring-up costs minutes of runner time, so it is opt-in per PR, not per push, per [ADR-0601](0601-testing-strategy.md) |
+| Trigger | A label on the pull request. The cluster setup costs minutes of runner time, so it is opt-in per PR, not per push, per [ADR-0601](0601-testing-strategy.md) |
 | Configuration | the same charts and the same `local` values overlay as the full tier, with images from the PR's build |
 | Source | `refs/pull/<n>/head`, which the forge keeps in this repository for every pull request. A fork's branch is not in this repository, so a preview never syncs a branch name |
 | Identity | the committed deterministic test identities, never a copy of the data of any deployed environment |
@@ -145,7 +145,7 @@ The implementation differs because of production's defining property: it reaches
 
 ### Negative and Risks
 
-- **The inner loop's stand-ins are a sanctioned parity gap.** The gap is limited to the implementation behind an unchanged wire contract. It is a list, not an argument, and it never extends to the full tier.
+- **The inner loop's fakes are a sanctioned parity gap.** The gap is limited to the implementation behind an unchanged wire contract. It is a list, not an argument, and it never extends to the full tier.
 - **The full tier is the last tier before a deployed environment.** CI and the preview share its configuration, so nothing examines a divergence carried there. This is why distribution parity starts at the full tier and not one tier higher.
 - **A single local node is not a production topology.** The shapes of saturation carry over. The absolute ceilings do not, per [ADR-0601](0601-testing-strategy.md).
 - **Non-prod backups are not recovery guarantees.** This ADR states it so that nobody mistakes the in-cluster convenience for one.

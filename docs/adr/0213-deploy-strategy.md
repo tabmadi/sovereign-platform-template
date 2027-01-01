@@ -106,7 +106,7 @@ A version that is ready but wrong reaches every pod. The error-budget burn rules
 | Field | Value |
 | --- | --- |
 | **Trigger** | A postmortem names a release as the cause of an error-budget burn, and the service serves at least 200 requests per minute in prod. Below that rate, a 10 percent canary step sees too few requests in a five-minute analysis to decide |
-| **Seam** | Yes. An Argo Rollouts `Rollout` references the existing server `Deployment` through `workloadRef`, and Traefik splits traffic through a `TraefikService` beside the existing `IngressRoute`. The chart structure does not change |
+| **Extension point** | Yes. An Argo Rollouts `Rollout` references the existing server `Deployment` through `workloadRef`, and Traefik splits traffic through a `TraefikService` beside the existing `IngressRoute`. The chart structure does not change |
 | **Cost if adopted late** | Until then, a ready but wrong version reaches all users, and detection waits on the burn alert. The delay saves one controller and one analysis template per service |
 
 Adoption brings Argo Rollouts, never Flagger. Only prod runs the analysis. Dev and staging run the same `Rollout` with steps and no analysis, so the mechanism stays the same in every environment.
@@ -118,7 +118,7 @@ Adoption brings Argo Rollouts, never Flagger. Only prod runs the analysis. Dev a
 - A routine release refuses no request, with no new component.
 - A version that fails readiness never takes traffic, so the most common bad release needs no human to protect users.
 - Rollback stays one git revert, and Argo CD stays the only actor on the cluster.
-- The canary path has a seam, so adoption changes configuration and adds a controller, not a chart redesign.
+- The canary path has an extension point, so adoption changes configuration and adds a controller, not a chart redesign.
 
 ### Negative and Risks
 

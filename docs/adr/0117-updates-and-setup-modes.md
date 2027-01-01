@@ -6,7 +6,7 @@
 
 ## Context
 
-[ADR-0102](0102-dependency-updates.md) decides that Renovate proposes every update and the CI gate decides. This platform has more pins than a small repo, and two of its facts change how Renovate runs:
+[ADR-0102](0102-dependency-updates.md) decides that Renovate proposes every update and the [quality gate](https://glossary.istqb.org/en_US/term/quality-gate) decides. This platform has more pins than a small repo, and two of its facts change how Renovate runs:
 
 - The forge can be Forgejo, per [ADR-0116](0116-forge-and-pipelines.md). The hosted Renovate app serves only some forges.
 - Three positions depend on pins that move on a fixed cadence:
@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | Digest-pinned production images | a digest is refreshed when its tag is rebuilt. If not, production runs a base image that nobody patches | [ADR-0113](0113-supply-chain-security.md) |
 | Floating tags rejected everywhere | an upgrade is an explicit, reviewed act that someone performs | [ADR-0111](0111-monorepo.md) |
-| Trivy as a merge gate | a CVE with an available fix produces a bump, not a gate that stays red | [ADR-0113](0113-supply-chain-security.md) |
+| Trivy as a quality gate | a CVE with an available fix produces a bump, not a gate that stays red | [ADR-0113](0113-supply-chain-security.md) |
 
 Some files also fit one setup of a project and not another. The permissions blocks of a workflow fit GitHub, and Forgejo ignores them with a warning. The hypervisor scripts fit a project that runs its own hardware.
 
@@ -65,7 +65,7 @@ The `renovate` workflow runs `just ci-renovate` each day as the `ci` machine use
 | Major versions, any ecosystem | one PR each, alone | when a person ticks it on the dashboard, because a major is a decision |
 | Container base images and platform chart images | one PR for the images and one PR for the charts, minor and patch together, tag and digest together | weekly |
 | Pins that add a digest or a full version to a reference without one | one PR for every pin | weekly |
-| The local stand-ins of `infra/local/`, which no environment deploys | one PR | weekly |
+| The local-only manifests of `infra/local/`, which no environment deploys | one PR | weekly |
 | Anything with a fixed CVE that Trivy gates on | one PR each, outside the batch | the next daily run |
 
 After each upgrade, Renovate runs `just deps-sync`, which runs `just playwright-sync`, `just bun-nix`, `just nix-hashes`, and `just helm-vendor`. `@playwright/test` follows the `playwright-driver` of nixpkgs, per [ADR-0601](0601-testing-strategy.md), so Renovate does not update it alone. So `bun.nix` and the two fixed-output hashes of `flake.nix` follow `bun.lock`, `go.sum`, and each `Chart.lock` in the same pull request.

@@ -73,7 +73,7 @@ Sources:
 | Review record | pull requests on the forge. Branch protection and required checks are configuration in the repository, per principle 1 of [ADR-0000](0000-foundations.md) |
 | Registry | **not** the package registry of the forge. [ADR-0113](0113-supply-chain-security.md#image-registry) decides it separately |
 
-**Workflow YAML is a portable subset.** Its steps are `actions/checkout`, the own composite setup action of the repository, which installs Nix, and `just` recipes in the dev shell. That subset runs on Forgejo Actions and on the provider-hosted workflows in `.github/workflows/`. This makes the forge cheap to leave in either direction. The one exception is `check.yml`, the CI gate that every template copies unchanged. It installs Nix with its own step and runs on `ubuntu-latest`.
+**Workflow YAML is a portable subset.** Its steps are `actions/checkout`, the own composite setup action of the repository, which installs Nix, and `just` recipes in the dev shell. That subset runs on Forgejo Actions and on the provider-hosted workflows in `.github/workflows/`. This makes the forge cheap to leave in either direction. The one exception is `check.yml`, the [quality gate](https://glossary.istqb.org/en_US/term/quality-gate) that every template copies unchanged. It installs Nix with its own step and runs on `ubuntu-latest`.
 
 **A runner gives an ubuntu job a machine, not a container.** Every platform workflow runs on `ubuntu-26.04`, and `check.yml` runs on `ubuntu-latest`. The runner offers both labels, and each one names the machine itself. The portable subset assumes what a provider-hosted job gets: a host with Docker, whose loopback and filesystem the job owns. A job that starts kind publishes its API and a registry on loopback, and bind-mounts its checkout. Inside a job container, neither the loopback nor the filesystem belongs to the host. So a Forgejo runner executes jobs on a dedicated machine that holds nothing else. It never uses a workload-cluster node, because a job controls the Docker of that machine, which is root on it. A machine that runs two jobs at once has one registry port and one set of edge ports. So in CI, `cluster-up` waits while another job holds them, and `cluster-down` removes only its own.
 
@@ -86,7 +86,7 @@ A new project needs CI from its first commit. At that point, no cluster exists t
 | Field | Value |
 | --- | --- |
 | **Trigger** | the platform cluster serves its first environment |
-| **Seam** | ✓ the thin-YAML rule above. A move re-targets the same recipes, and does not rewrite pipeline logic |
+| **Extension point** | ✓ the thin-YAML rule above. A move re-targets the same recipes, and does not rewrite pipeline logic |
 | **Cost if adopted late** | the pipeline migration is flat, because the thin-YAML rule makes it a re-target, not a rewrite. **The review record is not flat.** Pull requests, review comments, and issues are native to the forge and do not travel with a `git push`. So that body grows for as long as the decision waits. Until the move lands, sovereignty is also only asserted, not held |
 
 ### Signing identity

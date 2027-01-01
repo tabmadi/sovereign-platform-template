@@ -71,7 +71,7 @@ Sources:
 | Default receivers | **email** through [ADR-0307](0307-outbound-email.md), a **generic webhook** receiver, and a separate **heartbeat** receiver for the Watchdog. Both webhooks ship wired to nothing |
 | Severity | every rule carries `severity: page` or `severity: ticket`. `page` routes to the webhook, and `ticket` routes to email. A match by name routes the Watchdog before both |
 | Inhibition | a firing `page` suppresses the `ticket` alerts with the same `service_name`. Someone already handles the symptom, and the tickets that explain it wait until it resolves. A `page` with no `service_name` suppresses nothing |
-| Escalation | **not shipped.** The webhook receiver is the seam where a paging service attaches |
+| Escalation | **not shipped.** The webhook receiver is the extension point where a paging service attaches |
 | Silences | a maintenance window is a committed silence, not a click in the Alertmanager UI, per principle 1 |
 
 **`severity: page` is a claim about a human.** A rule carries it only when a person must act within minutes. Every other rule is `ticket`. Without that discipline the routing tree is decoration. A receiver that fires often at night is muted by its recipient.
@@ -82,15 +82,15 @@ The test for the severity is [Google SRE's symptom rule](https://sre.google/sre-
 
 **What this routing supports limits the objective a project states.** Escalation is absent, so out-of-hours detection is next-working-day, per [`docs/reference/detection-latency.md`](../reference/detection-latency.md). A tighter availability objective is not an alerting gap. It is a claim the platform cannot honour, and the trigger below is its price.
 
-### On-call rotation is deferred, with the seam built
+### On-call rotation is deferred, with the extension point built
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | the platform commits to a response-time obligation outside working hours. This is an availability target with consequences, or the first paying customer contract that names one |
-| **Seam** | Alertmanager's webhook receiver. A paging service attaches with a receiver URL and a credential. Alert rules, severities, and the routing tree do not change |
+| **Extension point** | Alertmanager's webhook receiver. A paging service attaches with a receiver URL and a credential. Alert rules, severities, and the routing tree do not change |
 | **Cost if adopted late** | overnight incidents are found in the morning. The rules already have the split between `page` and `ticket`, so nothing is authored again when the pager arrives |
 
-This is a **deferral, not a bet**. The seam exists, and it is the receiver interface that every paging vendor implements.
+This is a **deferral, not a bet**. The extension point exists, and it is the receiver interface that every paging vendor implements.
 
 ### What would change this decision
 

@@ -34,7 +34,7 @@ The shared toolchain is 0100 to 0105. This repo adds its own toolchain from 0110
 | --- | --- | --- |
 | [0100](0100-toolchain.md) | Toolchain | Nix with flakes pins every tool and runs every check, through tabkit |
 | [0101](0101-source-control-and-ci.md) | Source Control and CI | Git hooks and the Actions runner of the forge run `just ci`, cocogitto checks every title, gitleaks blocks secrets, and two files hold the labels |
-| [0102](0102-dependency-updates.md) | Dependency Updates | Renovate proposes every update, and the CI gate decides |
+| [0102](0102-dependency-updates.md) | Dependency Updates | Renovate proposes every update, and the quality gate decides |
 | [0103](0103-tasks.md) | Tasks | `just` runs every task, and the six recipe names are a contract |
 | [0104](0104-formatters-and-linters.md) | Formatters and Linters | One formatter for each file type, each with a check, and every tool config in `.config/` |
 | [0105](0105-editor.md) | Editor | Zed with committed project settings, and no check depends on an editor |

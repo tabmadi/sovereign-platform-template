@@ -56,7 +56,7 @@ This store holds backups that an operator credential can reach. So driver 2 make
 | Option | 3 One component everywhere | 2 Object Lock | Storage cost | Operator UI | Verdict |
 | --- | --- | --- | --- | --- | --- |
 | **SeaweedFS** | **yes.** `weed mini` is the whole store in one process for local and dev. Production runs master, volume, filer, and S3 off-cluster, from the same binary | **yes.** Versioning with GOVERNANCE and COMPLIANCE retention | erasure coding on warm data, about 1.4 times | master, filer, and admin UIs, started by the same command | **Chosen.** It is the only option that meets driver 3 and driver 2 together *(reasoned)* |
-| Garage | yes. A single binary in both | **no, and it cannot get it.** Object Lock requires versioning, and Garage does not implement versioning | replication only, **3 times** | none first-party. A CLI and an HTTP admin API | The best fit and the lightest to operate. Without Object Lock, it is a **bet, not a deferral**. There is no seam, and a later adoption is an object-store migration that moves every byte |
+| Garage | yes. A single binary in both | **no, and it cannot get it.** Object Lock requires versioning, and Garage does not implement versioning | replication only, **3 times** | none first-party. A CLI and an HTTP admin API | The best fit and the lightest to operate. Without Object Lock, it is a **bet, not a deferral**. There is no extension point, and a later adoption is an object-store migration that moves every byte |
 | Ceph RGW | **no.** It cannot run in the local loop in any configuration | yes, the most complete | erasure coding, tunable | Ceph Dashboard, the strongest here | Driver 3 removes it. It stays the right answer for an organisation that **already operates Ceph**. There, the extra cost is a pool and a gateway, not a second distributed system |
 | MinIO | yes | yes | erasure coding | removed from the community edition in 2025 | The incumbent, and **no longer maintained**. The repository was archived in April 2026. Distribution is source-only, and the maintained build is an AIStor binary under a proprietary licence. The risk is abandonment, not novelty. [ADR-0502](0502-alerting-and-on-call.md) records the same failure for Grafana OnCall |
 | RustFS | yes | young | not assessed | a console | Principle 4 puts object storage in the conservative class, and this slot is the data plane |
@@ -101,12 +101,12 @@ The bound is short, because the window equals the backup retention and is not lo
 
 Loki, Tempo, CNPG backups, and Pyroscope write to the bucket. Prometheus keeps a local TSDB and needs no bucket. Its Mimir swap at Scale does need one, per [ADR-0500](0500-observability.md).
 
-### The storage-scale trigger is a bet, not a seam
+### The storage-scale trigger is a bet, not an extension point
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | A Postgres restore rehearsal takes longer than half the RTO |
-| **Seam** | ⚠ **none.** [Longhorn on Talos](https://longhorn.io/docs/latest/advanced-resources/os-distro-specific/talos-linux-support/) needs system extensions, a `/var/mnt` data path, and a separate disk. Its adoption rebuilds the installer image and reprovisions every node |
+| **Extension point** | ⚠ **none.** [Longhorn on Talos](https://longhorn.io/docs/latest/advanced-resources/os-distro-specific/talos-linux-support/) needs system extensions, a `/var/mnt` data path, and a separate disk. Its adoption rebuilds the installer image and reprovisions every node |
 | **Cost if adopted late** | Every existing volume migrates per workload while the schematic changes under it. That is two migrations at once, not one |
 
 The trigger is recovery time, not capacity. A local-path volume dies with its node. It comes back only through a restore from the archive, and the restore time grows with the data. The RTO in [ADR-0200](0200-cluster-topology.md) is 30 minutes. When a restore takes more than half of it, the loss of one node breaks the objective, and a replicated volume is the fix. The rehearsals in `docs/guide/disaster-recovery.md` record that time. Disk use is not a trigger. Longhorn keeps two or three replicas of every volume, so it needs more disk, not less. The capacity alerts cover a node that fills up.

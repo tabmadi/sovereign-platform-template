@@ -56,7 +56,7 @@ One question sets a tool's tier: **what does its removal cost, and what does it 
 | **2: substitutable** | weeks | one interface, one chart, or the output of one generator | a short comparison table in the owning ADR, with the decisive question and the options that answered it differently, and a register row |
 | **3: library** | days | code inside one package or one build step | a register row that names what the tool was picked over |
 
-**The tier is a property of the seam, not of the component's size.** PostgreSQL is Tier 1 because the data is in it. Argo CD is Tier 1 because the reconciliation of every environment runs through it. `zod` is Tier 3 because its replacement is a mechanical edit inside the packages that import it, however many there are.
+**The tier is a property of the integration point, not of the component's size.** PostgreSQL is Tier 1 because the data is in it. Argo CD is Tier 1 because the reconciliation of every environment runs through it. `zod` is Tier 3 because its replacement is a mechanical edit inside the packages that import it, however many there are.
 
 **A Tier 1 tool names its runner-up.** The runner-up is the fallback that principle 4 of [ADR-0000](0000-foundations.md) requires of every young component. With a runner-up, a novel choice is a deferral and not a bet. A Tier 1 table can disqualify all its losing options on a hard constraint. It then has no runner-up, and it states this.
 

@@ -8,10 +8,10 @@ The Core floor is **a position on a path, not the start of one.** A project can 
 
 | Move | What changes | What is kept | Where it lives |
 | --- | --- | --- | --- |
-| **Defer a capability** | the function is absent | the seam that lets it return as a chart | Band 1, below |
+| **Defer a capability** | the function is absent | the extension point that lets it return as a chart | Band 1, below |
 | **Give up the operator** | someone else runs it. Axis B moves down | the whole capability | Band 2, below |
 | **Give up the capability** | the function goes, and its absence shapes the application | nothing. This is a bet | Band 3, below |
-| **Defer scale** | the thin variant runs until a measured signal appears | the seam to the heavier variant | [`operational-surface.md`](operational-surface.md), *Scale* |
+| **Defer scale** | the thin variant runs until a measured signal appears | the extension point to the heavier variant | [`operational-surface.md`](operational-surface.md), *Scale* |
 
 Only the first three moves reduce the floor. The fourth is the growth direction. It lives in the inventory, next to the components it applies to. But it obeys the same rule as the other three. The Scale table in [`operational-surface.md`](operational-surface.md) records the **cost to reverse** for each row. A swap that is cheap to adopt is not always cheap to leave.
 
@@ -19,7 +19,7 @@ Only the first three moves reduce the floor. The fourth is the growth direction.
 
 The first idea is to rank by savings and drop the heaviest component first. That is wrong here. The cost to reverse does not follow the cost to run. A reduction taken in the wrong order costs twice.
 
-> **A removal with a seam is a deferral. A removal without a seam is a bet.**
+> **A removal with an extension point is a deferral. A removal without an extension point is a bet.**
 
 This is the Scale-tier rule of [`operational-surface.md`](operational-surface.md), read backwards. It gives the order:
 
@@ -31,7 +31,7 @@ Every row below has a **restore trigger**: the observable condition that brings 
 
 ## Band 1: deferrals below the floor
 
-The seam exists. You remove each row by not deploying a chart, and you restore it by deploying the chart. Application code does not change in either direction. So these rows are safe to take first, and safe to take all of.
+The extension point exists. You remove each row by not deploying a chart, and you restore it by deploying the chart. Application code does not change in either direction. So these rows are safe to take first, and safe to take all of.
 
 | Removed | What covers the concern instead | Restore trigger | Cost to reverse |
 | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Reversal is a migration for each component in either direction. So choose each r
 
 ## Band 3: giving up the capability
 
-These rows are **bets**. There is no seam. Without the component, the application is written differently. To restore the component later, you change code that was shaped by its absence. Each row states what the bet is.
+These rows are **bets**. There is no extension point. Without the component, the application is written differently. To restore the component later, you change code that was shaped by its absence. Each row states what the bet is.
 
 | Removed | What the application does instead | Cost if the bet is wrong | Cost to reverse |
 | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ These are the reverse of a reduction. The platform holds each position at a chos
 
 ## Growing back
 
-Every restore trigger above points up. The same seam mechanism continues past the floor into the **Scale** tier of [`operational-surface.md`](operational-surface.md). There, each row has a trigger to adopt and a cost to reverse, in the same shape as here.
+Every restore trigger above points up. The same extension point mechanism continues past the floor into the **Scale** tier of [`operational-surface.md`](operational-surface.md). There, each row has a trigger to adopt and a cost to reverse, in the same shape as here.
 
 **Not every rung of the ladder is equally reversible.** The difference does not follow the direction of travel:
 
@@ -172,7 +172,7 @@ A project records every reduction in its own repository, next to the restore tri
 
 | Band | Recorded as | Why that weight |
 | --- | --- | --- |
-| **1: deferral** | a values change, and a row in the project's own register of what is deferred and what would restore it | The seam does not change, and every ADR stays true. The chart is off, and the record is the trigger |
+| **1: deferral** | a values change, and a row in the project's own register of what is deferred and what would restore it | The extension point does not change, and every ADR stays true. The chart is off, and the record is the trigger |
 | **2: managed swap** | a values change, and an amendment to the *Rules* of the owning ADR that names the managed operator | The capability does not change, but the operator does. The ADR states who runs it, so the ADR stops being true. It needs an amendment, not a new document |
 | **3: capability concession** | an ADR of its own that states the new position on the axes and explicitly supersedes the affected decisions | The absence shapes the application. That is a different system, and it needs the argument written down |
 

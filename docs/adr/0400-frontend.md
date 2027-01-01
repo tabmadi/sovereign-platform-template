@@ -299,7 +299,7 @@ This section wires the browser side of [ADR-0500](0500-observability.md).
 
 ### Deferred capabilities
 
-| Capability | Trigger | Seam | Cost if adopted late |
+| Capability | Trigger | Extension point | Cost if adopted late |
 | --- | --- | --- | --- |
 | A concrete feature-flag backend | a change must reach some users before others | ✓ application code already calls flags through the OpenFeature API against a noop provider. So only the provider changes | nothing important. That is why the noop provider is wired on day one, and the API is not added later |
 | Storybook and a hosted visual review UI | someone who does not run the app edits a component, or a visual regression reaches `master` twice | ⚠ **a bet.** Both use the same committed components, but that is an input format, not a slot. Nothing renders a component in isolation now. So adopting Storybook means writing the stories, not turning on a path | the component set has grown to the size where the kitchen-sink route stops working. Every story is then written at once, against components never designed to render alone |

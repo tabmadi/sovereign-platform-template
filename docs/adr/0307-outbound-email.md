@@ -87,7 +87,7 @@ Sources:
 | Local and non-prod | **Mailpit** as a sink. It has no outbound delivery path. So the never-deliver rule of non-production is a property of the component, not a setting on it. Its viewer is an ops origin, per [ADR-0304](0304-identity-and-authorization.md), gated on the same operator session as every other one |
 | Delivery observability | every service send is a Temporal activity or an outbox row. So a submission failure is a failed activity with a retry history. Kratos submits its own mail, and its courier retries it. Rejections after submission arrive as DMARC aggregate reports. The logs of the agent are scraped like the logs of any other component, per [ADR-0500](0500-observability.md). The signal that matters is the completion rate of the identity flow. A verification mail that never lands shows up as a drop there, before a support ticket |
 
-**Every sender speaks SMTP.** This single rule makes the exit below a configuration change. No service imports a provider client, so the relay target is a host, a port, and a credential. Parity also holds here, per [ADR-0205](0205-environment-parity.md). The submission seam is identical in every environment. Only deliverability differs, and it has no local equivalent.
+**Every sender speaks SMTP.** This single rule makes the exit below a configuration change. No service imports a provider client, so the relay target is a host, a port, and a credential. Parity also holds here, per [ADR-0205](0205-environment-parity.md). The submission extension point is identical in every environment. Only deliverability differs, and it has no local equivalent.
 
 ### Platform mail and human mail are never the same sender
 
@@ -111,12 +111,12 @@ A shared egress IP or signing domain loses the whole reputation argument. Some d
 
 ### The exit is pre-built, not deferred
 
-[ADR-0000](0000-foundations.md) ranks this component first to concede. So the seam exists on day one, and nobody designs it under pressure.
+[ADR-0000](0000-foundations.md) ranks this component first to concede. So the extension point exists on day one, and nobody designs it under pressure.
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | one of two events. The first is a sustained delivery-failure or complaint rate against a major receiver that DMARC alignment and IP warmup do not resolve. The second is a listing on a mainstream blocklist that is not cleared within one business day |
-| **Seam** | ✓ the relay host, port, and credential are values-file fields. A switch to a managed provider changes those three and the SPF record. No code changes |
+| **Extension point** | ✓ the relay host, port, and credential are values-file fields. A switch to a managed provider changes those three and the SPF record. No code changes |
 | **Cost if adopted late** | a population of locked-out users and support load while the reputation is rebuilt. This is why the trigger is a measured rate, not a judgement call |
 
 ## Consequences

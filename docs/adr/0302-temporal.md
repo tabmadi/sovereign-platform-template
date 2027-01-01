@@ -177,10 +177,10 @@ This is the last row of the table plus the second row. For the executions this p
 | Field | Value |
 | --- | --- |
 | **Trigger** | a workflow's wall-clock must exceed a deploy cycle, which is the first entry in `docs/reference/long-running-workflows.md`. Or a non-determinism failure reaches production twice |
-| **Seam** | ✓ the worker is one template of the service chart. Adoption installs the controller and renders a `WorkerDeployment` in place of the `Deployment`. Workflow code does not change, because Pinned executions need no patching |
+| **Extension point** | ✓ the worker is one template of the service chart. Adoption installs the controller and renders a `WorkerDeployment` in place of the `Deployment`. Workflow code does not change, because Pinned executions need no patching |
 | **Cost if adopted late** | the `GetVersion` branches written before adoption stay until no event history references them. The wall-clock rule bounds this: a history that no longer exists cannot pin a branch |
 
-This is a **deferral, not a bet.** The seam is one template, and the versioning APIs belong to the server, whether or not anything drives them.
+This is a **deferral, not a bet.** The extension point is one template, and the versioning APIs belong to the server, whether or not anything drives them.
 
 ### What adopting versioning brings with it
 
@@ -213,7 +213,7 @@ This takes [12-Factor IX](https://12factor.net/disposability) further than the f
 | Field | Value |
 | --- | --- |
 | **Trigger** | one event has three or more independent consumers that the producer must not know. Or a consumer needs to replay an event stream from a time when it was not running |
-| **Seam** | ⚠ **a bet.** Cross-service notification is point-to-point: an HTTP call or a signal that names its target. So adopting a bus rewrites the producers, not only the transport. Nothing here publishes to a topic that a broker could take over |
+| **Extension point** | ⚠ **a bet.** Cross-service notification is point-to-point: an HTTP call or a signal that names its target. So adopting a bus rewrites the producers, not only the transport. Nothing here publishes to a topic that a broker could take over |
 | **Cost if adopted late** | every producer already names its consumers. The fan-out is then coded into N call sites, and each one must be found and inverted |
 
 ### Operational shape

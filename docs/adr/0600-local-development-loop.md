@@ -43,7 +43,7 @@ The full platform serves all three, but the platform dominates its footprint, an
 | Option | 3 Cost | Parity of the auth stack and the edge | Verdict |
 | --- | --- | --- | --- |
 | **Host processes from the flake** | no Docker and no cluster. A warm start takes seconds | the same binaries, on configuration rendered from the charts | **Chosen** *(measured)* |
-| A kind cluster with stand-ins | a second cluster, image pulls, and minutes to start | the same charts | Rejected. The full tier and CI enforce NetworkPolicy already |
+| A kind cluster with [fakes](https://martinfowler.com/bliki/TestDouble.html) | a second cluster, image pulls, and minutes to start | the same charts | Rejected. The full tier and CI enforce NetworkPolicy already |
 | devenv | a second module system beside the flake | the same as the first option | Rejected on driver 5 |
 | A NixOS VM or container | a VM, and units written here for Kratos and Oathkeeper | the same binaries | Rejected. It adds a machine and gains nothing for a page |
 | One cluster, with the heavy charts off | a cluster and the real operators | the same charts | Rejected. It makes the full tier a profile |
@@ -69,7 +69,7 @@ Conformance makes a chart apply. It does not make the cluster behave the same. A
 | k3d | all four layers | Equal on create and destroy, and heavier at idle *(measured)* |
 | minikube | the datapath, the edge, and an addon layer | The heaviest cluster, and its addons are a second configuration source |
 | Docker Desktop or Orbstack | the datapath and the edge, managed by the vendor | No control of the cluster lifecycle |
-| Two distributions, one for each tier | not applicable | **Rejected on its operating cost.** Every seam between the two caused its own defect |
+| Two distributions, one for each tier | not applicable | **Rejected on its operating cost.** Every difference between the two caused its own defect |
 
 The full tier is one node. A single etcd member still serves watch, MVCC, compaction, and compare-and-swap, so the operators see the semantics of production. The loss is the datapath between nodes: Service routing between nodes and WireGuard encryption first run in a deployed environment. Storage comes from kind's `local-path` provisioner, the same software that the `local-path` chart installs where Talos ships none, per [ADR-0207](0207-cluster-storage.md).
 
@@ -114,7 +114,7 @@ The inner loop runs a service natively, so live file sync into a container solve
 | **Inner loop** | `just up`, plus a service's own tasks | host processes under process-compose | **interface**. The auth stack and the edge run production's configuration | daily coding, UI work |
 | **Full platform** | `just cluster-up` | one kind node | **implementation**. The real charts at one replica, through Argo CD | e2e per [ADR-0601](0601-testing-strategy.md), pre-merge validation, CI, PR previews |
 
-**The inner loop has no second system definition.** `tabkit-ops native` renders the charts with `helm template` and the values files of the local ApplicationSets. It takes the Kratos and Oathkeeper configuration, the access rules, and the OpenFGA seed from the rendered objects. It rewrites only addresses, ports, and file paths. Each committed `IngressRoute` becomes a router of the inner loop's edge, and each `Middleware` is copied unchanged. Stand-ins honour the same wire contract: Postgres, `temporal server start-dev`, and in-memory OpenFGA.
+**The inner loop has no second system definition.** `tabkit-ops native` renders the charts with `helm template` and the values files of the local ApplicationSets. It takes the Kratos and Oathkeeper configuration, the access rules, and the OpenFGA seed from the rendered objects. It rewrites only addresses, ports, and file paths. Each committed `IngressRoute` becomes a router of the inner loop's edge, and each `Middleware` is copied unchanged. Fakes honour the same wire contract: Postgres, `temporal server start-dev`, and in-memory OpenFGA.
 
 The inner loop does not show NetworkPolicy, the Cilium datapath, operators, sync order, or chart wiring. The full tier shows them, and it is the configuration that CI and PR previews use. Only one tier serves at a time, because both bind the edge port 8443. One mkcert CA per machine signs both tiers.
 

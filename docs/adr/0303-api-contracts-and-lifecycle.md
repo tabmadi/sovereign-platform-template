@@ -289,7 +289,7 @@ Each change knows only the date before it. A caller two dates behind gets two st
 | Field | Value |
 | --- | --- |
 | **Trigger** | the first breaking change to a `public` operation |
-| **Seam** | ✓ every caller already sends its date, so the layer only reads it. Handlers produce only the latest shape |
+| **Extension point** | ✓ every caller already sends its date, so the layer only reads it. Handlers produce only the latest shape |
 | **Cost if adopted late** | none on the wire: every caller is pinned from its first call |
 
 ### Public docs

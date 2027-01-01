@@ -87,7 +87,7 @@ Sources:
 
 | Option | 6 Runtime added | Scenario artefact | 7 Metrics path | Verdict |
 | --- | --- | --- | --- | --- |
-| **k6, from Grafana** | none. A single static Go binary with an embedded JS engine, Sobek | committed JS files | built-in OTLP output | **Chosen.** Thresholds set the exit code, so a run is a CI gate with no wrapper *(documented)* |
+| **k6, from Grafana** | none. A single static Go binary with an embedded JS engine, Sobek | committed JS files | built-in OTLP output | **Chosen.** Thresholds set the exit code, so a run is a [quality gate](https://glossary.istqb.org/en_US/term/quality-gate) with no wrapper *(documented)* |
 | Locust | Python: a third toolchain, a pip tree, and an image | committed Python | its own store, which needs an exporter sidecar | Fails drivers 6 and 7 |
 | Gatling | JVM, with a Scala or Java DSL | committed DSL | an HTML report, which is a second, offline results plane | The strongest reporting in the field, rejected on drivers 6 and 7 |
 | JMeter | JVM | **an XML blob written in a GUI** | its own | A reviewer sees a blob. This works against config-as-code, per principle 1 of [ADR-0000](0000-foundations.md) |
@@ -177,7 +177,7 @@ Each check makes four choices, each on its own. The terms are standard, and no s
 | pipeline stage | on the laptop, the commit stage, an acceptance stage, or nightly | the cadence below |
 | [test environment](https://glossary.istqb.org/en_US/term/test-environment) | the laptop, a shared runner, or a dedicated machine | [ADR-0116](0116-forge-and-pipelines.md) |
 
-A [quality gate](https://glossary.istqb.org/en_US/term/quality-gate) that takes the most expensive option of all four runs too rarely to help. A gate that takes the cheapest option of all four catches little. So each suite below makes each choice for its own job.
+A quality gate that takes the most expensive option of all four runs too rarely to help. A gate that takes the cheapest option of all four catches little. So each suite below makes each choice for its own job.
 
 ### Load is a fourth concern, not a fifth layer
 
@@ -235,7 +235,7 @@ The **`load-test` dashboard** compares k6 throughput, latency percentiles, and e
 
 The default runner is k6 on the developer or CI machine, aimed at the edge. It adds nothing to the cluster. The generator competes with the node for host CPU. So **local numbers are a regression signal and a saturation-shape signal, never an absolute capacity figure**.
 
-**Scale swap:** `k6-operator`, which generates load from several pods inside the cluster. **Trigger:** k6 reports `dropped_iterations` above 0 at the target rate, or absolute capacity figures are needed. **Seam:** the scenarios stay the same. Only the place where the VUs run changes.
+**Deferred:** `k6-operator`, which generates load from several pods inside the cluster. **Trigger:** k6 reports `dropped_iterations` above 0 at the target rate, or absolute capacity figures are needed. **Extension point:** the scenarios stay the same. Only the place where the VUs run changes.
 
 ### Cadence
 
@@ -291,9 +291,9 @@ Load runs generate real data. A checkout run creates real orders and Temporal ex
 
 ### Visual baselines
 
-The CI gate diffs committed, accepted snapshots against the baselines in `test/e2e/visual/`. An intended UI change updates the baseline in the same PR. **The committed baselines are the only visual record.** Design happens in the repository, so no external file exists to diff against, per [ADR-0400](0400-frontend.md) and [ADR-0701](0701-product-design-and-discovery.md). A baseline proves that nothing moved by accident. Whether an intended change is an improvement is a human judgement, made on the PR.
+The quality gate diffs committed, accepted snapshots against the baselines in `test/e2e/visual/`. An intended UI change updates the baseline in the same PR. **The committed baselines are the only visual record.** Design happens in the repository, so no external file exists to diff against, per [ADR-0400](0400-frontend.md) and [ADR-0701](0701-product-design-and-discovery.md). A baseline proves that nothing moved by accident. Whether an intended change is an improvement is a human judgement, made on the PR.
 
-**Deferred:** component-isolation tooling, Storybook, and a hosted review UI, Argos. **Trigger:** the built-in baseline diffing stops scaling. **Seam:** both use the same committed baselines, so their adoption only adds to the setup.
+**Deferred:** component-isolation tooling, Storybook, and a hosted review UI, Argos. **Trigger:** the built-in baseline diffing stops scaling. **Extension point:** both use the same committed baselines, so their adoption only adds to the setup.
 
 ## Consequences
 
@@ -312,7 +312,7 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - **Operator-dashboard e2e runs only in the nightly suite.** So platform-contract regressions appear within 24h.
 - **The acceptance test is also the bottleneck.** The verdict sits at the slowest layer, which has the most flaky results. A broken top layer blocks the signal completely. Preflight finds the cause, but it does not make the layer faster or more stable.
 - **Heavy SPA dashboards can give flaky results.** Playwright auto-wait and the preflight gate reduce this.
-- **Local load numbers are not capacity numbers.** Every report of results states this. The k6-operator swap resolves it when absolute figures are needed.
+- **Local load numbers are not capacity numbers.** Every report of results states this. The deferred k6-operator resolves it when absolute figures are needed.
 - **A single local node is not a production topology.** Saturation shapes transfer, but absolute ceilings do not. [ADR-0205](0205-environment-parity.md) states the same limit for the local tier.
 - **Scenario rot.** A scenario that drives `/api/orders` breaks when that contract changes, and it is not on the path for each PR. The label-gated `perf-smoke` and the nightly run reduce this.
 - **The load scenarios are JavaScript outside the Bun workspace.** They run on k6 alone, and `test/perf/` holds no package manifest, so no package manager reaches them.

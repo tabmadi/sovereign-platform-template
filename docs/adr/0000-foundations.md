@@ -108,7 +108,7 @@ A **hybrid** position is legitimate and common. It self-hosts the orchestrator a
 
 A system that has taken most of that list is no longer at A-high and B-maximal. The machinery here may then exceed its need.
 
-**A concession of the operator is not the only way to get smaller, and the three ways are not interchangeable.** A capability can also be *deferred*: it is removed while its seam stays, so it returns as a chart. It can also be *conceded outright*, which is a bet paid for in application code. [`docs/adoption-path.md`](../adoption-path.md) separates the three ways and orders them. It also states where a reduction stops being a smaller instance of this platform and becomes a different platform.
+**A concession of the operator is not the only way to get smaller, and the three ways are not interchangeable.** A capability can also be *deferred*: it is removed while its extension point stays, so it returns as a chart. It can also be *conceded outright*, which is a bet paid for in application code. [`docs/adoption-path.md`](../adoption-path.md) separates the three ways and orders them. It also states where a reduction stops being a smaller instance of this platform and becomes a different platform.
 
 ### What follows from the thesis
 
@@ -121,7 +121,7 @@ The principles below state the rest of what follows, because each one also decid
 
 The principles below decide everything else in this repo. Every later ADR is checked against them. When a decision violates a principle, the principle wins, or *this document* changes the principle. A principle is never waived silently.
 
-**The test for a place on this list:** a principle earns its place only if it has **rejected something we wanted**. A statement that cannot name a casualty is a virtue statement, not a criterion. It does not belong here.
+**The test for a place on this list:** a principle earns its place only if it has **rejected something we wanted**. A statement that cannot name a rejected alternative is a virtue statement, not a criterion. It does not belong here.
 
 Each principle is **anchored** to an external standard, or is marked **local** where no standard applies. The distinction decides how long a rule lasts. A borrowed criterion survives a new debate, and a house rule is debated again every year. A reader can tell which is which without asking.
 
@@ -250,10 +250,10 @@ Two rules look like principles, but they are not selection criteria. They govern
 | Field | Requirement |
 | --- | --- |
 | **Trigger** | An *observable* condition. `When we grow` is not a trigger. `When Prometheus exceeds its retention window` is a trigger |
-| **Seam** | Whether the slot for the thing already exists |
+| **Extension point** | Whether the slot for the thing already exists |
 | **Cost if adopted late** | What the delay buys, and what it risks |
 
-A deferral **with a seam** is additive: a later adoption changes configuration, not structure. A deferral **without a seam** is a *bet*, and the owning ADR labels it as one. The two look the same in a backlog and differ in a review.
+A deferral **with an extension point** is additive: a later adoption changes configuration, not structure. A deferral **without an extension point** is a *bet*, and the owning ADR labels it as one. The two look the same in a backlog and differ in a review.
 
 [`docs/operational-surface.md`](../operational-surface.md) holds the Core, Scale, and Opt-in tiers that this applies to, and records what is deferred.
 
@@ -303,8 +303,8 @@ This ADR borrows its framing and does not invent it. Where a decision here has a
 | Raymond, [*The Art of Unix Programming*](https://www.catb.org/esr/writings/taoup/html/), and McIlroy | The **Rule of Parsimony** and *do one thing well*, applied to the repository's own machinery in principles 2 and 5 |
 | Fowler, [*IntegrationDatabase*](https://martinfowler.com/bliki/IntegrationDatabase.html), *MonolithFirst*, *MicroservicePremium* | Service boundaries in principle 10, and the prerequisite bar for decomposition |
 | Ford, Parsons, and Kua, *Building Evolutionary Architectures* | **Fitness functions**. The Rules sections are designed to be executable, not advisory |
-| Poppendieck, *Lean Software Development* | The **last responsible moment**: deferral with a written trigger |
-| Feathers, *Working Effectively with Legacy Code* | **Seams** |
+| Poppendieck, *Lean Software Development* | The [**last responsible moment**](https://blog.codinghorror.com/the-last-responsible-moment/): deferral with a written trigger |
+| Feathers, *Working Effectively with Legacy Code* | [**Seams**](https://www.informit.com/articles/article.aspx?p=359417&seqNum=2): a place where behaviour changes without an edit in that place, such as the `Checker` seam. The set uses *seam* only in this sense |
 | Conway, 1968 | Boundaries track teams, not features, in force 2 of axis A |
 | Nygard, [*Documenting Architecture Decisions*](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions), 2011 | The ADR form itself: one decision per file. Nygard keeps an accepted ADR immutable and supersedes it. This set rewrites an ADR in place instead, per *Statuses* above. [MADR](https://adr.github.io/madr/) supplies the section set, per [ADR-0001](0001-documentation-conventions.md) |
 | [CNCF Platforms White Paper](https://tag-app-delivery.cncf.io/whitepapers/platforms/) | Platform as a product with users. It gives the capability framing behind the tiers in [`docs/operational-surface.md`](../operational-surface.md) |
@@ -324,7 +324,7 @@ This ADR borrows its framing and does not invent it. Where a decision here has a
 | VII: Port binding | none | not applicable: a Kubernetes `Service` owns it, and there is no decision to make |
 | VIII: Concurrency | [ADR-0204](0204-resource-management.md) | conforms, scoped: scale-out is opt-in on a measured signal, never a template default |
 | IX: Disposability | [ADR-0302](0302-temporal.md), [ADR-0204](0204-resource-management.md) | conforms, and the worker-drain rule cites it |
-| X: Dev-prod parity | principle 8 above, [ADR-0205](0205-environment-parity.md), [ADR-0600](0600-local-development-loop.md) | conforms, scoped: it anchors principle 8. Scale and inner-loop stand-ins may differ |
+| X: Dev-prod parity | principle 8 above, [ADR-0205](0205-environment-parity.md), [ADR-0600](0600-local-development-loop.md) | conforms, scoped: it anchors principle 8. Scale and inner-loop fakes may differ |
 | XI: Logs | [ADR-0500](0500-observability.md) | conforms: structured JSON to stdout, routed by the collector |
 | XII: Admin processes | [ADR-0300](0300-data.md), [ADR-0401](0401-internal-admin.md) | conforms, scoped: the same image and release, never a host shell |
 
@@ -361,9 +361,9 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 | **gate** | an *access gate*, such as the sign-in gate or the ops gate, per [ADR-0304](0304-identity-and-authorization.md) |
 
 - **Axis position**: the assumption that this platform's decisions rest on, set in *Thesis* above: **A high, B maximal, C high**.
-- **Seam**: a pre-built slot that a deferred capability drops into without restructuring. A deferral with a seam is additive. A deferral without one is a bet.
+- **Extension point**: a pre-built slot that a deferred capability drops into without restructuring, in the sense of [Eclipse](https://help.eclipse.org/latest/topic/org.eclipse.pde.doc.user/concepts/extension.htm). A deferral with an extension point is additive. A deferral without one is a bet. The set does not call this slot a seam, because Feathers' seam is a different idea, per *Prior art* above.
 - **Anchor**: the external standard that a principle rests on. A principle without one is marked **local**.
-- **Trigger**: the observable condition that makes a deferred capability due. A deferral states one, or it is indefinite.
+- **Trigger**: the observable condition that makes a deferred capability due. It marks the [last responsible moment](https://blog.codinghorror.com/the-last-responsible-moment/) of Lean software development. A deferral states one, or it is indefinite.
 - **Day one**: present in the first deployment, not deferred behind a trigger.
 - **Floor**: the guaranteed minimum. For the platform, it is the components that run before any service is added. For a library or a primitive, it is what it supplies before composition. A floor is not a target.
 - **Ceiling**: the point where an approach stops working. A ceiling is stated as a trigger, never as a limit that is quietly tolerated.
@@ -372,7 +372,9 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 - **Deciding fact**: a fact that the decision rests on. If the fact is removed, the decision changes. A fact that survives removal is context.
 - **First-class**: served by the default path, not by a special case beside it.
 - **Tier**: a *local tier*, the inner loop or the full tier, per [ADR-0600](0600-local-development-loop.md).
-- **Gate**: a *CI gate*, a check that a change must pass, per [ADR-0116](0116-forge-and-pipelines.md).
+- **Gate**: a [*quality gate*](https://glossary.istqb.org/en_US/term/quality-gate), a check that a change must pass, per [ADR-0116](0116-forge-and-pipelines.md).
+- **Fake**: a working implementation with a shortcut that makes it unfit for production, such as an in-memory store, in the sense of [Fowler's test doubles](https://martinfowler.com/bliki/TestDouble.html). The inner loop runs fakes behind the wire contract of the real component.
+- **Wire contract**: what a client of a component sees on the network: the protocol, the API, and the data format. Two implementations with one wire contract are one backing service to their clients.
 - **Hot path**: the per-request code path. Every request pays the cost added here.
 - **Blast radius**: what a failure or a compromise reaches before something stops it.
 - **A signal with no reader**: an output whose only value is that someone else consults it, produced where nobody does. It is cost without benefit. The test is to name the reader. A SemVer bump names a pinner, per [ADR-0112](0112-release-and-versioning.md). A keyless signature names a stranger who verifies without the cooperation of the signer, per [ADR-0113](0113-supply-chain-security.md). An abstraction layer names whoever must not read the manifests underneath. Where the named reader does not exist here, the signal is refused, and the escape hatch is the arrival of that reader.
@@ -385,7 +387,7 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 - **Generated client**: code under `libs/{go,ts}/sdks/<service>/` that is produced from the OpenAPI spec of a service. It is committed to the repo.
 - **Workflow** and **Activity**: Temporal terms, per ADR-0302.
 - **Authz-relevant mutation**: a state change that affects who can see or modify a resource, per ADR-0304.
-- **Affected**: in CI, the set of services and apps that the diff of a PR influences, per ADR-0111.
+- **Affected**: in CI, the set of services and apps that the diff of a PR influences, per ADR-0111. The word is [Nx's](https://nx.dev/docs/features/ci-features/affected). The general practice is [test impact analysis](https://learn.microsoft.com/en-us/azure/devops/pipelines/test/test-impact-analysis).
 - **Environment**: the shared term of [ADR-0001](0001-documentation-conventions.md). The deployed environments are `dev`, `staging`, and `prod`. Each one is a single cluster on day one, per ADR-0200.
 
 ## Consequences
@@ -399,7 +401,7 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 ### Negative and Risks
 
 - **Every later decision rests on the axis positions.** A system that sits much lower on axis A or B needs a new evaluation of several later ADRs. This risk is acknowledged and not mitigated. *Moving down axis B* above exists so that the new evaluation is guided, not improvised.
-- **The list is longer than most people hold in their head.** Two facts mitigate this. Most principles are anchored to standards that a reader may already know. Every principle names what it rejected, and a criterion with a casualty is easier to recall than an abstraction.
+- **The list is longer than most people hold in their head.** Two facts mitigate this. Most principles are anchored to standards that a reader may already know. Every principle names what it rejected, and a criterion with a rejected alternative is easier to recall than an abstraction.
 - Strong opinions reduce flexibility. A team that needs to deviate justifies the deviation in a new ADR.
 
 ## Rules
@@ -414,7 +416,7 @@ All ADRs use these terms consistently. If a term is ambiguous in a later ADR, th
 - Every young component carries a named fallback and an observable trigger in its owning ADR. A novel adoption without one is a bet, and is labelled as one.
 - An accepted ADR binds every service. A per-service deviation requires a new ADR.
 - A decision is unambiguous: no `or Y in some cases` without a measurable trigger.
-- Nothing is `temporary`. A solution is either committed or deferred behind a hard trigger. The deferral records the trigger, whether a **seam** exists, and the cost of a late adoption. A deferral without a seam is a **bet** and is labelled as one.
+- Nothing is `temporary`. A solution is either committed or deferred behind a hard trigger. The deferral records the trigger, whether an **extension point** exists, and the cost of a late adoption. A deferral without an extension point is a **bet** and is labelled as one.
 
 ### Selection
 

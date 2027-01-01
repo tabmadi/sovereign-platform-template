@@ -56,7 +56,7 @@ The sections have a fixed order. So you know what a partial read covers.
 | Whether a rule is enforced | the annotation on that rule: a task, a policy, a standard, or nothing. Nothing means review enforces it |
 | The reasons, in one pass | **Decision drivers**, then the verdict column of **Considered options** |
 | Why not the obvious alternative | the row of that option. Each losing option appears in its best form, so the row is worth reading |
-| What it takes to change it | **Consequences**, and any table of Trigger, Seam, and Cost |
+| What it takes to change it | **Consequences**, and any table of Trigger, Extension point, and Cost |
 
 ## Where the set is not the answer
 

@@ -134,19 +134,19 @@ Capture is open source, and self-hosted transport works. **The player is not ope
 | Field | Value |
 | --- | --- |
 | **Trigger** | three distinct incidents in one quarter where traces and RUM logs alone could not reproduce a reported bug |
-| **Seam** | the capture instrumentation attaches to the agent that already runs, and payloads use the same session id as key |
+| **Extension point** | the capture instrumentation attaches to the agent that already runs, and payloads use the same session id as key |
 | **Cost if adopted late** | the incidents that caused the adoption are already unreproducible |
 
 When that trigger fires, a separate ADR chooses between building a player and adopting OpenReplay.
 
-### Scale seam: ClickHouse
+### Scale extension point: ClickHouse
 
 Postgres as a row store is the floor. It is not a claim about the ceiling.
 
 | Field | Value |
 | --- | --- |
 | **Trigger** | the p95 of the funnel query exceeds 2s against the declared rollup window, or the events table sustains more than about 10M rows per month |
-| **Seam** | collection, the routing connector, and the panel do not change. Only the service's store and queries move. The collector split buys this |
+| **Extension point** | collection, the routing connector, and the panel do not change. Only the service's store and queries move. The collector split buys this |
 
 Two other stores were compared with it.
 

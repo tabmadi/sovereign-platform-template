@@ -155,9 +155,9 @@ The host shell is unavailable. The one-off process is not.
 
 On day one, each environment has three compute nodes that run Talos, with etcd on all three. All workloads run on this set. The nodes have many cores and large NVMe disks.
 
-Each growth step is a deferral, and it has all three fields. A third trigger covers storage scale. [ADR-0207](0207-cluster-storage.md) owns it, because its seam is an OS-image change, not a node count.
+Each growth step is a deferral, and it has all three fields. A third trigger covers storage scale. [ADR-0207](0207-cluster-storage.md) owns it, because its extension point is an OS-image change, not a node count.
 
-| Trigger | Response | Seam | Cost if adopted late |
+| Trigger | Response | Extension point | Cost if adopted late |
 | --- | --- | --- | --- |
 | CPU or memory stays above 70% for 7 days across the node set | Add worker agents. The control plane stays at three | ✓ A worker's machine config is a committed document, and joining is an apply. No workload is pinned to a node | Capacity arrives under pressure, not before it. The window becomes an incident, not a change |
 | Regulated data with an isolation requirement | A dedicated cluster for that workload | ✓ Every environment is already one cluster, built from the same committed configuration. Another cluster is a values selection, per [ADR-0205](0205-environment-parity.md) | The regulated data has already shared a cluster with other data. No later separation undoes this |

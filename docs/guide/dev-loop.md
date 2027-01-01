@@ -105,7 +105,7 @@ Its only input is the committed projection. So if a response is wrong, fix it in
 
 **The inner loop cannot tell you:**
 
-- whether it works on the real datastores. Its Postgres is a plain server, not CNPG. It has no pooler, no failover, and no backups. Its stand-ins for Temporal and OpenFGA keep no data after `just down`.
+- whether it works on the real datastores. Its Postgres is a plain server, not CNPG. It has no pooler, no failover, and no backups. Its fakes for Temporal and OpenFGA keep no data after `just down`.
 - whether the delivery works. Nothing here reconciles from git. So sync waves, ApplicationSet generators, and secret materialisation stay untested.
 - whether a service obeys its NetworkPolicy. No cluster runs, so nothing enforces a policy.
 

@@ -10,7 +10,7 @@ Each change to the repo is reviewed alone. No change review asks whether the who
 - leftovers of a removed component
 - rules whose reason is gone
 - two things that do one job
-- checks that no gate runs
+- checks that no [quality gate](https://glossary.istqb.org/en_US/term/quality-gate) runs
 - hand work that a tool or a config can replace
 
 The goal of the repo is that every project meets one bar, which a machine holds. A rule that a person holds drifts. A part with no reason costs every reader.

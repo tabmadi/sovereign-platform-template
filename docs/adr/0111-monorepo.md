@@ -139,7 +139,7 @@ infra/
 ├── observability/            # dashboards and alerts as code
 ├── analytics/                # the funnel definitions (ADR-0700)
 ├── dns/                      # the zone as code (ADR-0206)
-├── local/                    # the local stand-ins and kind config (ADR-0600)
+├── local/                    # the local-only manifests and kind config (ADR-0600)
 ├── forge/, forge-host/, runner/  # the forgejo mode (ADR-0116)
 └── hypervisor/               # the hypervisor mode (ADR-0208)
 
@@ -251,7 +251,7 @@ The root `package.json` lists every member of the Bun workspace.
 
 | Workflow | Runs |
 | --- | --- |
-| `check.yml` | the merge gate of [ADR-0101](0101-source-control-and-ci.md): `just ci`, which builds every check of `flake.nix` in the Nix sandbox. The checks build, test, lint, and regenerate the whole repo |
+| `check.yml` | the [quality gate](https://glossary.istqb.org/en_US/term/quality-gate) of [ADR-0101](0101-source-control-and-ci.md): `just ci`, which builds every check of `flake.nix` in the Nix sandbox. The checks build, test, lint, and regenerate the whole repo |
 | `history.yml` | the checks that need the git history or the network: `just ci-lint`, `ci-affected-adversarial`, and `ci-scan` |
 
 Every other workflow is one recipe call on its own trigger, such as a merge to `master` or a nightly schedule.
@@ -302,7 +302,7 @@ Principle 9 of [ADR-0000](0000-foundations.md) states that generated code is com
 | Docker BuildKit layers | the registry |
 | Bun install | [`bun.lock`](https://bun.com/blog/bun-lock-text-lockfile), and `bun.nix` in the sandbox |
 
-**Deferred:** a remote Go build cache, such as `GOCACHEPROG` or `sccache`. **Trigger:** CI time stays above 15 minutes on the median affected pull request. **Seam:** it is a `GOCACHEPROG` environment variable, so adoption is configuration. **Cost if adopted late:** the CI minutes already spent, and nothing structural. The cache is cold on adoption at any time.
+**Deferred:** a remote Go build cache, such as `GOCACHEPROG` or `sccache`. **Trigger:** CI time stays above 15 minutes on the median affected pull request. **Extension point:** it is a `GOCACHEPROG` environment variable, so adoption is configuration. **Cost if adopted late:** the CI minutes already spent, and nothing structural. The cache is cold on adoption at any time.
 
 ### Container images
 
@@ -329,7 +329,7 @@ Images are tagged `<service>-server:<git-sha>` and `<service>-worker:<git-sha>`,
 
 Each step is its own ADR when its trigger fires.
 
-| Step | Trigger | Seam | Cost if adopted late |
+| Step | Trigger | Extension point | Cost if adopted late |
 | --- | --- | --- | --- |
 | Split the Go module | a service or library needs its own dependency line: external publication, a different upgrade cadence, or isolated security review | present. Packages already sit at import paths that become module paths with no change | grows with the number of cross-package imports that must become versioned dependencies. The later it happens, the more of the repository it touches |
 | Adopt Nx or moon as a task orchestrator with caching and a project graph | the recipe graph outgrows `just`, or hand-written affected detection is no longer trustworthy | present. Recipes are declarative and already named `group-member`. Both tools wrap them and do not replace them | low. It is proportional to package count and does not compound. Each wrap is mechanical, and nothing builds up that makes the next one harder |

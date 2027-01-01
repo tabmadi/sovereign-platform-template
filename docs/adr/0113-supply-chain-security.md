@@ -97,7 +97,7 @@ Signatures and attestations are OCI referrers, stored beside the image in the re
 | Field | Value |
 | --- | --- |
 | **Trigger** | a first-party image is published for an external party to verify |
-| **Seam** | present. cosign signs and Kyverno verifies in both cases, so the change is which key material the policy names |
+| **Extension point** | present. cosign signs and Kyverno verifies in both cases, so the change is which key material the policy names |
 | **Cost if adopted late** | images already published carry a signature that only our key can verify. So external verification starts at the switch, and does not cover history |
 
 The digest-pin rule supports [ADR-0112](0112-release-and-versioning.md). Production already pins by digest, and Kyverno makes that structural, not only a convention.
@@ -199,7 +199,7 @@ The reason is egress surface, not registry performance. Without a mirror, every 
 | Option | Verdict |
 | --- | --- |
 | **The `sync` extension of zot in `onDemand` mode, filled before the cluster** | **Chosen.** zot is already the registry, so this is configuration, not a component. One instance serves every upstream *(reasoned)* |
-| `onDemand` alone, filled by the own pulls of the cluster | zot copies a whole image before it answers the manifest request that triggered it. So a cold pull costs tens of seconds. A bring-up asks for all its images at once. zot saturates, and every pull passes the containerd deadline. The pods back off while zot keeps caching images that nothing waits for. Most pods of a full tier sit in `ImagePullBackOff` against a registry that answers correctly. Re-derive this by emptying the cache directory and running `cluster-up` *(measured)* |
+| `onDemand` alone, filled by the own pulls of the cluster | zot copies a whole image before it answers the manifest request that triggered it. So a cold pull costs tens of seconds. A cluster setup asks for all its images at once. zot saturates, and every pull passes the containerd deadline. The pods back off while zot keeps caching images that nothing waits for. Most pods of a full tier sit in `ImagePullBackOff` against a registry that answers correctly. Re-derive this by emptying the cache directory and running `cluster-up` *(measured)* |
 | A push-filled mirror | It needs a list of images derived from the charts, and a hand-maintained list goes stale. An image that nobody adds falls back to the upstream, and the mirror bought nothing. A derivation that does not render the chart cannot see an image behind a conditional in that chart |
 | `registry:2` as a pull-through cache | It proxies only **one** upstream per instance, so each upstream is another registry to run |
 | Per-node proxy configuration, no mirror | It is the same configuration repeated once per puller. Every copy must be right, and no copy says so when it is wrong |
@@ -238,7 +238,7 @@ One render gives both outputs, and CI checks them for drift. So the warm set can
 - mail delivery
 - DMARC reports
 
-This reduces the number of layers that need a proxy. It does not remove the proxy or the network from a local bring-up.
+This reduces the number of layers that need a proxy. It does not remove the proxy or the network from a local cluster setup.
 
 ### Consequences
 
@@ -264,7 +264,7 @@ This reduces the number of layers that need a proxy. It does not remove the prox
 | Multi-tenancy, quotas, or replication becomes a requirement | **Decisive.** Harbor was rejected for carrying those capabilities. A need for one of them means the concern grew past what a single-instance registry answers |
 | The registry needs an administrative console for a non-engineer | **Decisive.** The console above reads the catalogue. A surface that writes projects, quotas, or retention is the capability that Harbor was rejected for carrying |
 | Scanning is wanted at the registry, not in CI | **None.** Scanning gates the merge and the signature, per *Decision* above. A scanner in the registry blocks nothing |
-| The image estate outgrows one instance per environment | **None** on the component, and decisive on its topology. zot mirrors in the same config file, which is the recorded seam |
+| The image estate outgrows one instance per environment | **None** on the component, and decisive on its topology. zot mirrors in the same config file, which is the recorded extension point |
 
 ## Rules
 

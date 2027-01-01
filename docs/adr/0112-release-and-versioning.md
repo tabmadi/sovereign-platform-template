@@ -59,7 +59,7 @@ Driver 2 decides this table. The number of SemVer is addressed to a pinner, and 
 | Field | Value |
 | --- | --- |
 | **Trigger** | an artifact is published for a consumer outside this repository to pin |
-| **Seam** | present. The repo-wide line has no prefix, so a namespaced tag coexists with it and does not replace it. The chosen tooling supports per-package tagging as configuration |
+| **Extension point** | present. The repo-wide line has no prefix, so a namespaced tag coexists with it and does not replace it. The chosen tooling supports per-package tagging as configuration |
 | **Cost if adopted late** | the first external consumer pays it. That consumer pins a CalVer tag that promises nothing. The retrofit cannot start at `v1.0.0`, because versions that the consumer already depends on exist |
 
 ### Commit convention

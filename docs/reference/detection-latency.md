@@ -44,7 +44,7 @@ Alertmanager's own failure has two shapes, and this split matters:
 - Routing is broken while the cluster runs. This is the common shape, and the platform detects it. The `Watchdog` has a consumer that does not travel through the pipeline that it checks.
 - The cluster is down. The platform does not detect this shape. The consumer runs in the cluster that it watches, and goes quiet with it.
 
-To detect the second shape, a consumer outside that domain is necessary. The `watchdogWebhook` receiver is the seam for it, per [ADR-0502](../adr/0502-alerting-and-on-call.md). It ships connected to nothing, so the row stays unbounded until something connects to it.
+To detect the second shape, a consumer outside that domain is necessary. The `watchdogWebhook` receiver is the extension point for it, per [ADR-0502](../adr/0502-alerting-and-on-call.md). It ships connected to nothing, so the row stays unbounded until something connects to it.
 
 **A failed check is not the same as a broken pipeline.** The Watchdog check shares a namespace with the thing that it queries. So it also fails when Alertmanager is only unreachable: starting, rescheduled, or cut off by a NetworkPolicy. This is a real observation, and the check does not retry it on purpose. But it gives no verdict about routing. So the check reports it as exit 2 with its own message, not as a missing `Watchdog`. Some clusters have a node that restarts with its host. On such a cluster, exit 2 within a few minutes after a node comes back is expected and is not a defect. Only a series of exit 1 results means what the row says.
 

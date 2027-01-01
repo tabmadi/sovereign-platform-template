@@ -1,6 +1,6 @@
 # Deferral Register
 
-This table holds every deferral in the ADR set. The Trigger, Seam, and Cost triad makes *later* falsifiable for each decision. This document makes the deferrals enumerable. A trigger that nobody watches is only a comment. Twenty triggers in twenty documents are twenty things that nobody watches.
+This table holds every deferral in the ADR set. The Trigger, Extension point, and Cost triad makes *later* falsifiable for each decision. This document makes the deferrals enumerable. A trigger that nobody watches is only a comment. Twenty triggers in twenty documents are twenty things that nobody watches.
 
 The reasoning stays in the owning ADR. This document adds the column that no ADR can answer for itself: **whether a machine can see the trigger fire.**
 
@@ -44,7 +44,7 @@ An **event** row is not a weaker deferral. Some triggers are commercial or organ
 
 ## Deferred components
 
-[`operational-surface.md`](../operational-surface.md) lists each Scale component once, with its trigger, its seam, and the cost to reverse it. These rows are generated from that table.
+[`operational-surface.md`](../operational-surface.md) lists each Scale component once, with its trigger, its extension point, and the cost to reverse it. These rows are generated from that table.
 
 <!-- deferred-components:begin -->
 
@@ -77,4 +77,4 @@ A deferral whose trigger could have an alert and has none looks the same as a de
 
 **The other rows are events**, and each one is commercial, organisational, or an incident. Whoever reads this register watches them. This is why the register is one document and not twenty.
 
-**Two rows are bets, not deferrals**: the publish-subscribe bus and Storybook. They are bets because no seam exists. They are in this table so that people see them, and they follow a different rule. A bet is adopted before its trigger, or paid for with a rewrite, per [ADR-0000](../adr/0000-foundations.md).
+**Two rows are bets, not deferrals**: the publish-subscribe bus and Storybook. They are bets because no extension point exists. They are in this table so that people see them, and they follow a different rule. A bet is adopted before its trigger, or paid for with a rewrite, per [ADR-0000](../adr/0000-foundations.md).

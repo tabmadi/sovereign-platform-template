@@ -91,12 +91,12 @@ The ADRs, the Rules sections, and the requirements of each service exist partly 
 
 Not everything here ships at once. Capabilities are deferred behind a **hard trigger**: an *observable* condition, never `when we grow`. A deferral without a trigger is `temporary`, and [ADR-0000](docs/adr/0000-foundations.md) forbids that.
 
-A deferral is safe only when a **seam** exists. A seam is a pre-built slot where the capability fits in without restructuring:
+A deferral is safe only when an **extension point** exists. An extension point is a pre-built slot where the capability fits in without restructuring:
 
-- **Full**: the seam exists. Adoption is additive. Deferral costs nothing but the wait.
-- **Partial**: no full seam exists. Adoption is structural. This is a *bet*, not a deferral. Adopt earlier, or accept a rewrite later.
+- **Full**: the extension point exists. Adoption is additive. Deferral costs nothing but the wait.
+- **Partial**: no full extension point exists. Adoption is structural. This is a *bet*, not a deferral. Adopt earlier, or accept a rewrite later.
 
-| Capability | Trigger | Seam | Tier |
+| Capability | Trigger | Extension point | Tier |
 | --- | --- | --- | --- |
 | Ory Hydra, the OAuth2 server | A machine client outside the organisation calls the API | Full: the `internal` api mode of `just init` removes it. The internal request shape does not change | Core, in the `public` api mode |
 | Mimir, for metrics at scale | Prometheus needs multi-tenancy, HA, or long retention | Full: the same query API. Dashboards and alerts move unchanged | Scale |
@@ -153,7 +153,7 @@ Ten principles decide every entry in the stack table below. A principle must pas
 
 > **A principle earns its place only if it has rejected something we wanted.**
 
-A principle that cannot name a casualty is a statement of virtue, not a criterion.
+A principle that cannot name a rejected alternative is a statement of virtue, not a criterion.
 
 Each principle is **anchored** to an external standard. Where no standard applies, it is marked **local**. A borrowed criterion survives a new debate, and a house rule gets argued again every year. [ADR-0000](docs/adr/0000-foundations.md) has the full reasons.
 

@@ -122,7 +122,7 @@ The day-one requirements are ReBAC, not flat RBAC. They include cross-org sharin
 
 | Engine | 3 Model and capability | Governance | 4 Fit | Verdict |
 | --- | --- | --- | --- | --- |
-| **OpenFGA** | Zanzibar ReBAC. ABAC through CEL conditions and contextual tuples. Reverse index through `ListObjects` and `ListUsers` | **CNCF**: vendor-neutral, with contributors from many vendors | a single Go binary on Postgres. `.fga` DSL, `fga model test` in CI, and the official Go SDK behind a seam | **Chosen.** It matches SpiceDB on capability and operational shape, and wins on governance. Contextual tuples also let a check read data at request time. This eases the sync that the dual write carries *(reasoned)* |
+| **OpenFGA** | Zanzibar ReBAC. ABAC through CEL conditions and contextual tuples. Reverse index through `ListObjects` and `ListUsers` | **CNCF**: vendor-neutral, with contributors from many vendors | a single Go binary on Postgres. `.fga` DSL, `fga model test` in CI, and the official Go SDK behind an extension point | **Chosen.** It matches SpiceDB on capability and operational shape, and wins on governance. Contextual tuples also let a check read data at request time. This eases the sync that the dual write carries *(reasoned)* |
 | SpiceDB | Zanzibar ReBAC. ABAC through CEL caveats. The strongest reverse-index and `Watch` APIs. `ZedToken` consistency | single-vendor | a single Go binary on Postgres | The credible fallback, equal on capability. It loses only on governance. Its consistency advantage matters only at large scale |
 | Ory Keto | Zanzibar ReBAC. ABAC only through OPL. No conditions, no `Watch`, and no batch | single-vendor, with some features source-available | fits the existing Ory stack | The thinnest feature set of the mature engines. It has licence-gated extras and no advantage that offsets them |
 | Permify | ReBAC plus first-class ABAC | single-vendor, a smaller community | Go on Postgres | Capable, and the weaker long-term bet against a vendor-neutral option |
@@ -151,7 +151,7 @@ RBAC answers *what role does this user have*. ReBAC also answers *may this user 
 
 ### The ingress controller
 
-Traefik is Tier 1, per [ADR-0002](0002-tool-adoption.md). Every inbound request crosses it. Its middleware model expresses the forward-auth chain. The routes are CRDs that the GitOps tree owns. The table compares the two properties that decide this position: how routing is authored, and whether the forward-auth seam is first-class.
+Traefik is Tier 1, per [ADR-0002](0002-tool-adoption.md). Every inbound request crosses it. Its middleware model expresses the forward-auth chain. The routes are CRDs that the GitOps tree owns. The table compares the two properties that decide this position: how routing is authored, and whether the forward-auth extension point is first-class.
 
 | Option | Routing authored as | 6 Forward-auth | Data plane | Verdict |
 | --- | --- | --- | --- | --- |
@@ -340,7 +340,7 @@ A change of model edits the registration webhook path. For the B2C case, it also
 | Field | Value |
 | --- | --- |
 | **Trigger** | the first contract that makes directory-driven provisioning a condition of purchase |
-| **Seam** | ✓ mostly. `orgs` already owns memberships, invitations, and SSO connection records. `RegisterUser` already does the membership dual write. SCIM is an authenticated endpoint that drives that path. The gap is deprovisioning. A Kratos identity state change must also revoke sessions and tuples, and no flow does this |
+| **Extension point** | ✓ mostly. `orgs` already owns memberships, invitations, and SSO connection records. `RegisterUser` already does the membership dual write. SCIM is an authenticated endpoint that drives that path. The gap is deprovisioning. A Kratos identity state change must also revoke sessions and tuples, and no flow does this |
 | **Cost if adopted late** | joiners and leavers stay manual. A leaver who keeps access is the audit finding that shows the gap. Adoption then reconciles existing memberships against the directory once per customer |
 
 ### Authorization engine: OpenFGA
@@ -388,7 +388,7 @@ This is not a day-one concern. It matters only at large, heavily replicated scal
 | Field | Value |
 | --- | --- |
 | **Trigger** | a read-after-write staleness bug appears in production: a user completes a mutation and is then denied the resource it granted |
-| **Seam** | ✓ every read goes through `Checker`. So higher consistency is an argument per call site inside one library, not a change in any service |
+| **Extension point** | ✓ every read goes through `Checker`. So higher consistency is an argument per call site inside one library, not a change in any service |
 | **Cost if adopted late** | the failure has already reached users as an intermittent permission error. That is the hardest class of authz bug to attribute |
 
 [openfga/roadmap#67]: https://github.com/openfga/roadmap/issues/67
@@ -474,7 +474,7 @@ A service that trusts a header is what [NIST SP 800-207](https://csrc.nist.gov/p
 
 The concession buys handlers with no auth code, one identity shape, and no token or sidecar on each hop. It costs this: code inside a sanctioned caller can forge identity to a downstream service, within that caller's egress allowances and the `restricted` profile of [ADR-0200](0200-cluster-topology.md).
 
-**The seam is built, and the platform owns its trigger.** [ADR-0206](0206-cluster-networking.md) makes per-workload identity a Cilium mutual-auth and SPIFFE upgrade. It fires on a **monetary mutation**, a **second team** that owns a service in the cluster, or compliance that requires an **auditable CA chain**. The first two are visible in this repo. The example `payment` service moves no money, per [ADR-0302](0302-temporal.md).
+**The extension point is built, and the platform owns its trigger.** [ADR-0206](0206-cluster-networking.md) makes per-workload identity a Cilium mutual-auth and SPIFFE upgrade. It fires on a **monetary mutation**, a **second team** that owns a service in the cluster, or compliance that requires an **auditable CA chain**. The first two are visible in this repo. The example `payment` service moves no money, per [ADR-0302](0302-temporal.md).
 
 **A route allowlist bounds what a forged identity reaches.** A spec marks its east-west operations `x-audience: cluster`, and the values of the service list each caller's methods and paths in `networkPolicy.allowFromRoutes`. Cilium's Envoy answers `403` to any other route. A service that performs a monetary mutation limits its east-west callers this way.
 
@@ -489,7 +489,7 @@ Every hop in front of Traefik keeps the client address: the NodePort Service use
 | Field | Value |
 | --- | --- |
 | **Trigger** | a project bills for API access, so the quota of a caller differs by contract, not by route |
-| **Seam** | ✓ the public API is a distinct audience with its own routes, per [ADR-0303](0303-api-contracts-and-lifecycle.md), so a gateway goes in front of those routes only |
+| **Extension point** | ✓ the public API is a distinct audience with its own routes, per [ADR-0303](0303-api-contracts-and-lifecycle.md), so a gateway goes in front of those routes only |
 | **Cost if adopted late** | counters kept elsewhere, usually in a service, become the migration |
 
 ### Security headers and Origin policy
@@ -616,7 +616,7 @@ The `ops.` segment is the mechanism that makes `one operator login, isolated fro
 | Field | Value |
 | --- | --- |
 | **Trigger** | any non-first-party origin is hosted under `<host>`, or the product surface renders content that one user supplies to another. The first makes the shared cookie unsound by construction. The second raises the XSS likelihood that the CSP holds alone |
-| **Seam** | ✓ every ops route already passes one forward-auth middleware. So the change is what that middleware validates. No tool is reconfigured, and no URL moves |
+| **Extension point** | ✓ every ops route already passes one forward-auth middleware. So the change is what that middleware validates. No tool is reconfigured, and no URL moves |
 | **Cost if adopted late** | the newly added origin could read the shared parent-scoped cookie for as long as it was hosted. No later scoping takes back a token that the browser already sent |
 
 ### Certificates, DNS, and routing
@@ -641,7 +641,7 @@ Discoverability favours an apex subdirectory: one host, one certificate, and sam
 | Field | Value |
 | --- | --- |
 | **Trigger** | a partner must manage its own credentials, because registration in git no longer keeps up |
-| **Seam** | ✓ the tier is a third host under the same wildcard and the same edge. Its auth realm is a second Oathkeeper rule set, not a change to the first. Nothing in the product or ops tiers moves |
+| **Extension point** | ✓ the tier is a third host under the same wildcard and the same edge. Its auth realm is a second Oathkeeper rule set, not a change to the first. Nothing in the product or ops tiers moves |
 | **Cost if adopted late** | partner credentials were already issued through the surface that existed, usually the product origin. So the separation starts with a migration of live credentials and the sessions that hold them |
 
 ### The API path
@@ -671,7 +671,7 @@ The service API is a **flat resource namespace**. The URL names the resource, no
 | Field | Value |
 | --- | --- |
 | **Trigger** | an offboarding leaves a forge account active |
-| **Seam** | ✓ Hydra runs in the `public` api mode. Its consent URL `/auth/consent` needs a page in the frontend first. Forgejo adds an OIDC auth source with no data change |
+| **Extension point** | ✓ Hydra runs in the `public` api mode. Its consent URL `/auth/consent` needs a page in the frontend first. Forgejo adds an OIDC auth source with no data change |
 | **Cost if adopted late** | each person keeps a separate forge password, and offboarding is two actions |
 
 OIDC moves the forge's web login into the cluster's failure domain. After a cluster loss, only the forge's break-glass admin signs in to its web UI. Grafana, Argo CD, and the forge each keep an internal admin that a Kratos deactivation does not reach. Each is a break-glass credential in the secret store, per [ADR-0202](0202-secrets.md), not a personal account.
@@ -695,7 +695,7 @@ OIDC moves the forge's web login into the cluster's failure domain. After a clus
 - **ASVS L2 is a design target, not a test result.** A regulated project raises it in its own ADR.
 - **The first operator is a shared credential until someone retires it.** Every holder of the environment's age key can read its password, so the first login happens right after bootstrap.
 - **The coarse ops gate is a claim, not a policy check.** An operator keeps access until the session ends or the flag goes, so the dashboards survive an authz outage.
-- **Internal header trust rests on NetworkPolicy.** A misconfigured policy lets a pod spoof `X-User-Id`. Default-deny and Hubble flows mitigate it, and the SPIFFE seam converts it.
+- **Internal header trust rests on NetworkPolicy.** A misconfigured policy lets a pod spoof `X-User-Id`. Default-deny and Hubble flows mitigate it, and the SPIFFE extension point converts it.
 - **A route allowlist puts Cilium's Envoy on the path of a limited caller.** A restart of `cilium-envoy` fails calls across that node for a short time.
 - **No edge schema validation, and no per-API-key quotas by default.** In-service validation covers the first, and a project adds the second when it bills for the API.
 - **Two wildcard certificates and deeper DNS.** Dangling ops DNS must not be left open to a claim.
