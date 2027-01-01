@@ -80,7 +80,7 @@ One consequence follows. Platform cost is fixed and application cost is variable
 Capacity is observed, not asserted. Any of these signals, if it continues, means that the gap between need and capacity is open:
 
 - A Core component is more than one release behind its supported window, and nobody has scheduled the upgrade.
-- The team skipped a restore drill or a break-glass rehearsal twice in a row.
+- The team skipped a restore drill or a [break-glass](https://learn.microsoft.com/en-us/entra/identity/role-based-access-control/security-emergency-access) rehearsal twice in a row.
 - An alert fired, and nobody looked at it until the next working day. No ADR records this as a deliberate choice.
 - The onboarding of a second competent operator for a Core component was postponed for a full quarter.
 - Nobody would volunteer to debug a Core component during an incident.
@@ -170,7 +170,7 @@ Each one is a first-class decision here, not a signup. Some carry costs that eng
 
 *Where axis B is not maximal.* Maximum is a position, not a claim of zero external dependencies. Five dependencies remain. Each one is recorded here, so nobody discovers it later.
 
-| Dependency | Why it stays | Blast radius if it fails |
+| Dependency | Why it stays | [Blast radius](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_fault_isolation_use_bulkhead.html) if it fails |
 | --- | --- | --- |
 | Compute and network provider | [ADR-0200](0200-cluster-topology.md) runs on plain instances, and someone provisions them. Sovereignty covers the *stack*, not the metal | total for that environment. The provider-neutral bootstrap mitigates it, and the bootstrap is what makes the substrate replaceable |
 | Public ACME certificate authority | [ADR-0200](0200-cluster-topology.md) issues wildcards through cert-manager against a public CA | renewals fail, and the certificate lifetime is the buffer. A private CA is the exit, at the cost of distributing a trust anchor |

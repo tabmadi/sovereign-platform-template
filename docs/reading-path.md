@@ -27,7 +27,7 @@ Knowing your way around is not the same as being productive. [`guide/first-chang
 - `just gen`
 - the migration
 - the drift check
-- the nine CI gates, in the order they fail
+- the nine quality gates, in the order they fail
 - the four classes that review exists for
 
 It is the how-to partner of this document. It is the fastest way to turn a read of the set into a working model of it.

@@ -20,7 +20,7 @@ Two other questions are settled at the same bootstrap, but each has its own deci
 
 ## Decision drivers
 
-1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-foundations.md). Nobody outside the organisation can change the terms on which the control plane runs. Fees per cluster, per load balancer, and per volume do not add up across a growing fleet.
+1. **Operational sovereignty**, per principle 3 of [ADR-0000](0000-foundations.md). Nobody outside the organisation can change the terms on which the [control plane](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html) runs. Fees per cluster, per load balancer, and per volume do not add up across a growing fleet.
 2. **A node matches its description.** A host can drift from what it is declared to be. This gap is a failure class of its own, and this layer can remove it instead of monitoring it.
 3. **Boring by default, novel where it removes a class of failure**, per *spend novelty by exit cost* in [ADR-0000](0000-foundations.md). The platform adopts a less widely operated component only where it removes a category of failure. Improving on a category is not enough, and the ADR names the category.
 4. **Losing one node is not downtime.**

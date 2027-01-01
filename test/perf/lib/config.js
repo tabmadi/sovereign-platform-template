@@ -99,7 +99,7 @@ export function options(scenario, weight, thresholds) {
     stages,
     // The local edge serves the local wildcard cert, which is self-signed. playwright.config.ts sets ignoreHTTPSErrors for the same reason.
     insecureSkipTLSVerify: true,
-    // Thresholds set the process exit code, so a run is a CI gate without a wrapper script.
+    // Thresholds set the process exit code, so a run is a quality gate without a wrapper script.
     // `abortOnFail` is NOT set, on purpose: the run keeps the full curve after a budget fails, most of all under `stress`.
     thresholds,
     // Bodies stay on: the checks and the scenarios parse JSON bodies, and with `true` k6 sets every body to null.

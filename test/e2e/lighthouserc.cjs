@@ -1,4 +1,4 @@
-// Web vitals and per-route bundle budgets as a merge gate, per ADR-0400.
+// Web vitals and per-route bundle budgets as a quality gate, per ADR-0400.
 //
 // A .cjs config and not JSON, because a JSON file cannot carry the two notes below. Each note names a known trap.
 // The origin is a variable because the budgets are a property of the build, not of the machine that serves it.
