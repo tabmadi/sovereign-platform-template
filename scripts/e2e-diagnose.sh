@@ -13,7 +13,9 @@ LINES="${E2E_DIAGNOSE_LINES:-400}"
 logs() {
   local ns=$1 kind=$2 name=$3
   step "logs of $kind/$name in $ns"
-  k -n "$ns" logs "$kind/$name" --all-containers --prefix --timestamps --tail="$LINES" 2>&1 || warn "$kind/$name has no logs"
+  # A workload scaled to zero has no pod, so it must not wait for one.
+  k -n "$ns" logs "$kind/$name" --all-containers --prefix --timestamps --tail="$LINES" --pod-running-timeout=5s 2>&1 ||
+    warn "$kind/$name has no logs"
   # A container that restarted hides its crash in the logs of the previous instance.
   if k -n "$ns" get pods -l "$(selector "$ns" "$kind" "$name")" \
     -o jsonpath='{range .items[*].status.containerStatuses[*]}{.restartCount}{"\n"}{end}' 2>/dev/null | grep -qv '^0$'; then
@@ -30,7 +32,7 @@ selector() {
 }
 
 step "pods that are not ready"
-k get pods -A -o wide 2>&1 | awk 'NR == 1 { print; next } { split($3, r, "/"); if (r[1] != r[2] || $4 != "Running") print }' || true
+k get pods -A -o wide 2>&1 | awk 'NR == 1 { print; next } { split($3, r, "/"); if ($4 != "Completed" && (r[1] != r[2] || $4 != "Running")) print }' || true
 
 for ns in "$NS" kube-system kyverno cert-manager; do
   step "recent events in $ns"
