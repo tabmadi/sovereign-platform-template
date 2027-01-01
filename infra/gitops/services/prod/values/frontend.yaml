@@ -10,7 +10,7 @@ server:
   # default probes must not point at a second port.
   adminPort: null
   # The root filesystem is read-only, and Next.js writes its image and fetch cache under `.next/cache`.
-  writablePaths: [/app/apps/frontend/.next/cache]
+  writablePaths: [{ path: /app/apps/frontend/.next/cache, sizeLimit: 256Mi }]
   replicas: 1
   probes:
     readiness: {

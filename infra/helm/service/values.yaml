@@ -53,8 +53,8 @@ server:
   drainSeconds: 10
   shutdownTimeoutSeconds: 10
   terminationGraceBufferSeconds: 10
-  # The root filesystem is read-only. Each path here gets an emptyDir, for a server that must write besides /tmp,
-  # such as the image and fetch cache of Next.js.
+  # The root filesystem is read-only. Each entry's `path` gets an emptyDir, for a server that must write besides
+  # /tmp, such as the image and fetch cache of Next.js. Its `sizeLimit` defaults to 256Mi.
   writablePaths: []
 
 # Database migrations, per ADR-0300, run as a dbmate initContainer on the server pod. They run from the service

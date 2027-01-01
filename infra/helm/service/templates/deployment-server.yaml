@@ -87,8 +87,8 @@ spec:
               sleep: { seconds: {{ .Values.server.drainSeconds }} }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
-            {{- range $i, $path := .Values.server.writablePaths }}
-            - { name: writable-{{ $i }}, mountPath: {{ $path }} }
+            {{- range $i, $w := .Values.server.writablePaths }}
+            - { name: writable-{{ $i }}, mountPath: {{ $w.path }} }
             {{- end }}
             {{- range .Values.secrets.files }}
             - name: {{ .name }}
@@ -97,8 +97,9 @@ spec:
             {{- end }}
       volumes:
         - { name: tmp, emptyDir: {} }
-        {{- range $i, $path := .Values.server.writablePaths }}
-        - { name: writable-{{ $i }}, emptyDir: {} }
+        {{- range $i, $w := .Values.server.writablePaths }}
+        # The limit keeps a runaway cache from filling the node's ephemeral storage. The kubelet evicts the pod past it.
+        - { name: writable-{{ $i }}, emptyDir: { sizeLimit: {{ $w.sizeLimit | default "256Mi" }} } }
         {{- end }}
         {{- range .Values.secrets.files }}
         - name: {{ .name }}
