@@ -1,5 +1,6 @@
-// Browser helpers that drive the real self-service auth UI, not the API.
-import { type Page, expect } from "@playwright/test";
+// Helpers for the self-service auth UI, and for raw requests to the rate-limited auth routes of the edge.
+import { setTimeout as sleep } from "node:timers/promises";
+import { type APIResponse, type Page, expect } from "@playwright/test";
 import { generateSync } from "otplib";
 import { BASE_URL } from "./env";
 import { readJson } from "./json";
@@ -81,6 +82,22 @@ export async function throughRateLimit<T>(page: Page, flow: () => Promise<T>): P
       throw new Error("auth-ratelimit kept answering 429 for the whole retry budget");
     }
     await page.waitForTimeout(RATE_LIMIT_WAIT_MS);
+  }
+}
+
+// The form of `throughRateLimit` for a raw request, such as the one an attacker sends. Traefik answers a refused request
+// itself, so the request reached no Kratos and created nothing. A 429 that a caller takes for a rejection hides a regression.
+export async function requestThroughRateLimit(call: () => Promise<APIResponse>): Promise<APIResponse> {
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    const res = await call();
+    if (res.status() !== 429) {
+      return res;
+    }
+    if (Date.now() > deadline) {
+      throw new Error("auth-ratelimit kept answering 429 for the whole retry budget");
+    }
+    await sleep(RATE_LIMIT_WAIT_MS);
   }
 }
 

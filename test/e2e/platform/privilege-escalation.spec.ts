@@ -4,6 +4,7 @@ import { type APIRequestContext, expect, test } from "@playwright/test";
 import { BASE_URL } from "../fixtures/env";
 import { portForward } from "../fixtures/kube";
 import { readJson } from "../fixtures/json";
+import { requestThroughRateLimit } from "../fixtures/kratos";
 
 const KRATOS_ADMIN = "http://127.0.0.1:4434";
 const PASSWORD = "Tr0ubadour-Fjord-Lantern-9!";
@@ -17,18 +18,23 @@ interface Identity {
 }
 
 const flow = async (request: APIRequestContext, kind: string, token?: string): Promise<string> => {
-  const res = await request.get(`${BASE_URL}/auth/self-service/${kind}/api`, {
-    headers: token ? { "X-Session-Token": token } : {},
-  });
+  const res = await requestThroughRateLimit(() =>
+    request.get(`${BASE_URL}/auth/self-service/${kind}/api`, {
+      headers: token ? { "X-Session-Token": token } : {},
+    }),
+  );
   expect(res.ok(), `${kind} flow init`).toBeTruthy();
   return (await readJson<{ id: string }>(res)).id;
 };
 
-const submit =  async (request: APIRequestContext, kind: string, id: string, data: object, token?: string) =>
-  await request.post(`${BASE_URL}/auth/self-service/${kind}?flow=${id}`, {
-    data,
-    headers: token ? { "X-Session-Token": token } : {},
-  });
+// The edge limits these routes. A 429 is not a rejection by Kratos, so the helper repeats the request until Kratos answers.
+const submit = async (request: APIRequestContext, kind: string, id: string, data: object, token?: string) =>
+  await requestThroughRateLimit(() =>
+    request.post(`${BASE_URL}/auth/self-service/${kind}?flow=${id}`, {
+      data,
+      headers: token ? { "X-Session-Token": token } : {},
+    }),
+  );
 
 const identities = async (email: string): Promise<Identity[]> => {
   const pf = await portForward("ory-kratos-admin", 4434, 80);

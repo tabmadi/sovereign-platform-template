@@ -1,7 +1,7 @@
 // How a session ends, per ADR-0304 and OWASP ASVS 5.0 V7.4.
 import { type Browser, type Page, expect, test } from "@playwright/test";
 import { BASE_URL, NO_SESSION } from "../fixtures/env";
-import { gotoFlow, passwordLogin, register, throughRateLimit } from "../fixtures/kratos";
+import { gotoFlow, passwordLogin, register, requestThroughRateLimit, throughRateLimit } from "../fixtures/kratos";
 
 const PASSWORD = "Juniper-Ledger-Quartz-82!";
 const NEW_PASSWORD = "Harbor-Cobalt-Thistle-57!";
@@ -13,7 +13,10 @@ async function freshPage(browser: Browser): Promise<Page> {
 
 // Kratos is the authority on a session. The proxy only sees that a cookie exists, so a page is not proof.
 async function sessionStatus(page: Page): Promise<number> {
-  const res = await page.request.get(`${BASE_URL}/auth/sessions/whoami`, { failOnStatusCode: false });
+  // The edge limits `/auth/sessions`, and a 429 says nothing about the session.
+  const res = await requestThroughRateLimit(() =>
+    page.request.get(`${BASE_URL}/auth/sessions/whoami`, { failOnStatusCode: false }),
+  );
   return res.status();
 }
 

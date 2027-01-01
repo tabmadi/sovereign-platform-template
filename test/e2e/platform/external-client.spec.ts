@@ -5,6 +5,7 @@ import { API_VERSION } from "@libs/api-version";
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { API_HEADERS, BASE_URL, OPERATOR_STATE } from "../fixtures/env";
 import { readJson } from "../fixtures/json";
+import { requestThroughRateLimit } from "../fixtures/kratos";
 
 // hydra-maester writes the id and the secret of the `e2e` client, which the local values register.
 async function clientCredential(): Promise<{ id: string; secret: string }> {
@@ -18,10 +19,13 @@ async function clientCredential(): Promise<{ id: string; secret: string }> {
 
 async function token(request: APIRequestContext): Promise<string> {
   const { id, secret } = await clientCredential();
-  const res = await request.post(`${BASE_URL}/oauth2/token`, {
-    form: { grant_type: "client_credentials", scope: "api", audience: "api" },
-    headers: { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}` },
-  });
+  // The edge limits the token endpoint, and the suite shares one source address.
+  const res = await requestThroughRateLimit(() =>
+    request.post(`${BASE_URL}/oauth2/token`, {
+      form: { grant_type: "client_credentials", scope: "api", audience: "api" },
+      headers: { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}` },
+    }),
+  );
   expect(res.status(), "the token endpoint answers a registered client").toBe(200);
   return (await readJson<{ access_token: string }>(res)).access_token;
 }
