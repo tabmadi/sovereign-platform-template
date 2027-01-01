@@ -1,22 +1,18 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { requestCookie } from "@/lib/auth/request-cookie";
 import { endOtherSessions, endSession } from "@/lib/auth/sessions";
-
-async function cookie(): Promise<string> {
-  return (await headers()).get("cookie") ?? "";
-}
 
 export async function endAction(formData: FormData): Promise<void> {
   const id = formData.get("id");
   if (typeof id === "string" && id) {
-    await endSession(await cookie(), id);
+    await endSession(await requestCookie(), id);
   }
   redirect("/panel/sessions");
 }
 
 export async function endOthersAction(): Promise<void> {
-  await endOtherSessions(await cookie());
+  await endOtherSessions(await requestCookie());
   redirect("/panel/sessions");
 }

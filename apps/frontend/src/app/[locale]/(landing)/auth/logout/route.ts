@@ -2,11 +2,12 @@
 // Only a POST signs out, so a link on another site cannot end a session, per OWASP ASVS 5.0 V3.5.3.
 import { type NextRequest, NextResponse } from "next/server";
 import { KRATOS_PUBLIC } from "@/lib/auth/kratos-public";
+import { requestCookie } from "@/lib/auth/request-cookie";
 import { readJson } from "@/lib/json";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const home = new URL("/", request.url);
-  const cookie = request.headers.get("cookie");
+  const cookie = await requestCookie();
   if (!cookie) {
     return NextResponse.redirect(home, 303);
   }

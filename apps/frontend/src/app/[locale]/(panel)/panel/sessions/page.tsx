@@ -1,12 +1,12 @@
 // The other sessions of the signed-in person, per SES-003.
-import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { requestCookie } from "@/lib/auth/request-cookie";
 import { otherSessions } from "@/lib/auth/sessions";
 import { endAction, endOthersAction } from "./actions";
 
 export default async function Sessions() {
   const t = await getTranslations("panel.sessions");
-  const sessions = await otherSessions((await headers()).get("cookie") ?? "");
+  const sessions = await otherSessions(await requestCookie());
   return (
     <main className="mx-auto max-w-3xl p-6">
       <h1 className="text-2xl font-semibold">{t("title")}</h1>

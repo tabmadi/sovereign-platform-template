@@ -5,6 +5,7 @@ import { API_VERSION } from "@libs/api-version";
 import { headers } from "next/headers";
 import createClient, { type Client } from "openapi-fetch";
 import { denialMiddleware } from "@/lib/auth/denial";
+import { requestCookie } from "@/lib/auth/request-cookie";
 
 // Where this process dials the edge: a host `next dev` uses the mapped port, and an in-cluster pod uses 443.
 // Both carry the env host, because the /api IngressRoutes match on it and Oathkeeper injects identity there, per ADR-0304.
@@ -24,7 +25,7 @@ export async function createServerClient<Paths extends object>(): Promise<Client
   }
 
   const h = await headers();
-  const cookie = h.get("cookie") ?? "";
+  const cookie = await requestCookie();
   const traceparent = h.get("traceparent") ?? "";
 
   const client = createClient<Paths>({

@@ -104,6 +104,12 @@ test.describe("full purchase scenario", () => {
       // A signed-in server component reads the API through the edge, per ADR-0304. The frontend pod must trust the edge's CA.
       await page.goto(`${BASE_URL}/panel/products`);
       await expect(page.getByText(PRODUCT_NAME)).toBeVisible({ timeout: 30_000 });
+      // A new locale makes the proxy set its cookie, and Next then re-encodes the cookie header of the render. The page must
+      // still find the session. Back to `en` after, because the checkout below finds its button by the English name.
+      for (const locale of ["de", "en"]) {
+        await page.goto(`${BASE_URL}/${locale}/panel/products`);
+        await expect(page.getByText(PRODUCT_NAME)).toBeVisible({ timeout: 30_000 });
+      }
 
       // Buy the product on the storefront checkout.
       await page.goto(`${BASE_URL}/panel/checkout`);

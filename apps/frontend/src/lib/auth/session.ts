@@ -1,9 +1,9 @@
 // Resolves the session cookie to an identity on the server, per ADR-0400 and ADR-0304.
 import "server-only";
 
-import { headers } from "next/headers";
 import { readJson } from "@/lib/json";
 import { KRATOS_PUBLIC } from "./kratos-public";
+import { requestCookie } from "./request-cookie";
 
 export type Session = {
   /** The Kratos identity id. This is the `user:<id>` subject in every authz check. */
@@ -22,7 +22,7 @@ type WhoamiResponse = {
  * A transport failure throws, because an unreachable Kratos must not look like a user who is not signed in.
  */
 export async function getSession(): Promise<Session | null> {
-  const cookie = (await headers()).get("cookie");
+  const cookie = await requestCookie();
   if (!cookie) {
     return null;
   }
