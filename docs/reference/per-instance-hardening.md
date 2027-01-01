@@ -1,6 +1,6 @@
 # Per-Instance Hardening and Compliance
 
-[`security-baseline.md`](../security-baseline.md) is the floor that every project inherits. It is generated from the Rules sections that own each control. This document is the other half. It lists what a **particular** project turns on for its own risk profile or its own compliance framework.
+[`security-baseline.md`](../security-baseline.md) is the security floor of this platform. It is generated from the Rules sections that own each control. This document is the other half. It lists what **this** project turns on for its own risk profile or its own compliance framework.
 
 This document is written by hand and not generated, because its subject is the instance and not the baseline. Nothing here is a gap in the baseline. Each row is a control that the baseline does not impose on every instance. The row also names the condition that makes the control necessary.
 

@@ -1,7 +1,7 @@
 # ADR-0116: Source Control and CI Platform
 
 - **Status:** Accepted
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0100](0100-toolchain.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0100](0100-toolchain.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0601](0601-testing-strategy.md)
 - **Decides:** Forgejo is the forge and Forgejo Actions the pipeline runner, entered through `just` recipes so the forge stays cheap to leave.
 
 ## Context
@@ -77,6 +77,8 @@ Sources:
 
 **A runner gives an ubuntu job a machine, not a container.** Every platform workflow runs on `ubuntu-26.04`, and `check.yml` runs on `ubuntu-latest`. The runner offers both labels, and each one names the machine itself. The portable subset assumes what a provider-hosted job gets: a host with Docker, whose loopback and filesystem the job owns. A job that starts kind publishes its API and a registry on loopback, and bind-mounts its checkout. Inside a job container, neither the loopback nor the filesystem belongs to the host. So a Forgejo runner executes jobs on a dedicated machine that holds nothing else. It never uses a workload-cluster node, because a job controls the Docker of that machine, which is root on it. A machine that runs two jobs at once has one registry port and one set of edge ports. So in CI, `cluster-up` waits while another job holds them, and `cluster-down` removes only its own.
 
+**CI capacity is its own concern, apart from the test strategy of [ADR-0601](0601-testing-strategy.md).** A full-platform job runs a cluster, and the etcd of that cluster needs a fast disk. The [etcd hardware guide](https://etcd.io/docs/v3.6/op-guide/hardware/) names a slow disk as a threat to cluster stability. A runner that shares its disk and CPU with other work meets the [noisy neighbor antipattern](https://learn.microsoft.com/en-us/azure/architecture/antipatterns/noisy-neighbor/noisy-neighbor): the other work slows every job on it. The suite then fails for reasons outside the change. So a runner machine runs one full-platform job at a time, on hardware that it shares with no other system.
+
 ### Provider-hosted workflows are the start
 
 A new project needs CI from its first commit. At that point, no cluster exists to run a forge on. So the workflows under `.github/workflows/` are the bootstrap path, not a competing decision. A project that runs its own forge chooses the `forgejo` mode of [ADR-0117](0117-updates-and-setup-modes.md). That mode moves the workflows to `.forgejo/workflows/`, the folder that Forgejo reads first. It drops the `permissions` keys that Forgejo ignores, and it pins `upload-artifact` to v3, the last version that Forgejo accepts. No step changes.
@@ -137,6 +139,7 @@ A secret of either machine never enters the Nix store. The signing key and the t
 - The forge is Forgejo, self-hosted on a host outside the workload cluster it serves, with its Postgres on that host. *Where the forge runs* gives the reason.
 - Pipelines run on Forgejo Actions, with runners on controlled infrastructure. No second CI engine is introduced, per principle 5 of [ADR-0000](0000-foundations.md).
 - A runner offers the labels `ubuntu-26.04` and `ubuntu-latest`, and it executes their jobs on a dedicated machine. It never runs them inside a job container or on a workload-cluster node.
+- A runner machine runs one full-platform job at a time, on hardware that it shares with no other system.
 - The forge and the runner are NixOS machines, built from `infra/forge-host/forge.nix` and `infra/runner/runner.nix`. A deploy applies every change. `(CI: ci)`
 - A secret of the forge or the runner never enters the Nix store. A data step writes it on the machine.
 - The repository lives at `forge.<apex>/platform/<project>`. An organisation owns it, never a person, and Argo CD reconciles from that URL.

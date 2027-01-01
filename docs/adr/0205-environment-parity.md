@@ -1,12 +1,18 @@
 # ADR-0205: Environment Parity
 
 - **Status:** Accepted
-- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0307](0307-outbound-email.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0003](0003-naming-and-identifiers.md), [ADR-0113](0113-supply-chain-security.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0202](0202-secrets.md), [ADR-0207](0207-cluster-storage.md), [ADR-0213](0213-deploy-strategy.md), [ADR-0307](0307-outbound-email.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0601](0601-testing-strategy.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Every environment deploys the same charts, and the only sanctioned divergence is a values overlay per environment.
 
 ## Context
 
 [ADR-0200](0200-cluster-topology.md) commits to parity at the artifact layer. The same charts and manifests apply everywhere, and the distribution differs only in lifecycle. This ADR fixes the boundary: **what may differ between an engineer's laptop and production, and what may never differ.** [ADR-0600](0600-local-development-loop.md) decides how the local tiers are built.
+
+[12-Factor X](https://12factor.net/dev-prod-parity) names three gaps between development and production: time, personnel, and tools. This ADR owns the tools gap.
+
+**Zero gap is a direction, not a state.** A laptop cannot hold production's load, data volume, age, or network. So the promise is narrower: when a change touches an integration point, and the test of that integration point passes locally, the change works in every environment. [ADR-0601](0601-testing-strategy.md) lists the integration points.
+
+What a laptop cannot hold belongs to production. [ADR-0500](0500-observability.md) observes it, and the deploy strategy of [ADR-0213](0213-deploy-strategy.md) limits its damage. This is [testing in production](https://increment.com/testing/i-test-in-production/), as Charity Majors describes it, and [progressive delivery](https://redmonk.com/jgovernor/towards-progressive-delivery/), as James Governor names it. Cindy Sridharan's [Testing in Production, the safe way](https://copyconstruct.medium.com/testing-in-production-the-safe-way-18ca102d0ef1) lists the techniques. Tests move left to the laptop and the PR, as [shift-left testing](https://en.wikipedia.org/wiki/Shift-left_testing) describes. What the laptop cannot hold moves right, to production.
 
 ## Decision drivers
 
@@ -46,21 +52,27 @@ A divergence that a value cannot express is permitted **only** in the inner-loop
 
 *Scale* may differ. In the inner loop only, the *implementation behind a contract* may also differ.
 
-### May differ, must not differ
+### Permitted gaps
 
-| Concern | May differ | Must not differ |
-| --- | --- | --- |
-| Kubernetes distribution | Ephemeral locally and persistent when deployed. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md) | the charts and manifests applied, the distribution and its datastore in every cluster tier, and the machine config from the full tier upward |
-| Edge and identity | the inner loop runs them as host processes, with local addresses | the Kratos and Oathkeeper configuration, the access rules, and the edge middlewares, which the inner loop renders from the charts |
-| Scale | replicas, storage size, anti-affinity, and HPA | which components the full tier runs |
-| Data-tier implementation | inner-loop stand-ins in place of the real charts | the wire contract, and the Postgres major version |
-| Object storage placement | in the cluster in non-prod, outside the cluster in prod | the implementation, and the S3 API contract |
-| Outbound mail | the agent in production, and a sink in every environment below it, per [ADR-0307](0307-outbound-email.md) | SMTP submission as the contract that every sender speaks |
-| TLS issuer | a local CA, or `Let's Encrypt` | cert-manager as the mechanism, and certificates that are **verified**, never bypassed |
-| Secret plaintext | throwaway locally, real when deployed | SOPS as the decrypt mechanism |
-| Domain | `*.localtest.me`, or `*.<env>.<project-domain>` | the routing and edge shape |
+A gap, in the sense of 12-Factor X, hides the production path behind it. So every row names the check that covers that path. A gap with no such check is a defect.
 
-The **must not differ** column is [12-Factor X](https://12factor.net/dev-prod-parity), made into a list. That factor says a twelve-factor app *resists the urge to use different backing services between development and production*. The **may differ** column is the deliberate scope. The factor says nothing about scale. An inner-loop stand-in behind an identical wire contract is not a different backing service.
+| Concern | Permitted gap | No gap | Covered by |
+| --- | --- | --- | --- |
+| Kubernetes distribution | Ephemeral locally and persistent when deployed. The inner loop runs no cluster, per [ADR-0600](0600-local-development-loop.md) | the charts and manifests applied, the distribution and its datastore in every cluster tier, and the machine config from the full tier upward | the full tier for the charts, and `just verify` against each deployed environment |
+| Edge and identity | the inner loop runs them as host processes, with local addresses | the Kratos and Oathkeeper configuration, the access rules, and the edge middlewares, which the inner loop renders from the charts | `lint-native-versions`, and the e2e suite on the full tier |
+| Scale | replicas, storage size, anti-affinity, and HPA | which components the full tier runs | the `perf` suites of [ADR-0601](0601-testing-strategy.md), and the capacity alerts of [ADR-0500](0500-observability.md) |
+| Data-tier implementation | inner-loop stand-ins in place of the real charts | the wire contract, and the Postgres major version | `just test-integration` on the production major version, and the operators of the full tier |
+| Object storage placement | in the cluster in non-prod, outside the cluster in prod | the implementation, and the S3 API contract | the quarterly restore rehearsal of [ADR-0207](0207-cluster-storage.md) |
+| Outbound mail | the agent in production, and a sink in every environment below it, per [ADR-0307](0307-outbound-email.md) | SMTP submission as the contract that every sender speaks | the `mailpit` e2e journey for the contract. Deliverability has no check below production |
+| TLS issuer | a local CA, or `Let's Encrypt` | cert-manager as the mechanism, and certificates that are **verified**, never bypassed | cert-manager in every tier, and the e2e page that a signed-in server component renders through the edge |
+| Secret plaintext | throwaway locally, real when deployed | SOPS as the decrypt mechanism | the decrypt in every tier, which runs the production path |
+| Domain | `*.localtest.me`, or `*.<env>.<project-domain>` | the routing and edge shape | the e2e suite, which reaches every route through the edge by host name |
+| In-cluster resolution of the environment host | a CoreDNS rewrite to Traefik locally, and a host alias to `edge-internal` when deployed | the edge that answers, its routes, and its certificate | `lint-edge-alias`, the alias render in `test-admission`, and the alias check of `just verify` |
+| Build mode | the inner loop runs `next dev`. Every cluster tier runs the production build, with a deployment id | the image of the full tier and of every deployed environment | the full-tier e2e on an image built with `SERVICE_VERSION` set, and unit tests of the framework's production behaviour |
+| CA delivery | a local pod reads the local CA from the `wildcard-tls` Secret. A deployed pod trusts the public chain of its image | verification stays on in every pod | the e2e page that a signed-in server component renders through the edge |
+| Cluster history | local and CI clusters start empty. A deployed cluster upgrades in place, with workloads that exist before each new policy or chart | the end state that the charts and policies declare | `test-admission`, which applies each mutating policy to a rendered workload twice, and `just verify` against the upgraded environment |
+
+The **no gap** column is [12-Factor X](https://12factor.net/dev-prod-parity), made into a list. That factor says a twelve-factor app *resists the urge to use different backing services between development and production*. The **permitted gap** column is the deliberate scope. The factor says nothing about scale. An inner-loop stand-in behind an identical wire contract is not a different backing service.
 
 ### Distribution lifecycle
 
@@ -154,4 +166,5 @@ The implementation differs because of production's defining property: it reaches
 - Nothing is promoted or released from a preview.
 - A preview syncs `refs/pull/<n>/head`, never a branch name.
 - A design preview runs only in the dev cluster, in the namespace `design-pr-<n>`, and only the frontend chart at a `design/` image runs there. It holds no data, and its only secret is the registry pull credential.
+- Every row of the permitted-gap table names the check that covers the production path its gap hides. A gap with no check is a defect.
 - cert-manager issues every certificate. A deployed environment uses ACME, and a local cluster uses the local CA. A certificate is verified, never bypassed. `(ref: RFC 8555)`

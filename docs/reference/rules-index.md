@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 238 |
-| Review-enforced | 496 |
-| **Total** | **734** |
+| Review-enforced | 506 |
+| **Total** | **744** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -275,6 +275,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. | `lint-app-versions` in CI |
 | A PR that changes a spec, a SQL query, or any codegen input includes the regenerated artifacts. | `ci-gen` in CI |
 | A change to `infra/`, `.github/`, `go.mod`, `go.sum`, the root `package.json`, `bun.lock`, `bun.nix`, `flake.nix`, or `flake.lock` triggers a full-repo CI run. | `ci-affected` in CI |
+| A change to `infra/helm/`, `infra/gitops/`, `infra/local/`, `apps/frontend/src/proxy.ts`, `apps/frontend/src/lib/auth/`, or `apps/frontend/src/lib/server-fetch/` selects `e2e-smoke` in the `ci-affected` manifest. | review |
 | Container images are tagged `<service>-server:<git-sha>` and `<service>-worker:<git-sha>`, and the same SHA goes through every environment. | review |
 | `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. | `lint-go, lint-service-contract` in CI |
 | Route groups inside `apps/frontend/` do not import from each other. | `lint-ts` in CI |
@@ -384,6 +385,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | The forge is Forgejo, self-hosted on a host outside the workload cluster it serves, with its Postgres on that host. *Where the forge runs* gives the reason. | review |
 | Pipelines run on Forgejo Actions, with runners on controlled infrastructure. No second CI engine is introduced, per principle 5 of [ADR-0000](../adr/0000-foundations.md). | review |
 | A runner offers the labels `ubuntu-26.04` and `ubuntu-latest`, and it executes their jobs on a dedicated machine. It never runs them inside a job container or on a workload-cluster node. | review |
+| A runner machine runs one full-platform job at a time, on hardware that it shares with no other system. | review |
 | The forge and the runner are NixOS machines, built from `infra/forge-host/forge.nix` and `infra/runner/runner.nix`. A deploy applies every change. | `ci` in CI |
 | A secret of the forge or the runner never enters the Nix store. A data step writes it on the machine. | review |
 | The repository lives at `forge.<apex>/platform/<project>`. An organisation owns it, never a person, and Argo CD reconciles from that URL. | review |
@@ -531,6 +533,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Nothing is promoted or released from a preview. | review |
 | A preview syncs `refs/pull/<n>/head`, never a branch name. | review |
 | A design preview runs only in the dev cluster, in the namespace `design-pr-<n>`, and only the frontend chart at a `design/` image runs there. It holds no data, and its only secret is the registry pull credential. | review |
+| Every row of the permitted-gap table names the check that covers the production path its gap hides. A gap with no check is a defect. | review |
 | cert-manager issues every certificate. A deployed environment uses ACME, and a local cluster uses the local CA. A certificate is verified, never bypassed. | standard: RFC 8555 |
 
 ## ADR-0206: Cluster Networking
@@ -954,7 +957,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | --- | --- |
 | Playwright, in TypeScript, is the only browser e2e and visual-regression tool. Cypress, WebdriverIO, Selenium, and pure-Go browser libraries are not used. | review |
 | All e2e and visual tests live in the `test/e2e/` workspace at the repo root, under one Playwright config. | review |
-| The browser acceptance test is the platform's acceptance gauge. Operator dashboards are tested as rendered pages behind a real AAL2 session, not by HTTP status alone. | review |
+| The browser acceptance test gives the platform's verdict. Operator dashboards are tested as rendered pages behind a real AAL2 session, not by HTTP status alone. | review |
 | Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests. | review |
 | E2e runs against `cluster-up` with real services. MSW and all mocking are forbidden in e2e, including the development API mock of [ADR-0600](../adr/0600-local-development-loop.md). | review |
 | The hand-written Go code keeps a statement coverage floor in `scripts/test-go.sh`. Generated code is not measured. The floor only rises. | `test-go` in CI |
@@ -977,7 +980,14 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Performance suites are not part of `just test`, `ci-affected`, or the e2e suites, and never gate a merge implicitly. | review |
 | Results from a generator on the same host are reported as relative regression signals, never as absolute capacity figures. | review |
 | Load against a shared environment requires an explicit target. The only default target of `test/perf/` is the local edge. | review |
-| The full e2e and perf suites run nightly when there was activity, and before a release. Smoke suites run on a PR only when it has the label. | review |
+| The full e2e and perf suites run nightly when there was activity, and before a release. `e2e-smoke` runs on a PR that changes an integration-point path, per [ADR-0111](../adr/0111-monorepo.md), or that has the label. `perf-smoke` runs only with the label. | review |
+| When a higher-level test finds a defect and no lower-level test fails, the fix adds the cheapest lower-level test that would catch it: a render check, a unit test of the framework's production behaviour, or a database test. The higher-level test stays. | review |
+| A red nightly `e2e` run or a red post-merge acceptance stage stops merges to `master`. Merges start again when a fix or a revert turns it green. A revert is the default fix. | review |
+| A failing full-platform suite runs `just e2e-diagnose`. It prints the events and the unfiltered recent logs of every workload on the request path to the job log. | review |
+| A diagnostic drops no line by status code or log level. | review |
+| A test that passes and fails on the same commit is flaky. It is fixed or quarantined within one working day, and a retry never hides it. | review |
+| A quarantined test runs in a job that does not gate, with an open issue. After 30 days without a fix, it is deleted and a lower-level test covers its integration point. | review |
+| Each CI stage has a time budget in `.config/stage-budgets.yaml`. A stage over its budget for a week is a defect. | review |
 
 ## ADR-0602: Behaviour Requirements
 

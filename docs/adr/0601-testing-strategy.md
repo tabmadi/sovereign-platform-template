@@ -1,7 +1,7 @@
 # ADR-0601: Testing Strategy
 
 - **Status:** Accepted
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0111](0111-monorepo.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0204](0204-resource-management.md), [ADR-0205](0205-environment-parity.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0304](0304-identity-and-authorization.md), [ADR-0307](0307-outbound-email.md), [ADR-0400](0400-frontend.md), [ADR-0500](0500-observability.md), [ADR-0600](0600-local-development-loop.md), [ADR-0701](0701-product-design-and-discovery.md)
 - **Decides:** Correctness is tested in layers from unit tests to e2e on the full local platform, and load testing sits beside the layers without gating them.
 
 ## Context
@@ -13,6 +13,31 @@ Other ADRs fix parts of testing, and none owns the whole:
 - [ADR-0205](0205-environment-parity.md) fixes the tier that e2e runs on.
 
 This ADR owns the question that crosses them. It defines the acceptance test for a working platform, where that test lives, what drives it, and when it runs.
+
+An **integration point** is a place where one component calls another over a network, a file, or an API. Michael Nygard names integration points as the first stability antipattern, in [his book on production-ready software](https://pragprog.com/titles/mnee2/release-it-second-edition/). This platform's integration points follow from its architecture:
+
+| Integration point | Components on each side |
+| --- | --- |
+| the request path | the browser, the edge, the frontend server, Kratos, the API behind the edge, the services, and the database |
+| admission | Kyverno, and each workload that it admits or changes |
+| name resolution and network policy | CoreDNS, Cilium, and the egress of each workload |
+| storage | the volume provisioner, CNPG, and each volume and container filesystem |
+| certificates | cert-manager, the edge, and each client that verifies the edge |
+
+A test of one integration point is [integration testing](https://glossary.istqb.org/en_US/term/integration-testing). In ISTQB's terms, a test inside one service is [component integration testing](https://glossary.istqb.org/en_US/term/component-integration-testing), and a test across services is [system integration testing](https://glossary.istqb.org/en_US/term/system-integration-testing). A cheap check of one side against the agreed interface is [contract testing](https://glossary.istqb.org/en_US/term/contract-testing).
+
+Worked examples of defects at integration points. The list is open, not a closed taxonomy:
+
+| Integration point | Defect |
+| --- | --- |
+| browser, frontend server, Kratos | the framework re-encodes the cookie header that the server forwards |
+| frontend server, edge certificate | the pod lacks the CA that signs the edge's certificate |
+| workload, name resolution, network policy | a name resolves to an address that the egress policy blocks |
+| admission, workload | a workload exists before the policy that must change it |
+| workload, container filesystem | a read-only root meets a framework that writes a cache |
+| service, database | a query returns rows in an order that the caller assumes |
+
+A unit test of one side does not reach an integration point. A test that runs both sides does.
 
 Testing answers two separate questions. A suite that mixes them answers neither:
 
@@ -33,11 +58,11 @@ The absolute footprint grows with the fleet and with log volume. The shape does 
 
 ## Decision drivers
 
-1. **The rendered, authenticated UI is the final guarantee.** A working dashboard behind a real session proves that the edge, auth, services, and data are wired. Browser acceptance is the gauge. Cheaper checks exist to find the location of a failure faster.
+1. **The rendered, authenticated UI is the final guarantee.** A working dashboard behind a real session proves that the edge, auth, services, and data are wired. Browser [acceptance testing](https://glossary.istqb.org/en_US/term/acceptance-testing) gives the verdict. Cheaper checks exist to find the location of a failure faster.
 2. **One tool, one way**, per principle 5 of [ADR-0000](0000-foundations.md). One engine drives product journeys, operator dashboards, and visual regression.
-3. **The cost is the bring-up, not the test.** Every full-platform suite shares one expensive prerequisite. So the cadence spreads one bring-up across every suite that needs it.
+3. **The cost is the cluster setup, not the test.** Every full-platform suite shares one expensive prerequisite. So the cadence spreads one cluster setup across every suite that needs it.
 4. **No mocks in acceptance.** E2e runs against real services.
-5. **Cost for each service.** An automatic full-platform bring-up on every PR does not scale with a growing fleet.
+5. **Cost for each service.** An automatic full-platform setup on every PR does not scale with a growing fleet.
 6. **No new always-on component and no new runtime** for load testing. A generator that runs for minutes each week must not join the Core floor in [`docs/operational-surface.md`](../operational-surface.md).
 7. **Results land in the stack that already runs.** A load tool with its own metrics store, dashboards, and query language is a second observability plane.
 
@@ -115,17 +140,44 @@ So the runner never runs on Bun. It has its own workspace and dev shell, so its 
 | --- | --- | --- | --- |
 | Unit and component | `go test`, Vitest | none, or `happy-dom` | logic and component shape in isolation |
 | Database | `go test -tags integration`, through `just test-integration` | a PostgreSQL that lives for one run, migrated from `services/<name>/migrations` | the SQL and the transactions of one service against its real schema |
-| Preflight readiness | Go or shell | `cluster-up` | failure **localiser**: pods ready, ports open, Postgres and Oathkeeper reachable |
-| **Browser acceptance** | **Playwright** | `cluster-up` | **the gauge**: product journeys and operator dashboards behind a real AAL2 session |
+| Preflight readiness | Go or shell | `cluster-up` | failure **triage**: pods ready, ports open, Postgres and Oathkeeper reachable |
+| **Browser acceptance** | **Playwright** | `cluster-up` | **the acceptance test**: product journeys and operator dashboards behind a real AAL2 session |
 | Visual regression | Playwright `toHaveScreenshot` | `cluster-up`, or a static render | component shape against committed baselines |
 
 Preflight runs before the browser suite. So a red e2e result reads at once as `infra down`, not as `app broken`. Preflight is triage, not a second acceptance test. The browser test gives the final verdict.
 
-**These are layers, not a pyramid.** Counted by number of tests, not by scope, the shape is closer to a honeycomb. It has a thin base, a thick middle, and a top that carries the verdict. Three properties give it this shape:
+**These are layers, not a [test pyramid](https://glossary.istqb.org/en_US/term/test-pyramid).** Counted by number of tests, not by scope, the shape is closer to the [testing honeycomb](https://engineering.atspotify.com/2018/01/testing-of-microservices) of Spotify. [Fowler](https://martinfowler.com/articles/2021-test-shapes.html) compares the shapes. It has a thin base, a thick middle, and a top that carries the verdict. Three properties give it this shape:
 
 - **The mock-heavy integration tier of a pyramid has little left to catch.** Clients and validators are generated from the spec and checked for drift, per [ADR-0303](0303-api-contracts-and-lifecycle.md).
-- **The costly failures on this platform cross services and involve auth.** Examples are a header injected at the edge, an AAL2 session, and an OpenFGA tuple. None of these is visible below the browser layer.
+- **The costly failures on this platform sit at integration points.** Examples are a header injected at the edge, an AAL2 session, and an OpenFGA tuple. The browser layer often finds them first, and the rule below then gives each one a lower-level test.
 - **The usual objection to a heavy top does not apply here.** `cluster-up` runs the same charts as production, per [ADR-0205](0205-environment-parity.md). So end-to-end tests do not run against a fiction.
+
+[Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch11.html) sizes a test by what it may touch: a small test stays in one process, and a large test may cross machines. It asks every test to be hermetic, so that the test sets up everything that it needs. The browser suite is a large test. `cluster-up` makes it hermetic, because it builds every dependency from the committed charts for the run.
+
+### A higher-level failure gets a lower-level test
+
+This is the first rule of [The Practical Test Pyramid](https://martinfowler.com/articles/practical-test-pyramid.html) by Ham Vocke. When a higher-level test finds a defect and no lower-level test fails, the fix adds a lower-level test. [Fowler](https://martinfowler.com/bliki/TestPyramid.html) gives the same advice: replicate the bug in a unit test before the fix. The higher-level test stays. A defect at an integration point gets the cheapest of these that reaches it:
+
+| Lower-level test | Catches | Example |
+| --- | --- | --- |
+| a render check, a form of contract testing | a chart, a policy, or a value that renders wrong | `helm template` and the Kyverno CLI in `test-admission` |
+| a unit test of the framework's production behaviour | behaviour that `next dev` does not show | the cookie header that the server forwards, in `cookie-header.test.ts` |
+| a database test, a form of component integration testing | the order, locks, or constraints of a query | `just test-integration` |
+
+A fast test that isolates the failure is the better feedback, per a [Google Testing Blog post on end-to-end tests](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html). The browser suite finds a defect, and a smaller test keeps it found.
+
+### Four choices for each check
+
+Each check makes four choices, each on its own. The terms are standard, and no source groups these four:
+
+| Choice | Options | Decided by |
+| --- | --- | --- |
+| test selection | every test, or the tests that a change affects, per [test impact analysis](https://learn.microsoft.com/en-us/azure/devops/pipelines/test/test-impact-analysis) | [ADR-0111](0111-monorepo.md) |
+| cache state | a cold start, or warm build caches and a running cluster | the cost of the cluster setup |
+| pipeline stage | on the laptop, the commit stage, an acceptance stage, or nightly | the cadence below |
+| [test environment](https://glossary.istqb.org/en_US/term/test-environment) | the laptop, a shared runner, or a dedicated machine | [ADR-0116](0116-forge-and-pipelines.md) |
+
+A [quality gate](https://glossary.istqb.org/en_US/term/quality-gate) that takes the most expensive option of all four runs too rarely to help. A gate that takes the cheapest option of all four catches little. So each suite below makes each choice for its own job.
 
 ### Load is a fourth concern, not a fifth layer
 
@@ -190,13 +242,42 @@ The default runner is k6 on the developer or CI machine, aimed at the edge. It a
 | Suite | Trigger | Contents |
 | --- | --- | --- |
 | Unit, component, and database | each PR, scoped to affected services, per [ADR-0111](0111-monorepo.md) | `go test`, Vitest, and the database tests of `just test-integration` |
-| `e2e-smoke` | each PR, **behind a label** | one golden product path plus the render of a key dashboard |
+| `e2e-smoke` | each PR that changes an integration-point path, per [ADR-0111](0111-monorepo.md), or that carries the label | a [smoke test](https://en.wikipedia.org/wiki/Smoke_testing_%28software%29): the [happy path](https://en.wikipedia.org/wiki/Happy_path) of one product journey, plus the render of a key dashboard |
 | `perf-smoke` | each PR, behind a label, together with `e2e-smoke` | a check that the scenarios still run, about 30s |
 | `e2e` | nightly when there was activity, and before a release, per [ADR-0112](0112-release-and-versioning.md) | every journey, every operator dashboard, all visual baselines |
 | `perf` with `load` | nightly when there was activity, and before a release | the tracked baseline number |
 | `perf-stress` | on demand, before a capacity decision | the knee, which gives the sizing and HPA signal for [ADR-0204](0204-resource-management.md) |
 
-Affected-detection scopes the cheap layers that run on each PR. The full-platform suites are separate CI jobs and are not part of `ci-affected`. Every e2e test crosses service boundaries by nature.
+The cadence is a [deployment pipeline](https://martinfowler.com/bliki/DeploymentPipeline.html), in the terms of Humble and Farley. `just ci` is the commit stage. `e2e-smoke` before the merge, and `e2e` after it, are the acceptance stages.
+
+Affected detection scopes the cheap layers that run on each PR. It also selects `e2e-smoke` when a change touches an integration-point path. The full suites are separate CI jobs outside `ci-affected`, because every e2e test crosses service boundaries.
+
+### Fix broken builds immediately
+
+This is the practice of that name in [Continuous Integration](https://martinfowler.com/articles/continuousIntegration.html) by Martin Fowler. A red nightly `e2e` run, or a red acceptance stage after a merge, stops merges to `master`. Merges start again when a fix or a revert turns the stage green. A revert is the default fix, because it restores the last green state at once. [Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch23.html) gives the same rule: no new work lands on top of a known failure. A red stage that blocks nothing stops being read.
+
+### Clear failure output
+
+[Software Engineering at Google](https://abseil.io/resources/swe-book/html/ch12.html) asks for clear failure messages: an engineer diagnoses the problem from the failure alone. A forge run keeps no cluster after it ends. So a failing full-platform suite prints to the job log, before the cluster goes:
+
+- the events and pod states of the namespaces on the failing path
+- the recent logs of every workload on the request path, the frontend server included, unfiltered
+- the admission log, when a workload did not start
+
+A diagnostic drops no line by status code or log level. A `401` in a log is evidence. Diagnostic output goes to the job log, never only to the stderr of a step that the job discards.
+
+### Flakiness
+
+A test is flaky when it passes and fails on the same commit, as [Google](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html) defines it. A flaky test is a defect with an owner:
+
+- A retry in CI reports a test that passes on its second run as flaky. The retry never hides it.
+- The owner fixes a flaky test within one working day, or quarantines it.
+- A quarantined test runs in its own job, which reports and does not gate. It leaves quarantine after a week of green runs.
+- A quarantined test has an open issue. A test without a fix after 30 days is deleted, and a lower-level test covers its integration point.
+
+### Time budgets
+
+Each stage has a time budget. A stage that stays over its budget for a week is a defect. The fix makes it faster, or moves tests to a later stage. The budgets depend on the runners, so they live in `.config/stage-budgets.yaml` and not in this ADR.
 
 Load thresholds live in the scenario files. They are **budgets, not SLOs**. They are looser than the service SLOs of [ADR-0500](0500-observability.md) on purpose. A load run pushes into a range where the SLO is expected to break. A threshold breach fails the run. A nightly breach is a regression to triage, not a rollback trigger.
 
@@ -218,18 +299,18 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 
 ### Positive
 
-- One acceptance gauge, a rendered and authenticated UI, and one tool drives it.
+- One acceptance test, a rendered and authenticated UI, and one tool drives it.
 - Operator dashboards are tested like product pages. A green run proves the edge, auth, services, and data from end to end.
-- One bring-up is shared across every full-platform suite. This keeps the heavy tier affordable.
+- One cluster setup is shared across every full-platform suite, so the full tier pays for one cluster per run. Where that cluster runs is a capacity question, and [ADR-0116](0116-forge-and-pipelines.md) owns it.
 - The requests, limits, and HPA triggers of [ADR-0204](0204-resource-management.md) are no longer judgement calls.
 - The capacity alerts and the Overview capacity row become testable before an incident tests them.
 - Load adds no always-on component, no new runtime, and no second metrics plane. It adds one pinned binary and text files.
 
 ### Negative and Risks
 
-- **With label-gated smoke, a PR without the label gets no full-platform signal until the nightly run.** So a cross-service break can stay in `master` for up to about 24h. This is the accepted cost of not paying for a full bring-up on each PR.
+- **A PR that changes no integration-point path and carries no label gets no full-platform signal until the nightly run.** So a cross-service break can reach `master`. The broken-build rule limits how long it stays there. This is the accepted cost of not paying for a full cluster setup on each PR.
 - **Operator-dashboard e2e runs only in the nightly suite.** So platform-contract regressions appear within 24h.
-- **The gauge is also the bottleneck.** The verdict sits at the slowest layer, which has the most flaky results. A broken top layer blocks the signal completely. Preflight finds the cause, but it does not make the layer faster or more stable.
+- **The acceptance test is also the bottleneck.** The verdict sits at the slowest layer, which has the most flaky results. A broken top layer blocks the signal completely. Preflight finds the cause, but it does not make the layer faster or more stable.
 - **Heavy SPA dashboards can give flaky results.** Playwright auto-wait and the preflight gate reduce this.
 - **Local load numbers are not capacity numbers.** Every report of results states this. The k6-operator swap resolves it when absolute figures are needed.
 - **A single local node is not a production topology.** Saturation shapes transfer, but absolute ceilings do not. [ADR-0205](0205-environment-parity.md) states the same limit for the local tier.
@@ -240,7 +321,7 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 
 - Playwright, in TypeScript, is the only browser e2e and visual-regression tool. Cypress, WebdriverIO, Selenium, and pure-Go browser libraries are not used.
 - All e2e and visual tests live in the `test/e2e/` workspace at the repo root, under one Playwright config.
-- The browser acceptance test is the platform's acceptance gauge. Operator dashboards are tested as rendered pages behind a real AAL2 session, not by HTTP status alone.
+- The browser acceptance test gives the platform's verdict. Operator dashboards are tested as rendered pages behind a real AAL2 session, not by HTTP status alone.
 - Preflight readiness checks run before the browser suite to find the location of a failure. They are not acceptance tests.
 - E2e runs against `cluster-up` with real services. MSW and all mocking are forbidden in e2e, including the development API mock of [ADR-0600](0600-local-development-loop.md).
 - The hand-written Go code keeps a statement coverage floor in `scripts/test-go.sh`. Generated code is not measured. The floor only rises. `(CI: test-go)`
@@ -263,4 +344,11 @@ The CI gate diffs committed, accepted snapshots against the baselines in `test/e
 - Performance suites are not part of `just test`, `ci-affected`, or the e2e suites, and never gate a merge implicitly.
 - Results from a generator on the same host are reported as relative regression signals, never as absolute capacity figures.
 - Load against a shared environment requires an explicit target. The only default target of `test/perf/` is the local edge.
-- The full e2e and perf suites run nightly when there was activity, and before a release. Smoke suites run on a PR only when it has the label.
+- The full e2e and perf suites run nightly when there was activity, and before a release. `e2e-smoke` runs on a PR that changes an integration-point path, per [ADR-0111](0111-monorepo.md), or that has the label. `perf-smoke` runs only with the label.
+- When a higher-level test finds a defect and no lower-level test fails, the fix adds the cheapest lower-level test that would catch it: a render check, a unit test of the framework's production behaviour, or a database test. The higher-level test stays.
+- A red nightly `e2e` run or a red post-merge acceptance stage stops merges to `master`. Merges start again when a fix or a revert turns it green. A revert is the default fix.
+- A failing full-platform suite runs `just e2e-diagnose`. It prints the events and the unfiltered recent logs of every workload on the request path to the job log.
+- A diagnostic drops no line by status code or log level.
+- A test that passes and fails on the same commit is flaky. It is fixed or quarantined within one working day, and a retry never hides it.
+- A quarantined test runs in a job that does not gate, with an open issue. After 30 days without a fix, it is deleted and a lower-level test covers its integration point.
+- Each CI stage has a time budget in `.config/stage-budgets.yaml`. A stage over its budget for a week is a defect.

@@ -274,6 +274,16 @@ Every workflow but the shared gate takes its toolchain from the `./.github/actio
 
 `just ci-affected` produces a JSON manifest that the workflows consume, and tabkit tests it.
 
+**An integration-point path also selects the cluster smoke test.** A unit test does not reach an integration point, per [ADR-0601](0601-testing-strategy.md). So the manifest selects `e2e-smoke` when a change touches one of these paths:
+
+| Change under | Integration point |
+| --- | --- |
+| `infra/helm/`, `infra/gitops/`, `infra/local/` | a chart, a policy, or the edge, and the workloads they shape |
+| `apps/frontend/src/proxy.ts`, `apps/frontend/src/lib/auth/` | the browser, the frontend server, and identity |
+| `apps/frontend/src/lib/server-fetch/` | the frontend server and the API behind the edge |
+
+This is [test impact analysis](https://learn.microsoft.com/en-us/azure/devops/pipelines/test/test-impact-analysis) by path. Microsoft selects tests from code coverage, and [Meta](https://engineering.fb.com/2018/11/21/developer-tools/predictive-test-selection/) from a model of past results, per its [paper](https://arxiv.org/abs/1810.05286). A path list is coarser, and a reviewer reads it in one diff.
+
 ### Codegen is committed and drift-checked
 
 Principle 9 of [ADR-0000](0000-foundations.md) states that generated code is committed and drift-checked. This ADR fixes where it lands and how the check runs:
@@ -362,6 +372,7 @@ Each step is its own ADR when its trigger fires.
 - The `appVersion` of each chart equals the version at the source that its `app-version-from` annotation names. A chart with no upstream release sets the annotation to `none`. `(CI: lint-app-versions)`
 - A PR that changes a spec, a SQL query, or any codegen input includes the regenerated artifacts. `(CI: ci-gen)`
 - A change to `infra/`, `.github/`, `go.mod`, `go.sum`, the root `package.json`, `bun.lock`, `bun.nix`, `flake.nix`, or `flake.lock` triggers a full-repo CI run. `(CI: ci-affected)`
+- A change to `infra/helm/`, `infra/gitops/`, `infra/local/`, `apps/frontend/src/proxy.ts`, `apps/frontend/src/lib/auth/`, or `apps/frontend/src/lib/server-fetch/` selects `e2e-smoke` in the `ci-affected` manifest.
 - Container images are tagged `<service>-server:<git-sha>` and `<service>-worker:<git-sha>`, and the same SHA goes through every environment.
 - `services/<X>/` does not import `services/<Y>/`. Sharing goes through `libs/` or generated clients. `(CI: lint-go, lint-service-contract)`
 - Route groups inside `apps/frontend/` do not import from each other. `(CI: lint-ts)`

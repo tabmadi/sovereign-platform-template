@@ -25,7 +25,7 @@ The full platform serves all three, but the platform dominates its footprint, an
 3. **A tier costs what it runs.** For each component, a real one is kept only where it is cheaper than its contract.
 4. **Nothing new in any deployed environment.** This is local tooling.
 5. **Coexistence with Helm and Argo CD.** A second orchestrator or configuration system is a conflict.
-6. **A tool adopted here is inherited.** Active maintenance and an OSS licence are entry gates, not scoring columns.
+6. **A tool adopted here stays for years.** Active maintenance and an OSS licence are entry gates, not scoring columns.
 
 ## Considered options
 

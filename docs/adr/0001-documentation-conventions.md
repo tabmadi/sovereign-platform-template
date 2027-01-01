@@ -231,7 +231,7 @@ A number is stated when the number **is** the decision. One test settles it:
 | Test result | Kind | Example | Treatment |
 | --- | --- | --- | --- |
 | True | **Threshold** | `a restore rehearsal over half the RTO`, `funnel-query p95 above 2s` | Stated. A change to it is a reviewed act |
-| True | **Measurement that set a value** | Tempo's measured peak, which sets its explicit limit, per [ADR-0204](0204-resource-management.md) | Stated in the ADR that decides, **with its conditions and how to measure it again**, and graded *(measured)*. Never repeated in a comment beside the value. The figure comes from this platform's hardware and load. An inheriting project would read a number that was never about its cluster |
+| True | **Measurement that set a value** | Tempo's measured peak, which sets its explicit limit, per [ADR-0204](0204-resource-management.md) | Stated in the ADR that decides, **with its conditions and how to measure it again**, and graded *(measured)*. Never repeated in a comment beside the value. The figure comes from this platform's hardware and load. A number measured on other hardware says nothing about this cluster |
 | True | **Count of what is on the page** | `the six forces below` | Stated. The reader checks it against the table beside it |
 | False | **Illustrative figure** | a footprint quoted to show that the platform dominates | **Not stated.** State the shape: `the platform dominates the footprint` |
 | False | **Count of live state elsewhere** | `~25 always-on components`, `ten workflows under .github/workflows/` | **Not stated.** Name the thing and link to its registry |

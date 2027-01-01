@@ -1,0 +1,6 @@
+# The time budget of each CI stage, in minutes, per ADR-0601. A stage over its budget for a week is a defect.
+# The defaults are two to three times the durations measured on GitHub-hosted runners. A team retunes them for its own runners.
+stages:
+  commit: 45 # `just ci` in check.yml
+  e2e-smoke: 45 # the label or path run of e2e.yml, with the cluster setup
+  e2e: 90 # the nightly full suite of e2e.yml

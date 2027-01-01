@@ -4,7 +4,7 @@ This page records where each credential of this project is kept. It **never hold
 
 A newcomer reads this page and knows what to ask for and what to generate. If a credential is not on this page, nobody can find it during an incident. This register exists to prevent that failure.
 
-**A project fills in the tables.** The project inherits the classes and the rule that sorts them. The rows belong to the project, and it adds each row when the credential comes into existence.
+**This project fills in the tables.** The classes and the rule that sorts them are fixed. The rows belong to this project, and each row is added when its credential comes into existence.
 
 ## The rule: sort by what a reader needs in hand
 
