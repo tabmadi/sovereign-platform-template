@@ -19,10 +19,12 @@ Give each finding an ID, the item, the evidence, and one outcome:
 
 | Outcome | Meaning |
 | --- | --- |
-| Remove | It has no reason that still holds |
+| Remove | It has no reason that still holds. The finding names where the reason was searched for: `git log -S`, `git blame`, the ADR, or the issue |
 | Fix | It is wrong, and the right state is clear |
 | Decide | It works, but its reason is thin. A person decides |
 | Keep and watch | It stays, and the file names what would change that |
+
+Doubt removes code, config, and a tool. A removal of rule text or doc text is a Decide finding.
 
 Record the leads that turned out fine in a short `Dropped` list. A later stage then does not check them again.
 
@@ -71,6 +73,8 @@ Check for overlap:
 5. For each pair of hand-written lists of the same facts, ask if one can be generated.
 6. Check that each path in each Rules section exists.
 7. Run the gap list: vulnerabilities, licences, action pins, security headers, privacy, logs, accessibility, backups, upgrades.
+8. Compare each file in `docs/reference/` with the tree.
+9. Check that `threat-model.md` and `risk-register.md` cover each component of `operational-surface.md`.
 
 ## Stage 3: layout
 
@@ -85,7 +89,7 @@ Check for overlap:
 
 **Question:** does a new tool or config replace a tool or hand work.
 
-1. For each tool, look for a better tool or a new feature that removes hand work.
+1. For each tool, look for a better tool or a new feature that removes hand work. For each ADR, look for an option that its table of considered options lacks.
 2. Compare the options in a table, with sources. Propose a switch only where the current choice loses.
 3. Test each pin that has a reason again, such as a held major version.
 4. Look for hand work that one config replaces.
@@ -98,7 +102,11 @@ Check for overlap:
 1. Count the rules in `docs/reference/rules-index.md` by how they are enforced.
 2. Give each rule with no check one outcome: a check, a principle in the ADR body, or deletion.
 3. Compare the recipes of `just check` with the recipes that the flake checks run.
-4. Find checks that cannot fail, and checks that pass when a tool is missing.
+4. Find checks that cannot fail, and checks that pass when a tool is missing:
+   - For each gate, find the last CI run where it ran. A gate with no such run is a finding.
+   - Count the tests that the last CI run skipped. A test that skips on a missing variable or tool is a finding.
+   - Search the workflows and recipes for `continue-on-error`, `|| true`, and allowed failures. Each one needs a reason.
+   - Check that each scheduled workflow ran after its last change.
 5. Compare each config with the strictest setting that its tool offers. Each looser setting needs a reason.
 6. Read each escape hatch and its reason.
 7. Check the required status checks and the branch protection, as code, for each forge.
@@ -109,20 +117,25 @@ Check for overlap:
 
 1. List the packages with no test, and check the coverage floors.
 2. Check that a test cites each requirement ID.
-3. Read a sample line by line: one service, one app, one library.
+3. Read a sample line by line: one service, one app, one library. Also read `services/_template/`, because each new service starts from it.
 4. Check each comment in the sample against its code.
-5. Read each ADR for four defects, whatever its length:
+5. Read each ADR and each doc for five defects, whatever its length:
    - A point made twice, or a rule restated in prose next to it.
    - A procedure or a lookup, such as commands, a checklist, or a table of files. It moves to a guide or a reference.
    - A fact that the tree no longer matches.
    - Chronology that is not evidence for a verdict.
+   - A record of past events, such as the date of a check or a log of runs. Git holds the history.
 
    Length alone is not a defect. Considered options and rules are never cut to make an ADR shorter.
 
+6. Read `AGENTS.md` for the same five defects.
+
 ## After the last stage
 
-1. List the findings that need a decision, and get each decision.
-2. Fix the rest in one pass.
-3. Turn each finding that a machine can detect into a check.
-4. Run `just ci`.
-5. Delete the findings files.
+1. List the findings that need a decision, and get the decisions in one batch.
+2. Check each finding again against the current commit before you fix it.
+3. Fix the rest in one pass, with one commit for each group of findings. The removals land first.
+4. Keep out each change that no finding asks for, such as a tool bump.
+5. Turn each finding that a machine can detect into a check.
+6. Run `just ci`.
+7. Delete the findings files.

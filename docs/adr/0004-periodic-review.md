@@ -57,8 +57,9 @@ The guide suggests a review each quarter, and after a component is removed. The 
 ## Rules
 
 - A review runs the stages of `docs/guide/periodic-review.md` in their order.
-- A stage records findings and fixes nothing. The fixes land after the last stage, in one pass.
+- A stage records findings and fixes nothing. The fixes land after the last stage, in one pass of several commits, and the removals land first.
 - Findings are written in a `*.local.md` file and are never committed.
-- A part stays only when it has a reason that still holds. Doubt resolves to removal.
+- A part stays only when it has a reason that still holds. A Remove finding names where its reason was searched for.
+- Doubt removes code, config, and a tool. A removal of rule text or doc text needs the decision of a person.
 - Each rule with no check gets one outcome: a check, a principle in the ADR body, or deletion.
 - A finding that a machine can detect becomes a check before the review closes.

@@ -9,8 +9,8 @@ Review enforces a rule with no annotation. That rule binds in the same way as an
 | Enforcement | Rules |
 | --- | --- |
 | Machine-enforced | 238 |
-| Review-enforced | 506 |
-| **Total** | **744** |
+| Review-enforced | 507 |
+| **Total** | **745** |
 
 The ratio is a fact about the set, not a target. A rule moves into the first row when someone writes a check for it. A count that moves the wrong way is the signal to read.
 
@@ -152,9 +152,10 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Rule | Enforced by |
 | --- | --- |
 | A review runs the stages of `docs/guide/periodic-review.md` in their order. | review |
-| A stage records findings and fixes nothing. The fixes land after the last stage, in one pass. | review |
+| A stage records findings and fixes nothing. The fixes land after the last stage, in one pass of several commits, and the removals land first. | review |
 | Findings are written in a `*.local.md` file and are never committed. | review |
-| A part stays only when it has a reason that still holds. Doubt resolves to removal. | review |
+| A part stays only when it has a reason that still holds. A Remove finding names where its reason was searched for. | review |
+| Doubt removes code, config, and a tool. A removal of rule text or doc text needs the decision of a person. | review |
 | Each rule with no check gets one outcome: a check, a principle in the ADR body, or deletion. | review |
 | A finding that a machine can detect becomes a check before the review closes. | review |
 
