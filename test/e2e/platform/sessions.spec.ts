@@ -20,9 +20,12 @@ async function sessionStatus(page: Page): Promise<number> {
   return res.status();
 }
 
+// The redirect to sign-in passes the Kratos browser flow, which the auth rate limit of the edge covers.
 async function asksForSignIn(page: Page): Promise<void> {
-  await page.goto(`${BASE_URL}/panel`);
-  await expect(page).toHaveURL(/\/auth\/login/, { timeout: 20_000 });
+  await throughRateLimit(page, async () => {
+    await page.goto(`${BASE_URL}/panel`);
+    await expect(page).toHaveURL(/\/auth\/login/, { timeout: 20_000 });
+  });
 }
 
 test.describe("sessions", () => {
