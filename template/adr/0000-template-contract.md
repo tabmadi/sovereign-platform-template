@@ -82,6 +82,8 @@ A dependency added here is a dependency of every project. So the template adds o
 
 ## Consequences
 
+A lesson from a project enters the template as a rule with its own reason. It never names the project.
+
 The root `README.md` describes the template. A new project rewrites it, and the welcome text says so.
 
 `.github/workflows/template.yml` must stay in `.github/workflows/` to run. `scope.nix` leaves it out of the `templates` output, and `just init` removes it from a clone. A check on the repository name stops it in any other copy.
@@ -91,6 +93,7 @@ An update is only as good as the agent and the gate. The gate catches what break
 ## Rules
 
 - Every file that a project must not inherit lives in `template/`, except the workflow of the template, which `scope.nix` leaves out by name.
+- A copied file holds no history of the template: no date of a check, no log, and no changelog. Git holds that history, and a project never copies git.
 - A file outside `template/` never links into it. `(CI: lint-scope)`
 - A project doc never names another repo or speaks as the template. `(CI: lint-scope)`
 - Both ways to make a project end in the same files. `(CI: test-template)`
