@@ -32,6 +32,7 @@ The update starts and ends with `tabkit template-drift`. It compares every file 
    - A forgejo project keeps its workflows in `.forgejo/workflows/`. Add `--path .github/workflows/=.forgejo/workflows/`.
    - Add `--keep <folder>/` for each setup mode that the project did not choose: `infra/runner`, `infra/forge-host`, and `infra/hypervisor`. `docs/reference/modes.md` lists the modes.
    - Add `--keep` for each lock file: `flake.lock`, `go.sum`, `bun.lock`, and `bun.nix`. Step 7 updates them with their tools.
+   - Add `--keep CHANGELOG.md`. The release of the project writes it from the commits of the project.
    - Add `--keep <path>` for each other template file that the project left out or changed on purpose. Ask the owner when you cannot tell.
 
    Below, `ARGS` stands for all of these arguments, and the check reads the clone with `--source template-src`.

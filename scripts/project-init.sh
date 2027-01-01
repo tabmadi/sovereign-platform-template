@@ -96,6 +96,8 @@ if [ -d template ]; then
   detail "removed template/"
 fi
 rm -f .github/workflows/template.yml .forgejo/workflows/template.yml scripts/project-rename.sh scripts/forge-mode.sh
+# The changelog holds the history of the template. The first release of the project writes its own.
+rm -f CHANGELOG.md
 # A longer name can push a line of YAML past the width of the formatter.
 dprint fmt --excludes '**/templates/**' >/dev/null
 

@@ -62,7 +62,7 @@ Sources:
 
 `nix flake new -t github:tabmadi/sovereign-platform-template <dir>` copies the project scope, and the welcome text lists the first steps. GitHub's template button copies every file, `template/` included.
 
-In both copies, `just init` asks seven questions: the product name, the slug, the Go module path, the apex host, the image registry, the forge, and the provisioning. It runs `scripts/project-rename.sh` and `scripts/forge-mode.sh`, removes the files of the modes that the project did not choose, and removes `template/`. Then it removes itself. `just test-template` makes a project from each fixture in `template/test/fixtures/` both ways, and fails when the two differ.
+In both copies, `just init` asks seven questions: the product name, the slug, the Go module path, the apex host, the image registry, the forge, and the provisioning. It runs `scripts/project-rename.sh` and `scripts/forge-mode.sh`, removes the files of the modes that the project did not choose, and removes `template/`. It also deletes `CHANGELOG.md`, which holds the history of the template. Then it removes itself. `just test-template` makes a project from each fixture in `template/test/fixtures/` both ways, and fails when the two differ.
 
 ### Updating a project
 

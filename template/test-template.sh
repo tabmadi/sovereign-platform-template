@@ -47,7 +47,7 @@ OLD_MODULE="$(awk '/^module /{print $2; exit}' go.mod)"
 OLD_REGISTRY="ghcr.io/tabmadi/sovereign-platform-template"
 OLD_APEX="example.com"
 OLD_NODE="example-dev-cp"
-MACHINERY=(template scripts/project-rename.sh scripts/project-init.sh scripts/forge-mode.sh .github/workflows/template.yml)
+MACHINERY=(template scripts/project-rename.sh scripts/project-init.sh scripts/forge-mode.sh .github/workflows/template.yml CHANGELOG.md)
 
 # The paths of each mode: `<key>|<value>|<path>`, the same list as scripts/project-init.sh.
 MODES="forge|forgejo|infra/runner
