@@ -59,7 +59,9 @@ export function initBrowserObservability(): void {
     // That is storage in the user's terminal equipment, so ePrivacy Art. 5(3) covers it. With this off, the SDK touches no web storage.
     sessionTracking: { enabled: false },
     instrumentations: [
-      ...getWebInstrumentations(),
+      // The performance instrumentation writes `com.grafana.faro.lastNavigationId` into sessionStorage, so it is off for
+      // the same reason. The web vitals instrumentation still measures each page.
+      ...getWebInstrumentations({ enablePerformanceInstrumentation: false }),
       new TracingInstrumentation({
         instrumentationOptions: {
           propagateTraceHeaderCorsUrls: [FIRST_PARTY_API],
