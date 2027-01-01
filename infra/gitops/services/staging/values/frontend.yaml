@@ -9,6 +9,8 @@ server:
   # No admin port. A Next standalone server serves one port, so the chart's
   # default probes on `/readyz` and `/livez` must not point at a second port.
   adminPort: null
+  # The root filesystem is read-only, and Next.js writes its image and fetch cache under `.next/cache`.
+  writablePaths: [/app/apps/frontend/.next/cache]
   replicas: 1
   probes:
     readiness: {

@@ -62,7 +62,7 @@ COPY --from=build /app/apps/frontend/.next/static    ./apps/frontend/.next/stati
 COPY --from=build /app/apps/frontend/public          ./apps/frontend/public
 # The image declares its own non-root user, and does not leave it to the chart. The service chart sets runAsUser 65532, so runtime does not change.
 # But an image that depends only on its manifest is one `docker run` away from root, and the scanner reports it, per ci-scan misconfig DS-0002.
-# `node` is the user of the node image, uid 1000. The server serves prebuilt output and writes nothing under /app.
+# `node` is the user of the node image, uid 1000. The root is read-only in the cluster. The chart mounts `.next/cache` as scratch.
 USER node
 EXPOSE 3000
 CMD ["node", "apps/frontend/server.js"]

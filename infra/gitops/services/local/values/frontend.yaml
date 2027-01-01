@@ -13,6 +13,8 @@ server:
   # No admin port. A Next standalone server serves one port. The chart defaults
   # probe `/readyz` and `/livez` on `admin`, so the file overrides both below.
   adminPort: null
+  # The root filesystem is read-only, and Next.js writes its image and fetch cache under `.next/cache`.
+  writablePaths: [/app/apps/frontend/.next/cache]
   replicas: 1
   probes:
     readiness: {
@@ -51,12 +53,12 @@ env:
   # What this pod dials. It is the same host, because the `/api` IngressRoutes match on it
   # and the wildcard cert is for it. The CoreDNS rewrite resolves it to Traefik.
   EDGE_INTERNAL_ORIGIN: https://dev.localtest.me
-  # Trust the local CA, and do not turn off verification. The secret is mounted
-  # below. `ca.crt` is the anchor that cert-manager writes there.
+  # Trust the local CA, and do not turn off verification. The CA is mounted below.
   NODE_EXTRA_CA_CERTS: /etc/ssl/local-ca/ca.crt
 secrets:
-  # The chart names the volume after the Secret with `secretName: .name`. So `name` here
-  # IS the Secret that cert-manager writes the CA into.
+  # cert-manager writes the CA of the edge's certificate into `ca.crt` of `wildcard-tls`, as for Kratos. Not
+  # `local-ca-tls`: it has no `ca.crt`, and it holds the private key of the CA. The pod gets only `ca.crt`.
   files:
-    - name: local-ca-tls
+    - name: wildcard-tls
       mountPath: /etc/ssl/local-ca
+      items: [{ key: ca.crt, path: ca.crt }]

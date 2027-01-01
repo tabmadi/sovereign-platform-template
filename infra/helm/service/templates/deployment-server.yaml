@@ -87,6 +87,9 @@ spec:
               sleep: { seconds: {{ .Values.server.drainSeconds }} }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            {{- range $i, $path := .Values.server.writablePaths }}
+            - { name: writable-{{ $i }}, mountPath: {{ $path }} }
+            {{- end }}
             {{- range .Values.secrets.files }}
             - name: {{ .name }}
               mountPath: {{ .mountPath }}
@@ -94,8 +97,16 @@ spec:
             {{- end }}
       volumes:
         - { name: tmp, emptyDir: {} }
+        {{- range $i, $path := .Values.server.writablePaths }}
+        - { name: writable-{{ $i }}, emptyDir: {} }
+        {{- end }}
         {{- range .Values.secrets.files }}
         - name: {{ .name }}
-          secret: { secretName: {{ .name }} }
+          secret:
+            secretName: {{ .name }}
+            {{- with .items }}
+            # Only the keys that the pod needs, such as the CA of a TLS Secret without its private key.
+            items: {{- toYaml . | nindent 14 }}
+            {{- end }}
         {{- end }}
 {{- end }}

@@ -53,6 +53,9 @@ server:
   drainSeconds: 10
   shutdownTimeoutSeconds: 10
   terminationGraceBufferSeconds: 10
+  # The root filesystem is read-only. Each path here gets an emptyDir, for a server that must write besides /tmp,
+  # such as the image and fetch cache of Next.js.
+  writablePaths: []
 
 # Database migrations, per ADR-0300, run as a dbmate initContainer on the server pod. They run from the service
 # image itself, which contains the static dbmate binary and `/db/migrations`.
@@ -88,7 +91,7 @@ rbac:
 # The sops-operator creates them from `infra/gitops/<env>/secrets/<svc>.enc.yaml`.
 secrets:
   envFrom: [] # list of Secret names mounted with envFrom
-  files: [] # list of name, mountPath, and items entries, mounted as volumes
+  files: [] # list of name, mountPath, and optional items entries, mounted as volumes
 
 # Eviction order, per ADR-0204. `product` is below `platform-critical`. So under node
 # pressure, a product service is evicted before the Postgres, Temporal, and edge that it needs.

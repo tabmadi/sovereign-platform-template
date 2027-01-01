@@ -101,6 +101,10 @@ test.describe("full purchase scenario", () => {
       await register(page, SHOPPER_EMAIL, SHOPPER_PASSWORD);
       await passwordLogin(page, SHOPPER_EMAIL, SHOPPER_PASSWORD);
 
+      // A signed-in server component reads the API through the edge, per ADR-0304. The frontend pod must trust the edge's CA.
+      await page.goto(`${BASE_URL}/panel/products`);
+      await expect(page.getByText(PRODUCT_NAME)).toBeVisible({ timeout: 30_000 });
+
       // Buy the product on the storefront checkout.
       await page.goto(`${BASE_URL}/panel/checkout`);
       await page.locator('input[name="product_id"]').fill(productId);
