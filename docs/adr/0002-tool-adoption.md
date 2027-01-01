@@ -67,7 +67,7 @@ A comparison cell that produces a verdict states where its claim comes from. The
 | Grade | Means | Obligation |
 | --- | --- | --- |
 | *(measured)* | a number that this platform produced | states its conditions and how to derive it again, per *Numbers* in [ADR-0001](0001-documentation-conventions.md) |
-| *(documented)* | read from the option's own documentation, licence, or governing body | carries a citation, because it can become false without notice. A claim that decides a Tier 1 or Tier 2 verdict is dated in [`upstream-status.md`](../reference/upstream-status.md) |
+| *(documented)* | read from the option's own documentation, licence, or governing body | carries a citation, because it can become false without notice. Each periodic review checks a claim that decides a Tier 1 or Tier 2 verdict against its citation |
 | *(reasoned)* | follows from a property that this set establishes | carries no citation. There is nothing external to check, and that is the purpose of the mark |
 
 **Only the decisive cell is graded**: the one that the verdict rests on. A grade on every cell brings back the density that the tables exist to avoid. A reader who cannot tell which cell decided the row reads a table that has not finished deciding.
@@ -117,4 +117,4 @@ It is not a second place for decisions. A row states facts about a tool and poin
 - Licence, governing body, and maturity are recorded for every tool and do not veto a choice.
 - The register row above a transitive dependency governs it. A direct dependency on one makes it a Tier 3 adoption and gives it a row.
 - A comparison is a table with prose cells, never a weighted scoring matrix.
-- A *(documented)* claim that decides a Tier 1 or Tier 2 verdict is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md).
+- A *(documented)* claim that decides a Tier 1 or Tier 2 verdict carries a citation in the ADR that it decides.

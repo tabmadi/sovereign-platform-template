@@ -145,7 +145,7 @@ The app follows shadcn/ui's integration as written, so a component that the CLI 
 | Class composition | the `cn` package, which the generated components import. No second house helper is added next to it |
 | Dark mode | `next-themes`, which writes `.dark` on the root element |
 
-Token edits are PRs. `lint-contrast` scores the pairs on both palettes before a PR merges. The CLI's own configuration lives in `apps/frontend/components.json`. It names the style, the base colour, and the icon set, so `shadcn add` produces the same component for everyone.
+Token edits are PRs. `lint-contrast` scores the pairs on both palettes before a PR merges. The CLI's own configuration lives in `apps/frontend/components.json`. It names the style, the base colour, and the icon set, so `shadcn add` produces the same component for everyone. The `radix-nova` style imports its stylesheet from the `shadcn` package in `globals.css`. So the package is a build input and not only a generator.
 
 ### Code layout: one app, no first-party packages
 

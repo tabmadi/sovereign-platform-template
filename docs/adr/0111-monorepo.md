@@ -1,7 +1,7 @@
 # ADR-0111: Monorepo Structure and Build
 
 - **Status:** Accepted
-- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0103](0103-tasks.md), [ADR-0104](0104-formatters-and-linters.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md), [ADR-0602](0602-behaviour-requirements.md)
+- **Related:** [ADR-0000](0000-foundations.md), [ADR-0001](0001-documentation-conventions.md), [ADR-0002](0002-tool-adoption.md), [ADR-0100](0100-toolchain.md), [ADR-0101](0101-source-control-and-ci.md), [ADR-0103](0103-tasks.md), [ADR-0104](0104-formatters-and-linters.md), [ADR-0110](0110-language-and-runtime.md), [ADR-0112](0112-release-and-versioning.md), [ADR-0116](0116-forge-and-pipelines.md), [ADR-0117](0117-updates-and-setup-modes.md), [ADR-0200](0200-cluster-topology.md), [ADR-0201](0201-gitops.md), [ADR-0303](0303-api-contracts-and-lifecycle.md), [ADR-0400](0400-frontend.md), [ADR-0601](0601-testing-strategy.md), [ADR-0602](0602-behaviour-requirements.md)
 - **Decides:** One repository, one Go module, the recipe names of the platform, and affected-detection deciding what the image jobs build.
 
 ## Context
@@ -314,6 +314,8 @@ Each service has one multi-stage `Dockerfile`. Stage 1 builds with the workspace
 | `scratch` | None | Copied by hand, and refreshed by hand when roots rotate | Yes | Rejected. It moves the CA refresh to this repo |
 | Alpine | A shell and a package manager | Yes | Yes | Rejected on the escalation path |
 | Chainguard or Wolfi | None | Yes | No. Its free tags track `latest` | Rejected. The floating-tag rule forbids it |
+
+Only the current distroless tags get updates. A base image left on an older tag gets no security fixes, so Renovate moves the digest pin with each upstream release, per [ADR-0117](0117-updates-and-setup-modes.md).
 
 Sources:
 

@@ -83,7 +83,6 @@ The topic is in the filename, not in a directory. A directory with one file adds
 | [rules-index](reference/rules-index.md) | Every rule in the set with its enforcement. **Generated** |
 | [per-instance-hardening](reference/per-instance-hardening.md) | What a project turns on for its own risk profile or compliance framework |
 | [security-standing](reference/security-standing.md) | Each area of security: what applies, the target, the status, the evidence, and the date of the last check |
-| [upstream-status](reference/upstream-status.md) | Third-party facts that the decisions rest on, with the date of each check |
 | [jwt-validation](reference/jwt-validation.md) | The JWT validation rules, defined once |
 | [long-running-workflows](reference/long-running-workflows.md) | The registry of workflows whose wall-clock time is longer than one deploy cycle |
 | [slo-recording-rules](reference/slo-recording-rules.md) | The recording rules of each service, which the shared burn-rate alerts read |
@@ -107,5 +106,5 @@ The topic is in the filename, not in a directory. A directory with one file adds
 | Whether a tool has a recorded comparison | [tool-register](reference/tool-register.md) |
 | What we wait for, and who watches it | [deferral-register](reference/deferral-register.md) |
 | The shape of the system | [system-view](reference/system-view.md) |
-| Whether an upstream fact still holds | [upstream-status](reference/upstream-status.md) |
+| Whether an upstream fact still holds | the citation in the ADR that rests on it |
 | How the prose in this repo is written | [ADR-0001](adr/0001-documentation-conventions.md) |

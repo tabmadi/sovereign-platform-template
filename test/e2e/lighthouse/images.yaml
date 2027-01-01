@@ -1,5 +1,6 @@
 # The Prism container of the Lighthouse stack, per ADR-0601. Docker runs the stack, so the image allow-list pins it
 # here, in the shape that `gen-image-allowlist` reads. The stack takes its Traefik image from the edge chart.
+# Docker Hub has no `stoplight/prism` tag after 5.15.10. Later releases are on npm and GitHub only, so bump the pin when a newer tag exists.
 apiVersion: v1
 kind: ConfigMap
 metadata:

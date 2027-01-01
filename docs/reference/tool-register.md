@@ -14,7 +14,7 @@ This register lists every tool that this platform runs, builds with, or generate
 
 The tier sets the comparison that the owning ADR must hold. *Recorded against* names the alternatives in that comparison.
 
-**The register records licence and governance, but they do not veto a tool**, per principle 4 of [ADR-0000](../adr/0000-foundations.md). They are evidence about exit cost. A single-vendor project under a source-available licence has a different abandonment risk from a project that a foundation governs. The column exists to show that difference. Both are third-party facts. So they are checked again on the cadence in [`reference/upstream-status.md`](upstream-status.md). A change to either is recorded there, not edited here without a record.
+**The register records licence and governance, but they do not veto a tool**, per principle 4 of [ADR-0000](../adr/0000-foundations.md). They are evidence about exit cost. A single-vendor project under a source-available licence has a different abandonment risk from a project that a foundation governs. The column exists to show that difference. Both are third-party facts. Each periodic review reads them again, from the `LICENSE` file of each tool and, for the CNCF rows, from the [landscape data](https://github.com/cncf/landscape).
 
 ## Tier 1: structural
 

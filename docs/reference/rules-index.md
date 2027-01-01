@@ -116,7 +116,7 @@ The ratio is a fact about the set, not a target. A rule moves into the first row
 | Licence, governing body, and maturity are recorded for every tool and do not veto a choice. | review |
 | The register row above a transitive dependency governs it. A direct dependency on one makes it a Tier 3 adoption and gives it a row. | review |
 | A comparison is a table with prose cells, never a weighted scoring matrix. | review |
-| A *(documented)* claim that decides a Tier 1 or Tier 2 verdict is dated in [`docs/reference/upstream-status.md`](../reference/upstream-status.md). | review |
+| A *(documented)* claim that decides a Tier 1 or Tier 2 verdict carries a citation in the ADR that it decides. | review |
 
 ## ADR-0003: Naming and Identifiers
 

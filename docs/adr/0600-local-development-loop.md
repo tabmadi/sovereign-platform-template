@@ -97,6 +97,8 @@ The inner loop runs a service natively, so live file sync into a container solve
 | Mockoon | its own file | GUI | The spec stops being the source of truth |
 | Fakes from ogen | the spec | none | A parallel implementation of the platform, one per service |
 
+Prism runs with `--multiprocess false`. With the flag on, `stoplight/prism:5.15.10` crashes on startup. The flag adds log throughput that this loop does not need, so check it again only on a version bump.
+
 ### Identity source
 
 | Option | Verdict |
