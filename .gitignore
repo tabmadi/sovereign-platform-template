@@ -82,6 +82,7 @@ out/
 # Playwright e2e, per ADR-0400 and ADR-0601
 playwright-report/
 test-results/
+quarantine-results/
 # Lighthouse CI output: the HTML and JSON reports and the lhci state directory.
 # CI uploads them as an artifact. Locally they are noise.
 lighthouse-report/

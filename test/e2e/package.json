@@ -5,7 +5,7 @@
   "scripts": {
     "test": "playwright test --grep-invert @quarantine",
     "test:smoke": "playwright test --grep @smoke --grep-invert @quarantine",
-    "test:quarantine": "playwright test --grep @quarantine --pass-with-no-tests",
+    "test:quarantine": "playwright test --grep @quarantine --pass-with-no-tests --reporter=list --output=quarantine-results",
     "install:browsers": "playwright install chromium",
     "test:a11y": "playwright test --grep @a11y --grep-invert @quarantine",
     "test:visual": "playwright test --project visual",

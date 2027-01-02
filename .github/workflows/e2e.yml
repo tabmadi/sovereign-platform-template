@@ -113,7 +113,8 @@ jobs:
       - name: List the tests that passed only on retry
         if: always()
         run: nix develop .#gate --command just e2e-flaky
-      # Quarantined tests run on the same cluster, and their result gates nothing, per ADR-0601.
+      # Quarantined tests run on the same cluster, and their result gates nothing, per ADR-0601. They write their own
+      # folder and no report file, so the report and traces of the suite above stay for the upload.
       - name: Run the quarantined tests
         if: always()
         continue-on-error: true
@@ -129,6 +130,7 @@ jobs:
           path: |
             test/e2e/playwright-report/
             test/e2e/test-results/
+            test/e2e/quarantine-results/
           retention-days: 7
       - name: Tear down
         if: always()
